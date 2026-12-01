@@ -26,7 +26,7 @@ function resolve(urlPath) {
 
 http.createServer((req, res) => {
   if (DATA && req.url.split('?')[0] === '/config.json') {
-    res.writeHead(200, { 'content-type': TYPES['.json'] }).end(JSON.stringify({ data: 'lms-data/' }));
+    res.writeHead(200, { 'content-type': TYPES['.json'] }).end(JSON.stringify({ data: 'lms-data/', site: JSON.parse(fs.readFileSync(path.join(ROOT, 'src/web/config.json'), 'utf8')).site }));
     return;
   }
   const file = resolve(req.url);

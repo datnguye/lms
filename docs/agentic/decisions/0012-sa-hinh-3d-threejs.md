@@ -25,7 +25,7 @@ Người học ra sân thật nhìn từ ghế lái, nên mô phỏng phải là
 ## Hệ quả
 
 - Trang **Lái** nặng thêm khoảng 170 KB nén. Lý thuyết không đổi.
-- Xe chi tiết vừa phải (thân bo tròn bằng hình đùn có vát, mâm, đèn), sân bằng khối; không bóng đổ; chữ sơn và biển báo vẽ bằng canvas texture; gương soi ảnh ở **Trong xe** bằng ba lần vẽ thêm (scissor), để vẫn chạy được trên điện thoại tầm trung.
+- Xe chi tiết vừa phải (thân bo tròn bằng hình đùn có vát, mâm, đèn), sân bằng khối, vật liệu PBR (`MeshStandardMaterial`, `MeshPhysicalMaterial` cho sơn xe), bầu trời làm nguồn sáng môi trường (`PMREMGenerator`), một mặt trời có bóng đổ mềm đi theo xe (bản đồ bóng 2048 px, 1024 px trên máy cảm ứng), tone mapping ACES; chữ sơn và biển báo vẽ bằng canvas texture; gương soi ảnh ở **Trong xe** bằng ba lần vẽ thêm (scissor), để vẫn chạy được trên điện thoại tầm trung.
 - Nâng phiên bản three.js là một PR có chụp lại ảnh màn hình.
 
 ## Xem lại khi

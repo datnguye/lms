@@ -69,7 +69,14 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Bó vỉa | `kerbHit()` | Mép đường cao, là vật cản; va nhanh là *Lên vỉa hè*. |
 | Sân sát hạch | `course.json`, `Course` | Hình học của sân (mét): làn, bó vỉa, vùng và vạch của từng bài, vị trí tình huống nguy hiểm, xe sát hạch. |
 | Chuồng, Chuồng thi | `Exercise.bays`, `Exercise.examBay` | Một ô đỗ của bài ghép xe; chuồng thi là ô có cảm biến được chấm. |
-| Nơi đỗ | `Exercise.bays` | Khu ghép xe của bài 7, 8, bên phải làn theo chiều xe chạy. |
+| Nơi đỗ | `Exercise.bays` | Các chuồng của bài 7, 8, bên phải làn theo chiều xe chạy; chuồng thi là `examBay`. |
+| Khu ghép xe | `Exercise.zone` | Vùng của bài ghép xe (chuồng và khoảng sân trước chuồng, hay cả hốc ghép ngang) để xét *cả thân xe trong khu ghép*. |
+| Góc cua | `CORNERS`, `Course.lanes` | Cung nối các bài; Thông tư 108 đòi xi nhan khi rẽ ở đây. |
+| Giới hạn thời gian của bài | `limit: { seconds }` | 2 phút ở bài 4, 6, 7, 8, 10 (đếm trong vùng bài), 20 giây ở bài 1 và 5, 30 giây ở bài 3. |
+| Vạch cuối ngã tư | `exercises[5].lines.exit` | Vạch phía bên kia ngã tư; bài 5 tính 20 và 30 giây từ đèn xanh tới lúc mũi xe qua vạch này. |
+| Đèn khẩn cấp | `hazardOn`, `[data-sig="hazard"]`, phím `H` | Nút bật tín hiệu nguy hiểm trên xe (văn bản gọi *tín hiệu nguy hiểm*). |
+| Đèn trên xe | `redBeacon`, `yellowBeacon` | Đèn vàng và đỏ trên nóc xe, nhấp nháy khi có tình huống nguy hiểm. |
+| Lỗi chung riêng của Thông tư 108 | `rules[tt108].extra` | Xi nhan khi rẽ, chuyển làn ngoài khu vực bài; dừng xe sai chỗ ngoài khu vực bài. |
 | Khoảng lùi | `Exercise.backup` | Khoảng `Ed` để quay đầu xe khi ghép dọc. |
 | Biển báo | `Course.signs` (`{ no, kind, x, y }`) | Biển theo bài đặt bên phải đường, theo QCVN 15:2026 2.1.15.x. |
 | Sân mẫu | `Course.note` | Sân dựng theo công thức QCVN 15:2026, không phải sơ đồ của một trung tâm cụ thể. |
@@ -82,7 +89,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Trừ điểm | `Fault.points` | Số điểm lỗi lấy đi khỏi điểm còn lại. |
 | Đình chỉ | `Fault.points === null` | Lỗi dừng lần lái ngay và không đạt (văn bản: *đình chỉ sát hạch*). |
 | Không chấm | `SimRuleSet.automatic` | Bài chạy qua mà không chấm, với lý do; hiện có bài 10 với xe số tự động. |
-| Tình huống nguy hiểm | `Course.hazards`, `hazard` | Tín hiệu bật ngẫu nhiên ngoài vùng các bài: phanh dừng trong 3 giây, bật đèn khẩn cấp trong 5 giây, tắt trước khi đi tiếp. |
+| Tình huống nguy hiểm | `Course.hazards`, `hazard` | Còi hú và đèn trên xe bật ngẫu nhiên ngoài vùng các bài: phanh dừng trong 3 giây, bật đèn khẩn cấp trong 5 giây, nghe tút thì tắt rồi mới đi tiếp. |
 | Hộp số | `gearbox`, `lms:<id>:gearbox` | **Số sàn** (`manual`: côn, 1–5, N, R) hoặc **Số tự động** (`automatic`: P, R, N, D); chọn trước mỗi lần lái. |
 | Thi sa hình | `mode: "exam"` | Lái liên hoàn 11 bài trong thời gian của bộ luật, có một tình huống nguy hiểm. |
 | Luyện từng bài | `mode: "exercise"` | Lái một bài, xe đặt ngay trước bài; chỉ chấm bài đó và lỗi chung. |

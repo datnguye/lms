@@ -2,7 +2,7 @@
 <html lang="vi" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ôn thi bằng lái · Mockup</title>
 <link rel="icon" href="brand/goat-licence.svg" type="image/svg+xml">
 <style>
@@ -44,7 +44,8 @@ header.top { display: flex; align-items: center; gap: 16px; padding: 10px 20px; 
 .crumbs { flex: 1; color: var(--muted); font-size: .9rem; min-width: 0; }
 .crumbs a { color: var(--muted); }
 .top-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.scenario { display: flex; gap: 6px; align-items: center; font-size: .85rem; color: var(--muted); }
+.scenario { display: flex; gap: 6px; align-items: center; font-size: .85rem; color: var(--muted); min-width: 0; max-width: 100%; }
+#scenario { max-width: min(320px, 70vw); }
 main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -243,6 +244,294 @@ dialog.zoom { max-width: 96vw; width: auto; padding: 12px; }
 button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .option:active { transform: scale(.995); }
 .icon-btn { width: 44px; min-width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 1.2rem; }
+
+:root, [data-theme="dark"] { --grass: #23301f; --tree: #2e4428; --building: #3b3430; --asphalt: #4a4542; --paint: #f4efe6; --slope: #6d625a; --rail: #c9c2b8; --rail-bed: #6b5a48; --sign: #3d7bd9; --hazard: #f0b43c; --car: #c8433a; --glass: #2a2f38; --tyre: #111; --light-red: #ff4b3e; }
+[data-theme="light"] { --grass: #b9cda6; --tree: #8fae78; --building: #d8ccbb; --asphalt: #5a5552; --paint: #ffffff; --slope: #7b706a; --rail: #e6e1d9; --rail-bed: #8a735c; --sign: #2f6ec4; --hazard: #e09b12; --car: #b3352c; --glass: #2a2f38; --tyre: #111; --light-red: #e0281c; }
+.course { display: block; width: 100%; height: auto; border-radius: 10px; background: var(--grass); }
+.crumbs a { white-space: nowrap; }
+.c-label { font: 700 3.2px Montserrat, sans-serif; fill: var(--paint); }
+.c-small { font: 600 .9px Montserrat, sans-serif; fill: var(--paint); }
+.c-fault { font: 800 8.5px Montserrat, sans-serif; fill: #fff; }
+.course-wrap { position: relative; }
+.ex-pin { position: absolute; transform: translate(-50%, -50%); width: 30px; height: 30px; min-height: 30px; padding: 0; justify-content: center; border-radius: 50%; background: var(--panel); border: 2px solid var(--accent); color: var(--text); font-weight: 800; font-size: .85rem; }
+.ex-pin.focus { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+.course-note { font-size: .85rem; margin: 10px 0 0; }
+.haz-key { color: var(--hazard); }
+.lg { width: 14px; height: 14px; vertical-align: -2px; }
+.legend-inline { white-space: normal; }
+.sim-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.gearbox { border: 0; padding: 0; margin: 12px 0 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.gearbox legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
+.chip-radio { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 44px; font-weight: 600; }
+.chip-radio:has(input:checked) { border-color: var(--accent); background: var(--sel); }
+.chip-radio input { accent-color: var(--accent-fill); width: 18px; height: 18px; margin: 0; }
+.quota { border-left: 4px solid var(--line-strong); background: var(--panel-2); padding: 8px 12px; border-radius: 6px; margin: 0 0 4px; font-size: .92rem; }
+.quota.ok { border-color: var(--ok); } .quota.bad { border-color: var(--bad); }
+#ex-pick { max-width: 100%; min-height: 40px; flex: 1 1 200px; }
+.ex-list { list-style: none; padding: 0; margin: 0; }
+.ex-list > li { border-top: 1px solid var(--line); }
+.ex-list > li:first-child { border-top: 0; }
+.ex-list > li.focus { background: var(--sel); border-radius: 8px; }
+.ex-list summary::after { content: "▸"; margin-left: 6px; color: var(--muted); }
+.ex-list details[open] > summary::after { content: "▾"; }
+.ex-list summary { list-style: none; }
+.ex-list summary::-webkit-details-marker { display: none; }
+.ex-list summary, .ex-row { display: flex; gap: 10px; align-items: center; padding: 10px 6px; cursor: pointer; min-height: 44px; }
+.ex-row { cursor: default; }
+.ex-no { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--accent); font-weight: 800; font-size: .85rem; }
+.ex-name { flex: 1; font-weight: 600; min-width: 0; }
+.ex-meta { font-size: .85rem; white-space: nowrap; }
+.fault-table { margin: 0 0 10px 44px; width: calc(100% - 44px); font-size: .88rem; }
+.fault-table td { padding: 6px; }
+.fault-table td.stop { color: var(--bad); font-weight: 700; }
+.fault-items { margin: 0 0 10px 44px; padding: 0; list-style: none; font-size: .9rem; }
+.fault-items li { padding: 4px 0; }
+#app:has(main.drive-page) { height: 100dvh; display: flex; flex-direction: column; }
+main.drive-page { flex: 1; min-height: 0; max-width: none; width: 100%; display: flex; flex-direction: column; padding: 8px; gap: 8px; }
+.hud { display: flex; gap: 6px; flex-wrap: wrap; align-items: stretch; }
+.hud-cell { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px; display: flex; flex-direction: column; justify-content: center; min-width: 72px; }
+.hud-cell b { font-size: 1.15rem; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.wheel-row { display: flex; gap: 6px; align-items: center; }
+.mini-wheel { width: 24px; height: 24px; color: var(--text); flex: none; }
+.hud-cell.wheelc b { font-size: .95rem; white-space: nowrap; }
+.clutchc { flex-direction: row !important; align-items: center; gap: 6px; flex-wrap: wrap; }
+.clutchc .hud-k { flex-basis: 100%; }
+.clutch-bar { position: relative; width: 10px; height: 26px; border: 1px solid var(--line-strong); border-radius: 3px; overflow: hidden; display: flex; align-items: flex-end; }
+.clutch-bar i { display: block; width: 100%; background: var(--accent-fill); }
+.clutch-bar em { position: absolute; left: 0; right: 0; bottom: 36%; height: 28%; border-top: 1px dashed var(--muted); border-bottom: 1px dashed var(--muted); }
+.clutchc b { font-size: .85rem; white-space: nowrap; }
+.hud-cell.ex { flex: 1 1 220px; min-width: 0; } .hud-cell.ex b { font-size: .95rem; }
+.hud-cell.score b { font-size: 1.5rem; }
+.hud-cell.low { border-color: var(--bad); } .hud-cell.low b { color: var(--bad); }
+.hud-k { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.hud-sub { font-size: .75rem; color: var(--muted); }
+.gear { font-size: 1.5rem !important; }
+.rpm-bar { display: block; position: relative; height: 5px; background: var(--panel-2); border-radius: 3px; margin-top: 3px; overflow: hidden; }
+.rpm-bar i { display: block; height: 100%; background: var(--accent-fill); }
+.rpm-bar em { position: absolute; left: 66.6%; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, var(--bad) 0 3px, transparent 3px 6px); }
+.lamps { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 4px; align-content: center; font-size: .78rem; font-weight: 700; }
+.lamps li { border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+.lamps li.off { color: var(--muted); }
+.lamps li.on { border-color: var(--ok); color: var(--ok); }
+.lamps li.blink { animation: lampblink 1s steps(1) infinite; }
+@keyframes lampblink { 50% { background: var(--sel); } }
+.stage { position: relative; flex: 1; min-height: 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+.stage-view, .stage-view .course { width: 100%; height: 100%; border-radius: 0; }
+.stage-tools { position: absolute; left: 8px; top: 8px; display: flex; gap: 6px; }
+.stage-tools button { background: var(--panel); }
+.cams { display: flex; gap: 0; }
+.cams .tool-btn { border-radius: 0; margin-left: -1px; min-height: 44px; }
+.cams .tool-btn:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+.cams .tool-btn:last-child { border-radius: 0 8px 8px 0; }
+.stage-view canvas { display: block; width: 100%; height: 100%; }
+.no3d { position: absolute; left: 8px; right: 8px; top: 60px; margin: 0; background: var(--panel); padding: 6px 10px; border-radius: 8px; font-size: .85rem; }
+.tool-btn[aria-pressed="true"] { background: var(--accent-fill) !important; color: var(--on-accent); border-color: var(--accent-fill); }
+.minimap { position: absolute; right: 8px; top: 8px; width: min(30%, 240px); border: 2px solid var(--line-strong); border-radius: 10px; overflow: hidden; background: var(--grass); }
+.toast { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); margin: 0; background: var(--panel); color: var(--text); border: 2px solid var(--bad); border-radius: 999px; padding: 8px 16px; font-weight: 800; box-shadow: 0 4px 14px rgb(0 0 0 / .4); white-space: nowrap; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; }
+.cockpit { position: absolute; inset: 0; pointer-events: none; }
+.ck-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ck-mirror { position: absolute; background: transparent; border: 4px solid #0f0d0c; box-shadow: 0 2px 8px rgb(0 0 0 / .5); overflow: hidden; }
+.ck-mirror > div { width: 100%; height: 100%; }
+.ck-mirror.rear { left: 50%; top: 9%; width: min(26%, 300px); aspect-ratio: 3.4; transform: translateX(-50%); border-radius: 10px; }
+.ck-mirror.side { bottom: 21%; width: min(15%, 170px); aspect-ratio: 1.5; border-radius: 14px 30px 18px 12px; }
+.ck-mirror.left { left: 3.5%; } .ck-mirror.right { right: 3.5%; border-radius: 30px 14px 12px 18px; }
+.ck-wheel { position: absolute; left: 24%; bottom: -24%; width: min(46vh, 34%); transition: transform .05s linear; }
+.ck-cluster { position: absolute; left: calc(24% + min(23vh, 17%)); bottom: 13%; z-index: 1; width: min(24vh, 20%); transform: translateX(-50%); }
+.ck-pedal { display: none; }
+.wheel-float { position: absolute; right: 10px; bottom: 10px; width: 132px; display: flex; flex-direction: column; align-items: center; gap: 4px; background: rgb(20 17 16 / .55); border-radius: 14px; padding: 8px; color: #f1e8dc; font-weight: 700; font-size: .85rem; }
+.wheel-float .ck-wheel { position: static; width: 100%; }
+.minimap { pointer-events: none; }
+.stage:has(.wheel-float) .minimap { top: 8px; }
+@media (max-width: 520px) { .stage:has(.wheel-float) .minimap { top: 60px; bottom: auto; width: 30%; } }
+.stage:has(.gaps) .wheel-float { bottom: 56px; }
+.stage:has(.gaps) .guide-key { right: auto; left: 50%; transform: translateX(-50%); bottom: auto; top: 112px; }
+@media (max-width: 520px) { .wheel-float { width: 86px; font-size: .72rem; padding: 5px; } .stage:has(.gaps) .wheel-float { bottom: 64px; } }
+.gaps { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); margin: 0; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; font-size: .9rem; }
+.guide-key { position: absolute; right: 8px; bottom: 56px; margin: 0; background: var(--panel); border-radius: 8px; padding: 4px 10px; font-size: .8rem; }
+.gk.f { color: #c99a00; } .gk.r { color: #1f8fb8; }
+[data-theme="dark"] .gk.f { color: #f0c419; } [data-theme="dark"] .gk.r { color: #4cc3e8; }
+.stage:has(.cockpit) .fault-log { bottom: auto; top: 60px; }
+.stage:has(.cockpit) .toast { top: 32%; }
+.stage:has(.gaps) .fault-log { bottom: 56px; }
+@media (max-width: 520px) { .ck-mirror.rear { top: 26%; } .stage:has(.cockpit) .fault-log { display: none; }
+  .stage:has(.gaps) .minimap { display: none; } .stage:has(.gaps) .fault-log { top: auto; bottom: 64px; } .stage:has(.toast) .minimap { display: none; } .gaps { font-size: .75rem; white-space: normal; text-align: center; border-radius: 10px; width: calc(100% - 16px); } .guide-key { display: none; } .ck-mirror.side { width: 22%; bottom: 26%; } .ck-mirror.rear { width: 40%; } .ck-wheel { left: 10%; width: 56%; bottom: -14%; } .ck-cluster { left: 38%; width: 34%; } }
+.tutorial { position: absolute; right: 8px; top: 60px; width: min(360px, calc(100% - 16px)); background: var(--panel); border: 2px solid var(--accent); border-radius: 12px; padding: 12px 14px; max-height: calc(100% - 76px); overflow: auto; }
+.tutorial h2 { font-size: 1rem; margin: 0 0 6px; }
+.tut-now { font-weight: 700; font-size: 1.05rem; margin: 0 0 8px; }
+.tut-all summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: .85rem; color: var(--muted); }
+.cams[hidden] { display: none; }
+.tut-list { list-style: none; margin: 0; padding: 0; font-size: .85rem; color: var(--muted); }
+.tut-list li.done { color: var(--ok); } .tut-list li.now { color: var(--text); font-weight: 700; }
+.stage:has(.tutorial) .minimap, .stage:has(.tutorial) .fault-log { display: none; }
+.toast.info { border-color: var(--line-strong); }
+@media (max-width: 520px) { .toast { white-space: normal; text-align: center; border-radius: 14px; } }
+.hazard-alert { pointer-events: none; position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgb(0 0 0 / .35); color: #fff; text-align: center; padding: 16px; }
+.hazard-alert b { font-size: 1.6rem; background: #8f1d14; padding: 4px 14px; border-radius: 8px; }
+.hazard-alert span:last-child { background: rgb(0 0 0 / .6); padding: 4px 10px; border-radius: 6px; font-weight: 600; }
+.hz-light { width: 64px; height: 64px; border-radius: 50%; background: #ff3b2f; box-shadow: 0 0 40px 12px rgb(255 59 47 / .7); animation: sparkle .4s steps(2) infinite alternate; }
+.ready { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(520px, calc(100% - 16px)); background: var(--panel); border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; }
+.ready p { margin: 0; flex: 1; font-size: .92rem; }
+.fault-log { position: absolute; left: 8px; bottom: 8px; width: min(340px, calc(100% - 16px)); background: var(--panel); border: 1px solid var(--line-strong); border-radius: 10px; padding: 0 12px; max-height: 40%; overflow: auto; font-size: .88rem; }
+.fault-log summary { cursor: pointer; font-weight: 700; padding: 10px 0; min-height: 44px; }
+.fault-log ol { margin: 0 0 10px; padding-left: 18px; }
+.fault-log p { margin: 0 0 10px; }
+.stage:has(.ready) .fault-log { display: none; }
+.touch, .tc { display: none; }
+.ex-short { display: none; }
+.tc button { min-width: 44px; min-height: 44px; padding: 0 8px; justify-content: center; font-size: 1.05rem; background: rgb(29 25 23 / .82); color: #f1e8dc; border-color: #74665d; }
+.tc button[aria-checked="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+.tc button[aria-pressed="true"] { border: 2px solid #8fc79a; position: relative; }
+.tc button[aria-pressed="true"]::after { content: "✓"; position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: #2c6a3a; color: #fff; font-size: .7rem; display: grid; place-items: center; }
+.tc button[data-sig="left"][aria-pressed="true"], .tc button[data-sig="right"][aria-pressed="true"], .tc button[data-sig="hazard"][aria-pressed="true"] { animation: lampblink 1s steps(1) infinite; }
+.tc, .tc * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.tc-clutch { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.tc-lock { font-size: .72rem !important; min-height: 32px !important; padding: 0 6px !important; white-space: nowrap; }
+dialog:has(.share-img) { max-width: 560px; }
+.share-img { display: block; width: 100%; height: auto; border-radius: 10px; margin: 0 0 10px; }
+.voice-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px 16px; }
+.voice-list li { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; }
+.voice-list .play { width: 44px; min-width: 44px; height: 44px; justify-content: center; padding: 0; }
+.touch-guide { padding-left: 18px; } .touch-guide li { margin-bottom: 6px; }
+html.driving { overscroll-behavior: none; }
+.tc-row { display: flex; gap: 6px; }
+.tc-wheel { position: relative; width: var(--wheel, 150px); aspect-ratio: 1; touch-action: none; border-radius: 50%; cursor: grab; }
+.tc-wheel .ck-wheel { position: static; width: 100%; height: 100%; filter: drop-shadow(0 3px 6px rgb(0 0 0 / .5)); }
+.tc-wheel svg circle:first-child { stroke: #201b18; }
+.tc-turns { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); background: rgb(20 17 16 / .85); color: #f1e8dc; border-radius: 999px; padding: 2px 8px; font-weight: 700; font-size: .78rem; white-space: nowrap; }
+.tc-drive { display: flex; gap: 10px; align-items: flex-end; }
+.tc-gate { display: grid; gap: 4px; }
+.tc-gate { gap: 8px; }
+.tc-gate.manual { grid-template-columns: repeat(4, 44px); grid-template-rows: 44px 44px; }
+.tc-gate.manual button { min-width: 44px; min-height: 44px; padding: 0; font-weight: 800; }
+.tc-gate.auto { grid-template-columns: 44px; }
+.tc-pedals { display: flex; gap: 8px; align-items: flex-end; }
+.tc-pedal { position: relative; width: 58px; height: var(--pedal, 120px); border-radius: 12px; border: 2px solid #74665d; background: rgb(29 25 23 / .82); color: #f1e8dc; display: flex; align-items: flex-start; justify-content: center; padding-top: 8px; font-size: .85rem; touch-action: none; overflow: hidden; user-select: none; }
+.tc-pedal.gas { width: 52px; height: calc(var(--pedal, 120px) * 1.15); }
+.tc-pedal b { position: relative; z-index: 1; }
+.tc-fill { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(to top, rgb(165 52 43 / .9), rgb(165 52 43 / .4)); }
+.tc-pedal::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 10px; height: 34%; background: repeating-linear-gradient(0deg, #3b322d 0 3px, transparent 3px 8px); border-radius: 4px; }
+.tc-pedal.clutch::before { content: "nửa côn"; position: absolute; left: 0; right: 0; top: 32%; height: 30%; border-top: 1px dashed #b9aa9a; border-bottom: 1px dashed #b9aa9a; font-size: .6rem; color: #b9aa9a; text-align: center; padding-top: 2px; }
+.rotate-hint { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; border: 0; border-radius: 0; z-index: 5; background: rgb(20 17 16 / .92); color: #f1e8dc; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; gap: 6px; }
+.rotate-hint .row { justify-content: center; }
+.rotate-hint h2 { margin: 0; }
+.rotate-hint .rot-phone { font-size: 3rem; animation: tilt 1.6s ease-in-out infinite alternate; }
+@keyframes tilt { to { transform: rotate(-90deg); } }
+@media (pointer: coarse), (max-width: 900px) {
+  #app:has(main.drive-page) header.top { display: none; }
+  main.drive-page { touch-action: none; padding: 0; gap: 0; position: relative; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .drive-page .touch { display: none !important; }
+  .drive-page .tc { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; padding: 6px 8px 8px; pointer-events: none; }
+  .drive-page .tc > * { pointer-events: auto; }
+  .tc-left, .tc-right { display: flex; flex-direction: column; gap: 8px; }
+  .tc-left { align-items: flex-start; } .tc-right { align-items: flex-end; }
+  .drive-page .hud { gap: 4px; padding: 4px 6px; flex-wrap: wrap; }
+  .drive-page .hud-cell { padding: 2px 8px; min-width: 0; flex: none; border-radius: 8px; }
+  .drive-page .hud-cell b { font-size: .95rem; }
+  .drive-page .hud-cell.ex { flex: 1 1 auto; min-width: 120px; order: 0; flex-basis: auto; }
+  .drive-page .hud-cell.ex b { font-size: .8rem; line-height: 1.2; }
+  .drive-page .hud-k { font-size: .6rem; }
+  .drive-page .hud-cell.wheelc, .drive-page .hud-cell.clutchc, .drive-page .hud-cell.rpm .rpm-bar, .drive-page .hud-sub { display: none; }
+  .drive-page .lamps { flex-wrap: nowrap; font-size: .66rem; }
+  .drive-page .lamps li.off { display: none; }
+  .drive-page .stage { border-radius: 0; border: 0; }
+  .drive-page .wheel-float, .drive-page .guide-key { display: none; }
+  .drive-page .stage-tools { top: 6px; left: 6px; }
+  .drive-page .stage-tools .icon-btn, .drive-page .cams .tool-btn { min-height: 44px; height: 44px; }
+  .drive-page .minimap { width: 22vw; max-width: 170px; top: 6px; right: 6px; bottom: auto; }
+  .drive-page .fault-log { top: 52px; bottom: auto; left: 6px; width: auto; max-width: 46vw; }
+  .drive-page .toast { top: 52px; font-size: .85rem; }
+  .drive-page .gaps { bottom: auto; top: 96px; font-size: .75rem; }
+  .drive-page .ready { bottom: auto; top: 50%; transform: translate(-50%, -50%); }
+  .drive-page .tutorial { top: 52px; right: 6px; width: min(300px, 46vw); max-height: 45%; font-size: .85rem; }
+  .drive-page .tutorial .tut-now { font-size: .9rem; }
+}
+@media (pointer: coarse) and (orientation: landscape), (max-width: 900px) and (orientation: landscape) {
+  main.drive-page { display: block; height: 100dvh; }
+  .drive-page .hud { pointer-events: none; position: absolute; top: 4px; left: 300px; right: calc(16vw + 14px); z-index: 3; flex-wrap: nowrap; padding: 0; }
+  .drive-page .hud .ex-full, .drive-page .lamps, .drive-page .hud-cell.rpm { display: none; }
+  .drive-page .hud .ex-short { display: block; white-space: nowrap; }
+  .drive-page .hud-cell.ex { flex: 1 1 auto; min-width: 0; }
+  .drive-page .hud-cell b { font-size: .85rem; } .drive-page .hud-cell.score b { font-size: 1rem; }
+  .drive-page .hud-cell { background: rgb(29 25 23 / .7); border-color: transparent; }
+  .drive-page .stage { position: absolute; inset: 0; }
+  .drive-page .tc { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; --wheel: min(42vh, 170px); --pedal: min(30vh, 120px); }
+  .drive-page .tc-right .tc-row { order: -1; }
+  .drive-page .stage-tools { top: 4px; }
+  .drive-page .cams .tool-btn { padding: 0 7px; font-size: .74rem; }
+  .drive-page .stage-tools .icon-btn { width: 44px; min-width: 44px; }
+  .drive-page .fault-log { bottom: auto !important; }
+  .drive-page .hazard-alert { left: calc(var(--wheel, 170px) + 24px); right: 420px; inset-block: 50px 8px; padding: 8px; }
+  .drive-page .hazard-alert b { font-size: 1.1rem; } .drive-page .hazard-alert span:last-child { font-size: .8rem; }
+  .drive-page .tutorial { left: 50%; right: auto; transform: translateX(-50%); top: 52px; width: min(300px, 34vw); max-height: calc(100% - 64px); background: rgb(29 25 23 / .88); color: #f1e8dc; }
+  .drive-page .ck-mirror.rear { top: 20%; }
+  .drive-page .gaps { top: 52px; bottom: auto; left: 50%; }
+  .drive-page .toast { top: 54px; }
+  .drive-page .minimap { top: 4px; width: 16vw; }
+  .drive-page .fault-log { top: 50px; }
+  .drive-page .ready, .drive-page .tutorial { left: 50%; right: auto; top: 48px; bottom: auto; transform: translateX(-50%); width: min(340px, 40vw); max-height: calc(100% - 60px); overflow: auto; }
+  .drive-page .ready { flex-direction: column; align-items: stretch; font-size: .82rem; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-width: 720px) { .drive-page .hud .ex-short { display: none; } .drive-page .hud { left: 300px; } }
+@media (pointer: coarse) and (orientation: portrait), (max-width: 900px) and (orientation: portrait) {
+  main.drive-page { display: flex; flex-direction: column; height: 100dvh; }
+  .drive-page .stage { flex: 1; min-height: 0; }
+  .drive-page .tc { --wheel: min(40vw, 160px); --pedal: min(15vh, 110px); background: #141110; }
+  .drive-page .tc-drive { flex-direction: column; align-items: flex-end; gap: 6px; }
+  .drive-page .tc-left { align-self: stretch; justify-content: space-between; }
+  .drive-page .tc-gate.manual { grid-template-columns: repeat(4, 34px); grid-template-rows: 34px 34px; }
+  .drive-page .tc-gate.manual button { min-width: 34px; min-height: 34px; }
+  .drive-page .tc-pedal { width: 50px; font-size: .7rem; } .drive-page .tc-pedal.gas { width: 48px; }
+  .drive-page .tc-right .tc-row button, .drive-page .tc-left .tc-row button { min-width: 44px; padding: 0 4px; }
+}
+@media (max-width: 900px), (pointer: coarse) {
+  .touch { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+  .wheel-pad { display: flex; gap: 6px; align-items: center; }
+  .wheel-pad button { width: 56px; height: 56px; font-size: 1.5rem; justify-content: center; }
+  .wheel-ind { font-size: .8rem; color: var(--muted); }
+  .touch-btns { display: flex; gap: 4px; }
+  .touch-btns button { width: 44px; min-width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .touch-btns button[aria-pressed="true"] { background: var(--sel); border-color: var(--accent); }
+  .touch-btns select { min-height: 44px; }
+  .pedals { display: flex; gap: 6px; justify-content: flex-end; }
+  .pedal { height: 56px; min-width: 56px; justify-content: center; font-size: .85rem; }
+  .pedal.gas { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+  .fault-log:not([open]) { width: auto; }
+  .hide-touch { display: none; }
+}
+@media (max-width: 900px) {
+  .sim-grid { grid-template-columns: minmax(0, 1fr); }
+  .lamps { font-size: .72rem; padding: 0; }
+  .lamps li { padding: 1px 5px; }
+}
+@media (max-width: 520px) {
+  .hud-cell { min-width: 0; padding: 3px 8px; flex: 1 1 auto; }
+  .hud-cell.ex { order: -1; flex-basis: 100%; }
+  .hud-cell.rpm, .hud-cell.wheelc, .hud-cell.clutchc { flex: 1 1 28%; }
+  .hud-cell.rpm .rpm-bar { display: none; }
+  .hud-cell.wheelc b, .clutchc b { font-size: .8rem; }
+  .mini-wheel { width: 18px; height: 18px; }
+  .hud-cell b { font-size: 1rem; } .hud-cell.score b, .gear { font-size: 1.2rem !important; }
+  .touch { grid-template-columns: 1fr 1fr; }
+  .touch-btns { grid-column: 1 / -1; grid-row: 1; justify-content: center; }
+  .wheel-pad button { width: 52px; height: 52px; }
+  .minimap { width: 34%; top: auto; bottom: 8px; }
+  .toast { top: 60px; font-size: .88rem; }
+  .ex-pin { width: 24px; height: 24px; min-height: 24px; font-size: .72rem; }
+  .fault-table { margin-left: 0; width: 100%; }
+  #app:has(main.drive-page) .crumbs { display: none; }
+  .cams .tool-btn { padding: 6px 8px; font-size: .82rem; white-space: nowrap; }
+  .fault-items { margin-left: 0; }
+}
+.auth { max-width: 460px; margin: 0 auto; }
+.text-in { font: inherit; font-size: 1.1rem; background: var(--panel-2); color: var(--text); border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; width: 100%; min-height: 44px; }
+.phone { display: flex; gap: 8px; align-items: center; }
+.phone .cc { font-weight: 700; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel-2); }
+.auth label { font-weight: 700; }
+.consent-check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400 !important; font-size: .92rem; }
+.consent-check input { width: 20px; height: 20px; flex: none; margin-top: 2px; accent-color: var(--accent-fill); }
+.acct { font-size: .88rem; font-weight: 600; }
+.err { color: var(--bad); font-weight: 600; margin: 0; }
+.err[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
@@ -252,6 +541,695 @@ button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit
 <dialog id="dlg" aria-labelledby="dlg-title"></dialog>
 <div id="live" class="sr-only" aria-live="polite"></div>
 <script src="data/modules.js"></script>
+<script src="vendor/three.min.js"></script>
+<script>
+const R3 = { renderer: null, scene: null, camera: null, car: null, wheels: [], hazardLamp: null };
+const CAMS = [['chase', 'Sau xe'], ['cabin', 'Trong xe'], ['top', 'Trên cao']];
+function groundZ(x, y) {
+  if (y < 114 || y > 122 || x < 50 || x > 88) return 0;
+  return x < 65 ? (x - 50) * 0.1 : x <= 73 ? 1.5 : (88 - x) * 0.1;
+}
+function sampleRoute(d, step = 0.5) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.style.cssText = 'position:absolute;width:0;height:0';
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', d); svg.append(path); document.body.append(svg);
+  const len = path.getTotalLength(); const pts = [];
+  for (let s = 0; s <= len; s += step) { const q = path.getPointAtLength(s); pts.push([q.x, q.y]); }
+  const end = path.getPointAtLength(len); pts.push([end.x, end.y]);
+  svg.remove();
+  return pts;
+}
+function routePolyline() {
+  const straight = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); const out = [a]; for (let t = 2.5; t < l - 2.5; t += 1) out.push([a[0] + ((b[0] - a[0]) * t) / l, a[1] + ((b[1] - a[1]) * t) / l]); return out; };
+  const v = [[20, 118], [110, 118], [110, 109.2], [160, 109.2], [160, 62], [110, 62]];
+  const pts = v.slice(0, -1).flatMap((p, i) => straight(p, v[i + 1]));
+  pts.push(...sampleRoute(S_CURVE, 0.5));
+  const w = [[80, 62], [12, 62], [12, 8], [135, 8], [135, 95], [12, 95], [12, 110]];
+  pts.push(...w.slice(0, -1).flatMap((p, i) => straight(p, w[i + 1])));
+  pts.push(...sampleRoute('M12 110 Q12 118 20 118', 0.5));
+  return pts;
+}
+function stripeRibbon(mesh, pts) {
+  const uv = []; let dist = 0;
+  pts.forEach((p, i) => { if (i) dist += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); uv.push(dist / 3, 0, dist / 3, 1); });
+  mesh.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const tex = canvasTex(2, 1, (g) => { g.fillStyle = '#d2211e'; g.fillRect(0, 0, 1, 1); g.fillStyle = '#f2f2ee'; g.fillRect(1, 0, 1, 1); });
+  tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.wrapS = THREE.RepeatWrapping; tex.generateMipmaps = false;
+  mesh.material.map = tex; mesh.material.needsUpdate = true; return mesh;
+}
+function ribbon(pts, offset, width, lift, color) {
+  const pos = []; const idx = [];
+  const norm = (p, q) => { const dx = q[0] - p[0]; const dy = q[1] - p[1]; const l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
+  pts.forEach((p, i) => {
+    const n1 = norm(pts[Math.max(0, i - 1)], pts[Math.max(1, i)]); const n2 = norm(pts[Math.min(pts.length - 2, i)], pts[Math.min(pts.length - 1, i + 1)]);
+    let mx = n1[0] + n2[0]; let my = n1[1] + n2[1]; const ml = Math.hypot(mx, my) || 1; mx /= ml; my /= ml;
+    const k = Math.min(3, 1 / Math.max(0.33, mx * n1[0] + my * n1[1]));
+    for (const side of [-1, 1]) {
+      const o = (offset + (side * width) / 2) * k;
+      const x = p[0] + mx * o; const y = p[1] + my * o;
+      pos.push(x, groundZ(x, y) + lift, y);
+    }
+    if (i) { const j = i * 2; idx.push(j - 2, j - 1, j, j - 1, j + 1, j); }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
+}
+function box(w, h, d, color, x, y, z, ry = 0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color }));
+  m.position.set(x, y, z); m.rotation.y = ry; return m;
+}
+function paint(w, d, x, y, rot = 0) { return box(w, 0.02, d, 0xf4efe6, x, groundZ(x, y) + 0.03, y, rot); }
+function label(text, x, y, h = 3.2, bg = '#1d1917', fg = '#f1e8dc') {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const g = c.getContext('2d'); g.fillStyle = bg; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill();
+  g.lineWidth = 8; g.strokeStyle = '#e08a7a'; g.stroke(); g.fillStyle = fg; g.font = '800 64px Montserrat, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 64, 68);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) }));
+  s.scale.set(1.6, 1.6, 1); s.position.set(x, h, y);
+  const pole = box(0.08, h - 0.8, 0.08, 0x8a8a8a, x, (h - 0.8) / 2, y);
+  const grp = new THREE.Group(); grp.add(s, pole); return grp;
+}
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
+function roadText(text, x, y, size, deg) {
+  const t = canvasTex(512, 128, (g) => { g.fillStyle = '#f4efe6'; g.font = '900 96px Montserrat, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 68); });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size * 4, size), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
+  m.rotation.x = -Math.PI / 2; m.rotation.z = (deg * Math.PI) / 180; m.position.set(x, groundZ(x, y) + 0.04, y); return m;
+}
+function drawSign(g, kind, text) {
+  const tri = (inner) => { g.fillStyle = '#d8231a'; g.beginPath(); g.moveTo(64, 6); g.lineTo(124, 116); g.lineTo(4, 116); g.closePath(); g.fill(); g.fillStyle = '#f6c90e'; g.beginPath(); g.moveTo(64, 26); g.lineTo(108, 106); g.lineTo(20, 106); g.closePath(); g.fill(); g.fillStyle = '#111'; g.strokeStyle = '#111'; g.lineWidth = 5; inner(); };
+  if (kind === 'stop') { g.fillStyle = '#d8231a'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + (i * Math.PI) / 4; g.lineTo(64 + Math.cos(a) * 60, 64 + Math.sin(a) * 60); } g.fill(); g.fillStyle = '#fff'; g.font = '900 34px sans-serif'; g.textAlign = 'center'; g.fillText('STOP', 64, 76); }
+  if (kind === 'ped') tri(() => { g.beginPath(); g.arc(64, 52, 6, 0, 7); g.fill(); g.beginPath(); g.moveTo(64, 60); g.lineTo(62, 82); g.lineTo(52, 100); g.moveTo(62, 82); g.lineTo(74, 100); g.moveTo(52, 70); g.lineTo(76, 72); g.stroke(); });
+  if (kind === 'up' || kind === 'down') tri(() => { g.beginPath(); g.moveTo(30, 100); g.lineTo(98, kind === 'up' ? 60 : 100); g.lineTo(98, 100); g.closePath(); g.fill(); g.font = '800 20px sans-serif'; g.textAlign = 'center'; g.fillText('10%', 64, 72); });
+  if (kind === 'cross') tri(() => { g.fillRect(58, 46, 12, 56); g.fillRect(36, 68, 56, 12); });
+  if (kind === 'lights') tri(() => { g.fillRect(52, 44, 24, 58); ['#d8231a', '#f6c90e', '#2c9a4a'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(64, 54 + i * 18, 6, 0, 7); g.fill(); }); });
+  if (kind === 'rail') tri(() => { g.fillRect(36, 92, 56, 6); g.fillRect(46, 60, 40, 30); g.fillRect(40, 70, 10, 20); g.beginPath(); g.arc(54, 94, 5, 0, 7); g.arc(78, 94, 5, 0, 7); g.fill(); });
+  if (kind === 'straight') { g.fillStyle = '#1f5fb0'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(64, 20); g.lineTo(92, 56); g.lineTo(74, 56); g.lineTo(74, 104); g.lineTo(54, 104); g.lineTo(54, 56); g.lineTo(36, 56); g.closePath(); g.fill(); }
+  if (kind === 'parking') { g.fillStyle = '#1f5fb0'; g.fillRect(6, 6, 116, 116); g.fillStyle = '#fff'; g.font = '900 90px sans-serif'; g.textAlign = 'center'; g.fillText('P', 64, 98); }
+  if (kind === 'crossbuck') { g.translate(64, 64); for (const r of [0.6, -0.6]) { g.save(); g.rotate(r); g.fillStyle = '#d8231a'; g.fillRect(-62, -11, 124, 22); g.fillStyle = '#fff'; for (let i = -3; i <= 3; i += 2) g.fillRect(i * 16 - 8, -11, 16, 22); g.restore(); } }
+  if (kind === 'aux') { g.fillStyle = '#1f5fb0'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#fff'; g.font = '800 30px Montserrat, sans-serif'; g.textAlign = 'center'; g.fillText(text[0], 128, 54); g.fillText(text[1], 128, 94); }
+}
+function signPost(x, y, kind, text) {
+  const wide = kind === 'aux';
+  const tex = canvasTex(wide ? 256 : 128, 128, (g) => drawSign(g, kind, text));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex }));
+  sp.scale.set(wide ? 1.8 : 0.9, 0.9, 1); sp.position.set(x, groundZ(x, y) + 2.2, y);
+  const pole = box(0.07, 1.8, 0.07, 0x8a8a8a, x, groundZ(x, y) + 0.9, y);
+  const grp = new THREE.Group(); grp.add(sp, pole); return grp;
+}
+function smoothShape(pts) {
+  const sh = new THREE.Shape(); sh.moveTo(...pts[0]);
+  for (let i = 1; i < pts.length; i++) { const p = pts[i]; if (p.length === 4) sh.quadraticCurveTo(p[0], p[1], p[2], p[3]); else sh.lineTo(p[0], p[1]); }
+  return sh;
+}
+function shell(pts, depth, bevel, mat) {
+  const g = new THREE.ExtrudeGeometry(smoothShape(pts), { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 5, curveSegments: 18 });
+  g.translate(0, 0, -depth / 2); g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
+}
+function buildCar() {
+  const car = new THREE.Group();
+  const silver = new THREE.MeshPhongMaterial({ color: 0xb8bdc3, specular: 0xffffff, shininess: 70 });
+  const glassMat = new THREE.MeshPhongMaterial({ color: 0x1b2630, specular: 0x9fb4c8, shininess: 110 });
+  const black = new THREE.MeshPhongMaterial({ color: 0x141414, shininess: 30 });
+  const body = shell([[-2.0, 0.36], [-1.62, 0.36], [-1.6, 0.62, -1.3, 0.64], [-1.0, 0.62, -0.98, 0.36], [0.98, 0.36], [1.0, 0.62, 1.3, 0.64], [1.6, 0.62, 1.62, 0.36], [2.04, 0.36], [2.12, 0.4, 2.13, 0.52], [2.13, 0.64], [2.1, 0.76, 1.9, 0.8], [1.1, 0.92], [-1.6, 0.96], [-2.02, 0.94, -2.08, 0.84], [-2.12, 0.6], [-2.11, 0.4, -2.0, 0.36]], 1.58, 0.06, silver);
+  const glass = shell([[-1.55, 0.97], [0.95, 0.95], [0.55, 1.18, 0.28, 1.36], [-0.85, 1.4], [-1.25, 1.3, -1.55, 0.97]], 1.34, 0.06, glassMat);
+  const roof = shell([[0.26, 1.37], [-0.84, 1.41], [-0.84, 1.45], [0.26, 1.42]], 1.26, 0.06, silver);
+  const parts = [body, glass, roof];
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); car.add(m); return m; };
+  add(new THREE.BoxGeometry(0.06, 0.2, 1.1), black, 2.18, 0.48, 0);
+  add(new THREE.BoxGeometry(0.05, 0.07, 0.6), black, 2.18, 0.68, 0);
+  for (const z of [-0.84, 0.84]) add(new THREE.BoxGeometry(2.0, 0.08, 0.04), black, 0, 0.37, z);
+  for (const z of [-0.62, 0.62]) {
+    add(new THREE.BoxGeometry(0.08, 0.1, 0.36), new THREE.MeshBasicMaterial({ color: 0xfff6d8 }), 2.1, 0.72, z, 0, z > 0 ? 0.35 : -0.35, -0.25);
+    add(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 14), new THREE.MeshBasicMaterial({ color: 0xffffff }), 2.18, 0.44, z * 1.1, 0, 0, Math.PI / 2);
+    add(new THREE.BoxGeometry(0.05, 0.1, 0.34), new THREE.MeshBasicMaterial({ color: 0xc81e1e }), -2.16, 0.78, z);
+    const mirror = add(new THREE.SphereGeometry(0.11, 14, 10), silver, 0.92, 1.0, Math.sign(z) * 0.9); mirror.scale.set(1, 0.75, 1.3); (R3.outside ??= []).push(mirror);
+    add(new THREE.BoxGeometry(0.02, 0.5, 0.01), black, 0.15, 0.68, Math.sign(z) * 0.86);
+    add(new THREE.BoxGeometry(0.02, 0.5, 0.01), black, -0.9, 0.68, Math.sign(z) * 0.86);
+    add(new THREE.BoxGeometry(0.15, 0.03, 0.02), new THREE.MeshPhongMaterial({ color: 0x8c9196 }), 0.32, 0.86, Math.sign(z) * 0.87);
+    add(new THREE.BoxGeometry(0.15, 0.03, 0.02), new THREE.MeshPhongMaterial({ color: 0x8c9196 }), -0.72, 0.86, Math.sign(z) * 0.87);
+  }
+  const plateTex = canvasTex(256, 64, (g) => { g.fillStyle = '#f7f7f2'; g.fillRect(0, 0, 256, 64); g.strokeStyle = '#111'; g.lineWidth = 4; g.strokeRect(2, 2, 252, 60); g.fillStyle = '#111'; g.font = '800 40px sans-serif'; g.textAlign = 'center'; g.fillText('SH-17', 128, 46); });
+  for (const x of [2.215, -2.19]) add(new THREE.PlaneGeometry(0.46, 0.12), new THREE.MeshBasicMaterial({ map: plateTex }), x, 0.5, 0, 0, x > 0 ? Math.PI / 2 : -Math.PI / 2);
+  const hoodTex = canvasTex(256, 256, (g) => { g.strokeStyle = '#2b55c9'; g.lineWidth = 16; g.beginPath(); g.ellipse(128, 128, 112, 80, 0, 0, 7); g.stroke(); g.fillStyle = '#2b55c9'; g.font = '900 120px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('17', 128, 136); });
+  add(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ map: hoodTex, transparent: true }), 1.5, 0.94, 0, -Math.PI / 2, 0, 0); car.children.at(-1).rotation.set(-Math.PI / 2, 0.13, -Math.PI / 2, 'YXZ');
+  const signTex = canvasTex(512, 128, (g) => { g.fillStyle = '#fafafa'; g.fillRect(0, 0, 512, 128); [['#d8231a', 0], ['#f0c419', 1], ['#1f5fb0', 2]].forEach(([c, i]) => { g.fillStyle = c; g.fillRect(0, 22 + i * 30, 60, 26); g.fillRect(452, 22 + i * 30, 60, 26); }); g.fillStyle = '#1f3f9a'; g.font = '900 60px Montserrat, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('XE SÁT HẠCH', 256, 68, 370); });
+  const signMat = new THREE.MeshPhongMaterial({ color: 0xfafafa });
+  const roofSign = add(new THREE.BoxGeometry(0.16, 0.24, 1.15), [new THREE.MeshBasicMaterial({ map: signTex }), new THREE.MeshBasicMaterial({ map: signTex }), signMat, signMat, signMat, signMat], -0.3, 1.6, 0);
+  const beacons = [0x2f6cf0, 0xf2a41c, 0xe0281c].map((c, i) => { const m = add(new THREE.CylinderGeometry(0.07, 0.08, 0.13, 16), new THREE.MeshBasicMaterial({ color: c }), -0.3, 1.79, -0.35 + i * 0.35); add(new THREE.SphereGeometry(0.07, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: c }), -0.3, 1.855, -0.35 + i * 0.35); return m; });
+  car.add(...parts);
+  const dash = new THREE.Group(); car.add(dash);
+  R3.body = body; R3.see = [body, roof]; R3.upper = [glass, roof, roofSign, ...beacons, ...car.children.filter((m) => m.geometry?.type === 'SphereGeometry' && m.position.y > 1.8)]; R3.dash = dash;
+  R3.wheels = [[1.3, -0.76], [1.3, 0.76], [-1.3, -0.76], [-1.3, 0.76]].map(([x, z]) => {
+    const holder = new THREE.Group(); holder.position.set(x, 0.31, z);
+    const tyre = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.09, 12, 28), new THREE.MeshLambertMaterial({ color: 0x151515 }));
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.17, 20), new THREE.MeshPhongMaterial({ color: 0xc9ccd0, shininess: 90 }));
+    rim.rotation.x = Math.PI / 2;
+    const spokes = new THREE.Group(); for (let i = 0; i < 5; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.17, 0.02), black); sp.position.set(0, 0, Math.sign(z) * 0.09); sp.rotation.z = (i * Math.PI * 2) / 5; spokes.add(sp); }
+    holder.add(tyre, rim, spokes); car.add(holder); return holder;
+  });
+  return car;
+}
+function buildCourse() {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xa9c8e8);
+  scene.fog = new THREE.Fog(0xa9c8e8, 90, 260);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x445533, 1.1));
+  const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(80, 60, 200); scene.add(fill);
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-60, 120, 40); scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 500), new THREE.MeshLambertMaterial({ color: 0x5f8a4a }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(86, -0.02, 64); scene.add(ground);
+  const route = routePolyline();
+  scene.add(ribbon(route, 0, 4, 0, 0x4a4542));
+  const southGap = ([x, y]) => Math.abs(y - 8) < 1 && DOC_APRONS.concat(NGANG_POCKETS).some(([a, , c]) => x > a - 0.3 && x < c + 0.3);
+  const crossGap = ([x, y]) => (Math.abs(x - 135) < 2.3 && Math.abs(y - 62) < 3) || (Math.abs(y - 62) < 2.3 && Math.abs(x - 135) < 3);
+  const pieces = (skip) => { const out = []; let cur = []; route.forEach((pt) => { if (skip(pt)) { if (cur.length > 1) out.push(cur); cur = []; } else cur.push(pt); }); if (cur.length > 1) out.push(cur); return out; };
+  for (const [o, skip] of [[-1.95, crossGap], [1.95, (pt) => crossGap(pt) || southGap(pt)]]) for (const piece of pieces(skip)) scene.add(ribbon(piece, o, 0.1, 0.02, 0xf4efe6), stripeRibbon(ribbon(piece, o * 1.1, 0.3, 0.15, 0xffffff), piece));
+  scene.add(box(4.4, 0.01, 4.4, 0x4a4542, 135, 0.012, 62));
+  const kerb = (x1, y1, x2, y2) => { const len = Math.hypot(x2 - x1, y2 - y1); const n = Math.max(1, Math.round(len / 1.5)); for (let i = 0; i < n; i++) { const t0 = i / n; const t1 = (i + 1) / n; const cx = x1 + (x2 - x1) * (t0 + t1) / 2; const cy = y1 + (y2 - y1) * (t0 + t1) / 2; scene.add(box(Math.abs(x2 - x1) / n || 0.3, 0.15, Math.abs(y2 - y1) / n || 0.3, i % 2 ? 0xf2f2ee : 0xd2211e, cx, 0.075, cy)); } };
+  DOC_CX.forEach((x, i) => {
+    const [a, b, c, e] = DOC_APRONS[i]; const [p, q, r, t] = DOC_BAYS[i];
+    scene.add(box(c - a, 0.01, e - b, 0x4a4542, x, 0.008, (b + e) / 2), box(r - p, 0.01, t - q, 0x4a4542, x, 0.009, (q + t) / 2));
+    scene.add(paint(0.1, t - q, p, (q + t) / 2), paint(0.1, t - q, r, (q + t) / 2), paint(r - p, 0.1, x, t));
+    kerb(a, b, a, e); kerb(c, b, c, e); kerb(a, e, p, e); kerb(r, e, c, e); kerb(p - 0.2, e, p - 0.2, t + 0.2); kerb(r + 0.2, e, r + 0.2, t + 0.2); kerb(p - 0.2, t + 0.2, r + 0.2, t + 0.2);
+  });
+  NGANG_CX.forEach((x, i) => {
+    const [a, b, c, e] = NGANG_POCKETS[i]; const [p, q, r, t] = NGANG_BAYS[i];
+    scene.add(box(c - a, 0.01, e - b, 0x4a4542, x, 0.008, (b + e) / 2));
+    scene.add(paint(0.1, t - q, p, (q + t) / 2), paint(0.1, t - q, r, (q + t) / 2), paint(r - p, 0.1, x, t));
+    kerb(a, b, a, e); kerb(c, b, c, e); kerb(a, e, c, e);
+  });
+  scene.add(roadText('7', DOC_CX[1], 19.5, 1, 90), roadText('8', NGANG_CX[1], 11.2, 0.9, 0));
+  for (let i = 0; i < 4; i++) scene.add(paint(3, 0.5, 41, 116.5 + i * 1.0));
+  for (let i = 0; i < 4; i++) { scene.add(paint(2.6, 0.5, 140, 60.5 + i * 1.0)); scene.add(paint(0.5, 2.6, 133.5 + i * 1.0, 57)); }
+  scene.add(paint(0.2, 4, 27, 118), paint(0.2, 4, 38, 118), paint(0.2, 4, 58, 118), paint(0.2, 4, 142, 62), paint(4, 0.2, 135, 55), paint(0.2, 4, 120, 8), paint(4, 0.2, 12, 106));
+  scene.add(paint(4.4, 0.08, 95.2, 118.55), paint(4.4, 0.08, 95.2, 118.95));
+  scene.add(roadText('XUẤT PHÁT', 24.8, 118, 0.8, -90), roadText('KẾT THÚC', 12, 103.8, 0.8, 180));
+  for (const [x, y, kind] of SIGNS) scene.add(signPost(x, y, kind));
+  for (let i = 0; i < 8; i++) scene.add(box(0.3, 0.12, 2.6, 0x6b5a48, 124.2 + i * 0.5, 0.06, 8));
+  scene.add(box(0.18, 0.18, 9, 0xc9c2b8, 125.3, 0.15, 8).rotateY(Math.PI / 2) && box(9, 0.18, 0.12, 0xc9c2b8, 126, 0.15, 7.3), box(9, 0.18, 0.12, 0xc9c2b8, 126, 0.15, 8.7));
+  for (const [x, y, fx, fy] of LIGHTS) {
+    scene.add(box(0.15, 3.2, 0.15, 0x333333, x, 1.6, y), box(0.4, 1.4, 0.4, 0x222222, x, 3.4, y));
+    (R3.lights ??= []).push(['#ff3b2f', '#f0b43c', '#3cc46b'].map((c, i) => { const sp = new THREE.Mesh(new THREE.SphereGeometry(0.15), new THREE.MeshBasicMaterial({ color: i === 0 ? c : '#333' })); sp.position.set(x + fx * 0.22, 3.85 - i * 0.42, y + fy * 0.22); scene.add(sp); return sp; }));
+  }
+  [['Bắt đầu tăng số', 'tăng tốc độ'], ['Bắt đầu giảm số', 'giảm tốc độ'], ['Kết thúc giảm số', 'giảm tốc độ']].forEach((t, i) => scene.add(signPost(113 - i * 25, 91.4, 'aux', t)));
+  HAZARDS.forEach(([x, y], i) => {
+    const off = HAZ_OFF[i];
+    scene.add(box(0.12, 2.6, 0.12, 0x333333, x + off[0], 1.3, y + off[1]));
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.28), new THREE.MeshBasicMaterial({ color: 0x5a1a14 }));
+    lamp.position.set(x + off[0], 2.75, y + off[1]); scene.add(lamp, box(0.45, 0.45, 0.45, 0x2a2a2a, x + off[0] * 1.08, 2.75, y + off[1] * 1.08));
+    (R3.hazardLamps ??= []).push([lamp, HAZARDS[i]]);
+  });
+  scene.add(box(30, 6, 18, 0xd8ccbb, 40, 3, 39), box(31, 0.4, 19, 0x8c2a22, 40, 6.2, 39));
+  TREES.forEach(([x, y]) => {
+    scene.add(box(0.4, 2, 0.4, 0x6b4a2e, x, 1, y));
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 8), new THREE.MeshLambertMaterial({ color: 0x3f6b34 })); crown.position.set(x, 3.4, y); scene.add(crown);
+  });
+  EXERCISES.forEach((e) => scene.add(label(String(e.no), e.mark[0], e.mark[1])));
+  const car = buildCar();
+  scene.add(car);
+  R3.scene = scene; R3.car = car;
+  scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) o.material.side = THREE.DoubleSide; });
+  R3.tyres = R3.wheels.map((h) => h.children[0]);
+  R3.guides = ['#f0c419', '#f0c419', '#4cc3e8', '#4cc3e8'].map((c, i) => { const l = new THREE.Line(new THREE.BufferGeometry(), i < 2 ? new THREE.LineBasicMaterial({ color: c }) : new THREE.LineDashedMaterial({ color: c, dashSize: 0.4, gapSize: 0.3 })); scene.add(l); return l; });
+  R3.mirrorCam = new THREE.PerspectiveCamera(40, 2, 0.1, 300);
+  const outline = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[2.2, -0.85], [2.2, 0.85], [-2.2, 0.85], [-2.2, -0.85]].map(([x, z]) => new THREE.Vector3(x, 1.05, z))), new THREE.LineBasicMaterial({ color: 0xffffff }));
+  car.add(outline); R3.outline = outline;
+}
+function mount3d() {
+  const host = document.getElementById('stage-view');
+  if (!host || !S.drive) return;
+  if (S.no3d || !window.THREE || !document.createElement('canvas').getContext('webgl2')) { document.querySelector('.cams')?.setAttribute('hidden', ''); host.innerHTML = courseSvg({ view: [S.drive.car[0] - 18, S.drive.car[1] - 11, 36, 22], car: S.drive.car }) + '<p class="no3d">Trình duyệt này không vẽ được 3D; đang dùng hình từ trên xuống.</p>'; return; }
+  if (!R3.renderer) {
+    R3.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    R3.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+    R3.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
+    R3.renderer.domElement.setAttribute('role', 'img');
+    buildCourse();
+  }
+  R3.renderer.domElement.setAttribute('aria-label', `Sân 3D, góc nhìn ${CAMS.find(([k]) => k === (S.cam ?? 'chase'))[1]}, xe đang ở bài ${S.drive.ex}`);
+  host.append(R3.renderer.domElement);
+  draw3d();
+}
+function draw3d() {
+  const host = document.getElementById('stage-view'); const d = S.drive;
+  if (!R3.renderer || !host || !d) return;
+  const w = host.clientWidth; const h = host.clientHeight;
+  if (w && h) { R3.renderer.setSize(w, h); R3.camera.aspect = w / h; R3.camera.updateProjectionMatrix(); }
+  const [x, y, deg] = d.car; const a = (deg * Math.PI) / 180; const z = groundZ(x, y);
+  const pitch = x > 75 && x < 113 && y > 160 && y < 170 ? (x < 90 ? -0.1 : x > 98 ? 0.1 : 0) : 0;
+  R3.car.position.set(x, z, y); R3.car.rotation.set(0, -a, Math.atan(-pitch));
+  R3.wheels.slice(0, 2).forEach((wh) => { wh.rotation.y = -(d.steer ?? 0); });
+  const f = [Math.cos(a), Math.sin(a)]; const r = [-Math.sin(a), Math.cos(a)];
+  const cam = R3.camera; const mode = S.cam ?? 'chase';
+  cam.fov = mode === 'cabin' ? 72 : 60; cam.updateProjectionMatrix();
+  if (mode === 'top') { cam.up.set(f[0], 0, f[1]); cam.position.set(x + f[0] * 1.5, z + 15, y + f[1] * 1.5); cam.lookAt(x + f[0] * 1.5, z, y + f[1] * 1.5); }
+  else if (mode === 'cabin') { cam.up.set(0, 1, 0); cam.position.set(x - f[0] * 0.45 - r[0] * 0.37, z + 1.32, y - f[1] * 0.45 - r[1] * 0.37); cam.lookAt(x + f[0] * 12 - r[0] * 0.37, z + 0.95, y + f[1] * 12 - r[1] * 0.37); }
+  else { cam.up.set(0, 1, 0); cam.position.set(x - f[0] * 8, z + 3.8, y - f[1] * 8); cam.lookAt(x + f[0] * 5, z + 0.6, y + f[1] * 5); }
+  R3.upper.forEach((m) => { m.visible = mode === 'chase'; });
+  R3.outside?.forEach((m) => { m.visible = mode !== 'cabin'; });
+  if (R3.lights) { const ph = lightPhase(d); R3.lights.forEach(([r, a, g]) => { r.material.color.set(ph === 'red' ? 0xff3b2f : 0x331111); a.material.color.set(ph === 'amber' ? 0xf0b43c : 0x332611); g.material.color.set(ph === 'green' ? 0x3cc46b : 0x113319); }); }
+  R3.hazardLamps?.forEach(([lamp, at]) => lamp.material.color.set(d.hazard && (!d.hazardAt || d.hazardAt === at || (!S.drive.hazardAt && at === HAZARDS[1])) ? 0xff3b2f : 0x5a1a14));
+  R3.dash.visible = mode === 'cabin';
+  R3.see.forEach((m) => { m.material.transparent = mode === 'top'; m.material.opacity = mode === 'top' ? 0.35 : 1; m.material.needsUpdate = true; });
+  R3.tyres.forEach((t) => t.material.color.set(mode === 'top' ? 0xff8a1f : 0x151515));
+  R3.outline.visible = mode === 'top';
+  R3.guides.forEach((l, i) => { l.visible = mode === 'top'; if (l.visible) { l.geometry.setFromPoints(guidePath(d, i).map(([gx, gy]) => new THREE.Vector3(gx, groundZ(gx, gy) + 0.06, gy))); l.computeLineDistances(); } });
+  const rr = R3.renderer; rr.setScissorTest(false); rr.setViewport(0, 0, w, h);
+  rr.render(R3.scene, cam);
+  if (mode === 'cabin') renderMirrors(d, f, r, z, w, h);
+  cockpitUpdate(d);
+}
+function guidePath(d, i) {
+  const back = d.gear === 'R' ? -1 : 1; const pts = [];
+  let a = (d.car[2] * Math.PI) / 180;
+  let x = d.car[0] - Math.cos(a) * (CAR.wheelbase / 2); let y = d.car[1] - Math.sin(a) * (CAR.wheelbase / 2);
+  const [lx, ly] = [[CAR.wheelbase, -0.76], [CAR.wheelbase, 0.76], [0, -0.76], [0, 0.76]][i];
+  for (let s2 = 0; s2 <= 7; s2 += 0.2) {
+    const f = [Math.cos(a), Math.sin(a)]; const r = [-Math.sin(a), Math.cos(a)];
+    pts.push([x + f[0] * lx + r[0] * ly, y + f[1] * lx + r[1] * ly]);
+    x += f[0] * 0.2 * back; y += f[1] * 0.2 * back; a += ((0.2 * back) / CAR.wheelbase) * Math.tan(d.steer ?? 0);
+  }
+  return pts;
+}
+function renderMirrors(d, f, r, z, w, h) {
+  const rr = R3.renderer; const canvas = rr.domElement.getBoundingClientRect(); const mc = R3.mirrorCam;
+  const [x, y] = d.car;
+  const spots = { 'm-rear': { pos: [0.2, 0, 1.3], look: [-12, 0, 1.1], fov: 38, hideCar: true }, 'm-left': { pos: [0.9, -1.0, 1.05], look: [-10, -3.4, -0.6], fov: 30 }, 'm-right': { pos: [0.9, 1.0, 1.05], look: [-10, 3.4, -0.6], fov: 30 } };
+  rr.setScissorTest(true);
+  for (const [id, sp] of Object.entries(spots)) {
+    const el = document.getElementById(id); if (!el) continue;
+    const b = el.getBoundingClientRect(); const vx = b.left - canvas.left; const vy = canvas.bottom - b.bottom;
+    const at = ([lx, ly, lz]) => [x + f[0] * lx + r[0] * ly, z + lz, y + f[1] * lx + r[1] * ly];
+    const p = at(sp.pos); const q = at(sp.look);
+    mc.fov = sp.fov; mc.aspect = b.width / b.height; mc.position.set(...p); mc.up.set(0, 1, 0); mc.lookAt(...q); mc.updateProjectionMatrix();
+    mc.projectionMatrix.elements[0] *= -1; mc.projectionMatrixInverse.copy(mc.projectionMatrix).invert();
+    rr.setViewport(vx, vy, b.width, b.height); rr.setScissor(vx, vy, b.width, b.height);
+    R3.car.visible = !sp.hideCar; R3.upper.forEach((m) => { m.visible = !sp.hideCar; });
+    rr.clear(); rr.render(R3.scene, mc);
+  }
+  R3.car.visible = true; R3.upper.forEach((m) => { m.visible = false; });
+  rr.setScissorTest(false); rr.setViewport(0, 0, w, h);
+}
+function cockpitUpdate(d) {
+  const wheel = document.getElementById('ck-wheel'); if (wheel) wheel.style.transform = `rotate(${wheelDeg(d.steer ?? 0)}deg)`;
+  const sn = document.getElementById('ck-speed'); if (sn) sn.setAttribute('transform', `rotate(${-120 + Math.min(240, (d.car[3] / 120) * 240)} 0 0)`);
+  const rn = document.getElementById('ck-rpm'); if (rn) rn.setAttribute('transform', `rotate(${-120 + Math.min(240, ((d.rpm ?? 0) / 7000) * 240)} 0 0)`);
+  const wt = document.getElementById('wf-turns'); if (wt) wt.textContent = turnsText(d.steer ?? 0);
+  const gp = document.getElementById('gaps'); if (gp && (S.cam === 'top')) gp.textContent = gapText(d);
+}
+function gapText(d) {
+  const c = corners(d);
+  const side = (i, j) => { const ws = [c.wheels[i], c.wheels[j]]; if (ws.some((w) => OPEN_AREAS.some((r) => inRect(w, r)))) return '—'; const g = Math.min(...ws.map((w) => 1.9 - routeDist(...w) - 0.1)); return g <= 0 ? 'đè vạch' : `${Math.round(g * 100)} cm`; };
+  const st = STOPS[d.ex]; const gap = st ? (st.line - c.front[st.axis]) * st.dir : null;
+  return `Bánh trái tới vạch: ${side(0, 2)} · Bánh phải tới vạch: ${side(1, 3)}${gap !== null && gap > -2 && gap < 15 && !d.stopDone ? ` · Mũi xe tới vạch dừng: ${gap.toFixed(1).replace('.', ',')} m` : ''}`;
+}
+</script>
+<script>
+const DOC_CX = [30, 42, 54];
+const NGANG_CX = [75, 89.6, 104.2];
+const DOC_APRONS = DOC_CX.map((x) => [x - 5, 10, x + 5, 15.3]);
+const DOC_BAYS = DOC_CX.map((x) => [x - 1.15, 15.3, x + 1.15, 20.7]);
+const NGANG_POCKETS = NGANG_CX.map((x) => [x - 6.3, 10, x + 6.3, 12.6]);
+const NGANG_BAYS = NGANG_CX.map((x) => [x - 3.3, 10, x + 3.3, 12.125]);
+const SIGNS = [
+  [33.4, 121.6, 'ped', 'Đường người đi bộ cắt ngang'], [36.8, 121.6, 'stop', 'Dừng lại'],
+  [48, 121.6, 'up', 'Dốc lên nguy hiểm'], [56.6, 121.6, 'stop', 'Dừng lại'], [75, 121.6, 'down', 'Dốc xuống nguy hiểm'],
+  [153, 58.4, 'cross', 'Đường giao nhau'], [148, 58.4, 'lights', 'Giao nhau có tín hiệu đèn'], [144, 58.4, 'straight', 'Hướng đi phải theo'],
+  [22.5, 11.6, 'parking', 'Nơi đỗ xe'], [66.5, 11.6, 'parking', 'Nơi đỗ xe'],
+  [111, 11.6, 'rail', 'Giao nhau với đường sắt không có rào chắn'], [118.6, 11.6, 'stop', 'Dừng lại'], [122.6, 11.6, 'crossbuck', 'Nơi đường sắt giao vuông góc với đường bộ'],
+];
+const TREES = [[30, 75], [70, 30], [100, 38], [118, 30], [150, 30], [150, 88], [105, 80], [60, 80], [30, 105], [75, 105], [130, 101], [160, 124], [4, 60], [166, 10], [120, 80], [60, 48]];
+const LIGHTS = [[139.4, 58.2, 1, 0], [131.6, 55.8, 0, -1]];
+const CAR = { length: 4.4, width: 1.7, wheelbase: 2.6, track: 1.5 };
+const COURSE_SIZE = [172, 128];
+const ROUTE = 'M20 118 H110 V109.2 H160 V62 H110 C104 50 98 50 95 62 S86 74 80 62 H12 V8 H135 V95 H12 V110 Q12 118 20 118';
+const S_CURVE = 'M110 62 C104 50 98 50 95 62 S86 74 80 62';
+const EXERCISES = [
+  { no: 1, name: 'Xuất phát', at: [27, 118], mark: [27, 126] },
+  { no: 2, name: 'Dừng xe nhường đường cho người đi bộ', at: [40, 118], mark: [40, 126] },
+  { no: 3, name: 'Dừng và khởi hành xe ngang dốc', at: [66, 118], mark: [66, 126] },
+  { no: 4, name: 'Qua vệt bánh xe và đường vòng vuông góc', at: [108, 113], mark: [100, 104] },
+  { no: 5, name: 'Qua ngã tư có tín hiệu điều khiển giao thông', at: [135, 62], mark: [146, 71] },
+  { no: 6, name: 'Qua đường vòng quanh co', at: [95, 62], mark: [95, 84] },
+  { no: 7, name: 'Ghép xe dọc vào nơi đỗ', at: [42, 15], mark: [42, 26] },
+  { no: 8, name: 'Ghép xe ngang vào nơi đỗ', at: [89.6, 11], mark: [89.6, 20] },
+  { no: 9, name: 'Tạm dừng ở chỗ có đường sắt chạy qua', at: [126, 8], mark: [126, 18] },
+  { no: 10, name: 'Thay đổi số trên đường bằng', at: [88, 95], mark: [88, 86] },
+  { no: 11, name: 'Kết thúc', at: [12, 106], mark: [22, 104] },
+];
+const HAZARDS = [[160, 88], [50, 62], [12, 35]];
+const HAZ_OFF = [[2.6, 0], [0, -2.6], [2.6, 0]];
+const SIM_RULES = {
+  'tt12-2025': { name: 'Thông tư 12/2025/TT-BCA', minutes: 18, crossTol: 500, general: [
+    ['Chết máy', '−5 mỗi lần'], ['Vòng tua trên 4000 vòng/phút', '−5 mỗi lần'], ['Quá 24 km/h (trừ bài 10)', '−1 mỗi 3 giây'],
+    ['Tổng thời gian quá 18 phút', '−1 mỗi 3 giây'], ['Lên vỉa hè', '⛔ Đình chỉ'], ['Không đúng trình tự bài', '⛔ Đình chỉ'],
+    ['Tình huống nguy hiểm: không phanh dừng trong 3 giây', '−10'], ['Tình huống nguy hiểm: không bật đèn khẩn cấp trong 5 giây', '−10'], ['Tình huống nguy hiểm: không tắt đèn khẩn cấp trước khi đi tiếp', '−10'],
+  ] },
+  'tt108-2026': { name: 'Thông tư 108/2026/TT-BCA', minutes: 18, crossTol: 1000, extra: [
+    ['Không xi nhan khi rẽ, chuyển làn ngoài khu vực bài', '−5 mỗi lần'], ['Không xi nhan khi chuyển hướng', '−5 mỗi lần'], ['Dừng xe ở vị trí không đúng quy định', '−5 mỗi lần'],
+  ] },
+};
+const LINE = [['Đè vạch', '−5 mỗi lần'], ['Bánh xe còn đè vạch', '−5 mỗi 5 giây'], ['Quá 2 phút', '−5 mỗi 2 phút']];
+const FAULTS = (tol) => ({
+  1: [['Không thắt dây an toàn', '−5'], ['Không bật xi nhan trái', '−5'], ['Không tắt xi nhan trong 5 m sau vạch', '−5'], ['Quá 20 giây chưa qua vạch xuất phát', '−5'], ['Quá 30 giây chưa qua vạch xuất phát', '⛔ Đình chỉ']],
+  2: [['Không dừng xe', '−5'], ['Dừng chưa tới vạch (cách quá 50 cm)', '−5'], ['Dừng quá vạch', '−5']],
+  3: [['Dừng chưa tới vạch (cách quá 50 cm)', '−5'], ['Không dừng xe ở vạch', '⛔ Đình chỉ'], ['Dừng quá vạch', '⛔ Đình chỉ'], ['Quá 30 giây chưa khởi hành qua vạch', '⛔ Đình chỉ'], ['Tụt dốc quá 50 cm', '⛔ Đình chỉ']],
+  4: [['Đi sai hình', '⛔ Đình chỉ'], ['Bánh trước hoặc sau bên phụ không qua vệt bánh xe', '⛔ Đình chỉ'], ...LINE],
+  5: [['Vượt đèn đỏ', '−10'], ['Dừng quá vạch', '−5'], [`Dừng chưa tới vạch (cách quá ${tol / 10} cm)`, '−5'], ['Không xi nhan khi rẽ', '−5'], ['Quá 20 giây từ đèn xanh chưa qua vạch cuối', '−5'], ['Quá 30 giây chưa qua vạch cuối', '⛔ Đình chỉ'], ['Đi sai vạch kẻ đường', '⛔ Đình chỉ']],
+  6: [['Đi sai hình', '⛔ Đình chỉ'], ...LINE],
+  7: [['Đi sai hình', '⛔ Đình chỉ'], ...LINE, ['Cả xe trong nơi đỗ nhưng không có tín hiệu kết thúc', '−5'], ['Hết bài mà xe còn nằm ngoài nơi đỗ', '⛔ Đình chỉ']],
+  8: [['Đi sai hình', '⛔ Đình chỉ'], ...LINE, ['Cả xe trong nơi đỗ nhưng không có tín hiệu kết thúc', '−5'], ['Hết bài mà xe còn nằm ngoài nơi đỗ', '⛔ Đình chỉ']],
+  9: [['Không dừng xe', '−5'], ['Dừng chưa tới vạch (cách quá 50 cm)', '−5'], ['Dừng quá vạch', '−5']],
+  10: [['Không lên số 2 hoặc về số 1 đúng đoạn', '−5'], ['Không vượt 24 km/h rồi giảm đúng đoạn', '−5'], ['Sai cả số và tốc độ', '−5'], ['Quá 2 phút', '−5 mỗi 2 phút']],
+  11: [['Không bật xi nhan phải khi qua vạch kết thúc', '−5'], ['Không qua vạch kết thúc', '⛔ Đình chỉ']],
+});
+const LIMITS = { 4: '2 phút', 5: '20 giây', 6: '2 phút', 7: '2 phút', 8: '2 phút', 10: '2 phút' };
+const AUTO_SKIP = 'QCVN 15:2026 không bố trí bài này cho xe số tự động; thông tư chưa nói cách chấm.';
+const SIM_SCENES = {
+  'drive-b4': { steer: -0.3, clutch: 0.4, car: [111.2, 113.6, -90, 6], ex: 4, score: 90, gear: '1', rpm: 1100, time: 16 * 60 + 22, exTime: 82, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [4, 'Đè vạch', 5, '02:58']], toast: 'Bài 4 · Đè vạch · −5' },
+  'drive-hazard': { car: [160, 91, -90, 0], ex: 5, score: 85, gear: '2', rpm: 900, time: 12 * 60 + 5, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [4, 'Đè vạch', 5, '02:58'], [5, 'Không xi nhan khi rẽ', 5, '04:30']], hazard: true },
+  'drive-auto': { car: [100, 95, 180, 22], ex: 10, score: 90, gear: 'D', time: 6 * 60 + 40, auto: true, info: true, faults: [[4, 'Đè vạch', 5, '02:58'], [6, 'Đè vạch', 5, '06:12']], toast: 'Bài 10 · Không chấm với xe số tự động' },
+  'drive-exercise': { car: [97, 8, 0, 0], ex: 8, score: 100, gear: 'R', rpm: 850, exercise: true, exTime: 108, faults: [] },
+  'drive-suspended': { car: [55.6, 118, 0, 0], ex: 3, score: 95, gear: '1', rpm: 0, time: 15 * 60 + 2, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [3, 'Tụt dốc quá 50 cm', null, '02:58']], suspended: 'Tụt dốc quá 50 cm' },
+  'drive-low': { car: [95, 62, 180, 27], ex: 6, score: 75, gear: '3', rpm: 2900, time: 9 * 60 + 12, exTime: 70, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [4, 'Đè vạch', 5, '02:58'], [4, 'Bánh xe còn đè vạch', 5, '03:03'], [5, 'Vượt đèn đỏ', 10, '04:30']], toast: 'Quá tốc độ · −1' },
+  'drive-2d': { car: [111.2, 113.6, -90, 6], ex: 4, score: 90, gear: '1', rpm: 1100, time: 16 * 60 + 22, exTime: 82, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41']] },
+  'drive-portrait': { steer: -0.2, clutch: 0.5, car: [111.2, 113.6, -90, 6], ex: 4, score: 90, gear: '1', rpm: 1100, time: 16 * 60 + 22, exTime: 82, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41']] },
+  'drive-kerb': { steer: 0.3, car: [36, 119.3, 12, 0], ex: 2, score: 95, gear: '1', rpm: 800, time: 17 * 60, faults: [[1, 'Không bật xi nhan trái', 5, '00:12']], toast: 'Xe chạm bó vỉa · lùi ra rồi đi tiếp', info: true },
+  'drive-kerb-out': { steer: 0.4, car: [36, 119.3, 14, 0], ex: 2, score: 90, gear: '2', rpm: 0, time: 17 * 60, faults: [[2, 'Đè vạch', 5, '00:48'], [0, 'Lên vỉa hè', null, '00:49']], suspended: 'Lên vỉa hè' },
+  'drive-tutorial-line': { steer: 0.3, car: [110, 96.2, 182, 5], ex: 10, score: 100, gear: '1', rpm: 900, time: 18 * 60, faults: [], tutorial: true, step: 8, toast: 'Bánh xe đè vạch · vòng hướng dẫn không trừ điểm' },
+  'drive-demo': { car: [42, 17.5, -90, 2], ex: 7, score: 100, gear: 'R', rpm: 900, steer: 0.5, clutch: 0.4, time: 18 * 60, faults: [], autopilot: true, caption: 'Lùi vào chuồng ghép dọc, đánh lái hết về phía chuồng', steps: Array(48), step: 22, path: null },
+  'drive-tutorial': { car: [118, 95, 180, 8], ex: 10, score: 100, gear: '1', rpm: 1500, time: 18 * 60, faults: [], tutorial: true, step: 6 },
+  'drive-tutorial-done': { car: [70, 95, 180, 0], ex: 10, score: 100, gear: '1', rpm: 800, time: 18 * 60, faults: [], tutorial: true, step: 99, clutch: 1 },
+  'drive-start': { car: [22, 118, 0, 0], ex: 1, score: 100, gear: 'N', rpm: 0, time: 18 * 60, faults: [], ready: true },
+};
+const EX_SHORT = { 1: 'Xuất phát', 2: 'Người đi bộ', 3: 'Dốc', 4: 'Vệt bánh, vuông góc', 5: 'Ngã tư', 6: 'Quanh co', 7: 'Ghép dọc', 8: 'Ghép ngang', 9: 'Đường sắt', 10: 'Đổi số', 11: 'Kết thúc' };
+const fmtPts = (p) => (p === null ? '⛔ Đình chỉ' : `−${p}`);
+
+function simRuleId(m) { return selectedRule(m).id; }
+function hasSim(m) { return m.id === 'b'; }
+function gearbox(m) { return S.gearbox?.[m.id] ?? 'manual'; }
+function simRuleBlock(m) {
+  const id = simRuleId(m);
+  const r = SIM_RULES[id] ?? SIM_RULES['tt12-2025'];
+  const faults = FAULTS(r.crossTol);
+  const auto = gearbox(m) === 'automatic';
+  const general = [...SIM_RULES['tt12-2025'].general, ...(r.extra ?? [])];
+  const rows = (list) => `<table class="fault-table"><tbody>${list.map(([t, p]) => `<tr><td>${esc(t)}</td><td class="num ${p.includes('Đình chỉ') ? 'stop' : ''}">${esc(p)}</td></tr>`).join('')}</tbody></table>`;
+  return `<ol class="ex-list">${EXERCISES.map((e) => `<li id="ex-${e.no}" class="${S.simFocus === e.no ? 'focus' : ''}"><details ${S.simFocus === e.no ? 'open' : ''}><summary><span class="ex-no" aria-hidden="true">${e.no}</span><span class="ex-name">${esc(e.name)}</span><span class="muted ex-meta">${auto && e.no === 10 ? '<span class="tag">Không chấm với xe số tự động</span>' : LIMITS[e.no] ? `⏱ ${LIMITS[e.no]}` : ''}</span></summary>
+      ${auto && e.no === 10 ? `<p class="muted">${AUTO_SKIP}</p>` : ''}${rows(faults[e.no])}</details></li>`).join('')}
+    <li><details><summary><span class="ex-no" aria-hidden="true">✱</span><span class="ex-name">Lỗi chung</span><span class="muted ex-meta">mọi nơi trên sân</span></summary>${rows(general)}</details></li></ol>`;
+}
+
+function signGlyph(x, y, kind) {
+  if (kind === 'stop') return `<path d="${Array.from({ length: 8 }, (_, i) => { const a = Math.PI / 8 + (i * Math.PI) / 4; return `${i ? 'L' : 'M'}${x + Math.cos(a) * 1.3} ${y + Math.sin(a) * 1.3}`; }).join(' ')}Z" fill="#d8231a" stroke="#fff" stroke-width=".25"/>`;
+  if (kind === 'straight') return `<circle cx="${x}" cy="${y}" r="1.3" fill="#1f5fb0" stroke="#fff" stroke-width=".25"/><path d="M${x} ${y + 0.8} v-1.5 m-.6 .6 l.6 -.6 .6 .6" stroke="#fff" stroke-width=".3" fill="none"/>`;
+  if (kind === 'parking') return `<rect x="${x - 1.2}" y="${y - 1.2}" width="2.4" height="2.4" fill="#1f5fb0" stroke="#fff" stroke-width=".25"/><text x="${x}" y="${y + 0.8}" font-size="2" font-weight="900" fill="#fff" text-anchor="middle">P</text>`;
+  if (kind === 'crossbuck') return `<path d="M${x - 1.2} ${y - 1.2} l2.4 2.4 M${x + 1.2} ${y - 1.2} l-2.4 2.4" stroke="#d8231a" stroke-width=".6"/>`;
+  return `<path d="M${x} ${y - 1.4} l1.4 2.5 h-2.8z" fill="#f6c90e" stroke="#d8231a" stroke-width=".35"/>`;
+}
+function courseSvg({ view, car, faults = [], label }) {
+  const [W, H] = COURSE_SIZE;
+  const vb = view ? view.join(' ') : faults.length ? `-8 -8 ${W + 16} ${H + 16}` : `0 0 ${W} ${H}`;
+  const zebra = [0, 1, 2, 3].map((i) => `<rect x="39.5" y="${116.25 + i}" width="3" height=".5" fill="var(--paint)"/><rect x="138.8" y="${60.25 + i}" width="2.6" height=".5" fill="var(--paint)"/><rect x="${133.25 + i}" y="55.8" width=".5" height="2.6" fill="var(--paint)"/>`).join('');
+  const sleepers = Array.from({ length: 8 }, (_, i) => `<rect x="${124.1 + i * 0.5}" y="6.7" width=".3" height="2.6" fill="var(--rail-bed)"/>`).join('');
+  const trees = TREES.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="var(--tree)"/>`).join('');
+  const stations = DOC_CX.map((x, i) => { const [a, b, c, e] = DOC_APRONS[i]; const [p, q, r, t] = DOC_BAYS[i]; return `<path d="M${a} ${b} H${c} V${e} H${r} V${t} H${p} V${e} H${a}Z" fill="var(--asphalt)" stroke="#c8302a" stroke-width=".3"/><path d="M${p} ${e} V${t} H${r} V${e}" fill="none" stroke="var(--paint)" stroke-width=".12"/>${i === 1 ? `<rect x="${p + 0.15}" y="${q + 0.15}" width="${r - p - 0.3}" height="${t - q - 0.3}" fill="none" stroke="var(--hazard)" stroke-width=".3"/>` : ''}`; }).join('')
+    + NGANG_CX.map((x, i) => { const [a, b, c, e] = NGANG_POCKETS[i]; const [p, q, r, t] = NGANG_BAYS[i]; return `<path d="M${a} ${b} V${e} H${c} V${b}" fill="var(--asphalt)" stroke="#c8302a" stroke-width=".3"/><path d="M${p} ${q} V${t} H${r} V${q}" fill="none" stroke="var(--paint)" stroke-width=".12"/>${i === 1 ? `<rect x="${p + 0.15}" y="${q + 0.15}" width="${r - p - 0.3}" height="${t - q - 0.3}" fill="none" stroke="var(--hazard)" stroke-width=".3"/>` : ''}`; }).join('');
+  const dot = car && !view ? `<g><circle cx="${car[0]}" cy="${car[1]}" r="6" fill="var(--car)" stroke="var(--paint)" stroke-width="2"/><path d="M${car[0]} ${car[1]} l${Math.cos(car[2] * Math.PI / 180) * 11} ${Math.sin(car[2] * Math.PI / 180) * 11}" stroke="var(--paint)" stroke-width="2.4"/></g>` : '';
+  const carSvg = car && view ? `<g transform="translate(${car[0]} ${car[1]}) rotate(${car[2]})" class="car"><rect x="-2.2" y="-.85" width="4.4" height="1.7" rx=".45" fill="var(--car)"/><rect x=".55" y="-.7" width=".9" height="1.4" rx=".2" fill="var(--glass)"/><rect x="-1.75" y="-.7" width=".7" height="1.4" rx=".2" fill="var(--glass)"/>${[[1.3, -.75], [1.3, .75], [-1.3, -.75], [-1.3, .75]].map(([x, y]) => `<rect x="${x - 0.33}" y="${y - 0.12}" width=".66" height=".24" rx=".08" fill="var(--tyre)"/>`).join('')}<path d="M1.9 -.5 2.2 0 1.9 .5" fill="none" stroke="var(--paint)" stroke-width=".12"/></g>` : '';
+  return `<svg class="course" viewBox="${vb}" preserveAspectRatio="xMidYMid ${view ? 'slice' : 'meet'}" role="img" aria-label="${esc(label ?? 'Sơ đồ sân sát hạch mẫu')}">
+    <rect width="${W}" height="${H}" fill="var(--grass)"/>
+    ${trees}
+    <rect x="25" y="30" width="30" height="18" rx="1.5" fill="var(--building)"/>
+    <path d="${ROUTE}" stroke="var(--paint)" stroke-width="4.2" fill="none" stroke-linejoin="miter"/>
+    <path d="${ROUTE}" stroke="var(--asphalt)" stroke-width="4" fill="none" stroke-linejoin="miter"/>
+    <rect x="132.8" y="59.8" width="4.4" height="4.4" fill="var(--asphalt)"/>
+    ${stations}
+    <rect x="50" y="116" width="38" height="4" fill="url(#slope)" opacity=".55"/><text x="69" y="114.2" class="c-label" text-anchor="middle">Dốc 10%</text>
+    <defs><linearGradient id="slope"><stop offset="0" stop-color="var(--asphalt)"/><stop offset=".45" stop-color="var(--slope)"/><stop offset=".6" stop-color="var(--slope)"/><stop offset="1" stop-color="var(--asphalt)"/></linearGradient></defs>
+    ${zebra}
+    <rect x="26.9" y="116" width=".2" height="4" fill="var(--paint)"/>${view ? '<text x="24.6" y="118" class="c-small" transform="rotate(90 24.6 118)" text-anchor="middle">XUẤT PHÁT</text>' : ''}
+    <rect x="37.9" y="116" width=".2" height="4" fill="var(--paint)"/><rect x="57.9" y="116" width=".2" height="4" fill="var(--paint)"/>
+    <rect x="93" y="118.51" width="4.4" height=".08" fill="var(--paint)"/><rect x="93" y="118.91" width="4.4" height=".08" fill="var(--paint)"/>
+    <rect x="141.9" y="60" width=".2" height="4" fill="var(--paint)"/><rect x="133" y="54.9" width="4" height=".2" fill="var(--paint)"/>
+    ${LIGHTS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".7" fill="var(--light-red)"/>`).join('')}
+    ${sleepers}<rect x="125.24" y="4" width=".12" height="8" fill="var(--rail)"/><rect x="126.64" y="4" width=".12" height="8" fill="var(--rail)"/>
+    <rect x="119.9" y="6" width=".2" height="4" fill="var(--paint)"/>
+    ${[113, 88, 63].map((x, i) => `<rect x="${x - 0.6}" y="91" width="1.2" height="1.2" fill="var(--sign)"/>${view ? `<text x="${x}" y="90.4" class="c-small" text-anchor="middle">${['Bắt đầu tăng số', 'Bắt đầu giảm số', 'Kết thúc giảm số'][i]}</text>` : ''}`).join('')}
+    <rect x="10" y="105.9" width="4" height=".3" fill="url(#check)"/>
+    <defs><pattern id="check" width=".6" height=".6" patternUnits="userSpaceOnUse"><rect width=".3" height=".3" fill="var(--paint)"/><rect x=".3" y=".3" width=".3" height=".3" fill="var(--paint)"/></pattern></defs>
+    ${HAZARDS.map(([x, y]) => `<path d="M${x} ${y - 5.6} l1.6 1.6 -1.6 1.6 -1.6 -1.6z" fill="var(--hazard)" stroke="#111" stroke-width=".3"/>`).join('')}
+    ${view ? '' : SIGNS.map(([x, y, kind]) => signGlyph(x, y, kind)).join('')}
+    ${view ? '' : [[75, 118, 0], [140, 109.2, 0], [160, 80, -90], [60, 62, 180], [12, 40, -90], [118, 8, 0], [135, 30, 90], [40, 95, 180]].map(([x, y, a]) => `<path transform="translate(${x} ${y}) rotate(${a})" d="M-1.6 -1.3 0 0 -1.6 1.3" stroke="var(--paint)" stroke-width=".7" fill="none"/>`).join('')}
+    ${faults.map(([x, y, n]) => `<g><circle cx="${x}" cy="${y}" r="7" fill="var(--bad)" stroke="var(--paint)" stroke-width="1"/><text x="${x}" y="${y + 3}" class="c-fault" text-anchor="middle">${n}</text></g>`).join('')}
+    ${carSvg}${dot}
+  </svg>`;
+}
+
+function courseMap(interactive) {
+  return `<div class="course-wrap">${courseSvg({})}${EXERCISES.map((e) => `<button class="ex-pin ${S.simFocus === e.no ? 'focus' : ''}" style="left:${(e.mark[0] / COURSE_SIZE[0]) * 100}%;top:${(e.mark[1] / COURSE_SIZE[1]) * 100}%" ${interactive ? `data-ex="${e.no}"` : 'tabindex="-1"'} aria-label="Bài ${e.no}: ${esc(e.name)}">${e.no}</button>`).join('')}</div>`;
+}
+
+function quotaNote() {
+  if (S.offline) return '<p class="quota bad" role="alert">✕ Không kết nối được; lượt chưa bị tính, thử lại.</p>';
+  if (S.user === 'pro') return '<p class="quota ok">✓ <b>Gói Pro</b> tới 01/06/2027 · lái không giới hạn</p>';
+  if (!S.user) return '<p class="quota">Cần <a href="#/login">đăng nhập</a> để lái. Mỗi ngày 1 lượt lái miễn phí; gói Pro lái không giới hạn trong 6 tháng.</p>';
+  return S.quota > 0 ? '<p class="quota">Hôm nay còn <b>1 lượt lái miễn phí</b>. Lượt mới lúc 00:00.</p>'
+    : '<p class="quota bad">✕ Đã dùng lượt lái miễn phí hôm nay. Lượt mới lúc 00:00, hoặc lái không giới hạn với <b>gói Pro</b> (sắp mở bán).</p>';
+}
+
+function simView(m) {
+  if (!hasSim(m)) return `<div class="empty">Module này chưa có sa hình. <a href="#/m/${m.id}">Về module</a></div>`;
+  const gb = gearbox(m);
+  const rule = selectedRule(m);
+  const upcoming = upcomingRules(m, S.today).length && rule.effective <= S.today;
+  return `<h1>Sa hình · ${esc(m.short)}</h1>
+    <p class="muted">11 bài liên hoàn · 18 phút · đạt từ 80/100 điểm · ${esc(rule.name)}</p>
+    ${upcoming ? '<p class="notice" role="note">◷ Từ <b>01/03/2027</b> sa hình đổi: thêm 3 lỗi chung, ngã tư dừng cách vạch tới 1000 mm, đèn vàng đã qua vạch thì đi tiếp (Thông tư 108/2026/TT-BCA).</p>' : ''}
+    <div class="sim-grid">
+      <section class="panel" aria-labelledby="h-course"><h2 id="h-course">Sơ đồ sân</h2>
+        ${courseMap(true)}
+        <p class="muted course-note">Sân mẫu loại 2 theo QCVN 15:2026, không phải sơ đồ của một trung tâm cụ thể. Xe sát hạch dài 4,4 m, rộng 1,7 m. <span class="legend-inline"><svg class="lg" viewBox="-1.8 -1.8 3.6 3.6" aria-hidden="true"><path d="M0 -1.6 l1.6 1.6 -1.6 1.6 -1.6 -1.6z" fill="var(--hazard)" stroke="#111" stroke-width=".3"/></svg> vị trí có thể có tình huống nguy hiểm</span> · <span class="legend-inline">biển: ${[["stop", "Dừng lại"], ["ped", "cảnh báo"], ["straight", "hiệu lệnh"], ["parking", "Nơi đỗ xe"], ["crossbuck", "đường sắt"]].map(([k, t]) => `<svg class="lg" viewBox="-1.8 -1.8 3.6 3.6" aria-hidden="true">${signGlyph(0, 0, k)}</svg> ${t}`).join(", ")}</span> · <span class="legend-inline"><span class="haz-key" aria-hidden="true">▭</span> chuồng thi</span></p>
+      </section>
+      <section class="panel" aria-labelledby="h-drive"><h2 id="h-drive">Lái</h2>
+        ${quotaNote()}
+        <fieldset class="gearbox"><legend>Hộp số</legend>
+          <label class="chip-radio"><input type="radio" name="gearbox" value="manual" ${gb === 'manual' ? 'checked' : ''}> Số sàn</label>
+          <label class="chip-radio"><input type="radio" name="gearbox" value="automatic" ${gb === 'automatic' ? 'checked' : ''}> Số tự động</label>
+        </fieldset>
+        <div class="row" style="margin-top:14px"><button id="sim-tutorial">Vòng hướng dẫn phím</button><button id="sim-demo">▶ Vòng mẫu tự động</button></div><p class="muted" style="font-size:.88rem;margin:6px 0 0">Hai vòng này không tính lượt lái, không cần đăng nhập. Vòng mẫu: xe tự lái trọn 11 bài, chỉ rõ từng thao tác.</p>
+        <div class="row" style="margin-top:10px"><button class="primary" id="sim-exam" ${S.user && S.quota === 0 && S.user !== 'pro' ? 'disabled' : ''}>Thi sa hình</button></div>
+        <div class="row" style="margin-top:10px"><label for="ex-pick">Luyện từng bài</label><select id="ex-pick">${EXERCISES.map((e) => `<option value="${e.no}" ${(S.simFocus ?? 3) === e.no ? 'selected' : ''}>${e.no}. ${esc(e.name)}</option>`).join('')}</select><button id="sim-exercise" ${S.user && S.quota === 0 && S.user !== 'pro' ? 'disabled' : ''}>Luyện bài này</button></div>
+        ${S.noViVoice || S.scenario === 'sim-novoice' ? '<p class="quota" role="note">🔇 Máy này chưa có giọng đọc tiếng Việt nên khẩu lệnh chỉ hiện bằng chữ. Cài giọng tiếng Việt (macOS: Linh; Windows: An; Android: Google Tiếng Việt; iPhone: Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói › Tiếng Việt) rồi mở lại trang.</p>' : ''}
+        <p class="muted" style="margin:12px 0 0;font-size:.88rem">Bàn phím: <span class="kbd">↑</span> ga, <span class="kbd">↓</span> phanh, <span class="kbd">←</span> <span class="kbd">→</span> lái, <span class="kbd">?</span> mọi phím. Điện thoại: nút chạm trên màn hình.</p>
+      </section>
+    </div>
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-ex"><h2 id="h-ex">Các bài sát hạch</h2>${simRuleBlock(m)}</section>
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-voice"><h2 id="h-voice">Khẩu lệnh máy chấm</h2><p class="muted">Nghe trước các câu và tiếng máy chấm sẽ phát, để ra sân không bỡ ngỡ.</p>
+      <ol class="voice-list">${voiceClips().map(([id, label, text]) => `<li><button class="play" data-play="${id}" aria-label="Nghe: ${esc(label)}">▶</button><span><b>${esc(label)}</b><br><span class="muted">${esc(text)}</span></span></li>`).join('')}</ol></section>
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-drives"><h2 id="h-drives">Lịch sử sa hình</h2>${S.drives.length ? `<div class="table-wrap"><table><thead><tr><th>Thời gian</th><th>Chế độ</th><th class="hide-sm">Hộp số</th><th class="num">Điểm</th><th>Kết quả</th></tr></thead><tbody>${S.drives.map((d) => `<tr><td><a href="#/m/${m.id}/sim/h" data-drive="${d.key}" aria-label="Xem kết quả lần lái ${esc(d.at)}">${esc(d.at)}</a></td><td>${esc(d.mode)}</td><td class="hide-sm">${esc(d.gearbox)}</td><td class="num">${d.score}/100</td><td>${d.passed ? '<span class="tag ok">✓ Đạt</span>' : `<span class="tag bad">✕ Không đạt</span> <span class="muted">${esc(d.reason)}</span>`}</td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:12px"><button id="clear-drives">Xóa lịch sử sa hình</button></div>` : '<p class="muted">Chưa lái lần nào. Bắt đầu bằng <b>Luyện từng bài</b> với bài dốc là vừa run vừa vui.</p>'}</section>
+    ${adSlot()}`;
+}
+
+function voiceClips() {
+  return [
+    ['welcome', 'Câu chào khi vào xe', VOICE.welcome], ['start', 'Bắt đầu', VOICE.start],
+    ...Object.entries(VOICE.names).map(([no, n]) => [`next-${no}`, `Vào bài ${no}`, VOICE.next.replace('{name}', n)]),
+    ...[...new Set(Object.values(VOICE.faults))].map((t) => [FAULT_IDS[t], 'Lỗi', t]),
+    ['pass', 'Kết thúc: đạt', VOICE.pass], ['fail', 'Kết thúc: trượt', VOICE.fail],
+    ['chime', 'Chuông hai nốt (tính tong)', '5 m sau vạch xuất phát; biển tăng số bài 10'], ['tut', 'Tiếng tút', 'Dừng hay ghép xe được chấp nhận; hết tình huống nguy hiểm'], ['siren', 'Còi hú', 'Tình huống nguy hiểm'],
+  ];
+}
+function playClip(id) {
+  const clip = voiceClips().find(([c]) => c === id); if (!clip) return;
+  if (['chime', 'tut', 'siren'].includes(id)) { const was = S.scenario; S.scenario = 'custom'; sound(id); S.scenario = was; announce(clip[1]); return; }
+  const was = S.scenario; S.scenario = 'custom'; say(clip[2], false, id); S.scenario = was;
+}
+function shareData(kind) {
+  const m = mod(S.route.split('/')[2]) ?? MODULES[0];
+  if (kind === 'sim') { const r = S.driveResult; const by = EXERCISES.map((e) => [e.no, r.faults.filter((f) => f[0] === e.no).reduce((a, f) => a + (f[2] ?? 0), 0), r.faults.some((f) => f[0] === e.no && f[2] === null)]).filter(([, p, stop]) => p || stop); return { title: `Sa hình · ${m.short}`, passed: r.passed, big: `${r.score}/100 điểm`, line: `${r.mode} · ${r.gearbox} · lái ${r.took}`, reason: r.reason, rows: by.slice(0, 5).map(([no, p, stop]) => `Bài ${no}: ${stop ? 'đình chỉ' : `−${p}`}`) }; }
+  const r = score(m, S.exam); return { title: `Lý thuyết · ${m.short}`, passed: r.passed, big: `${r.correct}/${S.exam.ids.length} câu đúng`, line: ruleById(m, S.exam.rule).name, reason: r.passed ? 'Không sai câu điểm liệt.' : r.criticalMissed.length ? 'Sai câu điểm liệt.' : `Cần ít nhất ${ruleById(m, S.exam.rule).passMark} câu đúng.`, rows: [] };
+}
+async function shareCard(kind) {
+  await document.fonts?.ready;
+  const x = shareData(kind); const c = document.createElement('canvas'); c.width = 1080; c.height = 1080; const g = c.getContext('2d');
+  g.fillStyle = '#141110'; g.fillRect(0, 0, 1080, 1080);
+  g.fillStyle = '#1d1917'; g.beginPath(); g.roundRect(60, 60, 960, 960, 48); g.fill();
+  g.fillStyle = '#a5342b'; g.fillRect(60, 60, 960, 14);
+  const col = x.passed ? '#8fc79a' : '#ff9a6e';
+  g.textAlign = 'center'; g.fillStyle = '#b9aa9a'; g.font = '700 44px Montserrat, sans-serif'; g.fillText(x.title, 540, 180);
+  g.strokeStyle = col; g.lineWidth = 14; g.beginPath(); g.arc(540, 340, 110, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = col; g.font = '900 150px Montserrat, sans-serif'; g.fillText(x.passed ? '✓' : '✕', 540, 395);
+  g.font = '900 96px Montserrat, sans-serif'; g.fillText(x.passed ? 'ĐẠT' : 'KHÔNG ĐẠT', 540, 560);
+  g.fillStyle = '#f1e8dc'; g.font = '800 64px Montserrat, sans-serif'; g.fillText(x.big, 540, 650);
+  g.fillStyle = '#b9aa9a'; g.font = '600 34px Montserrat, sans-serif'; g.fillText(x.line, 540, 710); g.fillText(x.reason, 540, 760);
+  g.font = '600 32px Montserrat, sans-serif'; g.fillStyle = '#f1e8dc'; x.rows.forEach((t, i) => g.fillText(t, 300 + (i % 3) * 240, 830 + Math.floor(i / 3) * 50));
+  g.fillStyle = '#e08a7a'; g.font = '800 38px Montserrat, sans-serif'; g.fillText('Ôn thi bằng lái', 540, 970);
+  g.fillStyle = '#b9aa9a'; g.font = '600 28px Montserrat, sans-serif'; g.textAlign = 'right'; g.fillText(new Date().toLocaleDateString('vi-VN'), 980, 130);
+  return c;
+}
+async function openShare(kind) {
+  const c = await shareCard(kind); const url = c.toDataURL('image/png');
+  const blob = await new Promise((r) => c.toBlob(r, 'image/png')); const file = new File([blob], 'ket-qua-on-thi-bang-lai.png', { type: 'image/png' });
+  const canShare = navigator.canShare?.({ files: [file] });
+  S.shareFile = file;
+  dialog(`<h2 id="dlg-title">Chia sẻ ảnh kết quả</h2><img class="share-img" src="${url}" alt="Ảnh kết quả: ${esc(shareData(kind).title)}, ${shareData(kind).passed ? 'đạt' : 'không đạt'}, ${esc(shareData(kind).big)}">
+    <p class="muted">${canShare ? 'Chọn Facebook (hoặc ứng dụng khác) trong bảng chia sẻ của máy.' : 'Máy tính không chia sẻ ảnh thẳng lên Facebook được: tải ảnh về rồi đăng lên Facebook như một ảnh bình thường.'} Ảnh không có đường link hay số điện thoại.</p>
+    <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">Đóng</button><a class="btn" id="share-download" href="${url}" download="ket-qua-on-thi-bang-lai.png">⬇ Tải ảnh</a>${canShare ? '<button class="primary" id="share-native">Chia sẻ ảnh</button>' : ''}</div>`, canShare ? 'share-native' : 'share-download');
+}
+function simBlock(m) {
+  if (!hasSim(m)) return '';
+  const last = S.drives[0];
+  return `<section class="panel" style="margin-top:16px" aria-labelledby="h-simblock"><h2 id="h-simblock">Sa hình</h2>
+    <p>11 bài · 18 phút · đạt từ 80/100</p>
+    <p class="muted">${last ? `Lần lái gần nhất ${esc(last.at)}: ${last.score}/100, ${last.passed ? '✓ Đạt' : `✕ Không đạt (${esc(last.reason)})`}` : 'Chưa lái lần nào.'}</p>
+    <a class="btn primary" href="#/m/${m.id}/sim">Vào sa hình</a></section>`;
+}
+
+function driveView(m) {
+  const d = S.drive;
+  if (!d) return `<div class="empty">Không có lượt lái đang chạy. <a href="#/m/${m.id}/sim">Về sa hình</a></div>`;
+  const ex = EXERCISES[d.ex - 1];
+  const auto = d.auto || gearbox(m) === 'automatic';
+  const gears = auto ? ['P', 'R', 'N', 'D'] : ['R', 'N', '1', '2', '3', '4', '5'];
+  const low = d.score < 80;
+  const fast = d.car[3] > 24;
+  const timeLabel = d.exercise ? `Bài: ${mmss(d.exTime)}` : `${mmss(d.time)}`;
+  return `<h1 class="sr-only">Lái · Sa hình ${esc(m.short)}</h1>
+  <div class="hud" role="group" aria-label="Đồng hồ thiết bị">
+    ${d.tutorial ? '' : `<div class="hud-cell score ${low ? 'low' : ''}"><span class="hud-k">Điểm</span><b>${low ? '⚠ ' : ''}${d.score}</b></div>`}
+    <div class="hud-cell ex"><span class="hud-k">${d.autopilot ? `Vòng mẫu · Bài ${d.ex}/11` : d.tutorial ? 'Không chấm điểm' : d.exercise ? 'Luyện bài' : `Bài ${d.ex}/11`}</span><b class="ex-full">${d.tutorial ? 'Vòng hướng dẫn phím' : esc(ex.name)}</b><b class="ex-short">${d.tutorial ? 'Hướng dẫn' : esc(EX_SHORT[ex.no])}</b></div>
+    ${d.tutorial ? '' : `<div class="hud-cell"><span class="hud-k">${d.exercise ? 'Bài còn' : 'Còn'}</span><b class="timer-sm" id="hud-time" role="timer" aria-label="Thời gian ${d.exercise ? 'bài' : 'còn lại'} ${timeLabel}">⏱ ${d.exercise ? mmss(d.exTime) : mmss(d.time)}</b>${d.exTime && !d.exercise ? `<span class="hud-sub">bài còn ${mmss(d.exTime)}</span>` : ''}</div>`}
+    <div class="hud-cell ${fast ? 'low' : ''}"><span class="hud-k">Tốc độ</span><b><span id="hud-speed">${fast ? '⚠ ' : ''}${Math.round(d.car[3])}</span> km/h</b></div>
+    <div class="hud-cell"><span class="hud-k">Số</span><b class="gear" id="hud-gear">${d.gear}</b></div>
+    <div class="hud-cell wheelc"><span class="hud-k">Vô lăng</span><span class="wheel-row"><svg class="mini-wheel" id="hud-wheel" viewBox="-12 -12 24 24" style="transform:rotate(${wheelDeg(d.steer ?? 0)}deg)" aria-hidden="true"><circle r="9.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M-9 1 -3 2 M9 1 3 2 M0 3 0 9" stroke="currentColor" stroke-width="2"/><rect x="-1.2" y="-11.5" width="2.4" height="3.4" fill="var(--bad)"/></svg><b id="hud-turns">${turnsText(d.steer ?? 0)}</b></span></div>
+    ${auto ? '' : `<div class="hud-cell clutchc"><span class="hud-k">Côn</span><span class="clutch-bar" aria-hidden="true"><i id="hud-clutch" style="height:${Math.round((d.clutch ?? 0) * 100)}%"></i><em></em></span><b id="hud-clutch-t">${(d.clutch ?? 0) > 0.75 ? 'Đạp hết' : (d.clutch ?? 0) > 0.2 ? 'Nửa côn' : 'Nhả'}</b></div>`}
+    ${auto ? '' : `<div class="hud-cell rpm"><span class="hud-k">Vòng tua</span><b id="hud-rpm">${d.rpm}</b><span class="rpm-bar" aria-hidden="true"><i style="width:${Math.min(100, (d.rpm / 6000) * 100)}%"></i><em></em></span></div>`}
+    <ul class="lamps" aria-label="Đèn báo">
+      <li class="${d.belt === false ? 'off' : 'on'}">${d.belt === false ? '✕' : '✓'} Dây</li>
+      <li class="${d.left ? 'on blink' : 'off'}">◀ Trái</li><li class="${d.right ? 'on blink' : 'off'}">Phải ▶</li>
+      <li class="${d.hazardOn ? 'on blink' : 'off'}">⚠ Khẩn cấp</li>
+      <li class="${d.handbrake ? 'on' : 'off'}">Ⓟ Phanh tay</li>
+      <li class="${d.engine || (auto && !d.ready) ? 'on' : 'off'}">${d.engine || (auto && !d.ready) ? '✓' : '✕'} Máy</li>
+    </ul>
+  </div>
+  <div class="stage">
+    <div class="stage-view" id="stage-view" tabindex="-1"></div>
+    ${(S.cam ?? 'chase') === 'cabin' && !S.no3d ? cockpitHtml(d, auto) : `<div class="wheel-float" aria-hidden="true">${WHEEL_SVG}<span id="wf-turns">${turnsText(d.steer ?? 0)}</span></div>`}
+    ${(S.cam ?? 'chase') === 'top' && !S.no3d ? `<p class="gaps" id="gaps" aria-live="off">${gapText(d)}</p><p class="guide-key"><span class="gk f">━</span> đường bánh trước <span class="gk r">┅</span> đường bánh sau (theo góc lái)</p>` : ''}
+    <div class="stage-tools"><button id="drive-pause" class="icon-btn" aria-label="Tạm dừng (Esc)" title="Tạm dừng (Esc)">❚❚</button><button id="drive-keys" class="icon-btn" aria-label="Bảng phím (?)" title="Bảng phím (?)">?</button><button data-sig="sound" class="icon-btn hide-touch" aria-pressed="${S.sound !== false}" aria-label="Âm thanh máy chấm (M)" title="Âm thanh máy chấm (M)">${S.sound !== false ? '🔊' : '🔇'}</button><div class="cams" role="group" aria-label="Góc nhìn (C)">${CAMS.map(([k, l]) => `<button class="tool-btn" data-cam="${k}" aria-pressed="${(S.cam ?? 'chase') === k}">${l}</button>`).join('')}</div></div>
+    <div class="minimap" aria-hidden="true">${courseSvg({ car: [d.car[0], d.car[1], d.car[2]] })}</div>
+    ${d.toast ? `<p class="toast ${d.info ? 'info' : ''}" aria-hidden="true">${d.info ? 'ℹ ' : ''}${esc(d.toast)}</p>` : ''}
+    ${d.hazard ? `<div class="hazard-alert" role="alert"><span class="hz-light" aria-hidden="true"></span><b>${esc(d.hazardText ?? '🔊 Còi hú: tình huống nguy hiểm')}</b><span>Phanh dừng · bật đèn khẩn cấp (${isTouch() ? '⚠' : 'H'}) · nghe tiếng tút thì tắt rồi đi tiếp</span></div>` : ''}
+    ${d.autopilot ? `<section class="tutorial demo" aria-labelledby="demo-h"><h2 id="demo-h">Vòng mẫu tự động${d.autoDone ? '' : ` · Bước ${Math.min(d.step + 1, d.steps.length)}/${d.steps.length}`}</h2>${d.autoDone ? '<p class="tut-now">✓ Xe đã làm trọn 11 bài. Giờ tới lượt bạn.</p><div class="row"><button id="sim-tutorial">Vòng hướng dẫn phím</button><button class="primary" id="sim-exam">Thi sa hình</button><button id="demo-again">Xem lại vòng mẫu</button></div>' : `<p class="tut-now" aria-live="off">${esc(d.caption ?? '')}</p><div class="row"><button id="demo-speed" aria-pressed="${(S.autoSpeed ?? 1) === 2}">${(S.autoSpeed ?? 1) === 2 ? 'Tốc độ ×2' : 'Tốc độ ×1'}</button><span class="muted" style="font-size:.8rem">Đổi góc nhìn bằng nút trên cùng</span></div>`}</section>` : ''}
+    ${d.tutorial ? (() => { const steps = tutSteps(); return `<section class="tutorial" aria-labelledby="tut-h"><h2 id="tut-h">Vòng hướng dẫn${d.step < steps.length ? ` · Bước ${d.step + 1}/${steps.length}` : ''}</h2>${d.step < steps.length ? `<p class="tut-now">${esc(tutText(steps[d.step]))}</p>` : '<p class="tut-now">✓ Xong! Bạn đã biết mọi phím. Vòng hướng dẫn không tính lượt lái.</p><div class="row"><button class="primary" id="sim-exam">Thi sa hình</button><button id="tut-again">Làm lại hướng dẫn</button></div>'}<details class="tut-all" ${innerWidth > 900 ? 'open' : ''}><summary>Mọi bước (${Math.min(d.step, steps.length)}/${steps.length} xong)</summary><ol class="tut-list">${steps.map((t, i) => `<li class="${i < d.step ? 'done' : i === d.step ? 'now' : ''}">${i < d.step ? '✓' : i === d.step ? '▸' : '·'} ${esc(tutText(t))}</li>`).join('')}</ol></details></section>`; })() : ''}
+    ${d.ready ? '<div class="ready"><p><b>🔊 “Xin mời bạn đưa xe ra vạch xuất phát.”</b> Thắt dây (B, ⛓), nổ máy (K, ⏻), bật xi nhan trái (Q, ◀), nhả phanh tay (Space, Ⓟ), rồi bắt đầu.</p><button class="primary" id="drive-go">Bắt đầu</button></div>' : ''}
+    <details class="fault-log" ${d.faults.length && innerWidth > 900 ? 'open' : ''}><summary>Lỗi trong lần lái (${d.faults.length})</summary>${d.faults.length ? `<ol>${d.faults.map(([no, t, p, at]) => `<li><span class="mono">${at}</span> ${no ? `Bài ${no}` : 'Lỗi chung'} · ${esc(t)} · <b>${fmtPts(p)}</b></li>`).join('')}</ol>` : '<p class="muted">Chưa có lỗi nào.</p>'}</details>
+  </div>
+  ${touchControls(d, auto, gears)}`;
+}
+function pedal(kind, label, depth) {
+  return `<div class="tc-pedal ${kind}" data-pedal="${kind}" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(depth * 100)}" aria-valuetext="${label} ${Math.round(depth * 100)}%"><span class="tc-fill" style="height:${Math.round(depth * 100)}%"></span><b>${label}</b></div>`;
+}
+function touchControls(d, auto, gears) {
+  S.touchPortraitHint = matchMedia('(pointer: coarse) and (orientation: portrait)').matches && !d.tutorial && !d.autopilot && !d.suspended && !d.over && S.scenario !== 'drive-portrait';
+  const gate = auto ? ['P', 'R', 'N', 'D'] : ['R', '1', '3', '5', 'N', '2', '4'];
+  const hint = S.touchPortraitHint && !S.portraitOK;
+  if (d.tutorial && d.step >= tutSteps().length) return '';
+  return `<div class="tc ${auto ? 'auto' : 'manual'}" role="group" aria-label="Điều khiển chạm" ${hint || d.autopilot ? 'inert' : ''}>
+    ${d.tutorial && d.step >= tutSteps().length ? '' : ''}<div class="tc-left">
+      <div class="tc-row"><button data-sig="left" aria-pressed="${!!d.left}" aria-label="Xi nhan trái">◀</button><button data-sig="hazard" aria-pressed="${!!d.hazardOn}" aria-label="Đèn khẩn cấp">⚠</button><button data-sig="right" aria-pressed="${!!d.right}" aria-label="Xi nhan phải">▶</button></div>
+      <div class="tc-wheel" id="tc-wheel" role="slider" tabindex="0" aria-label="Vô lăng: kéo xoay" aria-valuemin="-540" aria-valuemax="540" aria-valuenow="${Math.round(wheelDeg(d.steer ?? 0))}" aria-valuetext="${turnsText(d.steer ?? 0)}">${WHEEL_SVG.replace('id="ck-wheel"', 'id="tc-wheel-svg"')}<span class="tc-turns" id="tc-turns">${turnsText(d.steer ?? 0)}</span></div>
+    </div>
+    <div class="tc-right">
+      <div class="tc-row"><button data-sig="belt" aria-pressed="${d.belt !== false}" aria-label="Dây an toàn">⛓</button><button data-sig="engine" aria-pressed="${!!d.engine}" aria-label="Máy">⏻</button><button data-sig="handbrake" aria-pressed="${!!d.handbrake}" aria-label="Phanh tay">Ⓟ</button><button data-sig="sound" aria-pressed="${S.sound !== false}" aria-label="Âm thanh máy chấm">${S.sound !== false ? '🔊' : '🔇'}</button></div>
+      <div class="tc-drive">
+        <div class="tc-gate ${auto ? 'auto' : 'manual'}" role="radiogroup" aria-label="Cần số">${gate.map((g) => `<button role="radio" aria-checked="${d.gear === g}" data-gear="${g}">${g}</button>`).join('')}</div>
+        <div class="tc-pedals">${auto ? '' : `<div class="tc-clutch">${pedal('clutch', d.clutchLock != null ? '🔒 Côn' : 'Côn', d.clutch ?? 0)}<button class="tc-lock" id="clutch-lock" aria-pressed="${d.clutchLock != null}">${d.clutchLock != null ? '🔒 Đang giữ' : 'Giữ côn'}</button></div>`}${pedal('brake', 'Phanh', d.pedalBrake ?? 0)}${pedal('gas', 'Ga', d.pedalGas ?? 0)}</div>
+      </div>
+    </div>
+  </div>
+  ${hint ? `<dialog open class="rotate-hint" aria-labelledby="rot-h"><span class="rot-phone" aria-hidden="true">📱↻</span><h2 id="rot-h">Xoay ngang điện thoại để lái</h2><p>Màn hình ngang có chỗ cho vô lăng, bàn đạp và cần số như trong xe.</p>${document.fullscreenEnabled ? '' : '<p class="muted">iPhone: xoay máy ngang; thêm trang vào Màn hình chính để ẩn thanh trình duyệt.</p>'}<div class="row">${document.fullscreenEnabled ? '<button class="primary" id="go-full">⛶ Toàn màn hình, xoay ngang</button>' : '<button class="primary" id="go-full">Tôi đã xoay ngang</button>'}<button id="portrait-ok">Vẫn lái màn hình dọc</button></div></dialog>` : ''}`;
+}
+
+function dial(id, label, max, step) {
+  const ticks = Array.from({ length: max / step + 1 }, (_, i) => { const a = ((-120 + (i * step * 240) / max) * Math.PI) / 180; return `<line x1="${Math.sin(a) * 34}" y1="${-Math.cos(a) * 34}" x2="${Math.sin(a) * 40}" y2="${-Math.cos(a) * 40}" stroke="#f1e8dc" stroke-width="2"/><text x="${Math.sin(a) * 26}" y="${-Math.cos(a) * 26 + 3}" font-size="8" fill="#f1e8dc" text-anchor="middle">${id === 'ck-rpm' ? i * step / 1000 : i * step}</text>`; }).join('');
+  return `<g>${ticks}<text y="20" font-size="7" fill="#b9aa9a" text-anchor="middle">${label}</text><g id="${id}"><line y1="4" y2="-36" stroke="#e8553f" stroke-width="2.5"/></g><circle r="4" fill="#e8553f"/></g>`;
+}
+const WHEEL_SVG = '<svg class="ck-wheel" id="ck-wheel" viewBox="-100 -100 200 200"><circle r="88" fill="none" stroke="#151210" stroke-width="18"/><circle r="88" fill="none" stroke="#2c2522" stroke-width="3" stroke-dasharray="6 10"/><path d="M-80 10 L-28 18 M80 10 L28 18 M0 30 L0 82" stroke="#1b1714" stroke-width="16" stroke-linecap="round"/><circle r="28" fill="#1b1714"/><circle r="12" fill="#3b322d"/><rect x="-5" y="-96" width="10" height="14" fill="#e8553f"/></svg>';
+function cockpitHtml(d, auto) {
+  return `<div class="cockpit" aria-hidden="true">
+    <svg class="ck-frame" viewBox="0 0 1000 600" preserveAspectRatio="none">
+      <path d="M0 0 H1000 V38 Q500 60 0 38 Z" fill="#1b1714"/>
+      <path d="M0 0 L95 0 L40 600 L0 600 Z" fill="#221d1a"/><path d="M1000 0 L905 0 L960 600 L1000 600 Z" fill="#221d1a"/>
+      <path d="M0 470 Q500 425 1000 470 V600 H0 Z" fill="#1d1917"/><path d="M0 470 Q500 425 1000 470" stroke="#3b322d" stroke-width="4" fill="none"/>
+      <rect x="560" y="500" width="110" height="60" rx="8" fill="#141110"/><rect x="580" y="512" width="70" height="8" rx="3" fill="#3b322d"/><rect x="580" y="528" width="70" height="8" rx="3" fill="#3b322d"/>
+    </svg>
+    <div class="ck-mirror rear"><div id="m-rear"></div></div>
+    <div class="ck-mirror side left"><div id="m-left"></div></div>
+    <div class="ck-mirror side right"><div id="m-right"></div></div>
+    <svg class="ck-cluster" viewBox="-100 -48 200 70"><rect x="-100" y="-48" width="200" height="70" rx="18" fill="#0f0d0c" stroke="#3b322d"/><g transform="translate(-48 0)">${dial('ck-speed', 'km/h', 120, 20)}</g><g transform="translate(48 0)">${dial('ck-rpm', 'x1000 v/p', 7000, 1000)}</g><text y="12" font-size="14" font-weight="800" fill="#f3c9a0" text-anchor="middle">${esc(d.gear)}</text></svg>
+    <svg class="ck-wheel" id="ck-wheel" viewBox="-100 -100 200 200"><circle r="88" fill="none" stroke="#151210" stroke-width="18"/><circle r="88" fill="none" stroke="#2c2522" stroke-width="3" stroke-dasharray="6 10"/><path d="M-80 10 L-28 18 M80 10 L28 18 M0 30 L0 82" stroke="#1b1714" stroke-width="16" stroke-linecap="round"/><circle r="28" fill="#1b1714"/><circle r="12" fill="#3b322d"/><rect x="-5" y="-96" width="10" height="14" fill="#e8553f"/></svg>
+    ${auto ? '' : '<svg class="ck-pedal" viewBox="0 0 60 30"><text x="30" y="20" font-size="12" fill="#b9aa9a" text-anchor="middle">côn · phanh · ga</text></svg>'}
+  </div>`;
+}
+function driveResultView(m) {
+  const r = S.driveResult;
+  if (!r) return `<div class="empty">Chưa có kết quả sa hình. <a href="#/m/${m.id}/sim">Về sa hình</a></div>`;
+  const byEx = EXERCISES.map((e) => ({ e, list: r.faults.filter((f) => f[0] === e.no) }));
+  const marks = r.faults.map((f, i) => [...(f[4] ?? EXERCISES[Math.max(0, f[0] - 1)].at), i + 1]);
+  return `<div class="stack">
+    <section class="verdict-box ${r.passed ? 'pass' : 'fail'}" aria-labelledby="h-verdict">
+      <h1 id="h-verdict" class="big">${r.passed ? '✓ ĐẠT' : '✕ KHÔNG ĐẠT'}</h1>
+      <p class="score">${r.score}/100 điểm</p>
+      <p>${esc(r.reason)}</p>
+      <div class="mascot ${r.passed ? 'happy' : 'sad'}">${r.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(r.passed ? 'Bánh xe ngoan như dê con! Ra sân thật cứ thế mà lái.' : r.stoppedAt === 3 ? 'Dốc này dê leo còn trượt móng. Luyện bài dốc thêm vài lần nhé!' : 'Máy chấm khó tính thật, nhưng dê khó tính hơn. Lái lại nào!')}</p></div>
+      <p class="muted">${esc(r.mode)} · ${esc(r.gearbox)} · lái ${r.took} · ${esc(r.rule)}${r.paused ? ' · <b>Có tạm dừng</b>' : ''}</p>
+      ${S.user === 'free' && S.quota === 0 ? '<p class="quota bad" style="text-align:left">✕ Đã dùng lượt lái miễn phí hôm nay. Lượt mới lúc 00:00, hoặc lái không giới hạn với <b>gói Pro</b> (sắp mở bán).</p>' : ''}<div class="row" style="justify-content:center"><button class="primary" id="sim-again" ${S.user === 'free' && S.quota === 0 ? 'disabled' : ''}>Lái lại</button><button id="share-result" data-kind="sim">📷 Chia sẻ ảnh kết quả</button><a class="btn" href="#/m/${m.id}/sim">Về sa hình</a></div>
+    </section>
+    <div class="sim-grid">
+      <section class="panel" aria-labelledby="h-byex"><h2 id="h-byex">Lỗi theo bài</h2>
+        <ol class="ex-list result">${byEx.map(({ e, list }) => {
+          const skipped = r.auto && e.no === 10;
+          const notReached = r.stoppedAt && e.no > r.stoppedAt;
+          const sum = list.reduce((s, f) => s + (f[2] ?? 0), 0);
+          const stop = list.some((f) => f[2] === null);
+          const status = skipped ? '<span class="tag">Không chấm</span>' : notReached ? '<span class="muted">Chưa tới</span>' : stop ? '<span class="tag bad">⛔ Đình chỉ</span>' : list.length ? `<span class="tag bad">✕ −${sum}</span>` : '<span class="tag ok">✓ Không lỗi</span>';
+          return `<li>${list.length ? `<details><summary><span class="ex-no" aria-hidden="true">${e.no}</span><span class="ex-name">${esc(e.name)}</span>${status}</summary><ul class="fault-items">${list.map((f) => `<li><span class="mono">${f[3]}</span> ${esc(f[1])} · <b>${fmtPts(f[2])}</b> <span class="muted">(dấu ${r.faults.indexOf(f) + 1} trên sơ đồ)</span></li>`).join('')}</ul></details>` : `<div class="ex-row"><span class="ex-no" aria-hidden="true">${e.no}</span><span class="ex-name">${esc(e.name)}</span>${status}</div>`}</li>`;
+        }).join('')}${(() => { const g = r.faults.filter((f) => f[0] === 0); return `<li>${g.length ? `<details><summary><span class="ex-no" aria-hidden="true">✱</span><span class="ex-name">Lỗi chung</span><span class="tag bad">✕ −${g.reduce((a, f) => a + (f[2] ?? 0), 0)}</span></summary><ul class="fault-items">${g.map((f) => `<li><span class="mono">${f[3]}</span> ${esc(f[1])} · <b>${fmtPts(f[2])}</b> <span class="muted">(dấu ${r.faults.indexOf(f) + 1} trên sơ đồ)</span></li>`).join('')}</ul></details>` : '<div class="ex-row"><span class="ex-no" aria-hidden="true">✱</span><span class="ex-name">Lỗi chung</span><span class="tag ok">✓ Không lỗi</span></div>'}</li>`; })()}</ol>
+      </section>
+      <section class="panel" aria-labelledby="h-where"><h2 id="h-where">Lỗi ở đâu</h2>${courseSvg({ faults: marks, label: `Sơ đồ sân với ${marks.length} dấu lỗi, đánh số như danh sách lỗi theo bài` })}<p class="muted course-note">Số trên chấm đỏ khớp số trong <b>Lỗi theo bài</b>.</p></section>
+    </div>${adSlot()}</div>`;
+}
+
+function loginView() {
+  const otp = S.login === 'otp';
+  return `<div class="auth"><h1>Đăng nhập</h1><p class="muted">Đăng nhập để lái sa hình. Lý thuyết vẫn miễn phí, không cần tài khoản.</p>
+    <section class="panel stack">
+      ${otp ? `<p>Đã gửi mã 6 số tới <b>0912 345 678</b>. <button class="linkish" id="login-back">Đổi số</button></p>
+        <label for="otp">Mã OTP</label><input id="otp" class="text-in mono" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="4821" aria-describedby="otp-hint">
+        ${S.loginErr === 'code' ? '<p class="err" role="alert">✕ Mã chưa đúng, kiểm tra lại tin nhắn.</p>' : ''}
+        <p id="otp-hint" class="muted">${S.resend ? 'Chưa nhận được mã? <button class="linkish" id="login-resend">Gửi lại mã</button>' : 'Gửi lại mã sau <b>00:42</b>.'}</p>
+        <button class="primary" id="login-verify">Xác nhận</button>`
+      : `<label for="phone">Số điện thoại</label><div class="phone"><span class="cc">+84</span><input id="phone" class="text-in" type="tel" inputmode="tel" autocomplete="tel-national" value="${S.loginErr === 'phone' ? '0912 34' : '0912 345 678'}" ${S.loginErr === 'phone' ? 'aria-invalid="true" aria-describedby="phone-err"' : ''}></div>${S.loginErr === 'phone' ? '<p id="phone-err" class="err">✕ Số điện thoại chưa đúng.</p>' : ''}
+        <label class="consent-check"><input type="checkbox" id="phone-consent" aria-describedby="consent-err"> <span>Tôi đồng ý cho trang lưu số điện thoại của tôi (trên Google Firebase, máy chủ ở Mỹ) để đăng nhập và đếm lượt lái, như ở <a href="#/privacy">Quyền riêng tư</a>.</span></label><p id="consent-err" class="err" hidden>✕ Cần đánh dấu đồng ý để nhận mã.</p>
+        ${S.loginErr === 'many' ? '<p class="err" role="alert">✕ Gửi mã quá nhiều lần, thử lại sau.</p>' : ''}
+        <button class="primary" id="login-send">Gửi mã OTP</button>`}
+    </section></div>`;
+}
+
+function accountView() {
+  if (!S.user) return loginView();
+  return `<h1>Tài khoản</h1><section class="panel stack">
+    <p><b>Số điện thoại:</b> 0912 ••• 678</p>
+    <p><b>Gói:</b> ${S.user === 'pro' ? 'Pro, tới 01/06/2027 (lái không giới hạn)' : 'Miễn phí: 1 lượt lái mỗi ngày'}</p>
+    <p><b>Hôm nay:</b> ${S.user === 'pro' ? 'không giới hạn' : S.quota > 0 ? 'còn 1 lượt lái' : 'đã dùng lượt lái, lượt mới lúc 00:00'}</p>
+    ${S.user === 'pro' ? '' : '<p class="notice" role="note"><b>Gói Pro</b>: trả một lần, lái không giới hạn trong 6 tháng, không tự gia hạn. Sắp mở bán.</p>'}
+    <div class="row"><button id="logout">Đăng xuất</button><button id="delete-account">Xóa tài khoản</button></div></section>`;
+}
+</script>
 <script>
 const MODULES = window.LMS_MODULES || [];
 const HAPPY_GOAT = `<svg class="mascot-goat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="confetti"><path d="M8 10 11 13M56 8 53 12M6 40 10 39M58 42 54 40M14 54 17 51M50 56 47 52"/></g><path d="M24 14 21 7M40 14 43 7M17 24 9 26M47 24 55 26"/><circle cx="32" cy="27" r="13" fill="var(--panel)"/><path d="M25 25Q27 22 29 25M35 25Q37 22 39 25"/><path d="M25 31Q32 38 39 31Z" fill="currentColor"/><path d="M30.5 40 32 45 33.5 40"/></svg>`;
@@ -300,8 +1278,42 @@ const SCENARIOS = [
   ['review', 'Xem lại bài'],
   ['study', 'Ôn tập theo chương'],
   ['study-critical', 'Ôn câu điểm liệt'],
+  ['sim', 'Sa hình: sân và các bài'],
+  ['sim-guest', 'Sa hình: chưa đăng nhập'],
+  ['sim-novoice', 'Sa hình: máy không có giọng tiếng Việt'],
+  ['sim-out', 'Sa hình: hết lượt hôm nay'],
+  ['drive-demo', 'Lái: vòng mẫu tự động'],
+  ['drive-tutorial', 'Lái: vòng hướng dẫn phím'],
+  ['drive-tutorial-line', 'Lái: hướng dẫn, chạm vạch'],
+  ['drive-kerb', 'Lái: chạm bó vỉa chậm'],
+  ['drive-kerb-out', 'Lái: lên vỉa hè (đình chỉ)'],
+  ['drive-portrait', 'Lái: điện thoại dọc (đã chọn lái dọc)'],
+  ['drive-tutorial-done', 'Lái: xong vòng hướng dẫn'],
+  ['drive-start', 'Lái: ở vạch xuất phát'],
+  ['drive-b4', 'Lái: bài 4, vừa đè vạch'],
+  ['drive-hazard', 'Lái: tình huống nguy hiểm'],
+  ['drive-auto', 'Lái: số tự động, bài 10'],
+  ['drive-exercise', 'Lái: luyện ghép ngang'],
+  ['drive-suspended', 'Lái: đình chỉ (tụt dốc)'],
+  ['sim-result-pass', 'Kết quả sa hình: đạt'],
+  ['sim-result-fail', 'Kết quả sa hình: đình chỉ'],
+  ['login', 'Đăng nhập: số điện thoại'],
+  ['login-otp', 'Đăng nhập: mã OTP'],
+  ['account', 'Tài khoản'],
+  ['account-pro', 'Tài khoản: gói Pro'],
+  ['sim-pro', 'Sa hình: gói Pro'],
+  ['sim-offline', 'Sa hình: mất mạng khi lấy lượt'],
+  ['login-bad-phone', 'Đăng nhập: số sai'],
+  ['login-bad-code', 'Đăng nhập: mã sai'],
+  ['login-too-many', 'Đăng nhập: gửi mã quá nhiều'],
+  ['login-resend', 'Đăng nhập: gửi lại mã'],
+  ['drive-low', 'Lái: dưới 80 điểm, quá tốc độ'],
+  ['drive-2d', 'Lái: trình duyệt không có 3D'],
+  ['sim-result-low', 'Kết quả sa hình: dưới 80 điểm'],
+  ['sim-result-unfinished', 'Kết quả sa hình: không hoàn thành, có tạm dừng'],
+  ['sim-result-used', 'Kết quả sa hình: đã dùng lượt hôm nay'],
 ];
-const S = { reviewAt: 0, today: '2026-12-01', pick: {}, theme: 'dark', scenario: 'catalog', route: '#/', exam: null, history: [], study: { reveal: new Set(), onlyWrong: false } };
+const S = { gearbox: {}, drives: [], drive: null, driveResult: null, user: null, quota: 1, login: 'phone', simFocus: null, cam: 'chase', reviewAt: 0, today: '2026-12-01', pick: {}, theme: 'dark', scenario: 'catalog', route: '#/', exam: null, history: [], study: { reveal: new Set(), onlyWrong: false } };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mmss = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
@@ -383,6 +1395,9 @@ function scenario(name) {
     'ads-consent': '#/', 'ads-catalog': '#/', 'ads-result': `#/m/${m.id}/result`, privacy: '#/privacy',
     review: `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
   };
+  Object.assign(routes, { sim: `#/m/${m.id}/sim`, 'sim-guest': `#/m/${m.id}/sim`, 'sim-out': `#/m/${m.id}/sim`, 'sim-result-pass': `#/m/${m.id}/sim/h`, 'sim-result-fail': `#/m/${m.id}/sim/h`, 'sim-result-low': `#/m/${m.id}/sim/h`, 'sim-result-unfinished': `#/m/${m.id}/sim/h`, 'sim-result-used': `#/m/${m.id}/sim/h`, 'sim-pro': `#/m/${m.id}/sim`, 'sim-novoice': `#/m/${m.id}/sim`, 'sim-offline': `#/m/${m.id}/sim`, 'account-pro': '#/account', 'login-bad-phone': '#/login', 'login-bad-code': '#/login', 'login-too-many': '#/login', 'login-resend': '#/login', login: '#/login', 'login-otp': '#/login', account: '#/account' });
+  Object.keys(SIM_SCENES).forEach((k) => { routes[k] = `#/m/${m.id}/sim/drive`; });
+  simScenario(name);
   S.route = routes[name];
   if (!['module-empty', 'catalog', 'ads-consent', 'ads-catalog', 'privacy'].includes(name)) S.history = fakeHistory(m);
   if (name.startsWith('exam')) {
@@ -399,12 +1414,32 @@ function scenario(name) {
   }
 }
 
+function simScenario(name) {
+  const mod1 = MODULES[0];
+  S.gearbox = name === 'drive-auto' ? { [mod1.id]: 'automatic' } : {}; S.simFocus = null; S.cam = name === 'drive-exercise' ? 'top' : name === 'drive-auto' ? 'cabin' : 'chase'; S.sound = true; S.login = ['login-otp', 'login-bad-code', 'login-resend'].includes(name) ? 'otp' : 'phone'; S.loginErr = { 'login-bad-phone': 'phone', 'login-bad-code': 'code', 'login-too-many': 'many' }[name] ?? null; S.resend = name === 'login-resend'; S.offline = name === 'sim-offline'; S.no3d = name === 'drive-2d';
+  S.user = ['sim-guest', 'catalog'].includes(name) || !/^(sim|drive|account)/.test(name) ? null : ['drive-exercise', 'sim-pro', 'account-pro'].includes(name) ? 'pro' : 'free';
+  S.quota = ['sim-out', 'account', 'sim-result-used'].includes(name) ? 0 : 1;
+  S.drives = /^(sim|drive|module$)/.test(name) && name !== 'sim-guest' ? [
+    { key: 'pass', at: '30/11/2026 20:40', mode: 'Thi sa hình', gearbox: 'Số sàn', score: 85, passed: true, reason: '' },
+    { key: 'fail', at: '29/11/2026 21:15', mode: 'Thi sa hình', gearbox: 'Số sàn', score: 95, passed: false, reason: 'Đình chỉ: Tụt dốc quá 50 cm' },
+    { key: 'pass', at: '29/11/2026 20:58', mode: 'Luyện: Ghép xe ngang vào nơi đỗ', gearbox: 'Số sàn', score: 90, passed: true, reason: '' },
+  ] : [];
+  const sc = SIM_SCENES[name];
+  S.drive = sc ? { ...sc, car: [...sc.car], faults: [...sc.faults], belt: !sc.ready, engine: !sc.ready, left: false, handbrake: !!sc.ready, hazardOn: false } : null;
+  S.driveResult = { 'sim-result-pass': RESULT_PASS, 'sim-result-fail': RESULT_FAIL, 'sim-result-used': RESULT_PASS, 'sim-result-low': RESULT_LOW, 'sim-result-unfinished': RESULT_UNFINISHED }[name] ?? null;
+}
+const RESULT_PASS = { passed: true, score: 85, reason: 'Còn 85 điểm, từ 80 là đạt.', mode: 'Thi sa hình', gearbox: 'Số sàn', took: '14:52', rule: 'Thông tư 12/2025/TT-BCA', faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [4, 'Đè vạch', 5, '02:58', [111.5, 112]], [5, 'Không xi nhan khi rẽ', 5, '04:30']] };
+const RESULT_LOW = { passed: false, score: 70, reason: 'Còn 70 điểm, cần ít nhất 80.', short: 'Dưới 80 điểm', mode: 'Thi sa hình', gearbox: 'Số tự động', auto: true, took: '16:40', rule: 'Thông tư 12/2025/TT-BCA', faults: [[0, 'Quá tốc độ', 5, '03:10', [140, 109.2]], [4, 'Đè vạch', 5, '02:58', [111.5, 112]], [5, 'Vượt đèn đỏ', 10, '04:30', [141, 62]], [7, 'Quá 2 phút', 5, '07:55', [42, 17]], [0, 'Tình huống nguy hiểm: không bật đèn khẩn cấp trong 5 giây', 10, '09:02', [50, 62]]] };
+const RESULT_UNFINISHED = { passed: false, score: 95, reason: 'Không hoàn thành.', short: 'Không hoàn thành', paused: true, mode: 'Thi sa hình', gearbox: 'Số sàn', took: '05:12', rule: 'Thông tư 12/2025/TT-BCA', stoppedAt: 5, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41', [38, 120]]] };
+const RESULT_FAIL = { passed: false, score: 95, reason: 'Đình chỉ ở bài 3: Tụt dốc quá 50 cm.', mode: 'Thi sa hình', gearbox: 'Số sàn', took: '02:58', rule: 'Thông tư 12/2025/TT-BCA', stoppedAt: 3, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [3, 'Tụt dốc quá 50 cm', null, '02:58', [56, 118]]] };
+
 function header() {
   const parts = S.route.split('/');
   const m = parts[1] === 'm' ? mod(parts[2]) : null;
   return `<header class="top">
     <a class="brand" href="#/" ><svg viewBox="0 0 32 32" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 12.5 1.8M19.5 5.5 21.5 1.8M11.2 9.2 7.6 10.4M22.8 9.2 26.4 10.4"/><circle cx="17" cy="10" r="5.8" fill="var(--logo-bg, #fff)"/><circle cx="14.9" cy="10.2" r=".95" fill="currentColor" stroke="none"/><circle cx="19.1" cy="10.2" r=".95" fill="currentColor" stroke="none"/><rect x="5" y="15.5" width="24" height="14.5" rx="2.6" fill="var(--logo-bg, #fff)"/><rect x="8.2" y="19" width="5.6" height="7.4" rx="1.1"/><path d="M17 21H26M17 24.5H23.5"/><circle cx="5.4" cy="20.5" r="1.9" fill="currentColor" stroke="none"/><circle cx="28.6" cy="20.5" r="1.9" fill="currentColor" stroke="none"/></svg>Ôn thi bằng lái</a>
-    <nav class="crumbs" aria-label="Vị trí">${m ? `<a href="#/">Danh mục</a> › <a href="#/m/${m.id}">${esc(m.short)}</a>` : 'Danh mục'}</nav>
+    <nav class="crumbs" aria-label="Vị trí">${m ? `<a href="#/">Danh mục</a> › <a href="#/m/${m.id}">${esc(m.short)}</a>${parts[3] === 'sim' ? ` › <a href="#/m/${m.id}/sim">Sa hình</a>` : ''}` : 'Danh mục'}</nav>
+    <a class="acct" href="${S.user ? '#/account' : '#/login'}">${S.user ? `☺ 0912 ••• 678${S.user === 'pro' ? ' · Pro' : ''}` : 'Đăng nhập'}</a>
     <div class="top-tools">
       <div class="scenario"><label for="scenario"><span class="long">Kịch bản </span>mockup</label>
         <select id="scenario">${S.scenario === 'custom' ? '<option value="custom" selected disabled>Tự thao tác</option>' : ''}${SCENARIOS.map(([v, l]) => `<option value="${v}" ${S.scenario === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -414,17 +1449,18 @@ function header() {
 }
 
 function adSlot() {
-  if (!S.ads || !S.consent || S.consent === 'none') return '';
+  if (!S.ads || !S.consent || S.consent === 'none' || S.route.endsWith('/drive')) return '';
   return `<aside class="ad-slot" aria-label="Quảng cáo"><span class="ad-label">Quảng cáo</span><div class="ad-box">Ô quảng cáo Google AdSense${S.consent === 'standard' ? ' (không cá nhân hóa)' : ''} · mockup</div></aside>`;
 }
 function consentBar() {
-  if (!S.ads || S.consent || /\/(exam|review)$/.test(S.route)) return '';
+  if (!S.ads || S.consent || /\/(exam|review|drive)$/.test(S.route)) return '';
   return `<section class="consent-bar" aria-labelledby="consent-title"><p id="consent-title"><b>Trang miễn phí nhờ quảng cáo của Google.</b> Bạn chọn:</p>
     <div class="consent-actions"><button data-consent="personalized">Đồng ý quảng cáo phù hợp với tôi</button><button data-consent="standard">Chỉ quảng cáo thông thường</button><button data-consent="none">Không hiện quảng cáo</button></div><p class="muted" style="margin:8px 0 0"><a href="#/privacy">Quyền riêng tư</a></p></section>`;
 }
 function privacyView() {
   return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
-    <p><b>Tiến độ và đáp án</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Trang không gửi chúng đi đâu.</p>
+    <p><b>Tiến độ, đáp án, lịch sử và điểm sa hình</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Trang không gửi chúng đi đâu.</p>
+    <p><b>Tài khoản sa hình</b>: khi bạn đăng nhập, số điện thoại và các ngày bạn đã dùng lượt lái được lưu trên Google Firebase (đăng nhập chạy ở Mỹ, lượt lái ở Singapore), chỉ để đăng nhập và đếm lượt. Xóa hết bằng <b>Xóa tài khoản</b> ở trang <a href="#/account">Tài khoản</a>.</p>
     <p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://adssettings.google.com">Cài đặt quảng cáo của Google</a>.</p>
     <p><b>Rút lại đồng ý</b> bất cứ lúc nào: ${S.ads ? '<button id="ads-settings">Cài đặt quảng cáo</button>' : 'bấm <b>Cài đặt quảng cáo</b>.'}</p>
     <p><b>Dữ liệu câu hỏi và hình</b> lấy từ <a href="https://github.com/datnguye/lms-data">lms-data</a>. Liên hệ chủ trang qua <a href="https://github.com/datnguye">GitHub</a>.</p></div>`;
@@ -444,7 +1480,7 @@ function catalogView() {
           <span class="tag crit">⚠ ${m.questions.filter((q) => q.critical).length} câu điểm liệt</span>
         </div>
         ${upcomingNotice(m)}
-        <div class="row"><a class="btn primary" href="#/m/${m.id}">Lý thuyết</a><button disabled aria-describedby="sim-note-${m.id}">Sa hình</button><span id="sim-note-${m.id}" class="muted">Mô phỏng sa hình: sắp có</span></div>
+        <div class="row"><a class="btn primary" href="#/m/${m.id}">Lý thuyết</a>${hasSim(m) ? `<a class="btn" href="#/m/${m.id}/sim">Sa hình</a>` : `<button disabled aria-describedby="sim-note-${m.id}">Sa hình</button><span id="sim-note-${m.id}" class="muted">Mô phỏng sa hình: sắp có</span>`}</div>
       </div>
     </section>`).join('')}</div>
     ${adSlot()}
@@ -480,7 +1516,7 @@ function moduleView(m) {
       <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Số câu</th><th class="num hide-sm">Trong đề</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${m.chapters.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${m.questions.filter((q) => q.chapter === c.id).length}</td><td class="num hide-sm">${rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—'}</td><td><a href="#/m/${m.id}/study/${c.id}" aria-label="Ôn ${esc(c.name)}">Ôn tập</a></td></tr>`).join('')}
       <tr><td><span class="tag crit">⚠ Câu điểm liệt</span></td><td class="num">${crit}</td><td class="num hide-sm">${critCount(rule)}</td><td><a href="#/m/${m.id}/study/critical" aria-label="Ôn câu điểm liệt">Ôn tập</a></td></tr>
-      </tbody></table></div></section>${adSlot()}`;
+      </tbody></table></div></section>${simBlock(m)}${adSlot()}`;
 }
 
 function optionsHtml(m, q, chosen, mode) {
@@ -552,7 +1588,7 @@ function resultView(m) {
       <p class="score">${r.correct}/${e.ids.length} câu đúng</p>
       <p>${esc(reason)}</p>
       <div class="mascot ${r.passed ? 'happy' : 'sad'}">${r.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(pickFor(r.passed ? CHEERS : r.criticalMissed.length ? CRITICAL_COMFORTS : COMFORTS, e.ids[0]))}</p></div>
-      <div class="row" style="justify-content:center"><a class="btn primary" href="#/m/${m.id}/review">Xem lại bài</a><button id="start-exam">Thi đề mới</button><a class="btn" href="#/m/${m.id}">Về module</a></div>
+      <div class="row" style="justify-content:center"><a class="btn primary" href="#/m/${m.id}/review">Xem lại bài</a><button id="start-exam">Thi đề mới</button><button id="share-result" data-kind="theory">📷 Chia sẻ ảnh kết quả</button><a class="btn" href="#/m/${m.id}">Về module</a></div>
     </section>
     <section class="panel" aria-labelledby="h-wrong"><h2 id="h-wrong">Câu sai (${wrong.length})</h2>
       ${wrong.length ? `<div class="table-wrap"><table><thead><tr><th class="num">Câu</th><th>Nội dung</th><th class="num">Bạn chọn</th><th class="num">Đáp án</th></tr></thead><tbody>${wrong.map((x) => `
@@ -610,19 +1646,25 @@ function studyView(m, key) {
 }
 
 function render() {
-  document.documentElement.dataset.theme = S.theme;
+  document.documentElement.dataset.theme = S.theme; document.documentElement.classList.toggle('driving', S.route.endsWith('/drive'));
   const parts = S.route.replace(/^#\/?/, '').split('/');
   let body;
   if (parts[0] === 'privacy') body = privacyView();
+  else if (parts[0] === 'login') body = S.user ? accountView() : loginView();
+  else if (parts[0] === 'account') body = accountView();
+  else if (parts[2] === 'sim' && mod(parts[1])) body = { undefined: simView, drive: driveView, h: driveResultView }[parts[3]]?.(mod(parts[1])) ?? simView(mod(parts[1]));
   else if (parts[0] !== 'm') body = catalogView();
   else {
     const m = mod(parts[1]);
     if (!m) body = `<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>`;
     else body = { undefined: moduleView, exam: examView, result: resultView, review: reviewView, study: (mm) => studyView(mm, parts[3]) }[parts[2]]?.(m) ?? moduleView(m);
   }
-  document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) || (parts[2] === 'review' && S.exam?.submitted) ? 'exam-page' : ''}">${consentBar()}${body}</main>`;
+  document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) || (parts[2] === 'review' && S.exam?.submitted) ? 'exam-page' : parts[3] === 'drive' && S.drive ? 'drive-page' : ''}">${consentBar()}${body}</main>`;
+  if (S.drive?.suspended && S.route.endsWith('/drive') && !document.getElementById('dlg').open) dialog(`<h2 id="dlg-title">⛔ Đình chỉ: ${esc(S.drive.suspended)}</h2><p>Bài ${S.drive.ex} · ${esc(EXERCISES[S.drive.ex - 1].name)}. Lần lái dừng ở đây, kết quả <b>Không đạt</b>.</p><div class="row" style="justify-content:flex-end"><button class="primary" id="dlg-to-result">Xem kết quả</button></div>`, 'dlg-to-result');
   if (S.scenario === 'exam-confirm' && S.exam && !S.exam.submitted && !document.getElementById('dlg').open) openConfirm();
   const qBody = document.querySelector('.exam-page .q-body');
+  if (S.route.endsWith('/drive')) mount3d();
+  liveTouch();
   if (qBody) { fitQuestion(qBody); qBody.addEventListener('scroll', () => markHidden(qBody), { passive: true }); qBody.querySelector('img')?.decode().then(() => fitQuestion(qBody), () => fitQuestion(qBody)); document.fonts?.ready.then(() => fitQuestion(qBody)); }
 }
 
@@ -679,12 +1721,18 @@ document.addEventListener('click', (ev) => {
   if (zoom) { const img = zoom.querySelector('img'); const dlg = document.getElementById('dlg'); dlg.className = 'zoom'; dlg.innerHTML = `<h2 id="dlg-title" class="sr-only">${esc(img.alt)}</h2><img class="zoom-img" src="${esc(img.currentSrc || img.src)}" alt="${esc(img.alt)}"><div class="row" style="justify-content:flex-end"><button class="primary" id="dlg-close">Đóng</button></div>`; dlg.showModal(); document.getElementById('dlg-close').focus(); return; }
   if (ev.target.closest('#dlg-close')) { document.getElementById('dlg').close(); return; }
   const t = ev.target.closest('button, a'); if (!t) return;
+  if (t.tagName === 'A' && S.drive && !S.drive.ready && !S.drive.tutorial && !S.drive.autopilot && S.route.endsWith('/drive') && t.getAttribute('href')?.startsWith('#')) {
+    ev.preventDefault(); S.drive.paused = true;
+    dialog(`<h2 id="dlg-title">Rời lần lái?</h2><p>Lần lái kết thúc <b>Không hoàn thành</b>; lượt lái đã tính không hoàn lại.</p><div class="row" style="justify-content:flex-end"><button class="primary" id="dlg-resume">Ở lại lái</button><button id="dlg-leave-drive" data-href="${esc(t.getAttribute('href'))}">Rời trang</button></div>`, 'dlg-resume'); return;
+  }
+  if (t.id === 'dlg-leave-drive') { document.getElementById('dlg').close(); const href = t.dataset.href; unfinished(); go(href); return; }
   if (t.tagName === 'A' && S.exam && !S.exam.submitted && S.route.endsWith('/exam') && t.getAttribute('href')?.startsWith('#')) {
     ev.preventDefault();
     const dlg = document.getElementById('dlg');
     dlg.className = ""; dlg.innerHTML = `<h2 id="dlg-title">Rời bài đang thi?</h2><p>Bài vẫn tính giờ khi bạn rời đi; quay lại bằng <b>Làm tiếp đề đang thi</b> ở trang module. Hết giờ thì bài tự nộp.</p><div class="row" style="justify-content:flex-end"><button id="dlg-cancel">Ở lại làm bài</button><button class="primary" id="dlg-leave" data-href="${esc(t.getAttribute('href'))}">Rời trang</button></div>`;
     dlg.showModal(); document.getElementById('dlg-cancel').focus(); return;
   }
+  if (simClick(t)) return;
   if (t.id === 'dlg-leave') { document.getElementById('dlg').close(); go(t.dataset.href); return; }
   if (t.dataset.consent) { S.consent = t.dataset.consent; custom(); render(); announce(t.textContent); return; }
   if (t.id === 'ads-settings') { S.consent = null; custom(); render(); document.querySelector('[data-consent]')?.focus(); return; }
@@ -714,19 +1762,71 @@ document.addEventListener('click', (ev) => {
 });
 document.addEventListener('change', (ev) => {
   if (ev.target.id === 'rule-pick') { const m = mod(S.route.split('/')[2]); S.pick[m.id] = ev.target.value; custom(); render(); document.getElementById('rule-pick').focus(); announce(`Luyện theo ${selectedRule(m).name}`); return; }
+  if (ev.target.name === 'gearbox') { const m = mod(S.route.split('/')[2]); S.gearbox[m.id] = ev.target.value; custom(); render(); document.querySelector(`input[name=gearbox][value=${ev.target.value}]`).focus(); announce(ev.target.value === 'manual' ? 'Số sàn' : 'Số tự động'); return; }
+  if (ev.target.id === 'ex-pick') { S.simFocus = Number(ev.target.value); custom(); render(); document.getElementById('ex-pick').focus(); return; }
+  if (ev.target.id === 'touch-gear' && S.drive) { S.drive.gear = ev.target.value; return; }
   if (ev.target.id === 'scenario') { scenario(ev.target.value); location.hash = S.route; render(); document.getElementById('scenario').focus(); }
   else if (ev.target.dataset.answer && S.exam && !S.exam.submitted) answer(Number(ev.target.dataset.answer));
 });
 document.addEventListener('keydown', (ev) => {
   if (document.getElementById('dlg').open || ev.target.tagName === 'SELECT' || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (S.drive && S.route.endsWith('/drive')) { driveKey(ev, true); return; }
   if (!S.exam || S.exam.submitted || !S.route.endsWith('/exam')) return;
   if (/^[1-9]$/.test(ev.key)) { ev.preventDefault(); answer(Number(ev.key)); }
   else if (ev.key === 'ArrowRight') { ev.preventDefault(); move(S.exam.current + 1, '#next'); }
   else if (ev.key === 'ArrowLeft') { ev.preventDefault(); move(S.exam.current - 1, '#prev'); }
   else if (ev.key.toLowerCase() === 'f' && ev.target.tagName !== 'INPUT') { document.getElementById('flag').click(); }
 });
+document.addEventListener('keyup', (ev) => { if (S.drive && S.route.endsWith('/drive')) driveKey(ev, false); });
+window.addEventListener('resize', () => draw3d());
+function wheelPointer(ev) {
+  const el = ev.target.closest('#tc-wheel'); if (!el || !S.drive) return false;
+  ev.preventDefault(); el.setPointerCapture(ev.pointerId); S.drive.wheelHeld = true;
+  const r = el.getBoundingClientRect(); const cx = r.left + r.width / 2; const cy = r.top + r.height / 2;
+  let last = Math.atan2(ev.clientY - cy, ev.clientX - cx);
+  const move = (e) => { const a = Math.atan2(e.clientY - cy, e.clientX - cx); let da = a - last; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; last = a; const deg = Math.max(-540, Math.min(540, wheelDeg(S.drive.steer ?? 0) + (da * 180) / Math.PI)); S.drive.steer = (deg / 540) * STEER_MAX; liveTouch(); };
+  const up = () => { if (S.drive) S.drive.wheelHeld = false; el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+  el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  return true;
+}
+let lastClutchTap = 0;
+function toggleClutchLock(d) {
+  d.clutchLock = d.clutchLock != null ? null : Math.max(d.clutch ?? 0, 0.85);
+  d.touchClutch = d.clutchLock; announce(d.clutchLock != null ? 'Đang giữ côn' : 'Thả giữ côn, côn nhả từ từ'); render();
+}
+function pedalPointer(ev) {
+  const el = ev.target.closest('.tc-pedal'); if (!el || !S.drive) return false;
+  ev.preventDefault(); el.setPointerCapture(ev.pointerId);
+  const kind = el.dataset.pedal; const d = S.drive; const t0 = performance.now(); let moved = false;
+  const set = (e) => { const r = el.getBoundingClientRect(); const depth = Math.max(0.15, Math.min(1, (e.clientY - r.top) / r.height)); if (e !== ev) moved = true; if (kind === 'clutch') { d.touchClutch = depth; if (d.clutchLock != null) d.clutchLock = depth; } else d[kind === 'gas' ? 'pedalGas' : 'pedalBrake'] = depth; liveTouch(); };
+  set(ev);
+  const up = () => {
+    if (kind === 'clutch') {
+      const quick = performance.now() - t0 < 250 && !moved;
+      if (quick && performance.now() - lastClutchTap < 400) { lastClutchTap = 0; toggleClutchLock(d); }
+      else { if (quick) lastClutchTap = performance.now(); d.touchClutch = d.clutchLock ?? null; }
+    } else d[kind === 'gas' ? 'pedalGas' : 'pedalBrake'] = 0;
+    liveTouch(); el.removeEventListener('pointermove', set); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+  };
+  el.addEventListener('pointermove', set); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  return true;
+}
+function liveTouch() {
+  const d = S.drive; if (!d) return;
+  d.steer ??= 0; const deg = wheelDeg(d.steer); const tw = document.getElementById('tc-wheel');
+  if (tw) { tw.querySelector('svg').style.transform = `rotate(${deg}deg)`; tw.setAttribute('aria-valuenow', Math.round(deg)); tw.setAttribute('aria-valuetext', turnsText(d.steer)); document.getElementById('tc-turns').textContent = turnsText(d.steer); }
+  for (const [kind, v] of [['clutch', d.clutch ?? 0], ['brake', d.pedalBrake ?? 0], ['gas', d.pedalGas ?? 0]]) { const el = document.querySelector(`.tc-pedal.${kind}`); if (el) { el.querySelector('.tc-fill').style.height = `${Math.round(v * 100)}%`; el.setAttribute('aria-valuenow', Math.round(v * 100)); } }
+}
+document.addEventListener('keydown', (ev) => {
+  const t = ev.target; if (!S.drive) return;
+  if (t.id === 'tc-wheel' && ['ArrowLeft', 'ArrowRight'].includes(ev.key)) { ev.preventDefault(); ev.stopPropagation(); S.drive.steer = Math.max(-STEER_MAX, Math.min(STEER_MAX, S.drive.steer + (ev.key === 'ArrowLeft' ? -1 : 1) * STEER_MAX / 12)); liveTouch(); }
+}, true);
+document.addEventListener('pointerdown', (ev) => { if (wheelPointer(ev) || pedalPointer(ev)) return; const b = ev.target.closest('[data-steer], [data-pedal]'); if (!b || !S.drive) return; const k = b.dataset.steer ? (b.dataset.steer === '-1' ? 'ArrowLeft' : 'ArrowRight') : { gas: 'ArrowUp', brake: 'ArrowDown', clutch: 'Shift' }[b.dataset.pedal]; KEYS.add(k); const id = ev.pointerId; const up = (e) => { if (e.pointerId !== id) return; KEYS.delete(k); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }; addEventListener('pointerup', up); addEventListener('pointercancel', up); });
+document.getElementById('dlg').addEventListener('close', () => { if (S.drive) S.drive.paused = false; });
+window.addEventListener('blur', () => { if (S.drive && !S.drive.ready && S.scenario === 'custom' && S.route.endsWith('/drive') && !document.getElementById('dlg').open) pauseDialog(); });
 window.addEventListener('hashchange', () => { if (location.hash !== S.route) { S.route = location.hash || '#/'; render(); document.getElementById('main').focus(); } });
-window.addEventListener('beforeunload', (ev) => { if (S.exam && !S.exam.submitted && S.scenario === 'custom') ev.preventDefault(); });
+window.addEventListener('beforeunload', (ev) => { if ((S.exam && !S.exam.submitted && S.scenario === 'custom') || (S.drive && !S.drive.ready && !S.drive.tutorial && !S.drive.over && S.scenario === 'custom')) ev.preventDefault(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S.drive && !S.drive.ready && !S.drive.over && S.scenario === 'custom' && S.route.endsWith('/drive') && !document.getElementById('dlg').open) pauseDialog(); } else if (S.drive && S.route.endsWith('/drive')) navigator.wakeLock?.request('screen').catch(() => {}); });
 setInterval(() => {
   const e = S.exam;
   if (!e || e.submitted || !S.route.endsWith('/exam') || S.scenario !== 'custom') return;
@@ -737,6 +1837,545 @@ setInterval(() => {
   if (e.secondsLeft === 60) announce('Còn 1 phút');
 }, 1000);
 
+
+const VOICE = {
+  welcome: 'Xe số 17, xin chào mừng bạn đến với hệ thống sát hạch lái xe tự động. Xin mời bạn đưa xe ra vạch xuất phát.',
+  start: 'Bắt đầu thi.',
+  next: 'Bài thi tiếp theo, bài thi {name}.',
+  names: { 2: 'dừng xe nhường đường cho người đi bộ', 3: 'dừng và khởi hành xe ngang dốc', 4: 'qua vệt bánh xe và đường hẹp vuông góc', 5: 'qua ngã tư có tín hiệu điều khiển giao thông', 6: 'đường vòng quanh co', 7: 'ghép xe dọc vào nơi đỗ', 8: 'ghép xe ngang vào nơi đỗ', 9: 'tạm dừng ở chỗ có đường sắt chạy qua', 10: 'thay đổi số trên đường thẳng', 11: 'kết thúc' },
+  faults: { 'Đè vạch': 'Bánh xe đè vạch.', 'Bánh xe còn đè vạch': 'Bánh xe đè vạch.', 'Dừng chưa tới vạch': 'Dừng xe chưa đến vị trí.', 'Quá 30 giây chưa khởi hành qua vạch': 'Đã quá 30 giây.', 'Không vượt 24 km/h rồi giảm đúng đoạn': 'Không đạt tốc độ đúng quy định.' },
+  pass: 'Chúc mừng bạn đã thi đạt phần thi lái xe trong hình.',
+  fail: 'Bạn đã thi trượt.',
+};
+let audioCtx = null;
+function tone(freq, t0, len, gain = 0.16, type = 'sine') {
+  const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0); g.gain.setValueAtTime(gain, t0); g.gain.setValueAtTime(0, t0 + len);
+  o.connect(g).connect(audioCtx.destination); o.start(t0); o.stop(t0 + len + 0.02); return o;
+}
+const SOUND_TEXT = { tut: '🔔 Tút', chime: '🔔 Tính tong', siren: '🔊 Còi hú' };
+function cue(kind, text) { const d = S.drive; announce(`${SOUND_TEXT[kind]} · ${text}`); if (d) { d.toast = `${SOUND_TEXT[kind]} · ${text}`; d.info = true; render(); } sound(kind); }
+function sound(kind) {
+  if (S.sound === false || S.scenario !== 'custom') return;
+  audioCtx ??= new AudioContext(); const t = audioCtx.currentTime;
+  if (kind === 'tut') tone(1000, t, 0.25);
+  if (kind === 'chime') { tone(880, t, 0.3); tone(660, t + 0.32, 0.45); }
+  if (kind === 'siren') { const o = tone(700, t, 5, 0.12, 'sawtooth'); for (let i = 0; i < 10; i++) { o.frequency.linearRampToValueAtTime(1300, t + i * 0.5 + 0.25); o.frequency.linearRampToValueAtTime(700, t + i * 0.5 + 0.5); } }
+}
+const beep = () => sound('tut');
+const viVoice = () => ('speechSynthesis' in window ? speechSynthesis.getVoices().find((v) => /^vi([-_]|$)/i.test(v.lang)) ?? null : null);
+function pickVietnamese() { const all = 'speechSynthesis' in window ? speechSynthesis.getVoices() : []; S.noViVoice = all.length > 0 && !viVoice(); }
+if ('speechSynthesis' in window) { pickVietnamese(); speechSynthesis.addEventListener('voiceschanged', pickVietnamese); }
+const VOICE_FILES = new Set(window.LMS_VOICE_FILES ?? []);
+const VOICE_QUEUE = [];
+function playNext() {
+  if (VOICE_QUEUE.playing || !VOICE_QUEUE.length) return;
+  const { id, text } = VOICE_QUEUE.shift(); VOICE_QUEUE.playing = true;
+  const done = () => { VOICE_QUEUE.playing = false; playNext(); };
+  const tts = () => {
+    const v = viVoice(); if (!v) { done(); return; }
+    const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.onend = done; u.onerror = done; speechSynthesis.speak(u);
+  };
+  if (!id || !VOICE_FILES.has(id)) { tts(); return; }
+  const audio = new Audio(`voice/${id}.mp3`); audio.onended = done; audio.onerror = tts; audio.play().catch(tts);
+}
+function say(text, quiet, id) {
+  if (!quiet) announce(text);
+  if (S.sound === false || S.scenario !== 'custom') return;
+  VOICE_QUEUE.push({ id, text }); playNext();
+}
+const FAULT_IDS = { 'Bánh xe đè vạch.': 'fault-line', 'Dừng xe chưa đến vị trí.': 'fault-stopShort', 'Đã quá 30 giây.': 'fault-timeout30', 'Không đạt tốc độ đúng quy định.': 'fault-speedChange' };
+function speak(key, vars = {}) {
+  if (key === 'fault') { const t = VOICE.faults[vars.text]; if (t) say(t, true, FAULT_IDS[t]); return; }
+  if (key === 'enter') { say(VOICE.next.replace('{name}', VOICE.names[vars.no] ?? ''), false, `next-${vars.no}`); return; }
+  if (key === 'hazard') { sound('siren'); announce('Tình huống nguy hiểm: còi hú'); return; }
+  say(VOICE[key], false, key);
+}
+const EX_START = { 1: [22, 118, 0], 2: [31, 118, 0], 3: [45, 118, 0], 4: [90, 118, 0], 5: [152, 62, 180], 6: [120, 62, 180], 7: [18, 8, 0], 8: [62, 8, 0], 9: [113, 8, 0], 10: [128, 95, 180], 11: [12, 99, 90] };
+const KEYS = new Set();
+let lastTick = 0;
+function newDrive(m, exercise) {
+  const no = exercise === 'tutorial' ? 10 : exercise ? (S.simFocus ?? 3) : 1;
+  const [x, y, h] = exercise === 'tutorial' ? [125, 95, 180] : EX_START[no];
+  const auto = gearbox(m) === 'automatic';
+  S.drive = { car: [x, y, h, 0], v: 0, steer: 0, ex: no, score: 100, gear: auto ? 'P' : 'N', rpm: 0, time: 18 * 60, exTime: exercise ? 0 : undefined, exercise, faults: [], ready: true, belt: false, left: false, right: false, hazardOn: false, handbrake: true, engine: false };
+  if (exercise === 'tutorial') Object.assign(S.drive, { tutorial: true, exercise: false, step: 0, ready: false });
+  else { if (S.user === 'free') S.quota = 0; setTimeout(() => speak('welcome'), 400); }
+}
+function startDriveFlow(m, exercise) {
+  if (exercise === 'tutorial') { newDrive(m, 'tutorial'); custom(); go(`#/m/${m.id}/sim/drive`); announce(`Vòng hướng dẫn. Bước 1: ${tutText(tutSteps()[0])}`); return; }
+  if (!S.user) { go('#/login'); announce('Cần đăng nhập để lái'); return; }
+  if (S.user !== 'pro' && S.quota === 0) return;
+  newDrive(m, exercise); custom(); go(`#/m/${m.id}/sim/drive`);
+}
+function dialog(html, focusId) {
+  const dlg = document.getElementById('dlg'); dlg.className = ''; dlg.innerHTML = html; dlg.showModal(); document.getElementById(focusId).focus();
+}
+function keysDialog() {
+  if (isTouch()) { dialog(`<h2 id="dlg-title">Cách lái bằng tay</h2><ul class="touch-guide"><li><b>Vô lăng</b>: đặt ngón lên vô lăng, xoay theo vòng tròn; buông tay: xe đứng thì vô lăng giữ nguyên, xe chạy thì tự trả về giữa (trợ lực lái).</li><li><b>Bàn đạp</b>: chạm càng thấp là đạp càng sâu, kéo lên xuống để đổi độ sâu.</li><li><b>Giữ côn</b>: chạm nút Giữ côn hoặc chạm hai lần vào Côn để khóa côn ở độ sâu đang đạp; chạm lại để côn nhả từ từ.</li><li><b>Cần số</b>: chạm số ở cổng chữ H (R 1 3 5 / N 2 4).</li><li><b>Nút</b>: ◀ ⚠ ▶ xi nhan và khẩn cấp; ⛓ dây; ⏻ máy; Ⓟ phanh tay; 🔊 âm thanh.</li></ul><div class="row" style="justify-content:flex-end"><button id="dlg-cancel" class="primary">Đóng</button></div>`, 'dlg-cancel'); return; }
+  const rows = [['↑', 'Ga'], ['↓', 'Phanh'], ['← →', 'Lái (giữ lâu thì đánh lái nhiều)'], ['Space', 'Phanh tay'], ['Shift', 'Côn, giữ là đạp (số sàn)'], ['1–5 N R', 'Vào số (số sàn)'], ['P R N D', 'Vào số (số tự động)'], ['Q / E', 'Xi nhan trái / phải'], ['H', 'Đèn khẩn cấp'], ['B', 'Dây an toàn'], ['K', 'Máy'], ['C', 'Đổi góc nhìn: sau xe, trong xe, trên cao'], ['M', 'Bật/tắt âm thanh máy chấm'], ['Enter', 'Bắt đầu (khi xe ở vạch xuất phát)'], ['?', 'Bảng phím'], ['Esc', 'Tạm dừng']];
+  dialog(`<h2 id="dlg-title">Bảng phím</h2><table><tbody>${rows.map(([k, v]) => `<tr><td><span class="kbd">${k}</span></td><td>${v}</td></tr>`).join('')}</tbody></table><div class="row" style="justify-content:flex-end;margin-top:12px"><button id="dlg-cancel" class="primary">Đóng</button></div>`, 'dlg-cancel');
+}
+function pauseDialog() {
+  if (S.drive?.autopilot) { S.drive.paused = true; dialog(`<h2 id="dlg-title">Tạm dừng vòng mẫu</h2><p>Vòng mẫu không chấm điểm, không tính lượt lái.</p><div class="row" style="justify-content:flex-end"><button id="dlg-tut-exit">Về sa hình</button><button class="primary" id="dlg-resume">Xem tiếp</button></div>`, 'dlg-resume'); return; }
+  if (S.drive?.tutorial) { S.drive.paused = true; dialog(`<h2 id="dlg-title">Tạm dừng hướng dẫn</h2><p>Vòng hướng dẫn không chấm điểm, không tính lượt lái.</p><div class="row" style="justify-content:flex-end"><button id="dlg-tut-exit">Về sa hình</button><button class="primary" id="dlg-resume">Học tiếp</button></div>`, 'dlg-resume'); return; }
+  if (S.drive) { S.drive.paused = true; S.drive.wasPaused = true; }
+  dialog(`<h2 id="dlg-title">Tạm dừng</h2><p>Đồng hồ và xe đang dừng. Thi thật không có tạm dừng, nên lần lái này sẽ ghi <b>Có tạm dừng</b>.</p><div class="row" style="justify-content:flex-end"><button id="dlg-abandon">Bỏ lần lái này</button><button class="primary" id="dlg-resume">Lái tiếp</button></div>`, 'dlg-resume');
+}
+function finishDrive(result) {
+  S.drive = null; S.driveResult = result;
+  S.drives.unshift({ key: 'x', at: new Date().toISOString().slice(0, 16).replace('T', ' '), mode: result.mode, gearbox: result.gearbox, score: result.score, passed: result.passed, reason: result.passed ? '' : result.short });
+  go(`#/m/${S.route.split('/')[2]}/sim/h`);
+}
+function unfinished() {
+  const d = S.drive; const m = mod(S.route.split('/')[2]);
+  finishDrive({ passed: false, score: d.score, reason: 'Không hoàn thành.', short: 'Không hoàn thành', mode: d.exercise ? `Luyện: ${EXERCISES[d.ex - 1].name}` : 'Thi sa hình', gearbox: gearbox(m) === 'automatic' ? 'Số tự động' : 'Số sàn', took: mmss(18 * 60 - d.time), rule: selectedRule(m).name, stoppedAt: d.ex - 1, faults: d.faults });
+}
+function simClick(t) {
+  const m = mod(S.route.split('/')[2]) ?? MODULES[0];
+  const d = S.drive;
+  if (t.dataset.ex) { S.simFocus = Number(t.dataset.ex); custom(); render(); document.querySelector(`[data-ex="${t.dataset.ex}"]`).focus(); announce(`Bài ${t.dataset.ex}: ${EXERCISES[t.dataset.ex - 1].name}`); return true; }
+  if (t.id === 'sim-exam' || t.id === 'sim-again') { startDriveFlow(m, false); return true; }
+  if (t.id === 'sim-exercise') { startDriveFlow(m, true); return true; }
+  if (t.id === 'sim-tutorial' || t.id === 'tut-again') { startDriveFlow(m, 'tutorial'); return true; }
+  if (t.id === 'sim-demo' || t.id === 'demo-again') { startAutopilot(m); return true; }
+  if (t.id === 'demo-speed' && d) { S.autoSpeed = (S.autoSpeed ?? 1) === 1 ? 2 : 1; render(); document.getElementById('demo-speed')?.focus(); return true; }
+  if (t.dataset.drive) { S.driveResult = t.dataset.drive === 'fail' ? RESULT_FAIL : RESULT_PASS; return false; }
+  if (t.id === 'drive-go') { navigator.wakeLock?.request('screen').catch(() => {}); d.clutch = KEYS.has('Shift') ? 1 : 0; d.ready = false; d.exStart = 0; d.t = 0; d.toast = '🔊 Bắt đầu thi.'; d.info = true; custom(); render(); speak('start'); document.getElementById('stage-view').focus?.(); return true; }
+  if (t.id === 'drive-pause') { pauseDialog(); return true; }
+  if (t.id === 'drive-keys') { keysDialog(); return true; }
+  if (t.dataset.cam) { if (d) d.camChanged = true; S.cam = t.dataset.cam; render(); document.querySelector(`[data-cam="${t.dataset.cam}"]`).focus(); announce(`Góc nhìn ${t.textContent}`); return true; }
+  if (t.id === 'dlg-tut-exit') { document.getElementById('dlg').close(); S.drive = null; go(`#/m/${m.id}/sim`); return true; }
+  if (t.id === 'dlg-resume') { document.getElementById('dlg').close(); if (d) d.paused = false; return true; }
+  if (t.id === 'dlg-abandon') { dialog(`<h2 id="dlg-title">Bỏ lần lái này?</h2><p>Lần lái ghi <b>Không hoàn thành</b>. Lượt lái đã tính không hoàn lại.</p><div class="row" style="justify-content:flex-end"><button class="primary" id="dlg-resume">Lái tiếp</button><button id="dlg-abandon-yes">Bỏ lần lái này</button></div>`, 'dlg-resume'); return true; }
+  if (t.id === 'dlg-abandon-yes') { document.getElementById('dlg').close(); unfinished(); return true; }
+  if (t.id === 'dlg-to-result') { document.getElementById('dlg').close(); if (S.scenario !== 'custom') { finishDrive({ ...RESULT_FAIL }); return true; } const mm = mod(S.route.split('/')[2]); const no = d.faults.at(-1)[0]; finishDrive({ passed: false, score: d.score, short: `Đình chỉ: ${d.suspended}`, reason: `Đình chỉ ${no ? `ở bài ${no}` : ''}: ${d.suspended}.`.replace(' :', ':'), stoppedAt: no || d.ex, paused: d.wasPaused, auto: gearbox(mm) === 'automatic', mode: d.exercise ? `Luyện: ${EXERCISES[d.ex - 1].name}` : 'Thi sa hình', gearbox: gearbox(mm) === 'automatic' ? 'Số tự động' : 'Số sàn', took: elapsed(d), rule: selectedRule(mm).name, faults: d.faults }); return true; }
+  if (t.dataset.sig && d) { if (t.dataset.sig === 'sound') { if (d) d.soundToggled = true; S.sound = S.sound === false; render(); document.querySelector('[data-sig="sound"]').focus(); announce(S.sound ? 'Bật âm thanh máy chấm' : 'Tắt âm thanh máy chấm'); return true; } const k = { left: 'left', right: 'right', hazard: 'hazardOn', belt: 'belt', engine: 'engine', handbrake: 'handbrake' }[t.dataset.sig]; d[k] = !d[k]; if (k === 'hazardOn') d.hzToggled = (d.hzToggled ?? 0) + 1; if (k === 'engine') d.rpm = d.engine ? 800 : 0; render(); document.querySelector(`[data-sig="${t.dataset.sig}"]`).focus(); return true; }
+  if (t.dataset.pedal || t.dataset.steer) return true;
+  if (t.dataset.play) { playClip(t.dataset.play); return true; }
+  if (t.id === 'share-result') { openShare(t.dataset.kind); return true; }
+  if (t.id === 'share-native' && S.shareFile) { navigator.share({ files: [S.shareFile] }).catch(() => {}); return true; }
+  if (t.id === 'clutch-lock' && d) { toggleClutchLock(d); document.getElementById('clutch-lock')?.focus(); return true; }
+  if (t.dataset.gear && d) { d.gear = t.dataset.gear; render(); document.querySelector(`[data-gear="${t.dataset.gear}"]`)?.focus(); announce(`Số ${t.dataset.gear}`); return true; }
+  if (t.id === 'portrait-ok') { S.portraitOK = true; render(); return true; }
+  if (t.id === 'go-full') { S.portraitOK = true; document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); render(); return true; }
+  if (t.id === 'login-send') { if (!document.getElementById('phone-consent').checked) { announce('Cần đồng ý lưu số điện thoại để đăng nhập'); document.getElementById('phone-consent').focus(); document.getElementById('consent-err').hidden = false; return true; } S.login = 'otp'; custom(); render(); document.getElementById('otp').focus(); return true; }
+  if (t.id === 'login-resend') { S.resend = false; render(); announce('Đã gửi lại mã'); document.getElementById('otp').focus(); return true; }
+  if (t.id === 'login-back') { S.login = 'phone'; render(); document.getElementById('phone').focus(); return true; }
+  if (t.id === 'login-verify') { S.user = 'free'; S.quota = 1; custom(); go(`#/m/${MODULES[0].id}/sim`); announce('Đã đăng nhập'); return true; }
+  if (t.id === 'logout') { S.user = null; custom(); go('#/'); announce('Đã đăng xuất'); return true; }
+  if (t.id === 'delete-account') { dialog(`<h2 id="dlg-title">Xóa tài khoản?</h2><p>Xóa số điện thoại và lượt lái trên máy chủ${S.user === 'pro' ? ', <b>kể cả gói Pro còn hạn</b>' : ''}. Lịch sử sa hình trong trình duyệt này vẫn giữ. Không hoàn tác được.</p><div class="row" style="justify-content:flex-end"><button id="dlg-cancel">Giữ tài khoản</button><button class="primary" id="dlg-delete">Xóa tài khoản</button></div>`, 'dlg-cancel'); return true; }
+  if (t.id === 'dlg-delete') { document.getElementById('dlg').close(); S.user = null; custom(); go('#/'); announce('Đã xóa tài khoản'); return true; }
+  if (t.id === 'clear-drives') { dialog(`<h2 id="dlg-title">Xóa lịch sử sa hình?</h2><p>Mất ${S.drives.length} lần lái đã lưu trên trình duyệt này. Không hoàn tác được.</p><div class="row" style="justify-content:flex-end"><button id="dlg-cancel">Giữ lại</button><button class="primary" id="dlg-clear-drives">Xóa ${S.drives.length} lần lái</button></div>`, 'dlg-cancel'); return true; }
+  if (t.id === 'dlg-clear-drives') { S.drives = []; document.getElementById('dlg').close(); custom(); render(); announce('Đã xóa lịch sử sa hình'); return true; }
+  return false;
+}
+function driveKey(ev, down) {
+  const d = S.drive; if (!d) return;
+  if (d.autopilot && !['c', 'C', 'm', 'M', 'Escape', '?'].includes(ev.key)) return;
+  const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+  if ((k === ' ' || k === 'Enter') && ev.target.closest('button, summary, select, input, a')) return;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Shift'].includes(k)) { ev.preventDefault(); down ? KEYS.add(k) : KEYS.delete(k); if (k === ' ' && down && !ev.repeat) { d.handbrake = !d.handbrake; render(); } return; }
+  if (!down || ev.repeat) return;
+  const auto = gearbox(mod(S.route.split('/')[2])) === 'automatic';
+  const toggles = { q: 'left', e: 'right', h: 'hazardOn', b: 'belt' };
+  const gearKey = { Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5', KeyN: 'N', KeyR: 'R', KeyP: 'P', KeyD: 'D' }[ev.code];
+  if (k === 'h') d.hzToggled = (d.hzToggled ?? 0) + 1;
+  if (toggles[k]) { d[toggles[k]] = !d[toggles[k]]; if (k === 'q') d.right = false; if (k === 'e') d.left = false; }
+  else if (k === 'k') { d.engine = !d.engine; d.rpm = d.engine ? 800 : 0; }
+  else if (gearKey && (auto ? ['P', 'R', 'N', 'D'] : ['1', '2', '3', '4', '5', 'N', 'R']).includes(gearKey)) d.gear = gearKey;
+  else if (k === '?') { ev.preventDefault(); keysDialog(); return; }
+  else if (k === 'm') { d.soundToggled = true; S.sound = S.sound === false; announce(S.sound ? 'Bật âm thanh máy chấm' : 'Tắt âm thanh máy chấm'); }
+  else if (k === 'c') { d.camChanged = true; const i = CAMS.findIndex(([c]) => c === (S.cam ?? 'chase')); S.cam = CAMS[(i + 1) % 3][0]; announce(`Góc nhìn ${CAMS[(i + 1) % 3][1]}`); }
+  else if (k === 'Escape') { ev.preventDefault(); pauseDialog(); return; }
+  else if (k === 'Enter' && d.ready) { document.getElementById('drive-go')?.click(); return; }
+  else return;
+  ev.preventDefault(); render();
+}
+const STOPS = { 2: { axis: 0, line: 38, dir: 1, crit: false }, 3: { axis: 0, line: 58, dir: 1, crit: true }, 5: { axis: 0, line: 142, dir: -1, crit: false }, 9: { axis: 0, line: 120, dir: 1, crit: false } };
+const BAYS = { 7: DOC_BAYS[1], 8: NGANG_BAYS[1] };
+const OPEN_AREAS = [...DOC_APRONS, ...DOC_BAYS, ...NGANG_POCKETS].map(([a, b, c, e]) => [a, b - 0.5, c, e]).concat([[131, 58, 139, 66]]);
+const RATIO = { 1: 190, 2: 105, 3: 68, 4: 50, 5: 40, R: 190 };
+const LIMIT2 = { 4: 120, 6: 120, 7: 120, 8: 120, 10: 120 };
+const TUTORIAL = [
+  [['Nhấn B để thắt dây an toàn', 'Chạm ⛓ để thắt dây an toàn'], (d) => d.belt],
+  [['Nhấn K để nổ máy', 'Chạm ⏻ để nổ máy'], (d) => d.engine],
+  [['Giữ Shift (đạp côn) rồi nhấn 1 để vào số 1', 'Chạm Giữ côn (hoặc chạm hai lần vào Côn), rồi chọn số 1 ở cần số'], (d) => d.gear === '1', 'manual'],
+  [['Nhấn D để vào số tiến', 'Chọn D ở ô số'], (d) => d.gear === 'D', 'automatic'],
+  [['Nhấn Space để nhả phanh tay', 'Chạm Ⓟ để nhả phanh tay'], (d) => !d.handbrake],
+  [['Nhấn Q để bật xi nhan trái', 'Chạm ◀ để bật xi nhan trái'], (d) => d.left],
+  [['Thả Shift: côn nhả từ từ, qua nửa côn là xe bò đi, chưa cần ga', 'Chạm Đang giữ để thả côn: côn nhả từ từ, qua nửa côn là xe bò đi, chưa cần ga'], (d) => d.car[3] >= 3, 'manual'],
+  [['Giữ ↑ (ga) cho xe chạy tới 10 km/h', 'Giữ Ga cho xe chạy tới 10 km/h'], (d) => d.car[3] >= 10, 'manual'],
+  [['Nhả phanh là xe bò; giữ ↑ (ga) cho xe chạy tới 10 km/h', 'Giữ Ga cho xe chạy tới 10 km/h'], (d) => d.car[3] >= 10, 'automatic'],
+  [['Giữ ← để đánh lái trái một vòng; nhìn ô Vô lăng', 'Đặt ngón lên vô lăng, xoay sang trái một vòng'], (d) => d.steer <= -STEER_MAX / WHEEL_TURNS + 0.02],
+  [['Giữ → để trả lái về Thẳng', 'Xoay vô lăng ngược lại cho tới Thẳng'], (d) => d.steerBack],
+  [['Giữ Shift rồi giữ ↓ (phanh) tới khi dừng, để không chết máy', 'Chạm Giữ côn rồi giữ Phanh tới khi dừng, để không chết máy'], (d) => d.car[3] === 0 && d.engine, 'manual'],
+  [['Giữ ↓ (phanh) tới khi xe dừng', 'Giữ Phanh tới khi xe dừng'], (d) => d.car[3] === 0 && d.engine, 'automatic'],
+  [['Nhấn E để bật xi nhan phải', 'Chạm ▶ để bật xi nhan phải'], (d) => d.right],
+  [['Nhấn H để bật đèn khẩn cấp, rồi H lần nữa để tắt', 'Chạm ⚠ để bật đèn khẩn cấp, rồi chạm lần nữa để tắt'], (d) => d.hzToggled >= 2],
+  [['Nhấn C để đổi góc nhìn', 'Chạm Trên cao hoặc Trong xe để đổi góc nhìn'], (d) => d.camChanged],
+  [['Nhấn M để bật hoặc tắt tiếng máy chấm', 'Chạm 🔊 để bật hoặc tắt tiếng máy chấm'], (d) => d.soundToggled],
+];
+const isTouch = () => matchMedia('(max-width: 900px), (pointer: coarse)').matches;
+const tutSteps = () => TUTORIAL.filter((t) => !t[2] || t[2] === gearbox(mod(S.route.split('/')[2]) ?? MODULES[0]));
+const tutText = (t) => t[0][isTouch() ? 1 : 0];
+let ROUTE_PTS = null;
+const elapsed = (d) => mmss(Math.max(0, Math.round((d.t ?? 0))));
+function routeDist(x, y) {
+  ROUTE_PTS ??= sampleRoute(ROUTE, 0.25);
+  let best = Infinity;
+  for (const [px, py] of ROUTE_PTS) { const q = (px - x) ** 2 + (py - y) ** 2; if (q < best) best = q; }
+  return Math.sqrt(best);
+}
+const inRect = ([x, y], [a, b, c, e]) => x >= a && x <= c && y >= b && y <= e;
+function corners(d) {
+  const a = (d.car[2] * Math.PI) / 180; const f = [Math.cos(a), Math.sin(a)]; const r = [-Math.sin(a), Math.cos(a)];
+  const at = (lx, ly) => [d.car[0] + f[0] * lx + r[0] * ly, d.car[1] + f[1] * lx + r[1] * ly];
+  return { front: at(2.2, 0), wheels: [at(1.3, -0.75), at(1.3, 0.75), at(-1.3, -0.75), at(-1.3, 0.75)], box: [at(2.2, -0.85), at(2.2, 0.85), at(-2.2, -0.85), at(-2.2, 0.85)], f };
+}
+function penalize(d, text, points, no = d.ex) {
+  if (d.over) return;
+  d.faults.push([no, text, points, elapsed(d), [d.car[0], d.car[1]]]);
+  d.toast = `${no ? `Bài ${no}` : 'Lỗi chung'} · ${text} · ${points === null ? '⛔ Đình chỉ' : `−${points}`}`; d.info = false;
+  announce(d.toast); speak('fault', { text, points }); navigator.vibrate?.(points === null ? [120, 80, 220] : 90);
+  if (points === null) { d.over = true; d.suspended = text; d.v = 0; render(); return; }
+  d.score -= points; render();
+}
+function finishPlay(d, reason) {
+  d.over = true;
+  const m = mod(S.route.split('/')[2]);
+  const passed = !reason && d.score >= 80;
+  speak(passed ? 'pass' : 'fail');
+  finishDrive({ passed, score: d.score, auto: gearbox(m) === 'automatic', paused: d.wasPaused, short: passed ? '' : `Còn ${d.score} điểm`, reason: passed ? `Còn ${d.score} điểm, từ 80 là đạt.` : `Còn ${d.score} điểm, cần ít nhất 80.`, mode: d.exercise ? `Luyện: ${EXERCISES[d.ex - 1].name}` : 'Thi sa hình', gearbox: gearbox(m) === 'automatic' ? 'Số tự động' : 'Số sàn', took: elapsed(d), rule: selectedRule(m).name, faults: d.faults });
+}
+function kerbHit(d) {
+  const c = corners(d);
+  return c.wheels.some((w) => !OPEN_AREAS.some((r) => inRect(w, r)) && !(w[0] < 22 && w[1] > 100) && routeDist(...w) > 1.9);
+}
+function every(d, key, seconds, dt, active, fn) {
+  d.timers ??= {};
+  if (!active) { d.timers[key] = null; return; }
+  if (d.timers[key] === null || d.timers[key] === undefined) { d.timers[key] = 0; fn(); return; }
+  d.timers[key] += dt;
+  if (d.timers[key] >= seconds) { d.timers[key] -= seconds; fn(); }
+}
+const STEER_MAX = 0.6;
+const WHEEL_TURNS = 1.5;
+const wheelDeg = (steer) => (steer / STEER_MAX) * WHEEL_TURNS * 360;
+function turnsText(steer) {
+  const q = Math.round((Math.abs(steer) / STEER_MAX) * WHEEL_TURNS * 4) / 4;
+  if (q === 0) return 'Thẳng';
+  const whole = Math.floor(q); const frac = { 0: '', 0.25: '¼', 0.5: '½', 0.75: '¾' }[q - whole];
+  return `${steer < 0 ? 'Trái' : 'Phải'} ${whole || ''}${frac} vòng`.replace(' vòng', ' vòng').replace(/ (\d?)$/, '$1');
+}
+function physics(d, dt, auto) {
+  const turn = KEYS.has('ArrowLeft') ? -1 : KEYS.has('ArrowRight') ? 1 : 0;
+  d.steer = Math.max(-STEER_MAX, Math.min(STEER_MAX, (d.steer ?? 0) + turn * 0.64 * dt));
+  const held = turn || d.wheelHeld;
+  if (!held && Math.abs(d.v) > 0.3) d.steer -= Math.sign(d.steer) * Math.min(Math.abs(d.steer), Math.min(0.35, 0.06 * Math.abs(d.v)) * dt);
+  const dir = d.gear === 'R' ? -1 : ['N', 'P'].includes(d.gear) ? 0 : 1;
+  d.clutch ??= 0;
+  if (!auto) d.clutch = d.touchClutch != null ? d.touchClutch : KEYS.has('Shift') ? Math.min(1, d.clutch + 4 * dt) : Math.max(0, d.clutch - (d.clutch > 0.6 ? 1.6 : 0.33) * dt);
+  const engage = auto ? 1 : Math.max(0, Math.min(1, (0.75 - d.clutch) / 0.55));
+  const clutch = !auto && engage < 0.05;
+  const c = corners(d);
+  const grade = (groundZ(...c.front) - groundZ(d.car[0] - c.f[0] * 2.2, d.car[1] - c.f[1] * 2.2)) / 4.4;
+  const gasAmt = KEYS.has('ArrowUp') ? 1 : d.pedalGas ?? 0; const gas = gasAmt > 0.05;
+  const brakeAmt = KEYS.has('ArrowDown') ? 1 : d.pedalBrake ?? 0;
+  const top = auto ? (d.gear === 'R' ? 12 : 40) : { 1: 16, 2: 32, 3: 48, 4: 65, 5: 80, R: 12 }[d.gear] ?? 0;
+  const live = d.engine && dir;
+  const creep = auto || ['1', 'R'].includes(d.gear) ? 1.45 * (dir === -1 ? 0.6 : 1) : 0;
+  let acc = 0;
+  if (live && engage > 0) acc = engage * (gas && Math.abs(d.v) * 3.6 < top ? 2.6 * gasAmt : Math.abs(d.v) < creep ? 1.3 : 0) * dir;
+  acc -= 9.8 * grade * (live && engage > 0.5 && gas ? 0.3 : 1);
+  acc -= 0.35 * d.v;
+  if (brakeAmt > 0.05 || d.handbrake || d.gear === 'P') { const stop = 7 * (d.handbrake || d.gear === 'P' ? 1 : brakeAmt) * dt; d.v = Math.abs(d.v) <= stop ? 0 : d.v - Math.sign(d.v) * stop; if (d.v === 0) acc = 0; }
+  d.v += acc * dt;
+  if (!d.engine && Math.abs(grade) < 0.01 && Math.abs(d.v) < 0.05) d.v = 0;
+  d.car[2] += (d.v / CAR.wheelbase) * Math.tan(d.steer) * dt * 57.2958;
+  d.car[0] += Math.cos(d.car[2] / 57.2958) * d.v * dt; d.car[1] += Math.sin(d.car[2] / 57.2958) * d.v * dt;
+  d.car[3] = Math.round(Math.abs(d.v) * 36) / 10;
+  const wheelRpm = Math.abs(d.v) * 3.6 * (RATIO[d.gear] ?? 0);
+  const free = gas ? 2400 : 800;
+  d.rpm = !d.engine ? 0 : auto || !dir ? free : Math.round(Math.max(engage > 0.8 ? 0 : 650, engage * wheelRpm + (1 - engage) * free));
+  d.lugT = !auto && live && engage > 0.8 && wheelRpm < 380 ? (d.lugT ?? 0) + dt : 0;
+  d.lug = d.lugT > 0.35;
+  return { clutch, dir, gas, c, engage };
+}
+function scorePlay(d, dt, auto, p) {
+  const k = d.car[3]; const no = d.ex; const { c } = p;
+  d.t = (d.t ?? 0) + dt;
+  if (!d.exercise) { d.time = Math.max(0, 18 * 60 - Math.round(d.t)); every(d, 'total', 3, dt, d.t > 18 * 60, () => penalize(d, 'Quá thời gian', 1, 0)); }
+  if (d.lug && d.started) { d.engine = false; d.rpm = 0; penalize(d, 'Chết máy', 5, 0); }
+  if (d.rpm > 4000) every(d, 'rpm', 999, dt, true, () => penalize(d, 'Vòng tua quá 4000 vòng/phút', 5, 0)); else every(d, 'rpm', 999, dt, false);
+  every(d, 'speed', 3, dt, k > 24 && no !== 10, () => penalize(d, 'Quá tốc độ', 1, 0));
+  const free = (w) => OPEN_AREAS.some((r) => inRect(w, r)) || (no <= 1 && w[0] < 22 && w[1] > 100);
+  const dists = c.wheels.map((w) => (free(w) ? 0 : routeDist(...w)));
+
+  every(d, 'line', 5, dt, dists.some((x) => x > 1.8), () => penalize(d, d.timers.line ? 'Bánh xe còn đè vạch' : 'Đè vạch', 5));
+  if (no === 1 && !d.crossedStart && c.front[0] >= 27) {
+    d.crossedStart = true; d.startT = d.t;
+    if (!d.belt) penalize(d, 'Không thắt dây an toàn', 5);
+    if (!d.leftAtStart) penalize(d, 'Không bật xi nhan trái', 5);
+  }
+  if (no === 1 && !d.crossedStart) { if (d.left) d.leftAtStart = true; if (d.t > 20 && !d.slow20) { d.slow20 = true; penalize(d, 'Quá 20 giây chưa qua vạch xuất phát', 5); } if (d.t > 30) { penalize(d, 'Quá 30 giây chưa qua vạch xuất phát', null); return; } }
+  if (d.crossedStart && c.front[0] > 32 && d.car[1] > 112 && !d.chime5) { d.chime5 = true; cue('chime', 'Đã qua 5 m, tắt xi nhan'); }
+  if (d.crossedStart && c.front[0] > 33.5 && d.car[1] > 112 && d.left && !d.leftLate) { d.leftLate = true; penalize(d, 'Không tắt xi nhan trong 5 m sau vạch', 5, 1); }
+  const st = STOPS[no];
+  if (st && !d.stopDone) {
+    const gap = (st.line - c.front[st.axis]) * st.dir;
+    if (k === 0) d.still = (d.still ?? 0) + dt; else d.still = 0;
+    const red = no === 5 && lightPhase(d) !== 'green';
+    if (d.still >= 1 && gap < 3 && gap > -1.5) {
+      d.stopDone = true; d.stopPos = [...d.car]; d.stopAt = d.t; cue('tut', `Bài ${no} · Đã dừng, đi tiếp được`);
+      if (gap < 0) penalize(d, 'Dừng quá vạch', st.crit ? null : 5);
+      else if (gap > (no === 5 ? S_TOL() : 0.5)) penalize(d, 'Dừng chưa tới vạch', 5);
+    } else if (gap < -1.5) {
+      d.stopDone = true;
+      if (no === 5 ? red : true) penalize(d, no === 5 ? 'Vượt đèn đỏ' : 'Không dừng xe', no === 5 ? 10 : st.crit ? null : 5);
+    }
+  }
+  if (no === 5 && d.stopDone && lightPhase(d) !== 'green' && (st.line - c.front[st.axis]) * st.dir < -0.3 && !d.ranRed) { d.ranRed = true; penalize(d, 'Vượt đèn đỏ', 10); }
+  if (no === 3 && d.stopDone && d.stopPos && !d.uphillDone) {
+    if (d.car[0] < d.stopPos[0] - 0.5) { penalize(d, 'Tụt dốc quá 50 cm', null); return; }
+    if (c.front[0] > 59.5) d.uphillDone = true;
+    else if (d.t - d.stopAt > 30) { penalize(d, 'Quá 30 giây chưa khởi hành qua vạch', null); return; }
+  }
+  if (no === 4 && !d.trackChecked && c.front[0] > 95.2) { d.trackChecked = true; const rw = c.wheels[1]; if (Math.abs(rw[1] - 118.75) > 0.25) { penalize(d, 'Bánh xe không qua vệt bánh xe', null); return; } }
+  if (BAYS[no] && !d.parked) {
+    const inside = c.box.every((w) => inRect(w, BAYS[no]));
+    const wrongBay = [...DOC_BAYS, ...NGANG_BAYS].filter((b) => b !== BAYS[no]).some((b) => c.box.every((w) => inRect(w, b)));
+    if (wrongBay && k === 0) { d.wrongStill = (d.wrongStill ?? 0) + dt; if (d.wrongStill > 1) { penalize(d, 'Hết bài mà xe còn nằm ngoài nơi đỗ', null); return; } } else d.wrongStill = 0;
+    if (inside && k === 0) { d.parkStill = (d.parkStill ?? 0) + dt; if (d.parkStill > 1) { d.parked = true; cue('tut', `Bài ${no} · Đã vào nơi đỗ`); } } else d.parkStill = 0;
+    if (d.car[0] > BAYS[no][2] + 14) { penalize(d, 'Hết bài mà xe còn nằm ngoài nơi đỗ', null); return; }
+  }
+  if (no === 10 && !auto) {
+    const xg = d.car[0];
+    if (xg < 113 && !d.chime10) { d.chime10 = true; cue('chime', 'Bắt đầu tăng số, tăng tốc độ'); }
+    if (xg < 113 && xg > 88) { if (d.gear === '2') d.g2 = true; if (k > 24) d.v24 = true; }
+    if (xg < 88 && xg > 63) { if (d.gear === '1') d.g1 = true; if (k < 24) d.vdown = true; }
+    if (xg <= 63 && !d.gearChecked) { d.gearChecked = true; const g = d.g2 && d.g1; const v = d.v24 && d.vdown; if (!g && !v) penalize(d, 'Sai cả số và tốc độ', 5); else if (!g) penalize(d, 'Không lên số 2 hoặc về số 1 đúng đoạn', 5); else if (!v) penalize(d, 'Không vượt 24 km/h rồi giảm đúng đoạn', 5); }
+  }
+  if (LIMIT2[no]) every(d, `lim${no}`, 120, dt, d.t - (d.exStart ?? d.t) > 120, () => penalize(d, 'Quá 2 phút', 5));
+  hazardCheck(d, dt);
+  if (no === 11 && d.car[0] < 15 && d.car[1] > 106) { if (!d.right) penalize(d, 'Không bật xi nhan phải khi qua vạch kết thúc', 5); if (!d.over) finishPlay(d); }
+}
+const S_TOL = () => (selectedRule(mod(S.route.split('/')[2])).id === 'tt108-2026' ? 1 : 0.5);
+function lightPhase(d) { const t = (d.t ?? 0) % 23; return t < 10 ? 'red' : t < 20 ? 'green' : 'amber'; }
+function hazardCheck(d, dt) {
+  if (d.exercise) return;
+  d.hazardAt ??= HAZARDS[Math.floor(Math.random() * HAZARDS.length)];
+  if (!d.hazard && !d.hazardDone && Math.hypot(d.car[0] - d.hazardAt[0], d.car[1] - d.hazardAt[1]) < 3) { d.hazard = true; d.hzT = 0; speak('hazard'); render(); }
+  if (!d.hazard) return;
+  d.hzT += dt;
+  if (d.car[3] === 0) d.hzStopped = true;
+  if (d.hazardOn) d.hzLit = true;
+  if (d.hzT > 3 && !d.hzStopped && !d.hzStopFault) { d.hzStopFault = true; penalize(d, 'Tình huống nguy hiểm: không phanh dừng trong 3 giây', 10, 0); }
+  if (d.hzT > 5 && !d.hzLit && !d.hzLitFault) { d.hzLitFault = true; penalize(d, 'Tình huống nguy hiểm: không bật đèn khẩn cấp trong 5 giây', 10, 0); }
+  if (d.hzT > 5 && !d.hzEnd) { d.hzEnd = true; d.hazardText = '🔔 Tút · Tắt đèn khẩn cấp rồi đi tiếp'; cue('tut', 'Hết tình huống nguy hiểm, tắt đèn khẩn cấp rồi đi tiếp'); }
+  if (d.hzEnd && d.hzStopped && d.hzLit && !d.hazardOn) { d.hazard = false; d.hazardDone = true; render(); }
+  if (d.hzStopped && d.hazardOn && d.car[3] > 3) { d.hazard = false; d.hazardDone = true; penalize(d, 'Tình huống nguy hiểm: không tắt đèn khẩn cấp trước khi đi tiếp', 10, 0); }
+}
+function tutorialLine(d) {
+  const c = corners(d); const on = c.wheels.some((w) => !OPEN_AREAS.some((r) => inRect(w, r)) && routeDist(...w) > 1.8);
+  if (on && !d.lineCue) { d.lineCue = true; d.toast = 'Bánh xe đè vạch · vòng hướng dẫn không trừ điểm'; d.info = false; announce(d.toast); say('Bánh xe đè vạch.', true, 'fault-line'); navigator.vibrate?.(90); render(); }
+  if (!on) d.lineCue = false;
+}
+function tutorialStep(d) {
+  tutorialLine(d);
+  if (d.lug && d.engine) { d.engine = false; d.rpm = 0; d.toast = 'Chết máy: dừng mà chưa đạp côn. Nhấn K để nổ máy lại'; d.info = false; announce(d.toast); render(); }
+  const steps = tutSteps(); const step = steps[d.step];
+  if (d.steer <= -0.3) d.steerTurned = true; if (d.steerTurned && Math.abs(d.steer) < 0.03) d.steerBack = true;
+  if (step && step[1](d)) { d.step += 1; sound('tut'); render(); announce(d.step < steps.length ? `Bước ${d.step + 1}: ${tutText(steps[d.step])}` : 'Xong vòng hướng dẫn'); }
+}
+function filletPath(raw, r) {
+  const out = [raw[0]];
+  for (let i = 1; i < raw.length - 1; i++) {
+    const a = raw[i - 1]; const b = raw[i]; const c = raw[i + 1];
+    const t1 = Math.atan2(b[1] - a[1], b[0] - a[0]); const t2 = Math.atan2(c[1] - b[1], c[0] - b[0]);
+    let turn = t2 - t1; while (turn > Math.PI) turn -= 2 * Math.PI; while (turn < -Math.PI) turn += 2 * Math.PI;
+    if (Math.abs(turn) < 0.5) { out.push(b); continue; }
+    const cut = r * Math.tan(Math.abs(turn) / 2);
+    const p0 = [b[0] - Math.cos(t1) * cut, b[1] - Math.sin(t1) * cut];
+    const p1 = [b[0] + Math.cos(t2) * cut, b[1] + Math.sin(t2) * cut];
+    for (let k = 0; k <= 12; k++) { const u = k / 12; const m0 = [p0[0] + (b[0] - p0[0]) * u, p0[1] + (b[1] - p0[1]) * u]; const m1 = [b[0] + (p1[0] - b[0]) * u, b[1] + (p1[1] - b[1]) * u]; out.push([m0[0] + (m1[0] - m0[0]) * u, m0[1] + (m1[1] - m0[1]) * u]); }
+  }
+  out.push(raw[raw.length - 1]);
+  return out;
+}
+function resample(pts, step = 0.2) {
+  const out = [pts[0]]; let carry = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1]; const b = pts[i]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let t = step - carry;
+    while (t <= l) { out.push([a[0] + ((b[0] - a[0]) * t) / l, a[1] + ((b[1] - a[1]) * t) / l]); t += step; }
+    carry = l - (t - step);
+  }
+  return out;
+}
+function autoRoute() {
+  const raw = [[20, 118], [110, 118], [110, 109.2], [160, 109.2], [160, 62], [110, 62], ...sampleRoute(S_CURVE, 0.5).slice(1), [12, 62], [12, 8], [135, 8], [135, 95], [12, 95], [12, 110], ...sampleRoute('M12 110 Q12 118 20 118', 0.5).slice(1)];
+  return resample(filletPath(raw, 4.2));
+}
+const nearestIdx = (pts, [x, y]) => { let best = 0; let bd = Infinity; pts.forEach((p, i) => { const q = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (q < bd) { bd = q; best = i; } }); return best; };
+function arcPts(cx, cy, r, a0, a1) { const n = Math.ceil(Math.abs(a1 - a0) * r / 0.2); return Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; }); }
+function buildAutoPath() {
+  const route = autoRoute();
+  const cut = (from, to) => route.slice(nearestIdx(route, from), nearestIdx(route, to) + 1);
+  const R = 4.5; const bx = DOC_CX[1];
+  const dockIn = arcPts(bx + R, 8 + R, R, -Math.PI / 2, -Math.PI).concat([[bx, 18]]);
+  const xs = NGANG_CX[1] + 7.2; const xe = NGANG_CX[1]; const yb = 11.06;
+  const sCurve = Array.from({ length: 37 }, (_, i) => { const t = i / 36; return [xs + (xe - xs) * t, 8 + (yb - 8) * (1 - Math.cos(Math.PI * t)) / 2]; });
+  const segs = [
+    { pts: cut([22, 118], [bx + R, 8]), dir: 1 },
+    { pts: resample(dockIn), dir: -1, tag: 'dock' },
+    { pts: resample([...dockIn].reverse()), dir: 1 },
+    { pts: cut([bx + R, 8], [xs, 8]), dir: 1 },
+    { pts: resample(sCurve), dir: -1, tag: 'park' },
+    { pts: resample([...sCurve].reverse()), dir: 1 },
+    { pts: cut([xs, 8], [12, 104]), dir: 1 },
+    { pts: resample(sampleRoute('M12 104 L12 112', 0.2)), dir: 1 },
+  ];
+  const path = []; const marks = {};
+  segs.forEach((sg, k) => { marks[k] = path.length; sg.pts.forEach((p, i) => { if (k && !i) return; path.push({ x: p[0], y: p[1], dir: sg.dir, seg: k }); }); });
+  for (let i = 0; i < path.length; i++) {
+    const a = path[i - 1]?.seg === path[i].seg ? path[i - 1] : path[i]; const b = path[i + 1]?.seg === path[i].seg ? path[i + 1] : path[i];
+    if (a === b) { path[i].h = path[i - 1]?.h ?? 0; continue; }
+    const h = Math.atan2(b.y - a.y, b.x - a.x);
+    path[i].h = path[i].dir < 0 ? h + Math.PI : h;
+  }
+  for (let i = 1; i < path.length - 1; i++) {
+    let dh = path[i + 1].h - path[i - 1].h; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
+    path[i].steer = Math.max(-STEER_MAX, Math.min(STEER_MAX, Math.atan((CAR.wheelbase * dh) / (0.4 * path[i].dir))));
+  }
+  path[0].steer = 0; path[path.length - 1].steer = 0;
+  return { path, marks, at: (pt) => nearestIdx(path.map((p) => [p.x, p.y]), pt) };
+}
+function autoScript(P, auto) {
+  const at = P.at; const m = P.marks;
+  const stopBefore = (x, y) => at([x, y]);
+  const manual = !auto;
+  const steps = [];
+  const act = (text, fn, wait = 1.4) => steps.push({ text, fn, wait });
+  const drive = (text, to, speed, opt = {}) => steps.push({ text, to, speed, ...opt });
+  act('Thắt dây an toàn', (d) => { d.belt = true; });
+  act('Nổ máy', (d) => { d.engine = true; d.rpm = 800; });
+  act(manual ? 'Đạp hết côn, vào số 1' : 'Đạp phanh, chuyển cần số sang D', (d) => { if (manual) d.clutch = 1; d.pedalBrake = auto ? 0.8 : 0; d.gear = manual ? '1' : 'D'; });
+  act('Bật xi nhan trái', (d) => { d.left = true; });
+  act('Chờ hiệu lệnh xuất phát', (d) => { speak('start'); }, 1.6);
+  act('Nhả phanh tay', (d) => { d.handbrake = false; d.pedalBrake = 0; });
+  drive(manual ? 'Nhả côn từ từ, xe bò qua vạch xuất phát' : 'Nhả phanh, xe bò qua vạch xuất phát', stopBefore(29.8, 118), 1.4);
+  drive('Qua 5 m sau vạch (tính tong): tắt xi nhan trái, đi tới vạch người đi bộ', stopBefore(35.5, 118), 2.2, { stop: true, fn: (d) => { d.left = false; sound('chime'); } });
+  act(manual ? 'Đạp côn và phanh, dừng cách vạch dưới 50 cm' : 'Đạp phanh, dừng cách vạch dưới 50 cm', (d) => { sound('tut'); }, 1.6);
+  drive('Đi lên dốc, dừng ở vạch trên dốc', stopBefore(55.5, 118), 2, { stop: true });
+  act('Kéo phanh tay giữ xe trên dốc', (d) => { d.handbrake = true; sound('tut'); }, 1.6);
+  act(manual ? 'Nhả côn tới nửa côn, thêm ga nhẹ' : 'Đạp ga nhẹ', (d) => { if (manual) d.clutch = 0.45; d.pedalGas = 0.35; d.rpm = 1600; }, 1.4);
+  act('Nhả phanh tay, khởi hành không tụt dốc', (d) => { d.handbrake = false; }, 0.6);
+  drive('Qua đỉnh dốc, xuống dốc', stopBefore(90, 118), 2.4);
+  drive('Bánh phải đi trên vệt bánh xe, rồi qua đường vòng vuông góc', stopBefore(160, 80), 2.2);
+  drive('Tới ngã tư, dừng trước vạch khi đèn đỏ', stopBefore(144.5, 62), 2, { stop: true });
+  act('Chờ đèn xanh', () => {}, 0);
+  drive('Đèn xanh: đi thẳng qua ngã tư', stopBefore(120, 62), 2.6);
+  drive('Qua đường vòng quanh co, đánh lái theo cung đường', stopBefore(78, 62), 2);
+  drive('Đi tiếp', stopBefore(60, 62), 2.4);
+  drive('Tình huống nguy hiểm: còi hú, phanh dừng ngay', stopBefore(53, 62), 2.4, { stop: true, fn: (d) => { d.hazard = true; d.hazardText = '🔊 Còi hú: tình huống nguy hiểm'; sound('siren'); render(); } });
+  act('Bật đèn khẩn cấp trong 5 giây', (d) => { d.hazardOn = true; }, 3.6);
+  act('Hết còi, nghe tiếng tút: tắt đèn khẩn cấp rồi đi tiếp', (d) => { sound('tut'); d.hazardOn = false; d.hazard = false; render(); }, 1.2);
+  drive('Đi quá khu ghép dọc số 2 rồi dừng', m[1], 1.8, { stop: true });
+  act(manual ? 'Đạp côn, vào số lùi R' : 'Chuyển cần số sang R', (d) => { d.gear = 'R'; if (manual) d.clutch = 1; });
+  drive('Lùi vào chuồng ghép dọc, đánh lái hết về phía chuồng', m[2] - 1, 0.9, { stop: true });
+  act('Cả xe trong chuồng: dừng, chờ tiếng tút', (d) => { sound('tut'); }, 1.6);
+  act(manual ? 'Vào số 1' : 'Chuyển cần số sang D', (d) => { d.gear = manual ? '1' : 'D'; });
+  drive('Tiến ra khỏi khu, trả lái về đường', m[3], 1.2);
+  drive('Đi quá khu ghép ngang số 2 rồi dừng', m[4], 1.8, { stop: true });
+  act(manual ? 'Vào số lùi R' : 'Chuyển cần số sang R', (d) => { d.gear = 'R'; });
+  drive('Lùi chéo vào chuồng ghép ngang, đánh lái phải rồi trả trái', m[5] - 1, 0.8, { stop: true });
+  act('Xe nằm gọn trong chuồng: dừng, chờ tiếng tút', (d) => { sound('tut'); }, 1.6);
+  act(manual ? 'Vào số 1' : 'Chuyển cần số sang D', (d) => { d.gear = manual ? '1' : 'D'; });
+  drive('Tiến ra khỏi khu về làn đường', m[6], 1.2);
+  drive('Tới đường sắt, dừng trước vạch', stopBefore(117.5, 8), 2.2, { stop: true });
+  act('Dừng đúng vạch, nhìn hai phía rồi đi tiếp', (d) => { sound('tut'); }, 1.4);
+  drive('Qua ngã tư lần hai: dừng trước vạch khi đèn đỏ', stopBefore(135, 52.5), 2.2, { stop: true });
+  act('Chờ đèn xanh', () => {}, 0);
+  drive('Đèn xanh: đi thẳng, tới đoạn thay đổi số', stopBefore(113, 95), 2.4);
+  if (manual) {
+    drive('Biển tăng số (tính tong): đạp côn, lên số 2, tăng tốc quá 24 km/h', stopBefore(88, 95), 7.2, { fn: (d) => { sound('chime'); d.gear = '2'; d.clutchPulse = 0.8; } });
+    drive('Biển giảm số: đạp côn, về số 1, giảm dưới 24 km/h tới hết đoạn', stopBefore(63, 95), 3, { fn: (d) => { d.gear = '1'; d.clutchPulse = 0.8; } });
+  } else drive('Số tự động: bài thay đổi số không chấm, đi tiếp', stopBefore(63, 95), 3);
+  drive('Đi tới vạch kết thúc', stopBefore(12, 100), 2.4);
+  drive('Bật xi nhan phải, qua vạch kết thúc', P.path.length - 1, 2, { stop: true, fn: (d) => { d.right = true; } });
+  act('Hoàn thành: tắt xi nhan, kéo phanh tay', (d) => { d.right = false; d.handbrake = true; speak('pass'); }, 2.5);
+  return steps;
+}
+function startAutopilot(m) {
+  const auto = gearbox(m) === 'automatic';
+  const q = S.quota; newDrive(m, false); S.quota = q;
+  const P = buildAutoPath();
+  Object.assign(S.drive, { autopilot: true, ready: false, path: P, steps: autoScript(P, auto), step: 0, idx: 0, stepT: 0, t: 0, ex: 1, belt: false });
+  custom(); go(`#/m/${m.id}/sim/drive`);
+  announce('Vòng mẫu tự động bắt đầu');
+}
+function poseAt(d, f) {
+  const P = d.path.path; const i = Math.floor(f); const j = Math.min(P.length - 1, i + 1); const u = f - i; const a = P[i]; const b = P[j];
+  let dh = b.h - a.h; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
+  return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, h: a.h + dh * u, dir: a.dir, steer: a.steer ?? 0 };
+}
+function autopilotStep(d, dt) {
+  dt *= S.autoSpeed ?? 1;
+  const st = d.steps[d.step]; if (!st) return;
+  d.t += dt; d.stepT += dt;
+  if (d.stepT - dt === 0) { d.caption = st.text; announce(st.text); if (st.fn) st.fn(d); render(); }
+  if (st.to === undefined) {
+    const waitGreen = st.text === 'Chờ đèn xanh';
+    if ((waitGreen && lightPhase(d) === 'green') || (!waitGreen && d.stepT >= st.wait)) { d.step += 1; d.stepT = 0; d.pedalGas = 0; }
+    d.car[3] = 0; d.v = 0;
+    return;
+  }
+  const remain = (st.to - d.idx) * 0.2;
+  const target = st.stop ? Math.min(st.speed, Math.sqrt(Math.max(0, 2 * 1.2 * remain)) + 0.05) : st.speed;
+  d.v += Math.max(-3 * dt, Math.min(1.5 * dt, target - d.v));
+  d.idx = Math.min(st.to, d.idx + (d.v * dt) / 0.2);
+  const pose = poseAt(d, d.idx);
+  d.car = [pose.x, pose.y, (pose.h * 180) / Math.PI, Math.round(d.v * 36) / 10];
+  d.steer += Math.max(-0.64 * dt, Math.min(0.64 * dt, pose.steer - d.steer));
+  const auto = gearbox(mod(S.route.split('/')[2])) === 'automatic';
+  if (!auto) d.clutch = d.v < 0.9 && st.stop && remain < 2 ? 1 : d.v < 1.5 ? 0.4 : 0;
+  d.pedalGas = d.v < target - 0.2 ? 0.35 : 0; d.pedalBrake = st.stop && remain < 3 ? 0.5 : 0;
+  d.rpm = Math.round(800 + d.v * 3.6 * (RATIO[d.gear] ?? 60) * 0.6);
+  const next = EXERCISES[d.ex]; const start = next && EX_START[next.no];
+  if (start && Math.hypot(d.car[0] - start[0], d.car[1] - start[1]) < 4 && d.ex < 11) { d.ex += 1; speak('enter', { no: next.no }); render(); }
+  if (d.idx >= st.to - 0.01) { d.step += 1; d.stepT = 0; d.v = st.stop ? 0 : d.v; if (d.step >= d.steps.length) { d.autoDone = true; render(); } }
+}
+function tick(now) {
+  requestAnimationFrame(tick);
+  const d = S.drive; const dt = Math.min(0.05, (now - lastTick) / 1000); lastTick = now;
+  if (!d || d.ready || d.paused || d.over || S.scenario !== 'custom' || !S.route.endsWith('/drive') || document.getElementById('dlg').open) return;
+  if (d.autopilot) { autopilotStep(d, dt); draw3d(); liveTouch(); const set = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== String(v)) el.textContent = v; }; set('hud-speed', Math.round(d.car[3])); set('hud-turns', turnsText(d.steer)); set('hud-rpm', d.rpm); const hw = document.getElementById('hud-wheel'); if (hw) hw.style.transform = `rotate(${wheelDeg(d.steer)}deg)`; const hc = document.getElementById('hud-clutch'); if (hc) hc.style.height = `${Math.round((d.clutch ?? 0) * 100)}%`; return; }
+  const auto = gearbox(mod(S.route.split('/')[2])) === 'automatic';
+  const prev = [...d.car];
+  const p = physics(d, dt, auto);
+  if (kerbHit(d)) {
+    const kmh = d.car[3]; d.car = [prev[0], prev[1], prev[2], 0]; d.v = 0; p.c = corners(d);
+    navigator.vibrate?.(60);
+    if (!d.tutorial && kmh > 5) { penalize(d, 'Lên vỉa hè', null, 0); }
+    else if (!d.kerbToast) { d.kerbToast = true; d.toast = 'Xe chạm bó vỉa · lùi ra rồi đi tiếp'; d.info = true; announce(d.toast); render(); setTimeout(() => { if (S.drive) S.drive.kerbToast = false; }, 2500); }
+  }
+  if (p.dir && d.car[3] > 0) d.started = true;
+  if (d.tutorial) tutorialStep(d);
+  else {
+    const next = EXERCISES[d.ex];
+    const start = next && EX_START[next.no];
+    if (!d.exercise && start && Math.hypot(d.car[0] - start[0], d.car[1] - start[1]) < 4) { d.ex += 1; d.exStart = d.t; Object.assign(d, { stopDone: false, stopPos: null, parked: false, still: 0 }); d.toast = null; d.toast = `🔊 ${VOICE.next.replace('{name}', VOICE.names[next.no])}`; d.info = true; render(); speak('enter', { no: next.no }); }
+    scorePlay(d, dt, auto, p);
+    if (d.exercise && !d.over && EXERCISES[d.ex] && Math.hypot(d.car[0] - EX_START[d.ex + 1][0], d.car[1] - EX_START[d.ex + 1][1]) < 4) finishPlay(d);
+    if (d.suspended && !document.getElementById('dlg').open) render();
+  }
+  draw3d();
+  const set = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== String(v)) el.textContent = v; };
+  set('hud-speed', Math.round(d.car[3])); set('hud-turns', turnsText(d.steer)); const hw = document.getElementById('hud-wheel'); if (hw) hw.style.transform = `rotate(${wheelDeg(d.steer)}deg)`;
+  const hc = document.getElementById('hud-clutch'); if (hc) { hc.style.height = `${Math.round(d.clutch * 100)}%`; set('hud-clutch-t', d.clutch > 0.75 ? 'Đạp hết' : d.clutch > 0.2 ? 'Nửa côn' : 'Nhả'); } set('hud-rpm', d.rpm); set('hud-time', `⏱ ${d.exercise ? elapsed(d) : mmss(d.time)}`);
+}
+requestAnimationFrame(tick);
 const params = new URLSearchParams(location.search);
 scenario(params.get('scenario') || 'catalog');
 S.theme = params.get('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');

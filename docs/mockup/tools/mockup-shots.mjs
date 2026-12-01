@@ -50,6 +50,28 @@ async function shootViews(page, only, runAxe) {
   return problems;
 }
 
+const PHONES = [['phone-land', 844, 390], ['phone-port', 390, 844], ['phone-se', 667, 375], ['phone-short', 750, 320]];
+
+async function shootPhones(browser, only) {
+  const problems = [];
+  for (const [kind, width, height] of PHONES) {
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
+    for (const [name, scenario, route, clicks] of VIEWS.filter(([name]) => /^(drive|sim)/.test(name) && (!only || name.includes(only)))) {
+      const label = `${name}-${kind}`;
+      await openView(page, scenario, 'dark', route, []);
+      if (clicks.length && (await page.isVisible('#portrait-ok'))) await page.click('#portrait-ok');
+      for (const selector of clicks) await page.click(selector);
+      await page.waitForTimeout(150);
+      await page.screenshot({ path: shot(label) });
+      problems.push(...(await page.evaluate(`(${LAYOUT_JS.trim()})()`)).map((p) => `${label}: ${p}`));
+    }
+    await context.close();
+  }
+  return problems;
+}
+
 async function step(page, problems, label, selector, action = 'click', value = '') {
   try {
     await page.waitForSelector(selector, { state: 'visible', timeout: 6000 });
@@ -92,6 +114,7 @@ const page = await (await browser.newContext()).newPage();
 page.on('console', (message) => { if (message.type() === 'error') problems.push(`console: ${message.text()}`); });
 page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
 problems.push(...(await shootViews(page, values.only, !values['no-axe'])));
+problems.push(...(await shootPhones(browser, values.only)));
 if (!values.only) for (const journey of JOURNEYS) await walk(page, journey, problems);
 await browser.close();
 const unique = [...new Set(problems)];

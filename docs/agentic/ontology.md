@@ -40,14 +40,86 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Xem lại bài | `#/m/<id>/h/<startedAt>/review` | Từng câu của đề đã nộp với đáp án chọn và đáp án đúng. |
 | Ôn tập | `#/m/<id>/study/<chapter>` | Đọc câu hỏi theo chương hoặc theo câu điểm liệt, hiện đáp án khi muốn. |
 | Lịch sử thi | `lms:<id>:history` | Các lần thi đã nộp của module trên trình duyệt này, mới nhất trước. |
-| Sa hình | `Module.simulator` | Mô phỏng sân sát hạch thực hành; xem tầm nhìn. |
-| Quảng cáo | `config.ads`, `adSlotsFor(route, ads)` | Ô quảng cáo Google AdSense có nhãn *Quảng cáo*, chỉ ở danh mục, trang module, kết quả, ôn tập. |
-| Thanh hỏi ý quảng cáo | `consentBar()` | Dải ngay dưới đầu trang hỏi người học chọn trước khi có quảng cáo; không hiện ở trang thi và xem lại bài. |
+| Sa hình | `Module.simulator`, `#/m/<id>/sim` | Lái xe 3D trên một sân sát hạch dựng lại, chấm và đọc khẩu lệnh như thiết bị chấm tự động. |
+| Sơ đồ sân | `courseMap` | Hình 2D toàn sân, số bài trên sơ đồ, chiều đi. |
+| Vòng mẫu tự động | `autopilot`, `#sim-demo` | Xe tự lái trọn 11 bài với từng thao tác giải thích; không chấm, không tính lượt lái. |
+| Bước mẫu | `autoScript()` | Một thao tác của vòng mẫu kèm câu giải thích. |
+| Vòng hướng dẫn phím | `mode: "tutorial"`, `#sim-tutorial` | 13–14 bước (theo hộp số) tập phím trên đoạn thẳng, không chấm, không tính lượt lái. |
+| Âm thanh máy chấm | `createSound()` (`presentation/sound.js`), phím `M` | Khẩu lệnh, chuông, tiếng tút và còi hú như máy chấm thật. |
+| Giọng đọc thu sẵn, Danh mục tệp khẩu lệnh | `voice/<mục>.mp3` | Tệp giọng người thật cho từng câu: welcome, start, next-2…11, fault-<khóa câu>, pass, fail. |
+| Khóa câu | `voice.clips` | Tên một câu lỗi máy đọc; nhiều lỗi có thể dùng chung một khóa câu. |
+| Khẩu lệnh | `simulator.voice` | Câu máy chấm đọc: chào, *Bắt đầu thi.*, *Bài thi tiếp theo, bài thi …*, tên lỗi, kết quả. |
+| Chuông | `chime` | Hai nốt *tính tong*: 5 m sau vạch xuất phát, biển tăng số bài 10. |
+| Tiếng tút | `tut` | Dừng hay ghép xe được chấp nhận; hết tình huống nguy hiểm. |
+| Còi hú | `siren` | Báo tình huống nguy hiểm; trang cho kêu 5 giây. |
+| Làm lại hướng dẫn | `#tut-again` | Bắt đầu lại vòng hướng dẫn phím từ bước 1. |
+| Trợ lực lái | `selfCentre()` | Vô lăng nhẹ tay và tự trả về giữa khi buông lúc xe chạy. |
+| Giữ côn | `clutchLock`, `#clutch-lock` | Khóa côn ở độ sâu đang đạp trên màn hình chạm. |
+| Khẩu lệnh máy chấm (danh sách) | `voiceClips()` | Mục trên trang Sa hình để nghe thử mọi câu và tiếng của máy. |
+| Cách lái bằng tay | `keysDialog()` trên màn hình chạm | Hướng dẫn điều khiển chạm thay cho bảng phím. |
+| Vô lăng | `steer`, `turnsText()` | Số vòng đã đánh lái (tối đa 1,5 vòng mỗi bên), hiện ở ô đồng hồ, vô lăng buồng lái (Trong xe) và vô lăng nổi (Sau xe, Trên cao). |
+| Côn | `clutch` (0–1) | Bàn đạp côn số sàn có độ sâu; **Nửa côn** là vùng xe bắt đầu bò. |
+| Nửa côn | `clutch` ≈ 0,2–0,75 | Vùng côn bắt dần, nhả qua đó từ từ thì xe bò không chết máy. |
+| Lái trên điện thoại | `.tc`, `touchControls()` | Bố cục trang Lái cho màn hình cảm ứng: toàn màn hình, ưu tiên màn hình ngang. |
+| Vô lăng chạm | `#tc-wheel` | Vô lăng xoay bằng ngón tay, ±1,5 vòng; buông thì xe đứng giữ nguyên, xe chạy tự trả về giữa. |
+| Bàn đạp: Côn, Phanh, Ga | `.tc-pedal`, `data-pedal` (`clutch`, `brake`, `gas`) | Bàn đạp chạm có độ sâu. |
+| Cần số chạm | `.tc-gate` | Cổng chữ H (số sàn) hoặc P R N D (số tự động). |
+| Xoay ngang điện thoại để lái | `.rotate-hint` | Gợi ý khi vào trang Lái ở màn hình dọc. |
+| Toàn màn hình | `#go-full` | Mở trang Lái toàn màn hình và khóa xoay ngang khi được. |
+| Bó vỉa | `kerbHit()` | Mép đường cao, là vật cản; va nhanh là *Lên vỉa hè*. |
+| Sân sát hạch | `course.json`, `Course` | Hình học của sân (mét): làn, bó vỉa, vùng và vạch của từng bài, vị trí tình huống nguy hiểm, xe sát hạch. |
+| Chuồng, Chuồng thi | `Exercise.bays`, `Exercise.examBay` | Một ô đỗ của bài ghép xe; chuồng thi là ô có cảm biến được chấm. |
+| Nơi đỗ | `Exercise.bays` | Khu ghép xe của bài 7, 8, bên phải làn theo chiều xe chạy. |
+| Khoảng lùi | `Exercise.backup` | Khoảng `Ed` để quay đầu xe khi ghép dọc. |
+| Biển báo | `Course.signs` (`{ no, kind, x, y }`) | Biển theo bài đặt bên phải đường, theo QCVN 15:2026 2.1.15.x. |
+| Sân mẫu | `Course.note` | Sân dựng theo công thức QCVN 15:2026, không phải sơ đồ của một trung tâm cụ thể. |
+| Xe sát hạch | `Course.car` | Kích thước xe mà sân được tính theo: dài, rộng, chiều dài cơ sở, vết bánh, lốp, bán kính quay vòng, và số xe (`number`) sơn trên capo và đọc trong câu chào. |
+| Bộ luật sa hình | `SimRuleSet`, `Module.simulator.rules[]` | Thời gian, điểm khởi đầu, điểm đạt, giới hạn tốc độ, bài và lỗi theo một văn bản, có ngày hiệu lực; cùng `id` với bộ luật thi cùng văn bản. |
+| Bài sát hạch | `Exercise` | Một trong 11 bài hạng B, theo số thứ tự chính thức (`no`). |
+| Lỗi | `Fault` (`id`, `text`, `points`, `every`, `limit`, `exempt`) | Điều thiết bị chấm (định nghĩa trong bộ luật): bao nhiêu điểm bị trừ, mỗi lần hay mỗi khoảng thời gian, hoặc đình chỉ. |
+| Lỗi chung | `SimRuleSet.general` | Lỗi chấm ở mọi nơi trên sân: chết máy, vòng tua, quá tốc độ, quá thời gian, lên vỉa hè, không đúng trình tự bài, tình huống nguy hiểm (và từ Thông tư 108: xi nhan, dừng sai vị trí). |
+| Lỗi trong lần lái | `Penalty` (`exercise`, `fault`, `points`, `atMs`, `x`, `y`) | Một lần mắc một lỗi: bài nào, lỗi nào, trừ bao nhiêu, lúc nào, ở đâu trên sân. |
+| Trừ điểm | `Fault.points` | Số điểm lỗi lấy đi khỏi điểm còn lại. |
+| Đình chỉ | `Fault.points === null` | Lỗi dừng lần lái ngay và không đạt (văn bản: *đình chỉ sát hạch*). |
+| Không chấm | `SimRuleSet.automatic` | Bài chạy qua mà không chấm, với lý do; hiện có bài 10 với xe số tự động. |
+| Tình huống nguy hiểm | `Course.hazards`, `hazard` | Tín hiệu bật ngẫu nhiên ngoài vùng các bài: phanh dừng trong 3 giây, bật đèn khẩn cấp trong 5 giây, tắt trước khi đi tiếp. |
+| Hộp số | `gearbox`, `lms:<id>:gearbox` | **Số sàn** (`manual`: côn, 1–5, N, R) hoặc **Số tự động** (`automatic`: P, R, N, D); chọn trước mỗi lần lái. |
+| Thi sa hình | `mode: "exam"` | Lái liên hoàn 11 bài trong thời gian của bộ luật, có một tình huống nguy hiểm. |
+| Luyện từng bài | `mode: "exercise"` | Lái một bài, xe đặt ngay trước bài; chỉ chấm bài đó và lỗi chung. |
+| Lái | `#/m/<id>/sim/drive` | Trang đang lái: sân, xe, đồng hồ thiết bị, lỗi. |
+| Đồng hồ thiết bị | `hud` | Điểm còn lại, bài đang làm, thời gian, tốc độ, số, vô lăng, côn, vòng tua, đèn báo. |
+| Đường bánh trước, Đường bánh sau | `guidePath()` | Đường bốn bánh sẽ đi trong 7 m tới theo góc lái, ở góc nhìn Trên cao. |
+| Khoảng cách tới vạch | `gapText()` | Dòng ở góc nhìn Trên cao: bánh trái, bánh phải tới vạch (cm), mũi xe tới vạch dừng (m). |
+| Góc nhìn | `camera` (`chase`, `cabin`, `top`) | Camera của trang Lái: **Sau xe**, **Trong xe**, **Trên cao**. |
+| Sơ đồ nhỏ | `minimap` | Toàn sân thu nhỏ ở góc trang lái, chấm vị trí xe. |
+| Lần lái | `drives[i]`, `#/m/<id>/sim/h/<startedAt>` | Một lần lái xe trên sân, từ **Bắt đầu** tới khi kết thúc: chế độ, bài, hộp số, bộ luật, các lỗi, điểm, lý do. Bắt đầu một lần lái tốn một **lượt lái**. |
+| Kết quả sa hình | `DriveResult` | Đạt hay không đạt, điểm còn lại, lý do, lỗi theo bài. |
+| Không hoàn thành | `DriveResult.reason === "unfinished"` | Lần lái bị bỏ, rời trang hay tải lại trước vạch kết thúc. |
+| Lịch sử sa hình | `lms:<id>:drives` | Các lần lái của module trên trình duyệt này, mới nhất trước. |
+| Quảng cáo | `config.ads`, `adSlotsFor(route, ads)` | Ô quảng cáo Google AdSense có nhãn *Quảng cáo*, chỉ ở danh mục, trang module, kết quả, ôn tập, trang Sa hình, kết quả sa hình. |
+| Thanh hỏi ý quảng cáo | `consentBar()` | Dải ngay dưới đầu trang hỏi người học chọn trước khi có quảng cáo; không hiện ở trang thi, xem lại bài, Lái, Đăng nhập, Tài khoản. |
 | Đồng ý quảng cáo phù hợp với tôi | `lms:consent` = `{ choice: "personalized", at }` | Cho phép quảng cáo cá nhân hóa. |
 | Chỉ quảng cáo thông thường | `lms:consent` = `{ choice: "standard", at }` | Quảng cáo không cá nhân hóa. |
 | Không hiện quảng cáo | `lms:consent` = `{ choice: "none", at }` | Không tải gì của Google (đổi sang lựa chọn này thì tải lại trang). |
 | Cài đặt quảng cáo | `button#ads-settings` | Mở lại thanh hỏi ý để đổi lựa chọn. |
 | Quyền riêng tư | `#/privacy` | Trang nói rõ dữ liệu nào ở đâu và ai nhận. |
+| Tài khoản | `createAccount()`, `#/account` | Danh tính người học bằng số điện thoại, chỉ để lái sa hình. |
+| Đăng nhập | `#/login` | Nhập số điện thoại, đồng ý lưu số, nhận và nhập mã OTP. |
+| Mã OTP | `verify(code)` | Mã 6 số Firebase gửi qua SMS. |
+| Đăng xuất | `signOut()` | Kết thúc phiên trên trình duyệt này. |
+| Xóa tài khoản | `remove()` | Xóa số điện thoại, các lượt lái đã dùng và gói Pro trên máy chủ; đòi mã OTP mới khi phiên đã cũ. |
+| Bản nhớ tài khoản | `lms:account` (`{ phone, proUntil }`) | Bản sao trong trình duyệt để đầu trang hiện trạng thái đăng nhập mà không nạp Firebase. |
+| Đồng ý lưu số điện thoại | `lms:phone-consent` | Thời điểm người học đánh dấu đồng ý ở trang Đăng nhập. |
+| Lượt lái | `claimDrive()`, `claims/{uid}_{YYYY-MM-DD}` | Quyền bắt đầu một lần lái **Thi sa hình** hoặc **Luyện từng bài**; tài khoản miễn phí có 1 lượt mỗi ngày theo giờ Việt Nam. |
+| Gói Pro | `users/{uid}.proUntil` | Lái không giới hạn tới `proUntil`; trả một lần, 6 tháng, không tự gia hạn. |
+| Trạng thái lượt | `quotaState()` (`guest`, `free`, `used`, `pro`) | Chưa đăng nhập, còn lượt, đã dùng lượt hôm nay, hoặc Pro. |
+| Vào sa hình | `a[href$="/sim"]` | Nút ở trang module mở trang Sa hình. |
+| Luyện bài này | `#sim-exercise` | Bắt đầu một lần lái **Luyện từng bài** với bài đang chọn. |
+| Bắt đầu | `#drive-go` | Phát tín hiệu xuất phát; đồng hồ chạy. |
+| Tạm dừng | `pause` | Dừng đồng hồ và xe; **Lái tiếp** hoặc **Bỏ lần lái này**. |
+| Có tạm dừng | `DriveResult.paused` | Ghi trên kết quả lần **Thi sa hình** đã tạm dừng, vì thi thật không có tạm dừng. |
+| Lái lại | `#sim-again` | Bắt đầu lần lái mới cùng chế độ, cùng bài (tốn một lượt lái). |
+| Chia sẻ ảnh kết quả | `shareCard()`, `#share-result` | Ảnh vuông kết quả thi (không link) để tải về hay chia sẻ qua bảng chia sẻ của máy. |
 | Kịch bản mockup | `?scenario=` | Trạng thái dựng sẵn của mockup để xem và chụp màn hình. |
 
 ## Thuật ngữ đã bỏ

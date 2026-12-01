@@ -340,7 +340,7 @@ main.drive-page { flex: 1; min-height: 0; max-width: none; width: 100%; display:
 .ck-mirror.rear { left: 50%; top: 9%; width: min(26%, 300px); aspect-ratio: 3.4; transform: translateX(-50%); border-radius: 10px; }
 .ck-mirror.side { bottom: 21%; width: min(15%, 170px); aspect-ratio: 1.5; border-radius: 14px 30px 18px 12px; }
 .ck-mirror.left { left: 3.5%; } .ck-mirror.right { right: 3.5%; border-radius: 30px 14px 12px 18px; }
-.ck-wheel { position: absolute; left: 24%; bottom: -24%; width: min(46vh, 34%); transition: transform .05s linear; }
+.ck-wheel { position: absolute; left: 24%; bottom: -24%; width: min(46vh, 34%); }
 .ck-cluster { position: absolute; left: calc(24% + min(23vh, 17%)); bottom: 13%; z-index: 1; width: min(24vh, 20%); transform: translateX(-50%); }
 .ck-pedal { display: none; }
 .wheel-float { position: absolute; right: 10px; bottom: 10px; width: 132px; display: flex; flex-direction: column; align-items: center; gap: 4px; background: rgb(20 17 16 / .55); border-radius: 14px; padding: 8px; color: #f1e8dc; font-weight: 700; font-size: .85rem; }
@@ -399,7 +399,7 @@ dialog:has(.share-img) { max-width: 560px; }
 .touch-guide { padding-left: 18px; } .touch-guide li { margin-bottom: 6px; }
 html.driving { overscroll-behavior: none; }
 .tc-row { display: flex; gap: 6px; }
-.tc-wheel { position: relative; width: var(--wheel, 150px); aspect-ratio: 1; touch-action: none; border-radius: 50%; cursor: grab; overflow: hidden; }
+.tc-wheel { position: relative; width: var(--wheel, 150px); aspect-ratio: 1; touch-action: none; border-radius: 50%; cursor: grab; }
 .tc-wheel .ck-wheel { position: static; width: 100%; height: 100%; filter: drop-shadow(0 3px 6px rgb(0 0 0 / .5)); }
 .tc-wheel svg circle:first-child { stroke: #201b18; }
 .tc-turns { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); background: rgb(20 17 16 / .85); color: #f1e8dc; border-radius: 999px; padding: 2px 8px; font-weight: 700; font-size: .78rem; white-space: nowrap; }
@@ -920,7 +920,7 @@ function renderMirrors(d, f, r, z, w, h) {
   rr.setScissorTest(false); rr.setViewport(0, 0, w, h);
 }
 function cockpitUpdate(d) {
-  const wheel = document.getElementById('ck-wheel'); if (wheel) wheel.style.transform = `rotate(${wheelDeg(d.steer ?? 0)}deg)`;
+  document.querySelectorAll('#ck-wheel .rot').forEach((g) => g.setAttribute('transform', `rotate(${wheelDeg(d.steer ?? 0)})`));
   const sn = document.getElementById('ck-speed'); if (sn) sn.setAttribute('transform', `rotate(${-120 + Math.min(240, (d.car[3] / 120) * 240)} 0 0)`);
   const rn = document.getElementById('ck-rpm'); if (rn) rn.setAttribute('transform', `rotate(${-120 + Math.min(240, ((d.rpm ?? 0) / 7000) * 240)} 0 0)`);
   const wt = document.getElementById('wf-turns'); if (wt) wt.textContent = turnsText(d.steer ?? 0);
@@ -1226,7 +1226,7 @@ function touchControls(d, auto, gears) {
   return `<div class="tc ${auto ? 'auto' : 'manual'}" role="group" aria-label="Điều khiển chạm" ${hint || d.autopilot ? 'inert' : ''}>
     ${d.tutorial && d.step >= tutSteps().length ? '' : ''}<div class="tc-left">
       <div class="tc-row"><button data-sig="left" aria-pressed="${!!d.left}" aria-label="Xi nhan trái">◀</button><button data-sig="hazard" aria-pressed="${!!d.hazardOn}" aria-label="Đèn khẩn cấp">⚠</button><button data-sig="right" aria-pressed="${!!d.right}" aria-label="Xi nhan phải">▶</button></div>
-      <div class="tc-wheel" id="tc-wheel" role="slider" tabindex="0" aria-label="Vô lăng: kéo xoay" aria-valuemin="-540" aria-valuemax="540" aria-valuenow="${Math.round(wheelDeg(d.steer ?? 0))}" aria-valuetext="${turnsText(d.steer ?? 0)}">${WHEEL_SVG.replace('id="ck-wheel"', 'id="tc-wheel-svg"')}<span class="tc-turns" id="tc-turns">${turnsText(d.steer ?? 0)}</span></div>
+      <div class="tc-wheel" id="tc-wheel" role="slider" tabindex="0" aria-label="Vô lăng: kéo xoay" aria-valuemin="-540" aria-valuemax="540" aria-valuenow="${Math.round(wheelDeg(d.steer ?? 0))}" aria-valuetext="${turnsText(d.steer ?? 0)}">${WHEEL_SVG.replace('id="ck-wheel"', 'id="tc-wheel-svg"').replace('<g class="rot">', `<g class="rot" transform="rotate(${wheelDeg(d.steer ?? 0)})">`)}<span class="tc-turns" id="tc-turns">${turnsText(d.steer ?? 0)}</span></div>
     </div>
     <div class="tc-right">
       <div class="tc-row"><button data-sig="belt" aria-pressed="${d.belt !== false}" aria-label="Dây an toàn">${ICON.belt}</button><button data-sig="engine" aria-pressed="${!!d.engine}" aria-label="Máy">⏻</button><button data-sig="handbrake" aria-pressed="${!!d.handbrake}" aria-label="Phanh tay">Ⓟ</button><button data-sig="sound" aria-pressed="${S.sound !== false}" aria-label="Âm thanh máy chấm">${S.sound !== false ? ICON.sound : ICON.mute}</button></div>
@@ -1243,7 +1243,7 @@ function dial(id, label, max, step) {
   const ticks = Array.from({ length: max / step + 1 }, (_, i) => { const a = ((-120 + (i * step * 240) / max) * Math.PI) / 180; return `<line x1="${Math.sin(a) * 34}" y1="${-Math.cos(a) * 34}" x2="${Math.sin(a) * 40}" y2="${-Math.cos(a) * 40}" stroke="#f1e8dc" stroke-width="2"/><text x="${Math.sin(a) * 26}" y="${-Math.cos(a) * 26 + 3}" font-size="8" fill="#f1e8dc" text-anchor="middle">${id === 'ck-rpm' ? i * step / 1000 : i * step}</text>`; }).join('');
   return `<g>${ticks}<text y="20" font-size="7" fill="#b9aa9a" text-anchor="middle">${label}</text><g id="${id}"><line y1="4" y2="-36" stroke="#e8553f" stroke-width="2.5"/></g><circle r="4" fill="#e8553f"/></g>`;
 }
-const WHEEL_SVG = '<svg class="ck-wheel" id="ck-wheel" viewBox="-100 -100 200 200"><circle r="86" fill="none" stroke="#1c1715" stroke-width="20"/><path d="M-80 -33 A86 86 0 0 1 80 -33" fill="none" stroke="#4a413b" stroke-width="3" stroke-linecap="round"/><circle r="86" fill="none" stroke="#4a413b" stroke-width="1.2" stroke-dasharray="3 5" opacity=".9"/><circle r="95.5" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.5"/><path d="M-28 6 C-50 4 -70 0 -82 -4 L-80 22 C-62 22 -44 28 -30 34 Z M28 6 C50 4 70 0 82 -4 L80 22 C62 22 44 28 30 34 Z M-16 34 L16 34 L12 80 L-12 80 Z" fill="#231d1a" stroke="#060505" stroke-width="1"/><circle r="34" fill="#2a2420" stroke="#060505" stroke-width="1.5"/><ellipse rx="13" ry="9" fill="none" stroke="#9aa0a6" stroke-width="2.4"/><circle cx="-56" cy="12" r="4" fill="#3b322d"/><circle cx="56" cy="12" r="4" fill="#3b322d"/><rect x="-5" y="-97" width="10" height="16" rx="2" fill="#e8553f"/></svg>';
+const WHEEL_SVG = '<svg class="ck-wheel" id="ck-wheel" viewBox="-100 -100 200 200"><g class="rot"><circle r="86" fill="none" stroke="#1c1715" stroke-width="20"/><path d="M-80 -33 A86 86 0 0 1 80 -33" fill="none" stroke="#4a413b" stroke-width="3" stroke-linecap="round"/><circle r="86" fill="none" stroke="#4a413b" stroke-width="1.2" stroke-dasharray="3 5" opacity=".9"/><circle r="95.5" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.5"/><path d="M-28 6 C-50 4 -70 0 -82 -4 L-80 22 C-62 22 -44 28 -30 34 Z M28 6 C50 4 70 0 82 -4 L80 22 C62 22 44 28 30 34 Z M-16 34 L16 34 L12 80 L-12 80 Z" fill="#231d1a" stroke="#060505" stroke-width="1"/><circle r="34" fill="#2a2420" stroke="#060505" stroke-width="1.5"/><ellipse rx="13" ry="9" fill="none" stroke="#9aa0a6" stroke-width="2.4"/><circle cx="-56" cy="12" r="4" fill="#3b322d"/><circle cx="56" cy="12" r="4" fill="#3b322d"/><rect x="-5" y="-97" width="10" height="16" rx="2" fill="#e8553f"/></g></svg>';
 function cockpitHtml(d, auto) {
   return `<div class="cockpit" aria-hidden="true">
     <svg class="ck-frame" viewBox="0 0 1000 600" preserveAspectRatio="none">
@@ -1270,7 +1270,7 @@ function cockpitHtml(d, auto) {
     <div class="ck-mirror side left"><div id="m-left"></div></div>
     <div class="ck-mirror side right"><div id="m-right"></div></div>
     <svg class="ck-cluster" viewBox="-100 -48 200 70"><rect x="-100" y="-48" width="200" height="70" rx="18" fill="#0f0d0c" stroke="#3b322d"/><g transform="translate(-48 0)">${dial('ck-speed', 'km/h', 120, 20)}</g><g transform="translate(48 0)">${dial('ck-rpm', 'x1000 v/p', 7000, 1000)}</g><text y="12" font-size="14" font-weight="800" fill="#f3c9a0" text-anchor="middle">${esc(d.gear)}</text></svg>
-    <svg class="ck-wheel" id="ck-wheel" viewBox="-100 -100 200 200"><circle r="86" fill="none" stroke="#1c1715" stroke-width="20"/><path d="M-80 -33 A86 86 0 0 1 80 -33" fill="none" stroke="#4a413b" stroke-width="3" stroke-linecap="round"/><circle r="86" fill="none" stroke="#4a413b" stroke-width="1.2" stroke-dasharray="3 5" opacity=".9"/><circle r="95.5" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.5"/><path d="M-28 6 C-50 4 -70 0 -82 -4 L-80 22 C-62 22 -44 28 -30 34 Z M28 6 C50 4 70 0 82 -4 L80 22 C62 22 44 28 30 34 Z M-16 34 L16 34 L12 80 L-12 80 Z" fill="#231d1a" stroke="#060505" stroke-width="1"/><circle r="34" fill="#2a2420" stroke="#060505" stroke-width="1.5"/><ellipse rx="13" ry="9" fill="none" stroke="#9aa0a6" stroke-width="2.4"/><circle cx="-56" cy="12" r="4" fill="#3b322d"/><circle cx="56" cy="12" r="4" fill="#3b322d"/><rect x="-5" y="-97" width="10" height="16" rx="2" fill="#e8553f"/></svg>
+    <svg class="ck-wheel" id="ck-wheel" viewBox="-100 -100 200 200"><g class="rot"><circle r="86" fill="none" stroke="#1c1715" stroke-width="20"/><path d="M-80 -33 A86 86 0 0 1 80 -33" fill="none" stroke="#4a413b" stroke-width="3" stroke-linecap="round"/><circle r="86" fill="none" stroke="#4a413b" stroke-width="1.2" stroke-dasharray="3 5" opacity=".9"/><circle r="95.5" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.5"/><path d="M-28 6 C-50 4 -70 0 -82 -4 L-80 22 C-62 22 -44 28 -30 34 Z M28 6 C50 4 70 0 82 -4 L80 22 C62 22 44 28 30 34 Z M-16 34 L16 34 L12 80 L-12 80 Z" fill="#231d1a" stroke="#060505" stroke-width="1"/><circle r="34" fill="#2a2420" stroke="#060505" stroke-width="1.5"/><ellipse rx="13" ry="9" fill="none" stroke="#9aa0a6" stroke-width="2.4"/><circle cx="-56" cy="12" r="4" fill="#3b322d"/><circle cx="56" cy="12" r="4" fill="#3b322d"/><rect x="-5" y="-97" width="10" height="16" rx="2" fill="#e8553f"/></g></svg>
     ${auto ? '' : '<svg class="ck-pedal" viewBox="0 0 60 30"><text x="30" y="20" font-size="12" fill="#b9aa9a" text-anchor="middle">côn · phanh · ga</text></svg>'}
   </div>`;
 }
@@ -1975,7 +1975,7 @@ function pedalPointer(ev) {
 function liveTouch() {
   const d = S.drive; if (!d) return;
   d.steer ??= 0; const deg = wheelDeg(d.steer); const tw = document.getElementById('tc-wheel');
-  if (tw) { tw.querySelector('svg').style.transform = `rotate(${deg}deg)`; tw.setAttribute('aria-valuenow', Math.round(deg)); tw.setAttribute('aria-valuetext', turnsText(d.steer)); document.getElementById('tc-turns').textContent = turnsText(d.steer); }
+  if (tw) { tw.querySelector('.rot').setAttribute('transform', `rotate(${deg})`); tw.setAttribute('aria-valuenow', Math.round(deg)); tw.setAttribute('aria-valuetext', turnsText(d.steer)); document.getElementById('tc-turns').textContent = turnsText(d.steer); }
   for (const [kind, v] of [['clutch', d.clutch ?? 0], ['brake', d.pedalBrake ?? 0], ['gas', d.pedalGas ?? 0]]) { const el = document.querySelector(`.tc-pedal.${kind}`); if (el) { el.querySelector('.tc-fill').style.height = `${Math.round(v * 100)}%`; el.setAttribute('aria-valuenow', Math.round(v * 100)); } }
 }
 document.addEventListener('keydown', (ev) => {

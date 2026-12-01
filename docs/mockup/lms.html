@@ -1132,38 +1132,6 @@ function playClip(id) {
   if (['chime', 'tut', 'siren'].includes(id)) { const was = S.scenario; S.scenario = 'custom'; sound(id); S.scenario = was; announce(clip[1]); return; }
   const was = S.scenario; S.scenario = 'custom'; say(clip[2], false, id); S.scenario = was;
 }
-function simShareData(kind) {
-  const m = mod(S.route.split('/')[2]) ?? MODULES[0];
-  if (kind === 'sim') { const r = S.driveResult; const by = EXERCISES.map((e) => [e.no, r.faults.filter((f) => f[0] === e.no).reduce((a, f) => a + (f[2] ?? 0), 0), r.faults.some((f) => f[0] === e.no && f[2] === null)]).filter(([, p, stop]) => p || stop); return { title: `Sa hình · ${m.short}`, passed: r.passed, big: `${r.score}/100 điểm`, line: `${r.mode} · ${r.gearbox} · lái ${r.took}`, reason: r.reason, rows: by.slice(0, 5).map(([no, p, stop]) => `Bài ${no}: ${stop ? 'đình chỉ' : `−${p}`}`) }; }
-  const r = score(m, S.exam); return { title: `Lý thuyết · ${m.short}`, passed: r.passed, big: `${r.correct}/${S.exam.ids.length} câu đúng`, line: ruleById(m, S.exam.rule).name, reason: r.passed ? 'Không sai câu điểm liệt.' : r.criticalMissed.length ? 'Sai câu điểm liệt.' : `Cần ít nhất ${ruleById(m, S.exam.rule).passMark} câu đúng.`, rows: [] };
-}
-async function simShareCard(kind) {
-  await document.fonts?.ready;
-  const x = simShareData(kind); const c = document.createElement('canvas'); c.width = 1080; c.height = 1080; const g = c.getContext('2d');
-  g.fillStyle = '#141110'; g.fillRect(0, 0, 1080, 1080);
-  g.fillStyle = '#1d1917'; g.beginPath(); g.roundRect(60, 60, 960, 960, 48); g.fill();
-  g.fillStyle = '#a5342b'; g.fillRect(60, 60, 960, 14);
-  const col = x.passed ? '#8fc79a' : '#ff9a6e';
-  g.textAlign = 'center'; g.fillStyle = '#b9aa9a'; g.font = '700 44px Montserrat, sans-serif'; g.fillText(x.title, 540, 180);
-  g.strokeStyle = col; g.lineWidth = 14; g.beginPath(); g.arc(540, 340, 110, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = col; g.font = '900 150px Montserrat, sans-serif'; g.fillText(x.passed ? '✓' : '✕', 540, 395);
-  g.font = '900 96px Montserrat, sans-serif'; g.fillText(x.passed ? 'ĐẠT' : 'KHÔNG ĐẠT', 540, 560);
-  g.fillStyle = '#f1e8dc'; g.font = '800 64px Montserrat, sans-serif'; g.fillText(x.big, 540, 650);
-  g.fillStyle = '#b9aa9a'; g.font = '600 34px Montserrat, sans-serif'; g.fillText(x.line, 540, 710); g.fillText(x.reason, 540, 760);
-  g.font = '600 32px Montserrat, sans-serif'; g.fillStyle = '#f1e8dc'; x.rows.forEach((t, i) => g.fillText(t, 300 + (i % 3) * 240, 830 + Math.floor(i / 3) * 50));
-  g.fillStyle = '#e08a7a'; g.font = '800 38px Montserrat, sans-serif'; g.fillText('Ôn thi bằng lái', 540, 970);
-  g.fillStyle = '#b9aa9a'; g.font = '600 28px Montserrat, sans-serif'; g.textAlign = 'right'; g.fillText(new Date().toLocaleDateString('vi-VN'), 980, 130);
-  return c;
-}
-async function openSimShare(kind) {
-  const c = await simShareCard(kind); const url = c.toDataURL('image/png');
-  const blob = await new Promise((r) => c.toBlob(r, 'image/png')); const file = new File([blob], 'ket-qua-on-thi-bang-lai.png', { type: 'image/png' });
-  const canShare = navigator.canShare?.({ files: [file] });
-  S.shareFile = file;
-  dialog(`<h2 id="dlg-title">Chia sẻ ảnh kết quả</h2><img class="share-img" src="${url}" alt="Ảnh kết quả: ${esc(simShareData(kind).title)}, ${simShareData(kind).passed ? 'đạt' : 'không đạt'}, ${esc(simShareData(kind).big)}">
-    <p class="muted">${canShare ? 'Chọn Facebook (hoặc ứng dụng khác) trong bảng chia sẻ của máy.' : 'Máy tính không chia sẻ ảnh thẳng lên Facebook được: tải ảnh về rồi đăng lên Facebook như một ảnh bình thường.'} Ảnh không có đường link hay số điện thoại.</p>
-    <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">Đóng</button><a class="btn" id="share-download" href="${url}" download="ket-qua-on-thi-bang-lai.png">${ICON.download}Tải ảnh</a>${canShare ? '<button class="primary" id="share-native">Chia sẻ ảnh</button>' : ''}</div>`, canShare ? 'share-native' : 'share-download');
-}
 function simBlock(m) {
   if (!hasSim(m)) return '';
   const last = S.drives[0];
@@ -1347,6 +1315,18 @@ const COMFORTS = [
   'Biển báo hôm nay hơi khó tính. Ôn thêm chút là thuần phục ngay.',
   'Dê ôm bạn một cái. Giờ quay lại ôn tập thôi.',
   'Đường còn dài, xăng còn đầy. Thi đề mới nào!',
+];
+const SIM_CHEERS = [
+  'Đạt! Vô lăng nghe lời bạn hơn cả dê nghe lời chủ.',
+  'Ghép xe gọn như dê về chuồng. Đạt rồi!',
+  'Lên dốc không tụt một phân, dê cũng phải nể.',
+  'Qua hết 11 bài. Giờ chỉ còn việc khó nhất: tìm chỗ đậu xe ngoài phố.',
+];
+const SIM_COMFORTS = [
+  'Chưa đạt, nhưng xe còn nguyên, dê còn nguyên. Lái lại nhé!',
+  'Vạch kẻ hơi khó tính. Lần sau chậm lại, nhìn gương kỹ hơn.',
+  'Trượt lần này để lần sau đậu chắc hơn. Dê tin bạn.',
+  'Bó vỉa cứng đầu thật. Bớt ga một chút là qua.',
 ];
 const CRITICAL_COMFORTS = [
   'Câu điểm liệt là ổ gà to nhất trên đường. Lần sau mình né nhé!',
@@ -1847,14 +1827,17 @@ function shareCard(x, art = {}) {
   write('thibanglai.datnguye.me', 1000, '700 30px Montserrat, sans-serif', '#f1e8dc', 410);
   return c;
 }
-async function openShare(m) {
-  await document.fonts?.ready;
-  const x = shareSummary(m); const [goat, logo] = await Promise.all([svgImage(goatSvg(x.passed)), svgImage(LOGO_SVG)]); const c = shareCard(x, { goat, logo }); const url = c.toDataURL('image/png');
+function simSummary(m) {
+  const r = S.driveResult;
+  return { title: `Sa hình · ${m.short}`, passed: r.passed, score: `${r.score}/100 điểm`, rule: r.rule, reason: r.reason, goat: pickFor(r.passed ? SIM_CHEERS : SIM_COMFORTS, r.score + r.faults.length), when: '01/12/2026 21:05', sim: true };
+}
+async function openShare(m, x = shareSummary(m)) {
+  await document.fonts?.ready; const [goat, logo] = await Promise.all([svgImage(goatSvg(x.passed)), svgImage(LOGO_SVG)]); const c = shareCard(x, { goat, logo }); const url = c.toDataURL('image/png');
   const blob = await new Promise((r) => c.toBlob(r, 'image/png')); const file = new File([blob], 'ket-qua-on-thi-bang-lai.png', { type: 'image/png' });
   const canShare = Boolean(navigator.canShare?.({ files: [file] })); S.shareFile = file;
   const dlg = document.getElementById('dlg'); dlg.className = 'share';
   dlg.innerHTML = `<h2 id="dlg-title">Chia sẻ ảnh kết quả</h2><img class="share-img" src="${url}" alt="Ảnh kết quả: ${esc(x.title)}, ${x.passed ? 'đạt' : 'không đạt'}, ${esc(x.score)}">
-    <p class="muted">${canShare ? 'Chọn Facebook (hoặc ứng dụng khác) trong bảng chia sẻ của máy.' : 'Trình duyệt này không chia sẻ ảnh thẳng được: tải ảnh về rồi đăng lên Facebook như một ảnh bình thường.'} Ảnh ghi địa chỉ trang, không có câu hỏi hay đáp án.</p>
+    <p class="muted">${canShare ? 'Chọn Facebook (hoặc ứng dụng khác) trong bảng chia sẻ của máy.' : 'Trình duyệt này không chia sẻ ảnh thẳng được: tải ảnh về rồi đăng lên Facebook như một ảnh bình thường.'} ${x.sim ? 'Ảnh ghi địa chỉ trang, không có số điện thoại hay tài khoản.' : 'Ảnh ghi địa chỉ trang, không có câu hỏi hay đáp án.'}</p>
     <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">Đóng</button><a class="btn" id="share-download" href="${url}" download="ket-qua-on-thi-bang-lai.png">${ICON.download}Tải ảnh</a>${canShare ? `<button class="primary" id="share-native">${ICON.share}Chia sẻ ảnh</button>` : ''}</div>`;
   dlg.showModal(); document.getElementById(canShare ? 'share-native' : 'share-download').focus();
 }
@@ -2114,7 +2097,7 @@ function simClick(t) {
   if (t.dataset.sig && d) { if (t.dataset.sig === 'sound') { if (d) d.soundToggled = true; S.sound = S.sound === false; render(); document.querySelector('[data-sig="sound"]').focus(); announce(S.sound ? 'Bật âm thanh máy chấm' : 'Tắt âm thanh máy chấm'); return true; } const k = { left: 'left', right: 'right', hazard: 'hazardOn', belt: 'belt', engine: 'engine', handbrake: 'handbrake' }[t.dataset.sig]; d[k] = !d[k]; if (k === 'hazardOn') d.hzToggled = (d.hzToggled ?? 0) + 1; if (k === 'engine') d.rpm = d.engine ? 800 : 0; render(); document.querySelector(`[data-sig="${t.dataset.sig}"]`).focus(); return true; }
   if (t.dataset.pedal || t.dataset.steer) return true;
   if (t.dataset.play) { playClip(t.dataset.play); return true; }
-  if (t.id === 'share-result' && t.dataset.kind === 'sim') { openSimShare('sim'); return true; }
+  if (t.id === 'share-result' && t.dataset.kind === 'sim') { const m = mod(S.route.split('/')[2]) ?? MODULES[0]; openShare(m, simSummary(m)); return true; }
   if (t.id === 'clutch-lock' && d) { toggleClutchLock(d); document.getElementById('clutch-lock')?.focus(); return true; }
   if (t.dataset.gear && d) { d.gear = t.dataset.gear; render(); document.querySelector(`[data-gear="${t.dataset.gear}"]`)?.focus(); announce(`Số ${t.dataset.gear}`); return true; }
   if (t.id === 'portrait-ok') { S.portraitOK = true; render(); return true; }

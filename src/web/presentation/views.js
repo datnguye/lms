@@ -1,6 +1,6 @@
-import { currentRuleSet, failReason, score, upcomingRuleSets } from '../business/exam.js';
+import { currentRuleSet, failReason, resultReason, score, upcomingRuleSets } from '../business/exam.js';
 import { isValidAttempt, ruleById } from '../business/progress.js';
-import { esc, fmtDate, fmtDateTime, mmss } from './format.js';
+import { ICON, esc, fmtDate, fmtDateTime, mmss } from './format.js';
 
 const critCount = (rule) => rule.draw?.find((d) => d.from === 'critical')?.count ?? 0;
 const attemptHref = (m, exam) => `#/m/${m.id}/h/${exam.startedAt}`;
@@ -27,6 +27,12 @@ const CRITICAL_COMFORTS = [
   'Câu điểm liệt khó tính lắm, sai một câu là dỗi cả bài. Ôn lại nó trước nha.',
 ];
 const pickFor = (list, seed) => list[Math.abs(Number(seed) || 0) % list.length];
+
+/** The result-page goat as a standalone SVG with fixed colours, for drawing on the share picture. */
+export const goatSvg = (passed) => (passed ? HAPPY_GOAT : SAD_GOAT).replace('<svg class="mascot-goat"', '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"').replaceAll('currentColor', '#e08a7a').replaceAll('var(--panel)', '#1d1917');
+
+/** The goat's line for an attempt: the same one every time that attempt is opened. */
+export const goatLine = (result, startedAt) => pickFor(result.passed ? CHEERS : failReason(result) === 'critical' ? CRITICAL_COMFORTS : COMFORTS, startedAt);
 
 const MORE_BELOW = '<button class="more-below" id="more-below" hidden></button>';
 const FAIL_TEXT = { critical: () => 'Sai câu điểm liệt', score: (h) => `Dưới ${h.passMark} câu đúng` };
@@ -154,9 +160,11 @@ export function examView(ctx, m) {
   const answered = exam.ids.filter((id) => exam.answers[id]).length;
   const last = exam.current === exam.ids.length - 1;
   return `<div class="exam-bar">
+      <a class="exam-back" href="#/m/${m.id}">‹ ${esc(m.short)}</a>
       <h1 class="grow" style="margin:0;font-size:1.2rem">Thi thử · ${esc(m.short)}</h1>
-      <span class="muted">Đã trả lời <b id="answered">${answered}/${exam.ids.length}</b></span>
+      <span class="muted"><span class="lbl">Đã trả lời </span><b id="answered">${answered}/${exam.ids.length}</b></span>
       <span class="timer ${left <= 60 ? 'low' : ''}" role="timer" aria-label="Thời gian còn lại ${mmss(left)}">⏱ ${mmss(left)}</span>
+      <button class="primary" id="submit">Nộp bài</button>
     </div>
     <div class="exam">
       <section class="panel" aria-labelledby="qt-${q.id}">
@@ -164,25 +172,18 @@ export function examView(ctx, m) {
         ${optionsHtml(q, exam.answers[q.id], 'exam')}
         <p class="muted hint">Phím tắt: <span class="kbd">1</span>–<span class="kbd">4</span> chọn đáp án, <span class="kbd">←</span> <span class="kbd">→</span> chuyển câu, <span class="kbd">F</span> đánh dấu.</p>${MORE_BELOW}</div>
         <div class="q-actions">
-          <button id="prev" ${exam.current === 0 ? 'disabled' : ''}>← Câu trước</button>
-          <button id="flag" aria-pressed="${exam.flagged.includes(q.id)}">${exam.flagged.includes(q.id) ? '⚑ Bỏ đánh dấu' : '⚐ Đánh dấu'}</button>
+          <button id="prev" ${exam.current === 0 ? 'disabled' : ''}>←<span class="lbl"> Câu trước</span></button>
+          <button id="flag" aria-pressed="${exam.flagged.includes(q.id)}">${exam.flagged.includes(q.id) ? '⚑<span class="lbl"> Bỏ đánh dấu</span>' : '⚐<span class="lbl"> Đánh dấu</span>'}</button>
           <span class="grow"></span>
-          <button id="next" class="${last ? '' : 'primary'}" ${last ? 'disabled' : ''}>Câu sau →</button>
+          <button id="next" class="${last ? '' : 'primary'}" ${last ? 'disabled' : ''}><span class="lbl">Câu sau </span>→</button>
         </div>
       </section>
       <aside class="panel" aria-labelledby="h-nav">
         <h2 id="h-nav" style="font-size:1rem">Danh sách câu</h2>
         <div class="nav-wrap">${navGrid(m, exam, 'exam')}</div>
         <div class="legend"><span>▣ đã trả lời</span><span>□ chưa trả lời</span><span>⚑ đánh dấu</span></div>
-        <button class="primary" id="submit" style="width:100%;justify-content:center;margin-top:16px">Nộp bài</button>
       </aside>
     </div>`;
-}
-
-function verdictText(rule, exam, result) {
-  if (result.passed) return `Đúng ${result.correct}/${exam.ids.length} câu${rule.criticalFails ? ' và không sai câu điểm liệt' : ''}.`;
-  if (failReason(result) === 'critical') return `Sai câu điểm liệt (câu số ${result.criticalMissed.map((row) => exam.ids.indexOf(row.question.id) + 1).join(', ')}). Sai câu điểm liệt là trượt, dù đúng bao nhiêu câu.`;
-  return `Đúng ${result.correct} câu, cần ít nhất ${rule.passMark}.`;
 }
 
 export function resultView(ctx, m, key) {
@@ -191,14 +192,14 @@ export function resultView(ctx, m, key) {
   const rule = ruleById(m, exam.rule);
   const result = score(rule, m.questions, exam);
   const wrong = result.rows.filter((row) => !row.right);
-  const reason = `${exam.timedOut ? 'Hết giờ, bài đã tự nộp. ' : ''}${verdictText(rule, exam, result)}`;
+  const reason = resultReason(rule, exam, result);
   return `<div class="stack">
     <section class="verdict-box ${result.passed ? 'pass' : 'fail'}" aria-labelledby="h-verdict">
       <h1 id="h-verdict" class="big" tabindex="-1">${result.passed ? '✓ ĐẠT' : '✕ KHÔNG ĐẠT'}</h1>
       <p class="score">${result.correct}/${exam.ids.length} câu đúng</p>
       <p>${esc(reason)}</p>
-      <div class="mascot ${result.passed ? 'happy' : 'sad'}">${result.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(pickFor(result.passed ? CHEERS : failReason(result) === 'critical' ? CRITICAL_COMFORTS : COMFORTS, exam.startedAt))}</p></div>
-      <div class="row" style="justify-content:center"><a class="btn primary" href="${attemptHref(m, exam)}/review" data-review="0">Xem lại bài</a>${ctx.progress.selectedRule(m).draw ? '<button id="start-exam">Thi đề mới</button>' : ''}<a class="btn" href="#/m/${m.id}">Về module</a></div>
+      <div class="mascot ${result.passed ? 'happy' : 'sad'}">${result.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(goatLine(result, exam.startedAt))}</p></div>
+      <div class="row" style="justify-content:center"><a class="btn primary" href="${attemptHref(m, exam)}/review" data-review="0">Xem lại bài</a>${ctx.progress.selectedRule(m).draw ? '<button id="start-exam">Thi đề mới</button>' : ''}<a class="btn" href="#/m/${m.id}">Về module</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button></div>
     </section>
     <section class="panel" aria-labelledby="h-wrong"><h2 id="h-wrong">Câu sai (${wrong.length})</h2>
       ${wrong.length ? `<div class="table-wrap"><table><thead><tr><th class="num">Câu</th><th>Nội dung</th><th class="num">Bạn chọn</th><th class="num">Đáp án</th></tr></thead><tbody>${wrong.map((row) => {
@@ -290,6 +291,7 @@ export function consentBar() {
 export function privacyView(ctx) {
   return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
     <p><b>Tiến độ và đáp án</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Code của trang không gửi chúng đi đâu.</p>
+    <p><b>Ảnh kết quả</b> để chia sẻ được vẽ ngay trong trình duyệt; ảnh chỉ rời máy khi bạn tự chia sẻ hay tải về.</p>
     <p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://adssettings.google.com">Cài đặt quảng cáo của Google</a>.</p>
     <p><b>Rút lại đồng ý</b> bất cứ lúc nào${ctx.catalog.ads ? ': <button id="ads-settings">Cài đặt quảng cáo</button>' : '.'}</p>
     <p><b>Dữ liệu câu hỏi và hình</b> lấy từ <a href="https://github.com/datnguye/lms-data">lms-data</a>. Liên hệ chủ trang qua <a href="https://github.com/datnguye">GitHub</a>.</p></div>`;

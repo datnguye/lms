@@ -77,6 +77,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .exam { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
 .exam-bar { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 8px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
 .exam-bar .grow { flex: 1; }
+.exam-back { display: none; }
 .timer { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.25rem; padding: 4px 12px; border-radius: 8px; border: 2px solid var(--line-strong); }
 .timer.low { border-color: var(--bad); color: var(--bad); }
 .q-num { color: var(--muted); font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
@@ -122,8 +123,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 th { white-space: nowrap; }
 .study-list li { border-top: 1px solid var(--line); padding: 16px 0; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.chips button[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+#flag[aria-pressed="true"], .chips button[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: 12px; padding: 22px; max-width: 440px; width: calc(100% - 32px); }
+dialog.share { max-width: 560px; }
+.icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.share-img { display: block; width: 100%; height: auto; border-radius: 10px; margin: 0 0 10px; }
 dialog::backdrop { background: rgb(0 0 0 / .55); }
 .notice { border-left: 4px solid var(--accent-fill); background: var(--panel-2); padding: 8px 12px; border-radius: 6px; margin: 0 0 14px; }
 .rules .facts { margin-bottom: 0; }
@@ -532,6 +536,29 @@ html.driving { overscroll-behavior: none; }
 .acct { font-size: .88rem; font-weight: 600; }
 .err { color: var(--bad); font-weight: 600; margin: 0; }
 .err[hidden] { display: none; }
+@media (max-width: 520px) {
+  #app:has(.exam-bar #submit) header.top { display: none; }
+  main.exam-page:has(.exam-bar #submit) { padding: 6px 0 0; }
+  .exam-page .exam-bar:has(#submit) { padding: 0 10px; gap: 10px; flex-wrap: nowrap; margin-bottom: 6px; }
+  .exam-back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .exam-page .exam-bar:has(#submit) { gap: 6px; }
+  .exam-page .exam-bar:has(#submit) .timer { white-space: nowrap; padding: 2px 8px; font-size: 1.05rem; }
+  .exam-page .exam-bar:has(#submit) #submit { padding: 6px 12px; white-space: nowrap; }
+  .exam-page .exam-bar:has(#submit) .muted { white-space: nowrap; }
+  .exam-page .exam-bar:has(#submit) .muted b::before { content: "✓ " / ""; }
+  .exam-back { display: block; line-height: 44px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .exam-page:has(.exam-bar #submit) #flag { font-size: 1.2rem; }
+  .exam-page .exam-bar .lbl, .exam-page .q-actions .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .exam-page:has(.exam-bar #submit) .exam { grid-template-columns: 44px 44px 44px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "body body body body" "prev flag next strip"; gap: 0 6px; padding: 0 0 6px; }
+  .exam-page:has(.exam-bar #submit) .exam > section, .exam-page:has(.exam-bar #submit) .exam > aside, .exam-page:has(.exam-bar #submit) .q-actions { display: contents; }
+  .exam-page:has(.exam-bar #submit) .q-body { grid-area: body; margin-bottom: 6px; padding: 10px 10px 6px; background-color: var(--panel); border-bottom: 1px solid var(--line); }
+  .exam-page:has(.exam-bar #submit) #prev { grid-area: prev; margin-left: 6px; }
+  .exam-page:has(.exam-bar #submit) #flag { grid-area: flag; }
+  .exam-page:has(.exam-bar #submit) #next { grid-area: next; }
+  .exam-page:has(.exam-bar #submit) .nav-wrap { grid-area: strip; margin-right: 6px; }
+  .exam-page:has(.exam-bar #submit) .q-actions button { padding: 0; justify-content: center; min-width: 44px; }
+  .exam-page .q-body .q-img { max-height: calc(20vh * var(--fit)); }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
@@ -1047,14 +1074,14 @@ function playClip(id) {
   if (['chime', 'tut', 'siren'].includes(id)) { const was = S.scenario; S.scenario = 'custom'; sound(id); S.scenario = was; announce(clip[1]); return; }
   const was = S.scenario; S.scenario = 'custom'; say(clip[2], false, id); S.scenario = was;
 }
-function shareData(kind) {
+function simShareData(kind) {
   const m = mod(S.route.split('/')[2]) ?? MODULES[0];
   if (kind === 'sim') { const r = S.driveResult; const by = EXERCISES.map((e) => [e.no, r.faults.filter((f) => f[0] === e.no).reduce((a, f) => a + (f[2] ?? 0), 0), r.faults.some((f) => f[0] === e.no && f[2] === null)]).filter(([, p, stop]) => p || stop); return { title: `Sa hình · ${m.short}`, passed: r.passed, big: `${r.score}/100 điểm`, line: `${r.mode} · ${r.gearbox} · lái ${r.took}`, reason: r.reason, rows: by.slice(0, 5).map(([no, p, stop]) => `Bài ${no}: ${stop ? 'đình chỉ' : `−${p}`}`) }; }
   const r = score(m, S.exam); return { title: `Lý thuyết · ${m.short}`, passed: r.passed, big: `${r.correct}/${S.exam.ids.length} câu đúng`, line: ruleById(m, S.exam.rule).name, reason: r.passed ? 'Không sai câu điểm liệt.' : r.criticalMissed.length ? 'Sai câu điểm liệt.' : `Cần ít nhất ${ruleById(m, S.exam.rule).passMark} câu đúng.`, rows: [] };
 }
-async function shareCard(kind) {
+async function simShareCard(kind) {
   await document.fonts?.ready;
-  const x = shareData(kind); const c = document.createElement('canvas'); c.width = 1080; c.height = 1080; const g = c.getContext('2d');
+  const x = simShareData(kind); const c = document.createElement('canvas'); c.width = 1080; c.height = 1080; const g = c.getContext('2d');
   g.fillStyle = '#141110'; g.fillRect(0, 0, 1080, 1080);
   g.fillStyle = '#1d1917'; g.beginPath(); g.roundRect(60, 60, 960, 960, 48); g.fill();
   g.fillStyle = '#a5342b'; g.fillRect(60, 60, 960, 14);
@@ -1070,12 +1097,12 @@ async function shareCard(kind) {
   g.fillStyle = '#b9aa9a'; g.font = '600 28px Montserrat, sans-serif'; g.textAlign = 'right'; g.fillText(new Date().toLocaleDateString('vi-VN'), 980, 130);
   return c;
 }
-async function openShare(kind) {
-  const c = await shareCard(kind); const url = c.toDataURL('image/png');
+async function openSimShare(kind) {
+  const c = await simShareCard(kind); const url = c.toDataURL('image/png');
   const blob = await new Promise((r) => c.toBlob(r, 'image/png')); const file = new File([blob], 'ket-qua-on-thi-bang-lai.png', { type: 'image/png' });
   const canShare = navigator.canShare?.({ files: [file] });
   S.shareFile = file;
-  dialog(`<h2 id="dlg-title">Chia sẻ ảnh kết quả</h2><img class="share-img" src="${url}" alt="Ảnh kết quả: ${esc(shareData(kind).title)}, ${shareData(kind).passed ? 'đạt' : 'không đạt'}, ${esc(shareData(kind).big)}">
+  dialog(`<h2 id="dlg-title">Chia sẻ ảnh kết quả</h2><img class="share-img" src="${url}" alt="Ảnh kết quả: ${esc(simShareData(kind).title)}, ${simShareData(kind).passed ? 'đạt' : 'không đạt'}, ${esc(simShareData(kind).big)}">
     <p class="muted">${canShare ? 'Chọn Facebook (hoặc ứng dụng khác) trong bảng chia sẻ của máy.' : 'Máy tính không chia sẻ ảnh thẳng lên Facebook được: tải ảnh về rồi đăng lên Facebook như một ảnh bình thường.'} Ảnh không có đường link hay số điện thoại.</p>
     <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">Đóng</button><a class="btn" id="share-download" href="${url}" download="ket-qua-on-thi-bang-lai.png">⬇ Tải ảnh</a>${canShare ? '<button class="primary" id="share-native">Chia sẻ ảnh</button>' : ''}</div>`, canShare ? 'share-native' : 'share-download');
 }
@@ -1312,7 +1339,13 @@ const SCENARIOS = [
   ['sim-result-low', 'Kết quả sa hình: dưới 80 điểm'],
   ['sim-result-unfinished', 'Kết quả sa hình: không hoàn thành, có tạm dừng'],
   ['sim-result-used', 'Kết quả sa hình: đã dùng lượt hôm nay'],
+  ['share', 'Chia sẻ ảnh kết quả'],
 ];
+const ICON = {
+  camera: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  download: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  share: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9 15.8 7.1M8.2 13.1l7.6 3.8"/></svg>',
+};
 const S = { gearbox: {}, drives: [], drive: null, driveResult: null, user: null, quota: 1, login: 'phone', simFocus: null, cam: 'chase', reviewAt: 0, today: '2026-12-01', pick: {}, theme: 'dark', scenario: 'catalog', route: '#/', exam: null, history: [], study: { reveal: new Set(), onlyWrong: false } };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1461,6 +1494,7 @@ function privacyView() {
   return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
     <p><b>Tiến độ, đáp án, lịch sử và điểm sa hình</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Trang không gửi chúng đi đâu.</p>
     <p><b>Tài khoản sa hình</b>: khi bạn đăng nhập, số điện thoại và các ngày bạn đã dùng lượt lái được lưu trên Google Firebase (đăng nhập chạy ở Mỹ, lượt lái ở Singapore), chỉ để đăng nhập và đếm lượt. Xóa hết bằng <b>Xóa tài khoản</b> ở trang <a href="#/account">Tài khoản</a>.</p>
+    <p><b>Ảnh kết quả</b> để chia sẻ được vẽ ngay trong trình duyệt; ảnh chỉ rời máy khi bạn tự chia sẻ hay tải về.</p>
     <p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://adssettings.google.com">Cài đặt quảng cáo của Google</a>.</p>
     <p><b>Rút lại đồng ý</b> bất cứ lúc nào: ${S.ads ? '<button id="ads-settings">Cài đặt quảng cáo</button>' : 'bấm <b>Cài đặt quảng cáo</b>.'}</p>
     <p><b>Dữ liệu câu hỏi và hình</b> lấy từ <a href="https://github.com/datnguye/lms-data">lms-data</a>. Liên hệ chủ trang qua <a href="https://github.com/datnguye">GitHub</a>.</p></div>`;
@@ -1541,9 +1575,11 @@ function examView(m) {
   const q = qById(m, e.ids[e.current]);
   const answered = e.ids.filter((id) => e.answers[id]).length;
   return `<div class="exam-bar">
+      <a class="exam-back" href="#/m/${m.id}">‹ ${esc(m.short)}</a>
       <h1 class="grow" style="margin:0;font-size:1.2rem">Thi thử · ${esc(m.short)}</h1>
-      <span class="muted">Đã trả lời <b>${answered}/${e.ids.length}</b></span>
+      <span class="muted"><span class="lbl">Đã trả lời </span><b>${answered}/${e.ids.length}</b></span>
       <span class="timer ${e.secondsLeft <= 60 ? 'low' : ''}" role="timer" aria-label="Thời gian còn lại ${mmss(e.secondsLeft)}">⏱ ${mmss(e.secondsLeft)}</span>
+      <button class="primary" id="submit">Nộp bài</button>
     </div>
     <div class="exam">
       <section class="panel" aria-labelledby="qt-${q.id}">
@@ -1551,17 +1587,16 @@ function examView(m) {
         ${optionsHtml(m, q, e.answers[q.id], 'exam')}
         <p class="muted hint">Phím tắt: <span class="kbd">1</span>–<span class="kbd">4</span> chọn đáp án, <span class="kbd">←</span> <span class="kbd">→</span> chuyển câu, <span class="kbd">F</span> đánh dấu.</p><button class="more-below" id="more-below" hidden></button></div>
         <div class="q-actions">
-          <button id="prev" ${e.current === 0 ? 'disabled' : ''}>← Câu trước</button>
-          <button id="flag" aria-pressed="${e.flagged.has(q.id)}">${e.flagged.has(q.id) ? '⚑ Bỏ đánh dấu' : '⚐ Đánh dấu'}</button>
+          <button id="prev" ${e.current === 0 ? 'disabled' : ''}>←<span class="lbl"> Câu trước</span></button>
+          <button id="flag" aria-pressed="${e.flagged.has(q.id)}">${e.flagged.has(q.id) ? '⚑<span class="lbl"> Bỏ đánh dấu</span>' : '⚐<span class="lbl"> Đánh dấu</span>'}</button>
           <span class="grow"></span>
-          <button id="next" class="${e.current === e.ids.length - 1 ? '' : 'primary'}" ${e.current === e.ids.length - 1 ? 'disabled' : ''}>Câu sau →</button>
+          <button id="next" class="${e.current === e.ids.length - 1 ? '' : 'primary'}" ${e.current === e.ids.length - 1 ? 'disabled' : ''}><span class="lbl">Câu sau </span>→</button>
         </div>
       </section>
       <aside class="panel" aria-labelledby="h-nav">
         <h2 id="h-nav" style="font-size:1rem">Danh sách câu</h2>
         <div class="nav-wrap">${navGrid(m, e, 'exam')}</div>
         <div class="legend"><span>▣ đã trả lời</span><span>□ chưa trả lời</span><span>⚑ đánh dấu</span></div>
-        <button class="primary" id="submit" style="width:100%;justify-content:center;margin-top:16px">Nộp bài</button>
       </aside>
     </div>`;
 }
@@ -1588,7 +1623,7 @@ function resultView(m) {
       <p class="score">${r.correct}/${e.ids.length} câu đúng</p>
       <p>${esc(reason)}</p>
       <div class="mascot ${r.passed ? 'happy' : 'sad'}">${r.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(pickFor(r.passed ? CHEERS : r.criticalMissed.length ? CRITICAL_COMFORTS : COMFORTS, e.ids[0]))}</p></div>
-      <div class="row" style="justify-content:center"><a class="btn primary" href="#/m/${m.id}/review">Xem lại bài</a><button id="start-exam">Thi đề mới</button><button id="share-result" data-kind="theory">📷 Chia sẻ ảnh kết quả</button><a class="btn" href="#/m/${m.id}">Về module</a></div>
+      <div class="row" style="justify-content:center"><a class="btn primary" href="#/m/${m.id}/review">Xem lại bài</a><button id="start-exam">Thi đề mới</button><a class="btn" href="#/m/${m.id}">Về module</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button></div>
     </section>
     <section class="panel" aria-labelledby="h-wrong"><h2 id="h-wrong">Câu sai (${wrong.length})</h2>
       ${wrong.length ? `<div class="table-wrap"><table><thead><tr><th class="num">Câu</th><th>Nội dung</th><th class="num">Bạn chọn</th><th class="num">Đáp án</th></tr></thead><tbody>${wrong.map((x) => `
@@ -1661,7 +1696,9 @@ function render() {
   }
   document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) || (parts[2] === 'review' && S.exam?.submitted) ? 'exam-page' : parts[3] === 'drive' && S.drive ? 'drive-page' : ''}">${consentBar()}${body}</main>`;
   if (S.drive?.suspended && S.route.endsWith('/drive') && !document.getElementById('dlg').open) dialog(`<h2 id="dlg-title">⛔ Đình chỉ: ${esc(S.drive.suspended)}</h2><p>Bài ${S.drive.ex} · ${esc(EXERCISES[S.drive.ex - 1].name)}. Lần lái dừng ở đây, kết quả <b>Không đạt</b>.</p><div class="row" style="justify-content:flex-end"><button class="primary" id="dlg-to-result">Xem kết quả</button></div>`, 'dlg-to-result');
+  if (S.scenario === 'share' && !document.getElementById('dlg').open) openShare(MODULES[0]);
   if (S.scenario === 'exam-confirm' && S.exam && !S.exam.submitted && !document.getElementById('dlg').open) openConfirm();
+  document.querySelector('.nav-wrap [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const qBody = document.querySelector('.exam-page .q-body');
   if (S.route.endsWith('/drive')) mount3d();
   liveTouch();
@@ -1699,6 +1736,49 @@ function submitExam() {
   S.history.unshift({ at: new Date().toISOString().slice(0, 16).replace('T', ' '), correct: r.correct, total: S.exam.ids.length, passed: r.passed, rule: ruleById(m, S.exam.rule).name, reason: r.passed ? '' : r.criticalMissed.length ? 'Sai câu điểm liệt' : `Dưới ${ruleById(m, S.exam.rule).passMark} câu đúng` });
   go(`#/m/${m.id}/result`);
 }
+function shareSummary(m) {
+  const r = score(m, S.exam); const rule = ruleById(m, S.exam.rule);
+  const reason = r.passed ? `Đúng ${r.correct}/${S.exam.ids.length} câu và không sai câu điểm liệt.` : r.criticalMissed.length ? `Sai câu điểm liệt (câu số ${r.criticalMissed.map((x) => S.exam.ids.indexOf(x.q.id) + 1).join(', ')}). Sai câu điểm liệt là trượt, dù đúng bao nhiêu câu.` : `Đúng ${r.correct} câu, cần ít nhất ${rule.passMark}.`;
+  return { title: `Lý thuyết · ${m.short}`, passed: r.passed, score: `${r.correct}/${S.exam.ids.length} câu đúng`, rule: rule.name, reason, goat: pickFor(r.passed ? CHEERS : r.criticalMissed.length ? CRITICAL_COMFORTS : COMFORTS, S.exam.ids[0]), when: '30/11/2026 20:14' };
+}
+function wrapLines(g, text, width) { const words = text.split(' '); const lines = ['']; for (const w of words) { const next = lines.at(-1) ? `${lines.at(-1)} ${w}` : w; if (g.measureText(next).width > width && lines.at(-1)) lines.push(w); else lines[lines.length - 1] = next; } return lines; }
+const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#a5342b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:#a5342b"><path d="M14.5 5.5 12.5 1.8M19.5 5.5 21.5 1.8M11.2 9.2 7.6 10.4M22.8 9.2 26.4 10.4"/><circle cx="17" cy="10" r="5.8" fill="var(--logo-bg, #fff)"/><circle cx="14.9" cy="10.2" r=".95" fill="currentColor" stroke="none"/><circle cx="19.1" cy="10.2" r=".95" fill="currentColor" stroke="none"/><rect x="5" y="15.5" width="24" height="14.5" rx="2.6" fill="var(--logo-bg, #fff)"/><rect x="8.2" y="19" width="5.6" height="7.4" rx="1.1"/><path d="M17 21H26M17 24.5H23.5"/><circle cx="5.4" cy="20.5" r="1.9" fill="currentColor" stroke="none"/><circle cx="28.6" cy="20.5" r="1.9" fill="currentColor" stroke="none"/></svg>';
+function goatSvg(passed) { return (passed ? HAPPY_GOAT : SAD_GOAT).replace('<svg class="mascot-goat"', '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"').replaceAll('currentColor', '#e08a7a').replaceAll('var(--panel)', '#1d1917'); }
+async function svgImage(svg) { const img = new Image(); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`; try { await img.decode(); return img; } catch { return null; } }
+function shareCard(x, art = {}) {
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1080; const g = c.getContext('2d');
+  const write = (text, y, font, color, xx = 540) => { g.font = font; g.fillStyle = color; g.fillText(text, xx, y); };
+  const block = (text, top, width, maxLines, size) => { let px = size; g.font = `600 ${px}px Montserrat, sans-serif`; while (px > 20 && wrapLines(g, text, width).length > maxLines) { px -= 2; g.font = `600 ${px}px Montserrat, sans-serif`; } wrapLines(g, text, width).forEach((line, i) => g.fillText(line, 540, top + i * (px + 10))); };
+  g.fillStyle = '#141110'; g.fillRect(0, 0, 1080, 1080); g.fillStyle = '#1d1917'; g.fillRect(60, 60, 960, 960); g.fillStyle = '#a5342b'; g.fillRect(60, 60, 960, 14);
+  const col = x.passed ? '#8fc79a' : '#ff9a6e';
+  g.textAlign = 'center'; write(x.title, 150, '700 44px Montserrat, sans-serif', '#b9aa9a'); write(x.when, 200, '600 28px Montserrat, sans-serif', '#b9aa9a');
+  g.strokeStyle = col; g.lineWidth = 14; g.beginPath(); g.arc(540, 320, 80, 0, Math.PI * 2); g.stroke();
+  write(x.passed ? '✓' : '✕', 362, '800 110px Montserrat, sans-serif', col);
+  write(x.passed ? 'ĐẠT' : 'KHÔNG ĐẠT', 490, '800 84px Montserrat, sans-serif', col);
+  write(x.score, 555, '800 52px Montserrat, sans-serif', '#f1e8dc');
+  write(x.rule, 605, '600 32px Montserrat, sans-serif', '#b9aa9a');
+  g.fillStyle = '#b9aa9a'; block(x.reason, 655, 860, 3, 30);
+  if (art.goat) g.drawImage(art.goat, 110, 760, 140, 140);
+  g.fillStyle = '#28211e'; g.strokeStyle = '#74665d'; g.lineWidth = 2; g.beginPath(); g.moveTo(290, 775); g.arcTo(960, 775, 960, 895, 24); g.arcTo(960, 895, 270, 895, 24); g.arcTo(270, 895, 270, 775, 24); g.lineTo(270, 845); g.lineTo(254, 830); g.lineTo(270, 815); g.arcTo(270, 775, 960, 775, 24); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#f1e8dc'; g.textAlign = 'left'; let px = 30; g.font = `700 ${px}px Montserrat, sans-serif`;
+  while (px > 20 && wrapLines(g, x.goat, 650).length > 3) { px -= 2; g.font = `700 ${px}px Montserrat, sans-serif`; }
+  const lines = wrapLines(g, x.goat, 650); lines.forEach((line, i) => g.fillText(line, 295, 835 - ((lines.length - 1) * (px + 8)) / 2 + i * (px + 8) + px / 3));
+  if (art.logo) g.drawImage(art.logo, 330, 925, 64, 64);
+  write('Ôn thi bằng lái', 960, '800 40px Montserrat, sans-serif', '#e08a7a', 410);
+  write('thibanglai.datnguye.me', 1000, '700 30px Montserrat, sans-serif', '#f1e8dc', 410);
+  return c;
+}
+async function openShare(m) {
+  await document.fonts?.ready;
+  const x = shareSummary(m); const [goat, logo] = await Promise.all([svgImage(goatSvg(x.passed)), svgImage(LOGO_SVG)]); const c = shareCard(x, { goat, logo }); const url = c.toDataURL('image/png');
+  const blob = await new Promise((r) => c.toBlob(r, 'image/png')); const file = new File([blob], 'ket-qua-on-thi-bang-lai.png', { type: 'image/png' });
+  const canShare = Boolean(navigator.canShare?.({ files: [file] })); S.shareFile = file;
+  const dlg = document.getElementById('dlg'); dlg.className = 'share';
+  dlg.innerHTML = `<h2 id="dlg-title">Chia sẻ ảnh kết quả</h2><img class="share-img" src="${url}" alt="Ảnh kết quả: ${esc(x.title)}, ${x.passed ? 'đạt' : 'không đạt'}, ${esc(x.score)}">
+    <p class="muted">${canShare ? 'Chọn Facebook (hoặc ứng dụng khác) trong bảng chia sẻ của máy.' : 'Trình duyệt này không chia sẻ ảnh thẳng được: tải ảnh về rồi đăng lên Facebook như một ảnh bình thường.'} Ảnh ghi địa chỉ trang, không có câu hỏi hay đáp án.</p>
+    <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">Đóng</button><a class="btn" id="share-download" href="${url}" download="ket-qua-on-thi-bang-lai.png">${ICON.download}Tải ảnh</a>${canShare ? `<button class="primary" id="share-native">${ICON.share}Chia sẻ ảnh</button>` : ''}</div>`;
+  dlg.showModal(); document.getElementById(canShare ? 'share-native' : 'share-download').focus();
+}
 function go(route) { S.route = route; location.hash = route; render(); document.getElementById("main").focus(); }
 function custom() { S.scenario = 'custom'; }
 function startExam(m) {
@@ -1733,6 +1813,8 @@ document.addEventListener('click', (ev) => {
     dlg.showModal(); document.getElementById('dlg-cancel').focus(); return;
   }
   if (simClick(t)) return;
+  if (t.id === 'share-result') { openShare(mod(S.route.split('/')[2]) ?? MODULES[0]); return; }
+  if (t.id === 'share-native' && S.shareFile) { navigator.share({ files: [S.shareFile] }).catch((error) => { if (error.name !== 'AbortError') announce('Không mở được bảng chia sẻ; tải ảnh về để chia sẻ.'); }); return; }
   if (t.id === 'dlg-leave') { document.getElementById('dlg').close(); go(t.dataset.href); return; }
   if (t.dataset.consent) { S.consent = t.dataset.consent; custom(); render(); announce(t.textContent); return; }
   if (t.id === 'ads-settings') { S.consent = null; custom(); render(); document.querySelector('[data-consent]')?.focus(); return; }
@@ -1953,8 +2035,7 @@ function simClick(t) {
   if (t.dataset.sig && d) { if (t.dataset.sig === 'sound') { if (d) d.soundToggled = true; S.sound = S.sound === false; render(); document.querySelector('[data-sig="sound"]').focus(); announce(S.sound ? 'Bật âm thanh máy chấm' : 'Tắt âm thanh máy chấm'); return true; } const k = { left: 'left', right: 'right', hazard: 'hazardOn', belt: 'belt', engine: 'engine', handbrake: 'handbrake' }[t.dataset.sig]; d[k] = !d[k]; if (k === 'hazardOn') d.hzToggled = (d.hzToggled ?? 0) + 1; if (k === 'engine') d.rpm = d.engine ? 800 : 0; render(); document.querySelector(`[data-sig="${t.dataset.sig}"]`).focus(); return true; }
   if (t.dataset.pedal || t.dataset.steer) return true;
   if (t.dataset.play) { playClip(t.dataset.play); return true; }
-  if (t.id === 'share-result') { openShare(t.dataset.kind); return true; }
-  if (t.id === 'share-native' && S.shareFile) { navigator.share({ files: [S.shareFile] }).catch(() => {}); return true; }
+  if (t.id === 'share-result' && t.dataset.kind === 'sim') { openSimShare('sim'); return true; }
   if (t.id === 'clutch-lock' && d) { toggleClutchLock(d); document.getElementById('clutch-lock')?.focus(); return true; }
   if (t.dataset.gear && d) { d.gear = t.dataset.gear; render(); document.querySelector(`[data-gear="${t.dataset.gear}"]`)?.focus(); announce(`Số ${t.dataset.gear}`); return true; }
   if (t.id === 'portrait-ok') { S.portraitOK = true; render(); return true; }

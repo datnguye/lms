@@ -33,6 +33,7 @@ Những gì một thay đổi trang hay mockup phải làm đúng. `ui-reviewer`
 11. **Cùng thứ, cùng thứ tự, cùng con số** ở mọi nơi nó xuất hiện (thẻ câu hỏi, dòng kết quả, thẻ module). *(H4, WCAG 3.2.4)*
 12. **Nhóm bằng khoảng cách.** Chú thích nằm gần khối của nó hơn tiêu đề kế tiếp. *(WCAG 1.3.1)*
 13. **Đọc được không cần màu.** Mọi trạng thái có chữ hoặc ký hiệu bên cạnh màu. *(WCAG 1.4.1)*
+13a. **Icon, không emoji.** Nút và nhãn dùng icon SVG nét (`ICON`, `aria-hidden`, màu theo chữ) kèm chữ; không dùng emoji, vì emoji hiện khác nhau theo máy và lệch phong cách trang. Ký hiệu trạng thái ✓ ✕ ⚠ ⚑ là chữ, được phép. *(H4)*
 
 ## Truy cập
 

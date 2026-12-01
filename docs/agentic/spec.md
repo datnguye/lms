@@ -20,7 +20,7 @@
 - **Tiến độ** chỉ trong `localStorage`; đáp án không rời trình duyệt ([0004](decisions/0004-progress-in-the-browser.md)).
 - **Tài khoản** chỉ để lái sa hình: đăng nhập bằng số điện thoại và mã OTP qua Firebase; 1 lượt lái miễn phí mỗi ngày, **gói Pro** lái không giới hạn 6 tháng ([0013](decisions/0013-tai-khoan-firebase.md)). Lý thuyết không cần tài khoản.
 - **Quảng cáo** Google AdSense khi `config.json` có `ads`, chỉ sau khi người học chọn ở **Thanh hỏi ý quảng cáo** ([0011](decisions/0011-adsense-with-consent.md)).
-- **Giao diện**: tiếng Việt, Montserrat (400–800, đóng gói kèm, SIL OFL). Đỏ đen vintage, nhạt: đỏ son trầm trên nền đen ấm (tối) hoặc giấy ngà (sáng). Màu trạng thái luôn kèm chữ và ký hiệu (✓ ✕ ⚠ ⚑). Giao diện đã duyệt: `docs/mockup/lms.html`.
+- **Giao diện**: tiếng Việt, Montserrat (400–800, đóng gói kèm, SIL OFL). Đỏ đen vintage, nhạt: đỏ son trầm trên nền đen ấm (tối) hoặc giấy ngà (sáng). Màu trạng thái luôn kèm chữ và ký hiệu (✓ ✕ ⚠ ⚑). Nút và nhãn dùng icon SVG nét (`ICON`, màu theo chữ), không dùng emoji. Giao diện đã duyệt: `docs/mockup/lms.html`.
 - **Hình thương hiệu**: logo là con dê giơ tấm bằng lái, vẽ nét (`src/web/assets/brand/goat-licence.svg`, cũng là favicon). Thẻ module có huy hiệu mặt dê hai màu theo `art`: `car` (vô lăng, hai móng giữ lái) hoặc `motorbike` (mũ bảo hiểm, ghi-đông, hai móng giữ lái); vô lăng hay ghi-đông lắc nhẹ, đứng yên khi người dùng chọn giảm chuyển động.
 
 ## Kiến trúc
@@ -29,7 +29,7 @@ Ba lớp, phụ thuộc một chiều **trình bày → nghiệp vụ → dữ l
 
 ```
 src/web/
-  index.html  config.json       trang; { "data": "<URL gốc của dữ liệu>", "ads": { "client": "ca-pub-…", "slots": { "catalog": "…", "module": "…", "result": "…", "study": "…", "sim": "…", "simResult": "…" } } | null, "firebase": { "apiKey", "authDomain", "projectId", "appId" } | null }
+  index.html  config.json       trang; { "data": "<URL gốc của dữ liệu>", "site": "<địa chỉ in trên ảnh kết quả, ví dụ thibanglai.datnguye.me>" | null, "ads": { "client": "ca-pub-…", "slots": { "catalog": "…", "module": "…", "result": "…", "study": "…", "sim": "…", "simResult": "…" } } | null, "firebase": { "apiKey", "authDomain", "projectId", "appId" } | null }
   vendor/firebase/              Firebase JS SDK (Apache-2.0): auth, firestore; chỉ trang Sa hình, Lái, Kết quả sa hình, Đăng nhập, Tài khoản nạp
   assets/                       style.css, fonts/, brand/
   presentation/                 app.js views.js format.js: DOM, định tuyến hash, sự kiện, đồng hồ
@@ -156,10 +156,11 @@ Mỗi module một thẻ theo `order`: huy hiệu, tên, tóm tắt, số câu h
 
 **Thi đề mới** rút mỗi lượt `count` câu ngẫu nhiên không lặp, rồi trộn thứ tự cả đề để vị trí không lộ câu điểm liệt. Đề lưu `id` bộ luật và chấm theo đúng bộ đó. Trong lúc thi không có dấu hiệu câu điểm liệt nào.
 
-- **Vừa khít cửa sổ** ở mọi cỡ: trang không cuộn. Câu dài tự co chữ, khoảng cách và hình (tới khoảng 78%) để hiện đủ mọi đáp án; vẫn không vừa thì khung câu hỏi cuộn, và một nút nổi *↓ Còn đáp án 4 bên dưới* ghi đúng các đáp án đang khuất (bấm để cuộn tới), tự ẩn khi đã thấy hết. Không đáp án nào được khuất mà không báo. Luôn thấy: module, *Câu 7/30*, *Đã trả lời 12/30*, đồng hồ `mm:ss` (còn 60 giây: chuyển đỏ, đọc *Còn 1 phút*), **← Câu trước**, **⚐ Đánh dấu** / **⚑ Bỏ đánh dấu**, **Câu sau →**, **Nộp bài**.
+- **Vừa khít cửa sổ** ở mọi cỡ: trang không cuộn. Câu dài tự co chữ, khoảng cách và hình (tới khoảng 78%) để hiện đủ mọi đáp án; vẫn không vừa thì khung câu hỏi cuộn, và một nút nổi *↓ Còn đáp án 4 bên dưới* ghi đúng các đáp án đang khuất (bấm để cuộn tới), tự ẩn khi đã thấy hết. Không đáp án nào được khuất mà không báo. Luôn thấy: module, *Câu 7/30*, *Đã trả lời 12/30*, đồng hồ `mm:ss` (còn 60 giây: chuyển đỏ, đọc *Còn 1 phút*), **← Câu trước**, **⚐ Đánh dấu** / **⚑ Bỏ đánh dấu**, **Câu sau →**, **Nộp bài** (trên thanh đầu, cạnh đồng hồ).
+- **Điện thoại (≤520px)**: dành tối đa chỗ cho câu hỏi. Ẩn đầu trang; một hàng trên cùng: **‹ {tên ngắn module}** (về module), *12/30*, đồng hồ, **Nộp bài**. Khung câu hỏi tràn sát mép. Một thanh ở đáy: **←**, **⚐**/**⚑**, **→** (chỉ ký hiệu, tên đầy đủ vẫn đọc được bằng trình đọc màn hình, vùng bấm 44px) rồi dải số câu cuộn ngang. Hình tối đa 20% chiều cao màn hình (bấm để phóng to).
 - Câu hỏi: nội dung, hình, đáp án là radio đánh số; chọn lại thì đổi.
 - **Phóng to hình** (ở thi, xem lại, ôn tập): bấm hình (biểu tượng kính lúp tròn ở mép góc trên bên phải, không che nội dung) mở hộp thoại hình to hết cỡ vừa màn hình, đúng tỉ lệ, khung ôm sát hình; **Đóng** hoặc Escape. Trên điện thoại chụm hai ngón để phóng thêm.
-- **Danh sách câu**: mỗi ô có ký hiệu và chữ cho trình đọc màn hình (đã/chưa trả lời, đánh dấu, đang xem); bấm để nhảy. Màn hình hẹp: một dải số cuộn ngang cạnh **Nộp bài**.
+- **Danh sách câu**: mỗi ô có ký hiệu và chữ cho trình đọc màn hình (đã/chưa trả lời, đánh dấu, đang xem); bấm để nhảy. Màn hình hẹp: một dải số cuộn ngang.
 - Phím tắt: `1`–`4`, `←` `→`, `F`.
 - **Nộp bài**: hộp thoại nói số câu chưa trả lời (tính sai), thời gian còn lại, *nộp xong không sửa được*; **Làm tiếp** / **Nộp bài, xem kết quả**.
 - **Hết giờ**: tự nộp, kể cả khi người học ở trang khác hay đã đóng trang (nộp khi trang mở lại, hoặc ở thao tác kế tiếp).
@@ -173,8 +174,8 @@ Mỗi bài nộp là một **lần thi** lưu trong lịch sử (bộ luật, c�
 - *✓ ĐẠT* / *✕ KHÔNG ĐẠT*, `28/30 câu đúng`, và lý do: *Đúng 28/30 câu và không sai câu điểm liệt.* / *Sai câu điểm liệt (câu số 6)…* / *Đúng 24 câu, cần ít nhất 27.*; tự nộp vì hết giờ thì mở đầu *Hết giờ, bài đã tự nộp.*
 - **Con dê** cạnh phán quyết: đạt thì dê cười (pháo giấy) kèm một câu chúc mừng hài hước, rớt thì dê mếu (giọt nước mắt) kèm một câu an ủi hài hước (trượt vì câu điểm liệt có bộ câu riêng). Câu được chọn ngẫu nhiên theo lần thi, mở lại cùng lần thi thì giữ nguyên câu; đứng yên khi người dùng chọn giảm chuyển động.
 - Bảng **Câu sai**: số câu trong đề (bấm để mở câu đó khi xem lại), nội dung đầy đủ (*⚠ Điểm liệt* nếu có), đáp án đã chọn, đáp án đúng.
-- **Xem lại bài**, **Thi đề mới** (khi bộ đang chọn có cấu trúc đề), **Về module**.
-- **📷 Chia sẻ ảnh kết quả**: như ở *Kết quả sa hình*, ảnh ghi `28/30 câu đúng`, bộ luật và lý do.
+- **Xem lại bài**, **Thi đề mới** (khi bộ đang chọn có cấu trúc đề), **Về module**, **Chia sẻ ảnh kết quả** (icon máy ảnh).
+- **Chia sẻ ảnh kết quả**: vẽ trong trình duyệt một ảnh vuông 1080×1080 (canvas): *Lý thuyết · {tên ngắn module}*, *✓ ĐẠT* / *✕ KHÔNG ĐẠT*, `28/30 câu đúng`, tên bộ luật, đúng câu lý do như trên trang, ngày giờ của lần thi, **con dê và câu của nó** như trên trang (mặt dê cười hoặc mếu, câu trong bong bóng thoại), logo trang cạnh chữ *Ôn thi bằng lái* và dòng địa chỉ trang lấy từ `config.json` › `site` (*thibanglai.datnguye.me*; chữ in trên ảnh, không phải đường link bấm được; không có `site` thì ảnh không có dòng này). Ảnh không có câu hỏi hay đáp án. Hộp thoại xem trước ảnh (có `alt` nói kết quả) với **Tải ảnh** (icon tải xuống; tệp PNG) và, khi `navigator.canShare({ files })` đúng, **Chia sẻ ảnh** (icon chia sẻ; mở bảng chia sẻ của máy để chọn Facebook hay ứng dụng khác). Hộp thoại *Chia sẻ ảnh kết quả* ghi *Chọn Facebook (hoặc ứng dụng khác) trong bảng chia sẻ của máy.* khi chia sẻ được, còn không thì *Trình duyệt này không chia sẻ ảnh thẳng được: tải ảnh về rồi đăng lên Facebook như một ảnh bình thường.*; tiếp theo là *Ảnh ghi địa chỉ trang, không có câu hỏi hay đáp án.* và **Đóng**. Câu lý do in đủ, chữ tự nhỏ lại cho vừa ba dòng; tên module và bộ luật dài cũng tự nhỏ lại. Bảng chia sẻ báo lỗi (trừ khi người học tự đóng) thì đọc *Không mở được bảng chia sẻ; tải ảnh về để chia sẻ.* và chuyển focus tới **Tải ảnh**. Trình duyệt không tạo được tệp ảnh thì chỉ có **Tải ảnh**; không vẽ được hình con dê hay logo lên ảnh thì ảnh vẫn có đủ chữ.
 
 ### Xem lại bài `#/m/<id>/h/<lần thi>/review`
 

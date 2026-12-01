@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { currentRuleSet, drawExam, failReason, score, secondsLeft, selectableRuleSets, upcomingRuleSets } from '../../../src/web/business/exam.js';
+import { currentRuleSet, drawExam, failReason, resultReason, score, secondsLeft, selectableRuleSets, upcomingRuleSets } from '../../../src/web/business/exam.js';
 import { seeded } from '../../helpers.mjs';
 
 const OLD = { id: 'old', effective: '2025-06-01', questions: 4, minutes: 20, passMark: 3, criticalFails: true, draw: [{ from: 'critical', count: 1 }, { chapter: 1, count: 2 }, { chapter: 2, count: 1 }] };
@@ -56,6 +56,18 @@ test('drawExam refuses a rule set with no published draw', () => {
 });
 
 const EXAM = { ids: [1, 2, 3, 5], criticalIds: [1] };
+for (const [name, rule, answers, timedOut, text] of [
+  ['passed with critical questions', OLD, { 1: 1, 2: 2, 3: 1, 5: 1 }, false, 'Đúng 4/4 câu và không sai câu điểm liệt.'],
+  ['passed without critical questions', { ...OLD, criticalFails: false }, { 1: 1, 2: 2, 3: 1, 5: 1 }, false, 'Đúng 4/4 câu.'],
+  ['failed on the critical question', OLD, { 1: 2, 2: 2, 3: 1, 5: 1 }, false, 'Sai câu điểm liệt (câu số 1). Sai câu điểm liệt là trượt, dù đúng bao nhiêu câu.'],
+  ['failed on score', OLD, { 1: 1, 2: 1, 3: 2, 5: 1 }, false, 'Đúng 2 câu, cần ít nhất 3.'],
+  ['timed out', OLD, { 1: 1 }, true, 'Hết giờ, bài đã tự nộp. Đúng 1 câu, cần ít nhất 3.'],
+]) {
+  test(`resultReason: ${name}`, () => {
+    const exam = { ...EXAM, answers, timedOut };
+    assert.equal(resultReason(rule, exam, score(rule, QUESTIONS, exam)), text);
+  });
+}
 for (const [name, rule, answers, correct, passed, reason] of [
   ['all right', OLD, { 1: 1, 2: 2, 3: 1, 5: 1 }, 4, true, null],
   ['one wrong, at the pass mark', OLD, { 1: 1, 2: 2, 3: 2, 5: 1 }, 3, true, null],

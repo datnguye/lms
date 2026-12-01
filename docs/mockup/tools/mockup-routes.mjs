@@ -64,7 +64,8 @@ export const VIEWS = [
   ['sim-result-unfinished', 'sim-result-unfinished', '', []],
   ['sim-result-used', 'sim-result-used', '', []],
   ['share-sim', 'sim-result-pass', '', ['#share-result']],
-  ['share-theory', 'result-fail-score', '', ['#share-result']],
+  ['share-pass', 'result-pass', '', ['#share-result']],
+  ['share-critical', 'result-fail-critical', '', ['#share-result']],
 ];
 
 export const JOURNEYS = [

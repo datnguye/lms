@@ -119,7 +119,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Tạm dừng | `pause` | Dừng đồng hồ và xe; **Lái tiếp** hoặc **Bỏ lần lái này**. |
 | Có tạm dừng | `DriveResult.paused` | Ghi trên kết quả lần **Thi sa hình** đã tạm dừng, vì thi thật không có tạm dừng. |
 | Lái lại | `#sim-again` | Bắt đầu lần lái mới cùng chế độ, cùng bài (tốn một lượt lái). |
-| Chia sẻ ảnh kết quả | `shareCard()`, `#share-result` | Ảnh vuông kết quả thi (không link) để tải về hay chia sẻ qua bảng chia sẻ của máy. |
+| Chia sẻ ảnh kết quả | `shareCard()`, `#share-result`; **Tải ảnh** `#share-download`; **Chia sẻ ảnh** `#share-native` | Ảnh vuông kết quả thi (in địa chỉ trang, không câu hỏi) để tải về hay chia sẻ qua bảng chia sẻ của máy. |
 | Kịch bản mockup | `?scenario=` | Trạng thái dựng sẵn của mockup để xem và chụp màn hình. |
 
 ## Thuật ngữ đã bỏ

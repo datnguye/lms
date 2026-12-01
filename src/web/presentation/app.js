@@ -3,11 +3,12 @@ import { score } from '../business/exam.js';
 import { ruleById } from '../business/progress.js';
 import { createServices } from '../business/services.js';
 import { mmss } from './format.js';
+import { sharePicture, shareSummary } from './share.js';
 import { catalogView, clearDialog, consentBar, examView, header, leaveDialog, moduleView, navGrid, privacyView, resultView, reviewIndexes, reviewView, siteFooter, studyQuestions, studyView, submitDialog, zoomDialog } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent } = services;
-const ui = { adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false };
+const ui = { shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false };
 const ctx = { ui, progress, imageUrl: services.imageUrl, catalog: { base: '', modules: [], refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
 const $ = (id) => document.getElementById(id);
@@ -123,6 +124,7 @@ function markHidden(body) {
 }
 
 function onRendered() {
+  document.querySelector('.nav-wrap [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const body = document.querySelector('.exam-page .q-body');
   if (!body) return;
   fitQuestion();
@@ -235,6 +237,13 @@ function runningHere() {
   return m && route()[2] === 'exam' && progress.running(m) ? m : null;
 }
 
+function shareFailed(error) {
+  if (error.name === 'AbortError') return;
+  if (!['NotAllowedError', 'DataError', 'TypeError'].includes(error.name)) throw error;
+  announce('Không mở được bảng chia sẻ; tải ảnh về để chia sẻ.');
+  $('share-download')?.focus();
+}
+
 function onClick(event) {
   const zoom = event.target.closest('[data-zoom]');
   if (zoom) { const image = zoom.querySelector('img'); openDialog(zoomDialog(image.currentSrc || image.src, image.alt), 'dlg-close', 'zoom'); return; }
@@ -263,6 +272,8 @@ function onClick(event) {
   else if (t.id === 'rv-prev' || t.id === 'rv-next') reviewMove(m, t.id === 'rv-next' ? 1 : -1);
   else if (t.dataset.reveal) toggleReveal(t);
   else if (t.id === 'reveal-all') revealAll(m);
+  else if (t.id === 'share-result') { const exam = progress.attempt(m, route()[3]); if (exam) sharePicture(shareSummary(m, exam, ctx.catalog.site)).then(({ file, html, focusId }) => { if ($('dlg').open || route()[2] !== 'h') return; ui.shareFile = file; openDialog(html, focusId, 'share'); }); }
+  else if (t.id === 'share-native' && ui.shareFile) navigator.share({ files: [ui.shareFile] }).catch(shareFailed);
   else if (t.id === 'clear-history') openDialog(clearDialog(progress.history(m).length));
   else if (t.id === 'dlg-clear') { progress.clearHistory(m); $('dlg').close(); render(); announce('Đã xóa lịch sử thi'); }
 }

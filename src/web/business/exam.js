@@ -50,6 +50,14 @@ export function score(rule, questions, exam) {
   return { rows, correct, criticalMissed, passMark: rule.passMark, passed: correct >= rule.passMark && !criticalMissed.length };
 }
 
+/** The sentence that explains a result, shared by the result page and the share picture. */
+export function resultReason(rule, exam, result) {
+  const lead = exam.timedOut ? 'Hết giờ, bài đã tự nộp. ' : '';
+  if (result.passed) return `${lead}Đúng ${result.correct}/${exam.ids.length} câu${rule.criticalFails ? ' và không sai câu điểm liệt' : ''}.`;
+  if (failReason(result) === 'critical') return `${lead}Sai câu điểm liệt (câu số ${result.criticalMissed.map((row) => exam.ids.indexOf(row.question.id) + 1).join(', ')}). Sai câu điểm liệt là trượt, dù đúng bao nhiêu câu.`;
+  return `${lead}Đúng ${result.correct} câu, cần ít nhất ${rule.passMark}.`;
+}
+
 /** Why an exam failed: 'critical', 'score', or null when it passed. */
 export function failReason(result) {
   if (result.passed) return null;

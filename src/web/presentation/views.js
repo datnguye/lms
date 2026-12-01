@@ -160,9 +160,11 @@ export function examView(ctx, m) {
   const answered = exam.ids.filter((id) => exam.answers[id]).length;
   const last = exam.current === exam.ids.length - 1;
   return `<div class="exam-bar">
+      <a class="exam-back" href="#/m/${m.id}">‹ ${esc(m.short)}</a>
       <h1 class="grow" style="margin:0;font-size:1.2rem">Thi thử · ${esc(m.short)}</h1>
-      <span class="muted">Đã trả lời <b id="answered">${answered}/${exam.ids.length}</b></span>
+      <span class="muted"><span class="lbl">Đã trả lời </span><b id="answered">${answered}/${exam.ids.length}</b></span>
       <span class="timer ${left <= 60 ? 'low' : ''}" role="timer" aria-label="Thời gian còn lại ${mmss(left)}">⏱ ${mmss(left)}</span>
+      <button class="primary" id="submit">Nộp bài</button>
     </div>
     <div class="exam">
       <section class="panel" aria-labelledby="qt-${q.id}">
@@ -170,17 +172,16 @@ export function examView(ctx, m) {
         ${optionsHtml(q, exam.answers[q.id], 'exam')}
         <p class="muted hint">Phím tắt: <span class="kbd">1</span>–<span class="kbd">4</span> chọn đáp án, <span class="kbd">←</span> <span class="kbd">→</span> chuyển câu, <span class="kbd">F</span> đánh dấu.</p>${MORE_BELOW}</div>
         <div class="q-actions">
-          <button id="prev" ${exam.current === 0 ? 'disabled' : ''}>← Câu trước</button>
-          <button id="flag" aria-pressed="${exam.flagged.includes(q.id)}">${exam.flagged.includes(q.id) ? '⚑ Bỏ đánh dấu' : '⚐ Đánh dấu'}</button>
+          <button id="prev" ${exam.current === 0 ? 'disabled' : ''}>←<span class="lbl"> Câu trước</span></button>
+          <button id="flag" aria-pressed="${exam.flagged.includes(q.id)}">${exam.flagged.includes(q.id) ? '⚑<span class="lbl"> Bỏ đánh dấu</span>' : '⚐<span class="lbl"> Đánh dấu</span>'}</button>
           <span class="grow"></span>
-          <button id="next" class="${last ? '' : 'primary'}" ${last ? 'disabled' : ''}>Câu sau →</button>
+          <button id="next" class="${last ? '' : 'primary'}" ${last ? 'disabled' : ''}><span class="lbl">Câu sau </span>→</button>
         </div>
       </section>
       <aside class="panel" aria-labelledby="h-nav">
         <h2 id="h-nav" style="font-size:1rem">Danh sách câu</h2>
         <div class="nav-wrap">${navGrid(m, exam, 'exam')}</div>
         <div class="legend"><span>▣ đã trả lời</span><span>□ chưa trả lời</span><span>⚑ đánh dấu</span></div>
-        <button class="primary" id="submit" style="width:100%;justify-content:center;margin-top:16px">Nộp bài</button>
       </aside>
     </div>`;
 }

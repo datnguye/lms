@@ -67,6 +67,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .exam { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
 .exam-bar { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 8px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
 .exam-bar .grow { flex: 1; }
+.exam-back { display: none; }
 .timer { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.25rem; padding: 4px 12px; border-radius: 8px; border: 2px solid var(--line-strong); }
 .timer.low { border-color: var(--bad); color: var(--bad); }
 .q-num { color: var(--muted); font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
@@ -112,7 +113,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 th { white-space: nowrap; }
 .study-list li { border-top: 1px solid var(--line); padding: 16px 0; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.chips button[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+#flag[aria-pressed="true"], .chips button[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: 12px; padding: 22px; max-width: 440px; width: calc(100% - 32px); }
 dialog::backdrop { background: rgb(0 0 0 / .55); }
 dialog.share { max-width: 560px; }
@@ -238,4 +239,27 @@ button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit
 .privacy p { margin: 0; }
 .page-tail { max-width: 1120px; margin: -40px auto 0; padding: 0 20px 48px; }
 .page-tail .site-foot { margin-top: 28px; }
+@media (max-width: 520px) {
+  #app:has(.exam-bar #submit) header.top { display: none; }
+  main.exam-page:has(.exam-bar #submit) { padding: 6px 0 0; }
+  .exam-page .exam-bar:has(#submit) { padding: 0 10px; gap: 10px; flex-wrap: nowrap; margin-bottom: 6px; }
+  .exam-back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .exam-page .exam-bar:has(#submit) { gap: 6px; }
+  .exam-page .exam-bar:has(#submit) .timer { white-space: nowrap; padding: 2px 8px; font-size: 1.05rem; }
+  .exam-page .exam-bar:has(#submit) #submit { padding: 6px 12px; white-space: nowrap; }
+  .exam-page .exam-bar:has(#submit) .muted { white-space: nowrap; }
+  .exam-page .exam-bar:has(#submit) .muted b::before { content: "✓ " / ""; }
+  .exam-back { display: block; line-height: 44px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .exam-page:has(.exam-bar #submit) #flag { font-size: 1.2rem; }
+  .exam-page .exam-bar .lbl, .exam-page .q-actions .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .exam-page:has(.exam-bar #submit) .exam { grid-template-columns: 44px 44px 44px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "body body body body" "prev flag next strip"; gap: 0 6px; padding: 0 0 6px; }
+  .exam-page:has(.exam-bar #submit) .exam > section, .exam-page:has(.exam-bar #submit) .exam > aside, .exam-page:has(.exam-bar #submit) .q-actions { display: contents; }
+  .exam-page:has(.exam-bar #submit) .q-body { grid-area: body; margin-bottom: 6px; padding: 10px 10px 6px; background-color: var(--panel); border-bottom: 1px solid var(--line); }
+  .exam-page:has(.exam-bar #submit) #prev { grid-area: prev; margin-left: 6px; }
+  .exam-page:has(.exam-bar #submit) #flag { grid-area: flag; }
+  .exam-page:has(.exam-bar #submit) #next { grid-area: next; }
+  .exam-page:has(.exam-bar #submit) .nav-wrap { grid-area: strip; margin-right: 6px; }
+  .exam-page:has(.exam-bar #submit) .q-actions button { padding: 0; justify-content: center; min-width: 44px; }
+  .exam-page .q-body .q-img { max-height: calc(20vh * var(--fit)); }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

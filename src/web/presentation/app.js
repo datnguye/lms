@@ -124,6 +124,7 @@ function markHidden(body) {
 }
 
 function onRendered() {
+  document.querySelector('.nav-wrap [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const body = document.querySelector('.exam-page .q-body');
   if (!body) return;
   fitQuestion();

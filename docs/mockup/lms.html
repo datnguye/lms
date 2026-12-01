@@ -76,6 +76,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .exam { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
 .exam-bar { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 8px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
 .exam-bar .grow { flex: 1; }
+.exam-back { display: none; }
 .timer { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.25rem; padding: 4px 12px; border-radius: 8px; border: 2px solid var(--line-strong); }
 .timer.low { border-color: var(--bad); color: var(--bad); }
 .q-num { color: var(--muted); font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
@@ -121,7 +122,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 th { white-space: nowrap; }
 .study-list li { border-top: 1px solid var(--line); padding: 16px 0; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.chips button[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
+#flag[aria-pressed="true"], .chips button[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: 12px; padding: 22px; max-width: 440px; width: calc(100% - 32px); }
 dialog.share { max-width: 560px; }
 .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -246,6 +247,29 @@ dialog.zoom { max-width: 96vw; width: auto; padding: 12px; }
 button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .option:active { transform: scale(.995); }
 .icon-btn { width: 44px; min-width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 1.2rem; }
+@media (max-width: 520px) {
+  #app:has(.exam-bar #submit) header.top { display: none; }
+  main.exam-page:has(.exam-bar #submit) { padding: 6px 0 0; }
+  .exam-page .exam-bar:has(#submit) { padding: 0 10px; gap: 10px; flex-wrap: nowrap; margin-bottom: 6px; }
+  .exam-back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .exam-page .exam-bar:has(#submit) { gap: 6px; }
+  .exam-page .exam-bar:has(#submit) .timer { white-space: nowrap; padding: 2px 8px; font-size: 1.05rem; }
+  .exam-page .exam-bar:has(#submit) #submit { padding: 6px 12px; white-space: nowrap; }
+  .exam-page .exam-bar:has(#submit) .muted { white-space: nowrap; }
+  .exam-page .exam-bar:has(#submit) .muted b::before { content: "✓ " / ""; }
+  .exam-back { display: block; line-height: 44px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .exam-page:has(.exam-bar #submit) #flag { font-size: 1.2rem; }
+  .exam-page .exam-bar .lbl, .exam-page .q-actions .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .exam-page:has(.exam-bar #submit) .exam { grid-template-columns: 44px 44px 44px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "body body body body" "prev flag next strip"; gap: 0 6px; padding: 0 0 6px; }
+  .exam-page:has(.exam-bar #submit) .exam > section, .exam-page:has(.exam-bar #submit) .exam > aside, .exam-page:has(.exam-bar #submit) .q-actions { display: contents; }
+  .exam-page:has(.exam-bar #submit) .q-body { grid-area: body; margin-bottom: 6px; padding: 10px 10px 6px; background-color: var(--panel); border-bottom: 1px solid var(--line); }
+  .exam-page:has(.exam-bar #submit) #prev { grid-area: prev; margin-left: 6px; }
+  .exam-page:has(.exam-bar #submit) #flag { grid-area: flag; }
+  .exam-page:has(.exam-bar #submit) #next { grid-area: next; }
+  .exam-page:has(.exam-bar #submit) .nav-wrap { grid-area: strip; margin-right: 6px; }
+  .exam-page:has(.exam-bar #submit) .q-actions button { padding: 0; justify-content: center; min-width: 44px; }
+  .exam-page .q-body .q-img { max-height: calc(20vh * var(--fit)); }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
@@ -515,9 +539,11 @@ function examView(m) {
   const q = qById(m, e.ids[e.current]);
   const answered = e.ids.filter((id) => e.answers[id]).length;
   return `<div class="exam-bar">
+      <a class="exam-back" href="#/m/${m.id}">‹ ${esc(m.short)}</a>
       <h1 class="grow" style="margin:0;font-size:1.2rem">Thi thử · ${esc(m.short)}</h1>
-      <span class="muted">Đã trả lời <b>${answered}/${e.ids.length}</b></span>
+      <span class="muted"><span class="lbl">Đã trả lời </span><b>${answered}/${e.ids.length}</b></span>
       <span class="timer ${e.secondsLeft <= 60 ? 'low' : ''}" role="timer" aria-label="Thời gian còn lại ${mmss(e.secondsLeft)}">⏱ ${mmss(e.secondsLeft)}</span>
+      <button class="primary" id="submit">Nộp bài</button>
     </div>
     <div class="exam">
       <section class="panel" aria-labelledby="qt-${q.id}">
@@ -525,17 +551,16 @@ function examView(m) {
         ${optionsHtml(m, q, e.answers[q.id], 'exam')}
         <p class="muted hint">Phím tắt: <span class="kbd">1</span>–<span class="kbd">4</span> chọn đáp án, <span class="kbd">←</span> <span class="kbd">→</span> chuyển câu, <span class="kbd">F</span> đánh dấu.</p><button class="more-below" id="more-below" hidden></button></div>
         <div class="q-actions">
-          <button id="prev" ${e.current === 0 ? 'disabled' : ''}>← Câu trước</button>
-          <button id="flag" aria-pressed="${e.flagged.has(q.id)}">${e.flagged.has(q.id) ? '⚑ Bỏ đánh dấu' : '⚐ Đánh dấu'}</button>
+          <button id="prev" ${e.current === 0 ? 'disabled' : ''}>←<span class="lbl"> Câu trước</span></button>
+          <button id="flag" aria-pressed="${e.flagged.has(q.id)}">${e.flagged.has(q.id) ? '⚑<span class="lbl"> Bỏ đánh dấu</span>' : '⚐<span class="lbl"> Đánh dấu</span>'}</button>
           <span class="grow"></span>
-          <button id="next" class="${e.current === e.ids.length - 1 ? '' : 'primary'}" ${e.current === e.ids.length - 1 ? 'disabled' : ''}>Câu sau →</button>
+          <button id="next" class="${e.current === e.ids.length - 1 ? '' : 'primary'}" ${e.current === e.ids.length - 1 ? 'disabled' : ''}><span class="lbl">Câu sau </span>→</button>
         </div>
       </section>
       <aside class="panel" aria-labelledby="h-nav">
         <h2 id="h-nav" style="font-size:1rem">Danh sách câu</h2>
         <div class="nav-wrap">${navGrid(m, e, 'exam')}</div>
         <div class="legend"><span>▣ đã trả lời</span><span>□ chưa trả lời</span><span>⚑ đánh dấu</span></div>
-        <button class="primary" id="submit" style="width:100%;justify-content:center;margin-top:16px">Nộp bài</button>
       </aside>
     </div>`;
 }
@@ -633,6 +658,7 @@ function render() {
   document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) || (parts[2] === 'review' && S.exam?.submitted) ? 'exam-page' : ''}">${consentBar()}${body}</main>`;
   if (S.scenario === 'share' && !document.getElementById('dlg').open) openShare(MODULES[0]);
   if (S.scenario === 'exam-confirm' && S.exam && !S.exam.submitted && !document.getElementById('dlg').open) openConfirm();
+  document.querySelector('.nav-wrap [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const qBody = document.querySelector('.exam-page .q-body');
   if (qBody) { fitQuestion(qBody); qBody.addEventListener('scroll', () => markHidden(qBody), { passive: true }); qBody.querySelector('img')?.decode().then(() => fitQuestion(qBody), () => fitQuestion(qBody)); document.fonts?.ready.then(() => fitQuestion(qBody)); }
 }

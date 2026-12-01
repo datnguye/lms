@@ -129,6 +129,31 @@ for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
   });
 }
 
+for (const [width, height] of [[320, 640], [360, 740]]) {
+  test(`the phone exam bar stays one row at ${width}px and the strip shows the current question`, async () => {
+    const page = await freshPage({ viewport: { width, height } });
+    await startExam(page);
+    await setExam(page, { current: 20 });
+    const [bar, scrollWidth] = await page.evaluate(() => [document.querySelector('.exam-bar').getBoundingClientRect().height, document.documentElement.scrollWidth]);
+    assert.ok(bar <= 48 && scrollWidth <= width, `bar ${bar}px tall, page ${scrollWidth}px wide`);
+    const [strip, chip] = await Promise.all(['.nav-wrap', '.nav-wrap [aria-current]'].map((sel) => page.locator(sel).boundingBox()));
+    assert.ok(chip.x >= strip.x && chip.x + chip.width <= strip.x + strip.width + 1, "question 21 off the strip");
+  });
+}
+
+test('on a phone the question gets most of the screen and one bottom bar holds the navigation', async () => {
+  const page = await freshPage({ viewport: { width: 390, height: 844 } });
+  await startExam(page);
+  assert.ok(!(await page.isVisible('header.top')));
+  assert.equal(await page.getAttribute('.exam-back', 'href'), '#/m/b');
+  const box = (sel) => page.locator(sel).boundingBox();
+  const [body, prev, flag, next, strip] = await Promise.all(['.q-body', '#prev', '#flag', '#next', '.nav-wrap'].map(box));
+  assert.ok(body.height / 844 >= 0.75 && body.width >= 380, `question area ${body.width}x${body.height}`);
+  for (const b of [prev, flag, next]) assert.ok(b.width >= 44 && b.height >= 44 && Math.abs(b.y - prev.y) < 1, `control ${JSON.stringify(b)}`);
+  assert.ok(strip.x > next.x && strip.y < prev.y + prev.height, 'number strip sits beside the arrows');
+  assert.deepEqual(await Promise.all(['#prev', '#flag', '#next'].map((sel) => page.locator(sel).evaluate((el) => el.textContent.trim()))), ['← Câu trước', '⚐ Đánh dấu', 'Câu sau →']);
+});
+
 test('review shows one question at a time with the right answer, fits the window, and steps through wrong ones', async () => {
   const page = await freshPage({ viewport: { width: 390, height: 844 } });
   const exam = await startExam(page);

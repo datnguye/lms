@@ -115,6 +115,8 @@ th { white-space: nowrap; }
 .chips button[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: 12px; padding: 22px; max-width: 440px; width: calc(100% - 32px); }
 dialog::backdrop { background: rgb(0 0 0 / .55); }
+dialog.share { max-width: 560px; }
+.share-img { display: block; width: 100%; height: auto; border-radius: 10px; margin: 0 0 10px; }
 .notice { border-left: 4px solid var(--accent-fill); background: var(--panel-2); padding: 8px 12px; border-radius: 6px; margin: 0 0 14px; }
 .rules .facts { margin-bottom: 0; }
 .empty { text-align: center; padding: 28px; color: var(--muted); border: 1px dashed var(--line-strong); border-radius: 12px; }

@@ -21,6 +21,8 @@ export const VIEWS = [
   ['review-only-wrong', 'review', '', ['#only-wrong']],
   ['study', 'study', '', []],
   ['study-critical', 'study-critical', '', ['#reveal-all']],
+  ['share-pass', 'result-pass', '', ['#share-result']],
+  ['share-critical', 'result-fail-critical', '', ['#share-result']],
 ];
 
 export const JOURNEYS = [

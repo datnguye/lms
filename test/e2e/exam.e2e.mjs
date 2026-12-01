@@ -149,6 +149,61 @@ test('review shows one question at a time with the right answer, fits the window
   assert.ok(size[0] <= size[1] + 1, `review page is ${size[0]} tall in ${size[1]}`);
 });
 
+test('the result can be shared as a 1080x1080 picture with the site address', async () => {
+  const page = await freshPage();
+  await page.addInitScript(() => {
+    const drawn = [];
+    const fill = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) { drawn.push(String(text)); return fill.call(this, text, ...rest); };
+    globalThis.drawnText = drawn;
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    globalThis.drawnImages = 0;
+    CanvasRenderingContext2D.prototype.drawImage = function (...args) { globalThis.drawnImages += 1; return draw.apply(this, args); };
+  });
+  await page.reload();
+  await page.waitForSelector('.loading', { state: 'detached' });
+  const exam = await startExam(page);
+  await setExam(page, { answers: rightAnswers(exam) });
+  await submit(page);
+  await page.click('#share-result');
+  await page.waitForSelector('dialog[open] .share-img');
+  const image = await page.$eval('.share-img', (img) => ({ alt: img.alt, src: img.src.slice(0, 22), width: img.naturalWidth, height: img.naturalHeight }));
+  assert.deepEqual(image, { alt: 'Ảnh kết quả: Lý thuyết · Hạng B, đạt, 30/30 câu đúng', src: 'data:image/png;base64,', width: 1080, height: 1080 });
+  const drawn = await page.evaluate(() => globalThis.drawnText.join(' | '));
+  const goat = (await page.textContent('.bubble')).trim();
+  assert.ok(drawn.replace(/ \| /g, ' ').includes(goat), 'the goat line is on the picture');
+  assert.equal(await page.evaluate(() => globalThis.drawnImages), 2, 'the goat and the logo are drawn');
+  assert.match(drawn, /Lý thuyết · Hạng B[\s\S]*ĐẠT[\s\S]*30\/30 câu đúng[\s\S]*Thông tư 12\/2025\/TT-BCA[\s\S]*Đúng 30\/30 câu và không sai câu điểm liệt\.[\s\S]*Ôn thi bằng lái \| thibanglai\.datnguye\.me/);
+  assert.doesNotMatch(drawn, /http|www\./);
+  assert.match(drawn, /\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/);
+  for (const id of exam.ids) assert.ok(!drawn.includes(QUESTIONS[id - 1].text.slice(0, 30)), `question ${id} is on the picture`);
+  assert.equal(await page.locator('#share-native').count(), 0);
+  assert.match(await page.textContent('dialog[open]'), /Trình duyệt này không chia sẻ ảnh thẳng được/);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#share-download')]);
+  assert.equal(download.suggestedFilename(), 'ket-qua-on-thi-bang-lai.png');
+  assert.deepEqual(page.errors, []);
+});
+
+test('where files can be shared, the picture goes to the system share sheet', async () => {
+  const page = await freshPage();
+  await page.addInitScript(() => {
+    globalThis.shared = [];
+    navigator.canShare = (data) => Boolean(data?.files?.length);
+    navigator.share = async (data) => { globalThis.shared.push(data.files.map((f) => [f.name, f.type])); };
+  });
+  await page.reload();
+  await page.waitForSelector('.loading', { state: 'detached' });
+  const exam = await startExam(page);
+  await setExam(page, { answers: rightAnswers(exam, exam.criticalIds) });
+  await submit(page);
+  await page.click('#share-result');
+  await page.waitForSelector('#share-native');
+  assert.match(await page.getAttribute('.share-img', 'alt'), /không đạt, 29\/30 câu đúng/);
+  await page.click('#share-native');
+  await page.waitForFunction(() => globalThis.shared.length === 1);
+  assert.deepEqual(await page.evaluate(() => globalThis.shared), [[['ket-qua-on-thi-bang-lai.png', 'image/png']]]);
+});
+
 test('a broken saved exam shows nothing running instead of crashing', async () => {
   const page = await freshPage();
   await startExam(page);
@@ -332,7 +387,7 @@ test('the privacy page explains data use and offers the ad settings', async () =
   const page = await adsPage({ viewport: { width: 390, height: 844 } });
   await page.click('.consent-bar a[href="#/privacy"]');
   await page.waitForSelector('.privacy');
-  assert.match(await page.textContent('.privacy'), /chỉ nằm trong trình duyệt[\s\S]*cookie[\s\S]*Rút lại đồng ý/);
+  assert.match(await page.textContent('.privacy'), /chỉ nằm trong trình duyệt[\s\S]*Ảnh kết quả[\s\S]*tự chia sẻ hay tải về[\s\S]*cookie[\s\S]*Rút lại đồng ý/);
   assert.ok(await page.isVisible('.privacy #ads-settings'));
   const size = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
   assert.ok(size[0] <= size[1] + 1);

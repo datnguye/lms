@@ -1,0 +1,16 @@
+# Quyết định
+
+Vì sao LMS được xây như vậy. Pull request trái với một quyết định đã chấp nhận thì thêm một bản ghi mới thay thế nó. Sao chép `0000-template.md`.
+
+| # | Quyết định | Trạng thái |
+|---|---|---|
+| [0001](0001-spec-first-quality-gates.md) | Hợp đồng đi trước, mọi thay đổi qua cổng | Chấp nhận, thu hẹp bởi 0008 |
+| [0002](0002-static-spa.md) | Một SPA tĩnh, không máy chủ | Chấp nhận |
+| [0003](0003-modules-are-folders.md) | Module là một thư mục dữ liệu | Chấp nhận |
+| [0004](0004-progress-in-the-browser.md) | Tiến độ người học nằm trong trình duyệt | Chấp nhận |
+| [0005](0005-official-question-bank.md) | Dùng nguyên văn bộ 600 câu chính thức | Chấp nhận |
+| [0006](0006-dated-rule-sets.md) | Luật thi là các bộ có ngày hiệu lực | Chấp nhận |
+| [0007](0007-github-pages.md) | Phát hành lên GitHub Pages, tên miền riêng | Chấp nhận |
+| [0008](0008-coverage-pure-e2e-page.md) | Phủ 100% hàm thuần, trang đo bằng hành trình E2E | Chấp nhận |
+| [0009](0009-data-repo.md) | Dữ liệu module nằm ở repo riêng, trang nạp qua link raw đặt trong cấu hình | Chấp nhận |
+| [0010](0010-three-layers.md) | Mã nguồn chia ba lớp: trình bày, nghiệp vụ, dữ liệu | Chấp nhận |

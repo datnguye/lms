@@ -1,0 +1,33 @@
+import { LoadError } from './load-error.js';
+
+const READ_ERRORS = [LoadError, SyntaxError, TypeError];
+
+/** Fetch the dataset named by config.json: the data base URL and every module's raw files, or the reason one failed. */
+export function createRepository(fetch, configUrl = 'config.json') {
+  async function getJson(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new LoadError(`${url}: HTTP ${response.status}`);
+    return response.json();
+  }
+
+  async function loadModule(base, id) {
+    try {
+      const [module, questions] = await Promise.all([getJson(`${base}${id}/module.json`), getJson(`${base}${id}/questions.json`)]);
+      return { id, module, questions };
+    } catch (error) {
+      if (READ_ERRORS.some((type) => error instanceof type)) return { id, error: error.message };
+      throw error;
+    }
+  }
+
+  return {
+    async load() {
+      const config = await getJson(configUrl);
+      const base = config.data.endsWith('/') ? config.data : `${config.data}/`;
+      const ids = await getJson(`${base}index.json`);
+      return { base, entries: await Promise.all(ids.map((id) => loadModule(base, id))) };
+    },
+    imageUrl: (base, moduleId, file) => `${base}${moduleId}/images/${encodeURIComponent(file)}`,
+    isReadError: (error) => READ_ERRORS.some((type) => error instanceof type),
+  };
+}

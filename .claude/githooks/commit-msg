@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node "$(git rev-parse --show-toplevel)/.claude/hooks/commit-guard.mjs" "$1"

@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createRepository } from '../../../src/web/data/repository.js';
+import { LoadError } from '../../../src/web/data/load-error.js';
+import { fakeFetch } from '../../helpers.mjs';
+
+const DATA = 'https://data.example/lms';
+const table = (extra = {}) => ({ 'config.json': { data: DATA }, [`${DATA}/index.json`]: ['a', 'b', 'c'], [`${DATA}/a/module.json`]: { order: 1 }, [`${DATA}/a/questions.json`]: [], [`${DATA}/b/module.json`]: '{broken', [`${DATA}/b/questions.json`]: [], ...extra });
+
+test('load reads config, index and every module, keeping per-module failures', async () => {
+  const { base, entries } = await createRepository(fakeFetch(table())).load();
+  assert.equal(base, `${DATA}/`);
+  assert.deepEqual(entries[0], { id: 'a', module: { order: 1 }, questions: [] });
+  assert.equal(entries[1].id, 'b');
+  assert.match(entries[1].error, /JSON/);
+  assert.deepEqual(entries[2], { id: 'c', error: `${DATA}/c/module.json: HTTP 404` });
+});
+
+test('a base that already ends with a slash is kept', async () => {
+  const { base } = await createRepository(fakeFetch(table({ 'config.json': { data: `${DATA}/` } }))).load();
+  assert.equal(base, `${DATA}/`);
+});
+
+test('a missing config fails the whole load with a LoadError', async () => {
+  await assert.rejects(createRepository(fakeFetch({ 'config.json': 500 })).load(), LoadError);
+});
+
+test('an unexpected error is not swallowed', async () => {
+  const fetch = async (url) => (url === 'config.json' ? { ok: true, json: async () => ({ data: DATA }) } : url.endsWith('index.json') ? { ok: true, json: async () => ['a'] } : { ok: true, json: async () => { throw new RangeError('boom'); } });
+  await assert.rejects(createRepository(fetch).load(), RangeError);
+});
+
+test('imageUrl and isReadError', () => {
+  const repository = createRepository(fakeFetch({}));
+  assert.equal(repository.imageUrl(`${DATA}/`, 'b', 'a b.webp'), `${DATA}/b/images/a%20b.webp`);
+  assert.ok(repository.isReadError(new LoadError('x')) && repository.isReadError(new TypeError('x')) && !repository.isReadError(new RangeError('x')));
+});

@@ -1,0 +1,61 @@
+/** Exam rules as pure functions: which rule set applies, drawing an exam, scoring it. Shared by the page and the tests. */
+
+/** The rule set in force on `today` (YYYY-MM-DD): the latest one not after it, else the earliest. */
+export function currentRuleSet(rules, today) {
+  return rules.findLast((rule) => rule.effective <= today) ?? rules[0];
+}
+
+export function upcomingRuleSets(rules, today) {
+  const current = currentRuleSet(rules, today);
+  return rules.filter((rule) => rule.effective > today && rule !== current);
+}
+
+/** What a learner may practise: the rule set in force, plus upcoming ones whose draw is published. */
+export function selectableRuleSets(rules, today) {
+  return [currentRuleSet(rules, today), ...upcomingRuleSets(rules, today).filter((rule) => rule.draw)];
+}
+
+function shuffled(items, random) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/** Draw question ids per the rule set, then shuffle them so a question's position never gives away its draw; chapter draws skip critical questions. */
+export function drawExam(rule, questions, random) {
+  if (!rule.draw) throw new Error(`rule set ${rule.id} has no published draw`);
+  const criticalIds = [];
+  const ids = rule.draw.flatMap((step) => {
+    const pool = questions.filter((q) => (step.from === 'critical' ? q.critical : q.chapter === step.chapter && !q.critical));
+    const picked = shuffled(pool, random).slice(0, step.count).map((q) => q.id);
+    if (step.from === 'critical') criticalIds.push(...picked);
+    return picked;
+  });
+  return { ids: shuffled(ids, random), criticalIds };
+}
+
+/** Score a submitted exam against its own rule set; a blank answer is wrong. */
+export function score(rule, questions, exam) {
+  const byId = new Map(questions.map((q) => [q.id, q]));
+  const rows = exam.ids.map((id) => {
+    const question = byId.get(id);
+    const chosen = exam.answers[id] ?? null;
+    return { question, chosen, right: chosen === question.answer, critical: exam.criticalIds.includes(id) };
+  });
+  const correct = rows.filter((row) => row.right).length;
+  const criticalMissed = rule.criticalFails ? rows.filter((row) => row.critical && !row.right) : [];
+  return { rows, correct, criticalMissed, passMark: rule.passMark, passed: correct >= rule.passMark && !criticalMissed.length };
+}
+
+/** Why an exam failed: 'critical', 'score', or null when it passed. */
+export function failReason(result) {
+  if (result.passed) return null;
+  return result.criticalMissed.length ? 'critical' : 'score';
+}
+
+export function secondsLeft(exam, rule, nowMs) {
+  return Math.max(0, rule.minutes * 60 - Math.floor((nowMs - exam.startedAt) / 1000));
+}

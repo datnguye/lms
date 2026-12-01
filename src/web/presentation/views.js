@@ -1,0 +1,293 @@
+import { currentRuleSet, failReason, score, upcomingRuleSets } from '../business/exam.js';
+import { isValidAttempt, ruleById } from '../business/progress.js';
+import { esc, fmtDate, fmtDateTime, mmss } from './format.js';
+
+const critCount = (rule) => rule.draw?.find((d) => d.from === 'critical')?.count ?? 0;
+const attemptHref = (m, exam) => `#/m/${m.id}/h/${exam.startedAt}`;
+const HAPPY_GOAT = `<svg class="mascot-goat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="confetti"><path d="M8 10 11 13M56 8 53 12M6 40 10 39M58 42 54 40M14 54 17 51M50 56 47 52"/></g><path d="M24 14 21 7M40 14 43 7M17 24 9 26M47 24 55 26"/><circle cx="32" cy="27" r="13" fill="var(--panel)"/><path d="M25 25Q27 22 29 25M35 25Q37 22 39 25"/><path d="M25 31Q32 38 39 31Z" fill="currentColor"/><path d="M30.5 40 32 45 33.5 40"/></svg>`;
+const SAD_GOAT = `<svg class="mascot-goat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 14 21 7M40 14 43 7M17 24 9 26M47 24 55 26"/><circle cx="32" cy="27" r="13" fill="var(--panel)"/><circle cx="27" cy="25" r="1.6" fill="currentColor" stroke="none"/><circle cx="37" cy="25" r="1.6" fill="currentColor" stroke="none"/><path d="M24.5 21.5 29 23M39.5 21.5 35 23"/><path d="M27 35Q32 30.5 37 35"/><path class="tear" d="M23.5 29Q21.5 32 23.5 33.5Q25.5 32 23.5 29Z" fill="currentColor" stroke-width="1"/><path d="M30.5 40 32 45 33.5 40"/></svg>`;
+const CHEERS = [
+  'Dê vỗ móng tán thưởng! Đường phố vừa an toàn hơn một chút.',
+  'Đạt rồi! Giờ chỉ còn mỗi việc khó nhất: tìm chỗ đậu xe.',
+  'Ngon lành! Biển báo nào thấy bạn cũng phải nể ba phần.',
+  'Be-e-e-e! Đây là tiếng dê ăn mừng, không phải tiếng còi xe đâu.',
+  'Xuất sắc! Câu điểm liệt thấy bạn là tự động né đường.',
+  'Đạt! Giữ phong độ này tới ngày thi thật nhé, dê tin bạn.',
+];
+const COMFORTS = [
+  'Không sao, dê cũng từng húc nhầm cột đèn. Thi lại nào!',
+  'Rớt thi thử còn hơn rớt thi thật. Coi như được tập dượt miễn phí.',
+  'Biển báo hôm nay hơi khó tính. Ôn thêm chút là thuần phục ngay.',
+  'Dê ôm bạn một cái. Giờ quay lại ôn tập thôi.',
+  'Đường còn dài, xăng còn đầy. Thi đề mới nào!',
+];
+const CRITICAL_COMFORTS = [
+  'Câu điểm liệt là ổ gà to nhất trên đường. Lần sau mình né nhé!',
+  'Ui, dính ổ gà điểm liệt rồi. Ôn mục Câu điểm liệt là hết xóc.',
+  'Câu điểm liệt khó tính lắm, sai một câu là dỗi cả bài. Ôn lại nó trước nha.',
+];
+const pickFor = (list, seed) => list[Math.abs(Number(seed) || 0) % list.length];
+
+const MORE_BELOW = '<button class="more-below" id="more-below" hidden></button>';
+const FAIL_TEXT = { critical: () => 'Sai câu điểm liệt', score: (h) => `Dưới ${h.passMark} câu đúng` };
+
+export function header(ctx, m) {
+  return `<header class="top">
+    <a class="brand" href="#/">${ctx.template('logo')}Ôn thi bằng lái</a>
+    <nav class="crumbs" aria-label="Vị trí">${m ? `<a href="#/">Danh mục</a> › <a href="#/m/${m.id}">${esc(m.short)}</a>` : 'Danh mục'}</nav>
+    <div class="top-tools"><button id="theme" aria-label="Đổi giao diện sáng/tối">${ctx.ui.theme === 'dark' ? '☀ Sáng' : '☾ Tối'}</button></div>
+  </header>`;
+}
+
+function upcomingNotice(ctx, m) {
+  return upcomingRuleSets(m.rules, ctx.progress.today()).map((r) => `<p class="notice" role="note">◷ Từ <b>${fmtDate(r.effective)}</b> đề thi đổi: ${r.questions} câu trong ${r.minutes} phút, đạt từ ${r.passMark}${r.criticalFails ? '' : ', bỏ câu điểm liệt'} (${esc(r.name)})${r.draw ? '' : '; chưa công bố cấu trúc đề'}.</p>`).join('');
+}
+
+function ruleStatus(ctx, m, rule) {
+  const today = ctx.progress.today();
+  const current = rule === currentRuleSet(m.rules, today);
+  if (current && rule.effective > today) return '<span class="tag">◷ Chưa có hiệu lực</span>';
+  if (rule.effective > today) return `<span class="tag">◷ Sắp áp dụng từ ${fmtDate(rule.effective)}</span>`;
+  return current ? '<span class="tag ok">✓ Đang áp dụng</span>' : '<span class="tag">Hết hiệu lực</span>';
+}
+
+export function catalogView(ctx) {
+  const { modules, refused } = ctx.catalog;
+  const refusedHtml = refused.map((m) => `<div class="empty" role="alert">Module bị từ chối: ${m.problems.slice(0, 3).map((p) => `<span class="mono">lms-data/${esc(m.id)}</span>: ${esc(p)}`).join('<br>')}</div>`).join('');
+  if (!modules.length) return `<h1>Danh mục</h1>${refusedHtml}<div class="empty">Chưa có module nào. Thêm module vào <span class="mono">lms-data</span>.</div>`;
+  return `<h1>Danh mục</h1><p class="muted">Chọn một module để ôn tập và thi thử.</p><div class="stack">${modules.map((m) => {
+    const rule = currentRuleSet(m.rules, ctx.progress.today());
+    return `<section class="panel module-card" aria-labelledby="mc-${m.id}">
+      <div class="art" aria-hidden="true">${ctx.template(`art-${m.art}`) ?? ctx.template('art-car')}</div>
+      <div>
+        <h2 id="mc-${m.id}">${esc(m.name)}</h2>
+        <p class="muted">${esc(m.summary)}</p>
+        <div class="row" style="margin-bottom:14px">
+          <span class="tag">${m.questions.length} câu hỏi</span>
+          <span class="tag">Đề ${rule.questions} câu · ${rule.minutes} phút</span>
+          <span class="tag">Đạt từ ${rule.passMark}/${rule.questions}</span>
+          <span class="tag crit">⚠ ${m.questions.filter((q) => q.critical).length} câu điểm liệt</span>
+        </div>
+        ${upcomingNotice(ctx, m)}
+        <div class="row"><a class="btn primary" href="#/m/${m.id}">Lý thuyết</a>${m.simulator ? `<a class="btn" href="#/m/${m.id}/sim">Sa hình</a>` : `<button disabled aria-describedby="sim-note-${m.id}">Sa hình</button><span id="sim-note-${m.id}" class="muted">Mô phỏng sa hình: sắp có</span>`}</div>
+      </div>
+    </section>`;
+  }).join('')}${refusedHtml}</div>
+    <footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0)</footer>`;
+}
+
+function historyHtml(ctx, m) {
+  const history = ctx.progress.history(m);
+  if (!history.length) return '<div class="empty">Chưa có bài thi nào. Làm đề đầu tiên để xem kết quả ở đây.</div>';
+  return `<div class="table-wrap"><table><thead><tr><th>Thời gian</th><th class="hide-sm">Bộ luật</th><th class="num">Đúng</th><th>Kết quả</th></tr></thead><tbody>${history.map((h) => {
+    const at = esc(fmtDateTime(h.at));
+    return `<tr><td>${isValidAttempt(m, h.exam) ? `<a href="${attemptHref(m, h.exam)}" aria-label="Xem chi tiết bài thi ${at}">${at}</a>` : at}</td><td class="hide-sm">${esc(ruleById(m, h.rule)?.name ?? h.rule)}</td><td class="num">${esc(h.correct)}/${esc(h.total)}</td><td>${h.passed ? '<span class="tag ok">✓ Đạt</span>' : `<span class="tag bad">✕ Không đạt</span> <span class="muted">${esc(FAIL_TEXT[h.failReason]?.(h) ?? '')}${h.exam?.timedOut ? ' · hết giờ' : ''}</span>`}</td></tr>`;
+  }).join('')}</tbody></table></div>
+      <div class="row" style="margin-top:12px"><button id="clear-history">Xóa lịch sử</button></div>`;
+}
+
+export function moduleView(ctx, m) {
+  const { progress } = ctx;
+  const today = progress.today();
+  const rule = progress.selectedRule(m);
+  const choices = progress.choices(m);
+  const resume = progress.running(m) ? `<a class="btn primary" href="#/m/${m.id}/exam">Làm tiếp đề đang thi</a> ` : '';
+  const start = rule.draw
+    ? `${resume}<button class="${resume ? '' : 'primary'}" id="start-exam">Thi đề mới${rule.effective > today ? ' theo luật mới' : ''}</button>`
+    : `<button class="primary" disabled aria-describedby="no-draw">Thi đề mới</button><p id="no-draw" class="muted" style="margin-top:8px">Cơ quan chưa công bố cấu trúc đề theo ${esc(rule.name)}. Ôn tập vẫn dùng được.</p>`;
+  return `<h1>${esc(m.name)}</h1>
+    ${upcomingNotice(ctx, m)}
+    <section class="panel rules" aria-labelledby="h-rules"><div class="row"><h2 id="h-rules" style="margin:0">Bộ luật thi</h2>
+      ${choices.length > 1 ? `<label class="row" style="margin-left:auto;gap:8px">Luyện theo <select id="rule-pick">${choices.map((r) => `<option value="${esc(r.id)}" ${r === rule ? 'selected' : ''}>${esc(r.name)}${r !== choices[0] ? ` (từ ${fmtDate(r.effective)})` : r.effective > today ? ' (chưa có hiệu lực)' : ' (đang áp dụng)'}</option>`).join('')}</select></label>` : ''}</div>
+      <p class="muted" style="margin:6px 0 0">${esc(rule.name)} · hiệu lực từ ${fmtDate(rule.effective)} · ${ruleStatus(ctx, m, rule)}</p>
+      <div class="facts">
+        <div class="fact"><b>${rule.questions}</b><span>câu mỗi đề</span></div>
+        <div class="fact"><b>${rule.minutes} phút</b><span>thời gian làm bài</span></div>
+        <div class="fact"><b>${rule.passMark}/${rule.questions}</b><span>đúng để đạt</span></div>
+        <div class="fact"><b>${rule.criticalFails ? critCount(rule) : 'Không'}</b><span>${rule.criticalFails ? 'câu điểm liệt mỗi đề, sai là trượt' : 'còn câu điểm liệt'}</span></div>
+      </div></section>
+    <div class="grid-2" style="margin-top:16px">
+      <section class="panel" aria-labelledby="h-exam"><h2 id="h-exam">Thi thử lý thuyết</h2>
+        <p class="muted">Đề ngẫu nhiên từ bộ ${m.questions.length} câu, rút theo cấu trúc đề của ${esc(rule.name)}. Trượt nếu ${rule.criticalFails ? 'sai câu điểm liệt hoặc ' : ''}đúng dưới ${rule.passMark} câu. Nộp bài xong mới biết kết quả.</p>
+        <div class="row">${start}</div></section>
+      <section class="panel" aria-labelledby="h-hist"><h2 id="h-hist">Lịch sử thi</h2>${historyHtml(ctx, m)}</section>
+    </div>
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>
+      <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Số câu</th><th class="num hide-sm">Trong đề</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
+      ${m.chapters.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${m.questions.filter((q) => q.chapter === c.id).length}</td><td class="num hide-sm">${rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—'}</td><td><a href="#/m/${m.id}/study/${c.id}" aria-label="Ôn ${esc(c.name)}">Ôn tập</a></td></tr>`).join('')}
+      <tr><td><span class="tag crit">⚠ Câu điểm liệt</span></td><td class="num">${m.questions.filter((q) => q.critical).length}</td><td class="num hide-sm">${rule.draw ? critCount(rule) : '—'}</td><td><a href="#/m/${m.id}/study/critical" aria-label="Ôn câu điểm liệt">Ôn tập</a></td></tr>
+      </tbody></table></div></section>`;
+}
+
+function optionsHtml(q, chosen, mode) {
+  const tag = mode === 'exam' ? 'label' : 'div';
+  return `<fieldset class="options"><legend class="sr-only">Chọn đáp án</legend>${q.options.map((text, i) => {
+    const n = i + 1;
+    const right = mode === 'review' && n === q.answer;
+    const wrong = mode === 'review' && n === chosen && n !== q.answer;
+    const cls = ['option', chosen === n ? 'chosen' : '', right ? 'right' : '', wrong ? 'wrong' : '', mode === 'exam' ? '' : 'static'].join(' ');
+    const verdict = right ? '<span class="verdict">✓ Đáp án đúng</span>' : wrong ? '<span class="verdict">✕ Bạn chọn</span>' : '';
+    const input = mode === 'exam' ? `<input type="radio" name="q-${q.id}" value="${n}" ${chosen === n ? 'checked' : ''} data-answer="${n}">` : '';
+    return `<${tag} class="${cls}">${input}<span class="key">${n}.</span><span>${esc(text)}</span>${verdict}</${tag}>`;
+  }).join('')}</fieldset>`;
+}
+
+function questionHtml(ctx, m, q, label) {
+  const url = q.image && ctx.imageUrl(ctx.catalog.base, m.id, q.image);
+  return `${label ? `<div class="q-num">${label}</div>` : ''}<p class="q-text" id="qt-${q.id}" tabindex="-1">${esc(q.text)}</p>${url ? `<button class="q-img-btn" data-zoom aria-label="Phóng to hình câu ${q.id}"><img class="q-img" srcset="${url} 2x" src="${url}" alt="Hình minh họa cho câu ${q.id}"><span class="zoom-hint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg></span></button>` : ''}`;
+}
+
+function navGrid(m, exam, mode) {
+  return `<ol class="nav-grid">${exam.ids.map((id, i) => {
+    const right = exam.answers[id] === m.questions[id - 1].answer;
+    const flagged = exam.flagged.includes(id);
+    const state = mode === 'review' ? `${right ? 'right' : 'wrong'}${i === exam.current ? ' current' : ''}` : [exam.answers[id] ? 'answered' : '', flagged ? 'flagged' : '', i === exam.current ? 'current' : ''].join(' ');
+    const word = mode === 'review' ? (right ? 'đúng' : 'sai') : `${exam.answers[id] ? 'đã trả lời' : 'chưa trả lời'}${flagged ? ', đánh dấu' : ''}`;
+    return `<li><button class="${state}" data-goto="${i}" aria-label="Câu ${i + 1}, ${word}${i === exam.current ? ', đang xem' : ''}" ${i === exam.current ? 'aria-current="step"' : ''}>${i + 1}</button></li>`;
+  }).join('')}</ol>`;
+}
+
+export function examView(ctx, m) {
+  const exam = ctx.progress.running(m);
+  if (!exam) return `<div class="empty">Không có bài thi đang làm. <a href="#/m/${m.id}">Về module</a></div>`;
+  const q = m.questions[exam.ids[exam.current] - 1];
+  const left = ctx.progress.secondsLeft(m, exam);
+  const answered = exam.ids.filter((id) => exam.answers[id]).length;
+  const last = exam.current === exam.ids.length - 1;
+  return `<div class="exam-bar">
+      <h1 class="grow" style="margin:0;font-size:1.2rem">Thi thử · ${esc(m.short)}</h1>
+      <span class="muted">Đã trả lời <b>${answered}/${exam.ids.length}</b></span>
+      <span class="timer ${left <= 60 ? 'low' : ''}" role="timer" aria-label="Thời gian còn lại ${mmss(left)}">⏱ ${mmss(left)}</span>
+    </div>
+    <div class="exam">
+      <section class="panel" aria-labelledby="qt-${q.id}">
+        <div class="q-body">${questionHtml(ctx, m, q, `Câu ${exam.current + 1}/${exam.ids.length}`)}
+        ${optionsHtml(q, exam.answers[q.id], 'exam')}
+        <p class="muted hint">Phím tắt: <span class="kbd">1</span>–<span class="kbd">4</span> chọn đáp án, <span class="kbd">←</span> <span class="kbd">→</span> chuyển câu, <span class="kbd">F</span> đánh dấu.</p>${MORE_BELOW}</div>
+        <div class="q-actions">
+          <button id="prev" ${exam.current === 0 ? 'disabled' : ''}>← Câu trước</button>
+          <button id="flag" aria-pressed="${exam.flagged.includes(q.id)}">${exam.flagged.includes(q.id) ? '⚑ Bỏ đánh dấu' : '⚐ Đánh dấu'}</button>
+          <span class="grow"></span>
+          <button id="next" class="${last ? '' : 'primary'}" ${last ? 'disabled' : ''}>Câu sau →</button>
+        </div>
+      </section>
+      <aside class="panel" aria-labelledby="h-nav">
+        <h2 id="h-nav" style="font-size:1rem">Danh sách câu</h2>
+        <div class="nav-wrap">${navGrid(m, exam, 'exam')}</div>
+        <div class="legend"><span>▣ đã trả lời</span><span>□ chưa trả lời</span><span>⚑ đánh dấu</span></div>
+        <button class="primary" id="submit" style="width:100%;justify-content:center;margin-top:16px">Nộp bài</button>
+      </aside>
+    </div>`;
+}
+
+function verdictText(rule, exam, result) {
+  if (result.passed) return `Đúng ${result.correct}/${exam.ids.length} câu${rule.criticalFails ? ' và không sai câu điểm liệt' : ''}.`;
+  if (failReason(result) === 'critical') return `Sai câu điểm liệt (câu số ${result.criticalMissed.map((row) => exam.ids.indexOf(row.question.id) + 1).join(', ')}). Sai câu điểm liệt là trượt, dù đúng bao nhiêu câu.`;
+  return `Đúng ${result.correct} câu, cần ít nhất ${rule.passMark}.`;
+}
+
+export function resultView(ctx, m, key) {
+  const exam = ctx.progress.attempt(m, key);
+  if (!exam) return `<div class="empty">Chưa có kết quả. <a href="#/m/${m.id}">Về module</a></div>`;
+  const rule = ruleById(m, exam.rule);
+  const result = score(rule, m.questions, exam);
+  const wrong = result.rows.filter((row) => !row.right);
+  const reason = `${exam.timedOut ? 'Hết giờ, bài đã tự nộp. ' : ''}${verdictText(rule, exam, result)}`;
+  return `<div class="stack">
+    <section class="verdict-box ${result.passed ? 'pass' : 'fail'}" aria-labelledby="h-verdict">
+      <h1 id="h-verdict" class="big" tabindex="-1">${result.passed ? '✓ ĐẠT' : '✕ KHÔNG ĐẠT'}</h1>
+      <p class="score">${result.correct}/${exam.ids.length} câu đúng</p>
+      <p>${esc(reason)}</p>
+      <div class="mascot ${result.passed ? 'happy' : 'sad'}">${result.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(pickFor(result.passed ? CHEERS : failReason(result) === 'critical' ? CRITICAL_COMFORTS : COMFORTS, exam.startedAt))}</p></div>
+      <div class="row" style="justify-content:center"><a class="btn primary" href="${attemptHref(m, exam)}/review" data-review="0">Xem lại bài</a>${ctx.progress.selectedRule(m).draw ? '<button id="start-exam">Thi đề mới</button>' : ''}<a class="btn" href="#/m/${m.id}">Về module</a></div>
+    </section>
+    <section class="panel" aria-labelledby="h-wrong"><h2 id="h-wrong">Câu sai (${wrong.length})</h2>
+      ${wrong.length ? `<div class="table-wrap"><table><thead><tr><th class="num">Câu</th><th>Nội dung</th><th class="num">Bạn chọn</th><th class="num">Đáp án</th></tr></thead><tbody>${wrong.map((row) => {
+        const n = exam.ids.indexOf(row.question.id);
+        return `<tr><td class="num"><a class="wrong-link" href="${attemptHref(m, exam)}/review" data-review="${n}" aria-label="Xem lại câu ${n + 1}">${n + 1}</a></td><td>${row.critical ? '<span class="tag crit">⚠ Điểm liệt</span> ' : ''}${esc(row.question.text)}</td><td class="num">${esc(row.chosen ?? '—')}</td><td class="num">${row.question.answer}</td></tr>`;
+      }).join('')}</tbody></table></div>`
+      : '<p class="muted">Không sai câu nào.</p>'}
+    </section></div>`;
+}
+
+export function reviewIndexes(ui, result) {
+  const all = result.rows.map((_, i) => i);
+  const wrong = all.filter((i) => !result.rows[i].right);
+  return ui.onlyWrong && wrong.length ? wrong : all;
+}
+
+export function reviewView(ctx, m, key) {
+  const exam = ctx.progress.attempt(m, key);
+  if (!exam) return `<div class="empty">Chưa có bài để xem lại. <a href="#/m/${m.id}">Về module</a></div>`;
+  const { ui } = ctx;
+  const result = score(ruleById(m, exam.rule), m.questions, exam);
+  const shown = reviewIndexes(ui, result);
+  const at = shown.includes(ui.reviewAt) ? ui.reviewAt : shown[0];
+  const row = result.rows[at];
+  const pos = shown.indexOf(at);
+  return `<div class="exam-bar"><h1 class="grow" style="margin:0;font-size:1.2rem">Xem lại bài · ${result.correct}/${exam.ids.length}</h1>
+      <div class="chips"><span class="tag">${result.correct}/${exam.ids.length} đúng</span><button id="only-wrong" aria-pressed="${ui.onlyWrong}" ${result.correct === result.rows.length ? 'disabled' : ''}>Chỉ câu sai (${result.rows.length - result.correct})</button><a class="btn" href="${attemptHref(m, exam)}">Về kết quả</a></div></div>
+    <div class="exam">
+      <section class="panel" aria-labelledby="qt-${row.question.id}">
+        <div class="q-body" tabindex="0"><div class="row" style="margin-bottom:6px">${row.right ? '<span class="tag ok">✓ Đúng</span>' : '<span class="tag bad">✕ Sai</span>'}${row.chosen ? '' : '<span class="tag">Bỏ trống</span>'}${row.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="tag">Câu ${row.question.id} trong bộ ${m.questions.length}</span></div>
+        ${questionHtml(ctx, m, row.question, `Câu ${at + 1}/${exam.ids.length}`)}${optionsHtml(row.question, row.chosen, 'review')}${MORE_BELOW}</div>
+        <div class="q-actions">
+          <button id="rv-prev" ${pos <= 0 ? 'disabled' : ''}>← ${ui.onlyWrong ? 'Câu sai trước' : 'Câu trước'}</button>
+          <span class="grow"></span>
+          <button id="rv-next" class="primary" ${pos >= shown.length - 1 ? 'disabled' : ''}>${ui.onlyWrong ? 'Câu sai sau' : 'Câu sau'} →</button>
+        </div>
+      </section>
+      <aside class="panel" aria-labelledby="h-rgrid">
+        <h2 id="h-rgrid" style="font-size:1rem">Đúng sai từng câu</h2>
+        <div class="nav-wrap">${navGrid(m, { ...exam, flagged: [], current: at }, 'review')}</div>
+        <div class="legend"><span>✓ đúng</span><span>✕ sai</span></div>
+      </aside>
+    </div>`;
+}
+
+export function studyQuestions(m, key) {
+  return m.questions.filter((q) => (key === 'critical' ? q.critical : String(q.chapter) === key));
+}
+
+export function studyView(ctx, m, key) {
+  const critical = key === 'critical';
+  const chapter = m.chapters.find((c) => String(c.id) === key);
+  if (!critical && !chapter) return `<div class="empty">Không có chương này. <a href="#/m/${m.id}">Về module</a></div>`;
+  const questions = studyQuestions(m, key);
+  const { reveal } = ctx.ui;
+  const current = (here) => (here ? 'aria-current="page" style="border-color:var(--accent)"' : '');
+  return `<div class="exam-bar study-head"><div class="row"><h1>Ôn tập · ${esc(critical ? 'Câu điểm liệt' : chapter.short)} <span class="muted" style="font-weight:600;font-size:.9rem">(${questions.length} câu)</span></h1><button id="reveal-all">${questions.every((q) => reveal.has(q.id)) ? 'Ẩn mọi đáp án' : 'Hiện mọi đáp án'}</button></div>
+    <nav class="chips" aria-label="Chương">${m.chapters.map((c) => `<a class="btn" href="#/m/${m.id}/study/${c.id}" ${current(chapter === c)}>${esc(c.short)}</a>`).join('')}<a class="btn" href="#/m/${m.id}/study/critical" ${current(critical)}>⚠ Điểm liệt</a></nav></div>
+    ${critical ? '' : `<p class="muted">${esc(chapter.name)}</p>`}
+    <ol class="study-list panel">${questions.map((q) => {
+      const shown = reveal.has(q.id);
+      return `<li><div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}</div>
+        ${questionHtml(ctx, m, q, '')}${optionsHtml(q, null, shown ? 'review' : 'study')}
+        <button data-reveal="${q.id}" aria-expanded="${shown}" style="margin-top:10px">${shown ? 'Ẩn đáp án' : 'Hiện đáp án'}</button></li>`;
+    }).join('')}</ol>`;
+}
+
+const dialogButtons = (cancel, confirm) => `<div class="row" style="justify-content:flex-end">${cancel}${confirm}</div>`;
+
+export function submitDialog(ctx, m, exam) {
+  const unanswered = exam.ids.filter((id) => !exam.answers[id]).length;
+  return `<h2 id="dlg-title">Nộp bài?</h2>
+    <p>${unanswered ? `Bạn còn <b>${unanswered} câu chưa trả lời</b>; câu bỏ trống tính là sai.` : 'Bạn đã trả lời đủ mọi câu.'} Còn ${mmss(ctx.progress.secondsLeft(m, exam))}.</p>
+    <p class="muted">Nộp xong không sửa được đáp án.</p>
+    ${dialogButtons('<button id="dlg-cancel">Làm tiếp</button>', '<button class="primary" id="dlg-submit">Nộp bài, xem kết quả</button>')}`;
+}
+
+export function leaveDialog(href) {
+  return `<h2 id="dlg-title">Rời bài đang thi?</h2><p>Bài vẫn tính giờ khi bạn rời đi; quay lại bằng <b>Làm tiếp đề đang thi</b> ở trang module. Hết giờ thì bài tự nộp.</p>
+    ${dialogButtons('<button id="dlg-cancel">Ở lại làm bài</button>', `<button class="primary" id="dlg-leave" data-href="${esc(href)}">Rời trang</button>`)}`;
+}
+
+export function zoomDialog(src, alt) {
+  return `<h2 id="dlg-title" class="sr-only">${esc(alt)}</h2><img class="zoom-img" src="${esc(src)}" alt="${esc(alt)}">
+    ${dialogButtons('', '<button class="primary" id="dlg-close">Đóng</button>')}`;
+}
+
+export function clearDialog(count) {
+  return `<h2 id="dlg-title">Xóa lịch sử thi?</h2><p>Mất ${count} bài thi đã lưu trên trình duyệt này. Không hoàn tác được.</p>
+    ${dialogButtons('<button id="dlg-cancel">Giữ lại</button>', `<button class="primary" id="dlg-clear">Xóa ${count} bài thi</button>`)}`;
+}

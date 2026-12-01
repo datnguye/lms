@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createProgress, isValidAttempt, localDate } from '../../../src/web/business/progress.js';
+import { createStorage } from '../../../src/web/data/storage.js';
+import { memoryStorage, seeded } from '../../helpers.mjs';
+
+const NOW = new Date(2026, 11, 1, 9, 0).getTime();
+const CURRENT = { id: 'old', effective: '2025-06-01', questions: 3, minutes: 1, passMark: 2, criticalFails: true, draw: [{ from: 'critical', count: 1 }, { chapter: 1, count: 2 }] };
+const NEXT = { id: 'new', effective: '2027-03-01', questions: 2, minutes: 2, passMark: 2, criticalFails: false, draw: [{ chapter: 1, count: 2 }] };
+const QUESTIONS = [
+  { id: 1, chapter: 1, options: ['a', 'b'], answer: 1, critical: true },
+  { id: 2, chapter: 1, options: ['a', 'b', 'c'], answer: 2, critical: false },
+  { id: 3, chapter: 1, options: ['a', 'b'], answer: 1, critical: false },
+];
+const MODULE = { id: 'm', rules: [CURRENT, NEXT], questions: QUESTIONS };
+
+function setup(entries) {
+  const clock = { t: NOW };
+  const backend = memoryStorage(entries);
+  const progress = createProgress({ storage: createStorage(backend), now: () => clock.t, random: seeded(3) });
+  return { clock, backend, progress };
+}
+const stored = (backend, name) => JSON.parse(backend.getItem(`lms:m:${name}`));
+
+test('localDate pads the local calendar date', () => assert.equal(localDate(new Date(2027, 2, 1, 0, 5).getTime()), '2027-03-01'));
+
+for (const [name, exam, valid] of [
+  ['a good attempt', { rule: 'old', ids: [1, 2], criticalIds: [1], answers: {} }, true],
+  ['nothing', null, false],
+  ['an unknown rule set', { rule: 'gone', ids: [1], criticalIds: [], answers: {} }, false],
+  ['a question outside the bank', { rule: 'old', ids: [9], criticalIds: [], answers: {} }, false],
+  ['ids that are not a list', { rule: 'old', ids: 5, criticalIds: [], answers: {} }, false],
+  ['no critical list', { rule: 'old', ids: [1], answers: {} }, false],
+  ['no answers', { rule: 'old', ids: [1], criticalIds: [] }, false],
+  ['answers that are not an object', { rule: 'old', ids: [1], criticalIds: [], answers: 3 }, false],
+]) {
+  test(`isValidAttempt: ${name}`, () => assert.equal(isValidAttempt(MODULE, exam), valid));
+}
+
+test('a fresh learner has no exam, no history, today, and the rule set in force', () => {
+  const { progress } = setup({ 'lms:m:exam': '{"rule":"old"}', 'lms:m:history': '"x"' });
+  assert.equal(progress.exam(MODULE), null);
+  assert.equal(progress.running(MODULE), null);
+  assert.deepEqual(progress.history(MODULE), []);
+  assert.equal(progress.today(), '2026-12-01');
+  assert.equal(progress.guard(MODULE), 'none');
+  assert.equal(progress.selectedRule(MODULE).id, 'old');
+  assert.deepEqual(progress.choices(MODULE).map((r) => r.id), ['old', 'new']);
+});
+
+test('pick chooses an upcoming rule set, falling back when it is not selectable', () => {
+  const { progress } = setup();
+  progress.pick(MODULE, 'new');
+  assert.equal(progress.selectedRule(MODULE).id, 'new');
+  progress.pick(MODULE, 'gone');
+  assert.equal(progress.selectedRule(MODULE).id, 'old');
+});
+
+test('start draws from the selected rule set and keeps the exam running', () => {
+  const { progress, backend } = setup();
+  const exam = progress.start(MODULE);
+  assert.equal(exam.rule, 'old');
+  assert.equal(exam.ids.length, 3);
+  assert.equal(exam.startedAt, NOW);
+  assert.deepEqual(stored(backend, 'exam'), exam);
+  assert.equal(progress.guard(MODULE), 'running');
+  assert.equal(progress.secondsLeft(MODULE, exam), 60);
+});
+
+test('answer, move and flag change only a running exam, inside its bounds', () => {
+  const { progress } = setup();
+  progress.start(MODULE);
+  const first = progress.running(MODULE).ids[0];
+  assert.equal(progress.answer(MODULE, 0), null);
+  assert.equal(progress.answer(MODULE, 9), null);
+  assert.equal(progress.answer(MODULE, 1).answers[first], 1);
+  assert.equal(progress.moveTo(MODULE, -1), null);
+  assert.equal(progress.moveTo(MODULE, 3), null);
+  assert.equal(progress.moveTo(MODULE, 2).current, 2);
+  const flagged = progress.running(MODULE).ids[2];
+  assert.deepEqual(progress.toggleFlag(MODULE).flagged, [flagged]);
+  assert.deepEqual(progress.toggleFlag(MODULE).flagged, []);
+});
+
+test('submit records a history entry once and freezes the exam', () => {
+  const { progress, backend } = setup();
+  const exam = progress.start(MODULE);
+  exam.ids.forEach((id) => { progress.moveTo(MODULE, exam.ids.indexOf(id)); progress.answer(MODULE, QUESTIONS[id - 1].answer); });
+  assert.equal(progress.submit(MODULE).submitted, true);
+  assert.equal(progress.submit(MODULE), null);
+  assert.equal(progress.answer(MODULE, 1), null);
+  assert.equal(progress.toggleFlag(MODULE), null);
+  assert.equal(progress.moveTo(MODULE, 0), null);
+  const [entry] = stored(backend, 'history');
+  assert.deepEqual({ ...entry, exam: undefined }, { at: NOW, startedAt: NOW, rule: 'old', correct: 3, total: 3, passed: true, failReason: null, passMark: 2, exam: undefined });
+  assert.equal(entry.exam.timedOut, false);
+  assert.deepEqual(progress.attempt(MODULE, String(NOW)), entry.exam);
+  assert.equal(progress.attempt(MODULE, '1'), null);
+});
+
+test('an exam past its time is submitted as timed out by guard, start and submitExpired', () => {
+  for (const act of [(p) => p.guard(MODULE), (p) => p.start(MODULE), (p) => p.submitExpired([MODULE])]) {
+    const { progress, clock } = setup();
+    progress.start(MODULE);
+    clock.t += 61_000;
+    const out = act(progress);
+    const [entry] = progress.history(MODULE);
+    assert.equal(entry.exam.timedOut, true);
+    assert.equal(entry.failReason, 'critical');
+    if (Array.isArray(out)) assert.equal(out[0].module, MODULE);
+  }
+});
+
+test('submitExpired leaves running and finished exams alone', () => {
+  const { progress } = setup();
+  assert.deepEqual(progress.submitExpired([MODULE]), []);
+  progress.start(MODULE);
+  assert.deepEqual(progress.submitExpired([MODULE]), []);
+  assert.equal(progress.history(MODULE).length, 0);
+});
+
+test('starting again while time is left discards the old exam without a history row', () => {
+  const { progress, clock } = setup();
+  progress.start(MODULE);
+  clock.t += 5_000;
+  assert.equal(progress.start(MODULE).startedAt, NOW + 5_000);
+  assert.equal(progress.history(MODULE).length, 0);
+});
+
+test('clearHistory and theme', () => {
+  const { progress } = setup();
+  progress.start(MODULE);
+  progress.submit(MODULE);
+  progress.clearHistory(MODULE);
+  assert.deepEqual(progress.history(MODULE), []);
+  assert.equal(progress.theme(), null);
+  assert.equal(progress.theme('light'), 'light');
+  assert.equal(progress.theme(), 'light');
+});

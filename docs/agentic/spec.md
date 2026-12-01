@@ -1,0 +1,116 @@
+# LMS: đặc tả sản phẩm
+
+**Ôn thi bằng lái** (repo `lms-driver`) là một SPA tĩnh để học và thi thử lý thuyết. Mỗi **module** là một môn: **bộ câu hỏi**, **đề thi thử** rút đúng cấu trúc đề thật, **ôn tập**, và sau này **mô phỏng** sa hình ([tầm nhìn](../vision/vision.md)).
+
+| Module | Tên | Bộ câu | Đề (tới 28/02/2027) | Từ 01/03/2027 |
+|---|---|---|---|---|
+| `b` | Thi sát hạch bằng lái xe hạng B (số sàn và số tự động thi chung lý thuyết) | 600 câu, 60 điểm liệt | 30 câu, 20 phút, đạt 27, 1 câu điểm liệt | 50 câu, 33 phút, đạt 45, bỏ điểm liệt; chưa công bố cấu trúc đề |
+| `a1` | Thi sát hạch bằng lái xe máy hạng A1 | 250 câu chọn từ bộ 600, 20 điểm liệt | 25 câu, 19 phút, đạt 21, 1 câu điểm liệt | 40 câu, 27 phút, đạt 36, bỏ điểm liệt; chưa công bố cấu trúc đề |
+
+## Nền tảng
+
+- **SPA tĩnh**: HTML, CSS, ES module thuần, không build, chạy dưới mọi đường dẫn gốc của mọi static host ([0002](decisions/0002-static-spa.md)). Node ≥ 22.12 chỉ để test và công cụ dev.
+- **Phát hành**: GitHub Pages tại <https://thibanglai.datnguye.me> khi `main` đổi và mọi kiểm tra xanh ([0007](decisions/0007-github-pages.md)). Dev: `npm start` phục vụ `src/web/` trên `127.0.0.1:4321`, dữ liệu từ bản clone `../lms-data`.
+- **Dữ liệu** ở repo riêng [lms-data](https://github.com/datnguye/lms-data); trang nạp từ URL trong `src/web/config.json`, mặc định `https://raw.githubusercontent.com/datnguye/lms-data/main/` ([0009](decisions/0009-data-repo.md)). Câu hỏi nguyên văn bản chính thức của Cục CSGT ([0005](decisions/0005-official-question-bank.md)).
+- **Tiến độ** chỉ trong `localStorage`; đáp án không rời trình duyệt ([0004](decisions/0004-progress-in-the-browser.md)).
+- **Giao diện**: tiếng Việt, Montserrat (400–800, đóng gói kèm, SIL OFL). Đỏ đen vintage, nhạt: đỏ son trầm trên nền đen ấm (tối) hoặc giấy ngà (sáng). Màu trạng thái luôn kèm chữ và ký hiệu (✓ ✕ ⚠ ⚑). Giao diện đã duyệt: `docs/mockup/lms.html`.
+- **Hình thương hiệu**: logo là con dê giơ tấm bằng lái, vẽ nét (`src/web/assets/brand/goat-licence.svg`, cũng là favicon). Thẻ module có huy hiệu mặt dê hai màu theo `art`: `car` (vô lăng, hai móng giữ lái) hoặc `motorbike` (mũ bảo hiểm, ghi-đông, hai móng giữ lái); vô lăng hay ghi-đông lắc nhẹ, đứng yên khi người dùng chọn giảm chuyển động.
+
+## Kiến trúc
+
+Ba lớp, phụ thuộc một chiều **trình bày → nghiệp vụ → dữ liệu** ([0010](decisions/0010-three-layers.md)):
+
+```
+src/web/
+  index.html  config.json       trang; { "data": "<URL gốc của dữ liệu>" }
+  assets/                       style.css, fonts/, brand/
+  presentation/                 app.js views.js format.js: DOM, định tuyến hash, sự kiện, đồng hồ
+  business/                     exam.js catalog.js progress.js services.js: luật thi, tiến độ; không DOM
+  data/                         repository.js storage.js load-error.js: fetch, Web Storage; không luật
+lms-data/
+  index.json                    danh sách id module
+  <id>/                         module.json, questions.json, images/
+```
+
+Trình bày chỉ gọi nghiệp vụ qua `createServices`; chỉ `services.js` nối nghiệp vụ với dữ liệu, nhận `fetch`, `localStorage`, đồng hồ và `random` từ trang. Bản phát hành (`npm run site` → `_site/`) là nội dung `src/web/`, không kèm dữ liệu.
+
+## Module
+
+`lms-data/<id>/`, `id` là slug chữ thường:
+
+- `module.json`: `order`, `art`, `name`, `short`, `summary`, `source`, `chapters` `[{ id, short, name }]`, `rules` (các **bộ luật thi**, xem dưới), `simulator` (tên mô phỏng hoặc `null`).
+- `questions.json`: `[{ id, chapter, text, options, answer, critical, image }]`. `id` liên tục từ 1; `answer` là số thứ tự (từ 1) trong `options`; `image` là tệp trong `images/` (xuất ở 2x, hiển thị ở nửa kích thước điểm ảnh, không bao giờ phóng to) hoặc `null`. Câu lấy từ bộ khác giữ số gốc ở trường riêng (`source600` trong `a1`).
+
+Một bộ luật thi: `{ id, name, effective, source, questions, minutes, passMark, criticalFails, draw }`. `effective` là ngày hiệu lực `YYYY-MM-DD`; `source` là văn bản ban hành; `criticalFails` nói sai câu điểm liệt có trượt không; `draw` là các lượt rút `{ chapter, count }` hoặc `{ from: "critical", count }`, hoặc `null` khi cơ quan chưa công bố cấu trúc đề. Luật đổi là thêm bộ mới, không sửa bộ cũ.
+
+Trang kiểm tra mọi module khi nạp và **từ chối** module hỏng kèm lý do (`lms-data/<id>: câu 302 có answer 5 nhưng chỉ 2 đáp án`), không hiện nửa vời. `npm test` kiểm tra mọi module thật, kể cả tệp hình:
+
+- `id` câu liên tục từ 1; 2 đến 4 đáp án; `answer` trong `options`; `chapter` có trong `chapters`; `image` có tệp.
+- `rules` không rỗng, `id` duy nhất, `effective` tăng dần; `passMark` từ 1 đến `questions`; `minutes` > 0.
+- Bộ có `draw`: tổng `count` bằng `questions`; có lượt `critical` thì `criticalFails`; mỗi lượt có đủ câu. Lượt `chapter` chỉ rút câu **không** điểm liệt, lượt `critical` rút từ mọi câu điểm liệt (Công văn 2262 không nói rõ; cách hiểu này giữ mỗi đề đúng một câu điểm liệt).
+
+Thêm module là thêm thư mục và một dòng trong `index.json` của `lms-data`; không sửa code, không phát hành lại.
+
+## Bộ luật thi theo ngày
+
+Theo ngày hôm nay (đồng hồ trình duyệt):
+
+- **Đang áp dụng**: bộ có `effective` gần nhất không sau hôm nay; mặc định khi thi. Mọi bộ đều chưa tới ngày: bộ sớm nhất, ghi *Chưa có hiệu lực*.
+- **Sắp áp dụng**: bộ có `effective` sau hôm nay. Danh mục và trang module báo trước: *Từ 01/03/2027 đề thi đổi: 50 câu trong 33 phút, đạt từ 45, bỏ câu điểm liệt (Thông tư 108/2026/TT-BCA); chưa công bố cấu trúc đề.*
+- **Hết hiệu lực**: bộ cũ hơn bộ đang áp dụng; chỉ để đọc lại lịch sử.
+
+**Luyện theo** cho chọn bộ đang áp dụng hoặc bộ sắp áp dụng đã có `draw`; nhớ theo module, tự quay về bộ đang áp dụng khi lựa chọn không còn hợp lệ. Bộ đang áp dụng chưa có `draw`: **Thi đề mới** tắt, kèm *Cơ quan chưa công bố cấu trúc đề theo {tên bộ luật}*; ôn tập vẫn dùng được.
+
+## Trang
+
+Đầu mọi trang: logo và **Ôn thi bằng lái** (về danh mục), đường dẫn *Danh mục › tên module*, nút sáng/tối. Trong lúc nạp: logo nhún nhảy giữa màn hình và *Đang nạp đề…*.
+
+### Danh mục `#/`
+
+Chân trang ghi công (bắt buộc theo giấy phép code): *Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · github.com/datnguye · Hình minh họa © datnguye (CC BY-ND 4.0)*.
+
+Mỗi module một thẻ theo `order`: huy hiệu, tên, tóm tắt, số câu hỏi, đề bao nhiêu câu trong bao nhiêu phút, điểm đạt, số câu điểm liệt, dòng báo luật sắp áp dụng, nút **Lý thuyết**, nút **Sa hình** (tắt, *sắp có*, khi `simulator` là `null`). Module bị từ chối hiện kèm lý do; không có module nào thì một dòng nói thêm module vào `lms-data`.
+
+### Trang module `#/m/<id>`
+
+- **Bộ luật thi**: tên, ngày hiệu lực, trạng thái, **Luyện theo** khi có lựa chọn, và bốn con số: câu mỗi đề, thời gian, câu đúng để đạt, câu điểm liệt mỗi đề (hoặc *Không còn câu điểm liệt*).
+- **Thi thử lý thuyết**: cách rút đề và luật trượt; **Thi đề mới** (*… theo luật mới* khi luyện bộ sắp áp dụng). Có đề chưa nộp và còn giờ: thêm **Làm tiếp đề đang thi**; **Thi đề mới** bỏ đề đó.
+- **Lịch sử thi**, mới nhất trước: thời gian `dd/mm/yyyy hh:mm` (bấm để mở lại lần thi đó), bộ luật, `28/30`, *✓ Đạt* hoặc *✕ Không đạt* kèm *Sai câu điểm liệt* / *Dưới {passMark} câu đúng*. **Xóa lịch sử** hỏi lại và nói mất bao nhiêu bài. Trống: một dòng mời làm đề đầu tiên.
+- **Ôn tập theo chương**: mỗi chương với số câu và số câu trong đề, thêm dòng **Câu điểm liệt**; mỗi dòng có **Ôn tập**.
+
+### Thi `#/m/<id>/exam`
+
+**Thi đề mới** rút mỗi lượt `count` câu ngẫu nhiên không lặp, rồi trộn thứ tự cả đề để vị trí không lộ câu điểm liệt. Đề lưu `id` bộ luật và chấm theo đúng bộ đó. Trong lúc thi không có dấu hiệu câu điểm liệt nào.
+
+- **Vừa khít cửa sổ** ở mọi cỡ: trang không cuộn. Câu dài tự co chữ, khoảng cách và hình (tới khoảng 78%) để hiện đủ mọi đáp án; vẫn không vừa thì khung câu hỏi cuộn, và một nút nổi *↓ Còn đáp án 4 bên dưới* ghi đúng các đáp án đang khuất (bấm để cuộn tới), tự ẩn khi đã thấy hết. Không đáp án nào được khuất mà không báo. Luôn thấy: module, *Câu 7/30*, *Đã trả lời 12/30*, đồng hồ `mm:ss` (còn 60 giây: chuyển đỏ, đọc *Còn 1 phút*), **← Câu trước**, **⚐ Đánh dấu** / **⚑ Bỏ đánh dấu**, **Câu sau →**, **Nộp bài**.
+- Câu hỏi: nội dung, hình, đáp án là radio đánh số; chọn lại thì đổi.
+- **Phóng to hình** (ở thi, xem lại, ôn tập): bấm hình (biểu tượng kính lúp tròn ở mép góc trên bên phải, không che nội dung) mở hộp thoại hình to hết cỡ vừa màn hình, đúng tỉ lệ, khung ôm sát hình; **Đóng** hoặc Escape. Trên điện thoại chụm hai ngón để phóng thêm.
+- **Danh sách câu**: mỗi ô có ký hiệu và chữ cho trình đọc màn hình (đã/chưa trả lời, đánh dấu, đang xem); bấm để nhảy. Màn hình hẹp: một dải số cuộn ngang cạnh **Nộp bài**.
+- Phím tắt: `1`–`4`, `←` `→`, `F`.
+- **Nộp bài**: hộp thoại nói số câu chưa trả lời (tính sai), thời gian còn lại, *nộp xong không sửa được*; **Làm tiếp** / **Nộp bài, xem kết quả**.
+- **Hết giờ**: tự nộp, kể cả khi người học ở trang khác hay đã đóng trang (nộp khi trang mở lại, hoặc ở thao tác kế tiếp).
+- Đề lưu sau mỗi thao tác; tải lại thì làm tiếp, đồng hồ theo giờ bắt đầu. Rời đề bằng link trong trang: hộp thoại **Rời bài đang thi?** (**Ở lại làm bài** / **Rời trang**); tải lại hay đóng tab: trình duyệt hỏi lại.
+
+### Kết quả `#/m/<id>/h/<lần thi>`
+
+Mỗi bài nộp là một **lần thi** lưu trong lịch sử (bộ luật, câu, câu điểm liệt của đề, đáp án, giờ bắt đầu); `<lần thi>` là giờ bắt đầu. Nộp xong mở thẳng trang này.
+
+- Chấm: đúng khi chọn bằng `answer`, bỏ trống là sai. **Đạt** khi đúng ≥ `passMark` và, nếu `criticalFails`, không sai câu điểm liệt nào **của đề** (câu rút từ lượt `critical`).
+- *✓ ĐẠT* / *✕ KHÔNG ĐẠT*, `28/30 câu đúng`, và lý do: *Đúng 28/30 câu và không sai câu điểm liệt.* / *Sai câu điểm liệt (câu số 6)…* / *Đúng 24 câu, cần ít nhất 27.*; tự nộp vì hết giờ thì mở đầu *Hết giờ, bài đã tự nộp.*
+- **Con dê** cạnh phán quyết: đạt thì dê cười (pháo giấy) kèm một câu chúc mừng hài hước, rớt thì dê mếu (giọt nước mắt) kèm một câu an ủi hài hước (trượt vì câu điểm liệt có bộ câu riêng). Câu được chọn ngẫu nhiên theo lần thi, mở lại cùng lần thi thì giữ nguyên câu; đứng yên khi người dùng chọn giảm chuyển động.
+- Bảng **Câu sai**: số câu trong đề (bấm để mở câu đó khi xem lại), nội dung đầy đủ (*⚠ Điểm liệt* nếu có), đáp án đã chọn, đáp án đúng.
+- **Xem lại bài**, **Thi đề mới** (khi bộ đang chọn có cấu trúc đề), **Về module**.
+
+### Xem lại bài `#/m/<id>/h/<lần thi>/review`
+
+Cùng bố cục vừa khít như trang thi, mỗi lần một câu: *✓ Đúng* / *✕ Sai*, *⚠ Điểm liệt* nếu có, số câu trong bộ, nội dung, hình, đáp án với *✓ Đáp án đúng* và *✕ Bạn chọn*. **← Câu trước** / **Câu sau →** (và `←` `→`), lưới **Đúng sai từng câu** (✓ ✕ kèm chữ), điểm `28/30 đúng`, **Chỉ câu sai (n)** (tắt khi không sai câu nào; bật thì chỉ đi qua câu sai), **Về kết quả**.
+
+### Ôn tập `#/m/<id>/study/<chương>` và `…/study/critical`
+
+Thanh tiêu đề gọn (tên ngắn của chương, số câu, **Hiện mọi đáp án** / **Ẩn mọi đáp án**) cùng dải chuyển chương, dính đầu trang; tên đầy đủ của chương ở dưới. Mọi câu theo `id`: số trong bộ, nội dung, hình, đáp án ẩn (không có nút chọn). **Hiện đáp án** cho từng câu; lúc đó mới hiện *⚠ Điểm liệt* nếu có.
+
+## An toàn
+
+- Không có máy chủ của sản phẩm; `npm start` chỉ phục vụ trên `127.0.0.1`.
+- Không tài nguyên từ xa ngoài URL dữ liệu trong `config.json`; không gửi đáp án đi đâu.
+- Nội dung câu hỏi tới HTML chỉ qua `escape()`.

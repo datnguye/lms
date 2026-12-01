@@ -1,0 +1,227 @@
+import { chromium } from '@playwright/test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { after, before, test } from 'node:test';
+
+const ROOT = path.resolve(import.meta.dirname, '..', '..');
+const PORT = '4399';
+const URL = `http://127.0.0.1:${PORT}/`;
+const DATA = path.resolve(ROOT, process.env.LMS_DATA ?? '../lms-data');
+const QUESTIONS = JSON.parse(fs.readFileSync(path.join(DATA, 'b/questions.json'), 'utf8'));
+const KEY = 'lms:b:exam';
+let server;
+let browser;
+
+before(async () => {
+  server = spawn(process.execPath, [path.join(ROOT, 'docs/mockup/tools/serve.mjs'), '--port', PORT, '--data', DATA], { stdio: ['ignore', 'pipe', 'inherit'] });
+  await new Promise((resolve) => server.stdout.once('data', resolve));
+  browser = await chromium.launch();
+});
+
+after(async () => {
+  await browser.close();
+  server.kill();
+});
+
+async function freshPage(options = {}) {
+  const context = await browser.newContext(options);
+  if (options.now) await context.addInitScript(`{ const T = ${options.now}; const R = Date; globalThis.Date = class extends R { constructor(...a) { super(...(a.length ? a : [T + (R.now() - START)])); } static now() { return T + (R.now() - START); } }; var START = R.now(); }`);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('dialog', (dialog) => dialog.accept());
+  await page.goto(URL);
+  await page.waitForSelector('.loading', { state: 'detached' });
+  return Object.assign(page, { errors });
+}
+
+async function startExam(page) {
+  await page.click('a.btn.primary');
+  await page.click('#start-exam');
+  await page.waitForSelector('.q-text');
+  return page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY);
+}
+
+async function setExam(page, patch) {
+  await page.evaluate(([key, value]) => localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), ...value })), [KEY, patch]);
+  await page.reload();
+  await page.waitForSelector('.loading', { state: 'detached' });
+}
+
+const rightAnswers = (exam, except = []) => Object.fromEntries(exam.ids.filter((id) => !except.includes(id)).map((id) => [id, QUESTIONS[id - 1].answer]));
+const wrongAnswer = (id) => (QUESTIONS[id - 1].answer % QUESTIONS[id - 1].options.length) + 1;
+
+async function submit(page) {
+  await page.click('#submit');
+  await page.click('#dlg-submit');
+  await page.waitForSelector('#h-verdict');
+  return page.textContent('#main');
+}
+
+test('a learner takes an exam and only sees the verdict after submitting', async () => {
+  const page = await freshPage();
+  const exam = await startExam(page);
+  assert.equal(exam.ids.length, 30);
+  assert.equal(exam.criticalIds.length, 1);
+  assert.match(await page.textContent('#main'), /Câu 1\/30/);
+  assert.doesNotMatch(await page.textContent('#main'), /ĐẠT|Điểm liệt/);
+  await page.click('input[data-answer="1"]');
+  await page.keyboard.press('ArrowRight');
+  assert.match(await page.textContent('#main'), /Câu 2\/30/);
+  await setExam(page, { answers: rightAnswers(exam) });
+  assert.match(await submit(page), /✓ ĐẠT[\s\S]*30\/30/);
+  await page.click('#start-exam');
+  await page.waitForSelector('.q-text');
+  assert.match(await page.textContent('#main'), /Câu 1\/30/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('a wrong critical question fails a 29/30 exam', async () => {
+  const page = await freshPage();
+  const exam = await startExam(page);
+  const [critical] = exam.criticalIds;
+  await setExam(page, { answers: { ...rightAnswers(exam), [critical]: wrongAnswer(critical) } });
+  assert.match(await submit(page), /KHÔNG ĐẠT[\s\S]*29\/30[\s\S]*Sai câu điểm liệt/);
+});
+
+test('26 right fails on score', async () => {
+  const page = await freshPage();
+  const exam = await startExam(page);
+  const misses = exam.ids.filter((id) => !exam.criticalIds.includes(id)).slice(0, 4);
+  await setExam(page, { answers: rightAnswers(exam, misses) });
+  assert.match(await submit(page), /KHÔNG ĐẠT[\s\S]*26\/30[\s\S]*cần ít nhất 27/);
+});
+
+test('a reload resumes the exam and the timer submits when time runs out', async () => {
+  const page = await freshPage();
+  await startExam(page);
+  await page.click('input[data-answer="2"]');
+  await page.reload();
+  assert.match(await page.textContent('#main'), /Đã trả lời 1\/30/);
+  await setExam(page, { startedAt: Date.now() - 21 * 60 * 1000 });
+  await page.waitForSelector('#h-verdict', { timeout: 10000 });
+  assert.match(await page.textContent('#main'), /KHÔNG ĐẠT/);
+  await page.click('a[href$="#/m/b"]');
+  await page.waitForSelector('#h-hist');
+  assert.match(await page.textContent('#main'), /✕ Không đạt.*(Dưới 27 câu đúng|Sai câu điểm liệt)/);
+});
+
+for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
+  test(`the exam page fits a ${width}x${height} window on every question`, async () => {
+    const page = await freshPage({ viewport: { width, height } });
+    const exam = await startExam(page);
+    for (let i = 0; i < exam.ids.length; i += 1) {
+      const scroll = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight, document.documentElement.scrollWidth, innerWidth]);
+      assert.ok(scroll[0] <= scroll[1] + 1 && scroll[2] <= scroll[3] + 1, `question ${i + 1}: page is ${scroll[2]}x${scroll[0]} in ${scroll[3]}x${scroll[1]}`);
+      assert.ok(await page.isVisible('#next') && await page.isVisible('#submit'), `question ${i + 1}: controls off screen`);
+      const pointed = await page.waitForFunction(() => {
+        const body = document.querySelector('.q-body');
+        const more = document.getElementById('more-below');
+        const edge = body.getBoundingClientRect().bottom - (more.hidden ? 0 : more.offsetHeight + 8);
+        const below = [...body.querySelectorAll('.option')].map((o, n) => (o.getBoundingClientRect().bottom > edge + 1 ? n + 1 : 0)).filter(Boolean);
+        return !below.length || (!more.hidden && more.textContent.includes(`Còn đáp án ${below.join(', ')} bên dưới`));
+      }, null, { timeout: 2000 }).then(() => true, () => false);
+      assert.ok(pointed, `question ${i + 1}: an answer stays hidden without a pointer`);
+      if (i < exam.ids.length - 1) await page.click('#next');
+    }
+  });
+}
+
+test('review shows one question at a time with the right answer, fits the window, and steps through wrong ones', async () => {
+  const page = await freshPage({ viewport: { width: 390, height: 844 } });
+  const exam = await startExam(page);
+  const misses = exam.ids.slice(3, 5);
+  await setExam(page, { answers: rightAnswers(exam, misses) });
+  await submit(page);
+  await page.click(`[data-review="4"]`);
+  await page.waitForSelector('#rv-next');
+  assert.match(await page.textContent('.q-num'), /Câu 5\/30/);
+  assert.equal(await page.locator('.review-item, .q-body').count(), 1);
+  assert.equal(await page.locator('.option.right').count(), 1);
+  assert.equal(await page.locator('.nav-grid .right').count() + await page.locator('.nav-grid .wrong').count(), 30);
+  await page.click('#only-wrong');
+  await page.click('#rv-prev');
+  assert.match(await page.textContent('.q-num'), /Câu 4\/30/);
+  assert.ok(await page.isDisabled('#rv-prev'));
+  const size = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
+  assert.ok(size[0] <= size[1] + 1, `review page is ${size[0]} tall in ${size[1]}`);
+});
+
+test('a broken saved exam shows nothing running instead of crashing', async () => {
+  const page = await freshPage();
+  await startExam(page);
+  await setExam(page, { rule: 'gone' });
+  assert.match(await page.textContent('#main'), /Không có bài thi đang làm/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('a second tab cannot change or resubmit a submitted exam', async () => {
+  const page = await freshPage();
+  const exam = await startExam(page);
+  await setExam(page, { answers: rightAnswers(exam) });
+  const second = await page.context().newPage();
+  await second.goto(`${URL}#/m/b/exam`);
+  await second.waitForSelector('.q-text');
+  await submit(page);
+  await second.click('input[data-answer="1"]');
+  await second.click('#submit').catch(() => {});
+  const history = await page.evaluate(() => JSON.parse(localStorage.getItem('lms:b:history')));
+  assert.equal(history.length, 1);
+  assert.equal(history[0].correct, 30);
+});
+
+test('before 01/03/2027 the new rules are announced; after, the exam waits for a published draw', async () => {
+  const before = await freshPage({ now: Date.parse('2027-02-28T09:00:00+07:00') });
+  assert.match(await before.textContent('#main'), /Từ 01\/03\/2027 đề thi đổi: 50 câu trong 33 phút, đạt từ 45, bỏ câu điểm liệt/);
+  const after = await freshPage({ now: Date.parse('2027-03-01T09:00:00+07:00') });
+  await after.click('a.btn.primary');
+  await after.waitForSelector('#h-rules');
+  assert.match(await after.textContent('#main'), /Thông tư 108\/2026[\s\S]*Đang áp dụng[\s\S]*chưa công bố cấu trúc đề/);
+  assert.ok(await after.isDisabled('button:has-text("Thi đề mới")'));
+  assert.deepEqual(after.errors, []);
+});
+
+test('every history row opens that attempt\'s result and review', async () => {
+  const page = await freshPage();
+  const first = await startExam(page);
+  await setExam(page, { answers: rightAnswers(first) });
+  await submit(page);
+  await page.click('#start-exam');
+  await page.waitForSelector('.q-text');
+  const second = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY);
+  await setExam(page, { answers: rightAnswers(second, second.ids.slice(0, 5)) });
+  await submit(page);
+  await page.goto(`${URL}#/m/b`);
+  await page.waitForSelector('#h-hist');
+  const rows = page.locator('#h-hist ~ .table-wrap tbody a');
+  assert.equal(await rows.count(), 2);
+  await rows.nth(1).click();
+  await page.waitForSelector('#h-verdict');
+  assert.match(await page.textContent('#main'), /✓ ĐẠT[\s\S]*30\/30/);
+  await page.click('a.btn[href$="/review"]');
+  await page.waitForSelector('#rv-next');
+  assert.match(await page.textContent('#main'), /Xem lại bài · 30\/30/);
+  await page.click('a.btn[href*="/h/"]:not([href$="/review"])');
+  await rows.first().waitFor({ state: 'detached' }).catch(() => {});
+  await page.goto(`${URL}#/m/b`);
+  await page.locator('#h-hist ~ .table-wrap tbody a').first().click();
+  await page.waitForSelector('#h-verdict');
+  assert.match(await page.textContent('#main'), /KHÔNG ĐẠT[\s\S]*25\/30/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('a question image opens larger in a dialog and closes with Escape', async () => {
+  const page = await freshPage({ viewport: { width: 390, height: 844 } });
+  const exam = await startExam(page);
+  const withImage = exam.ids.findIndex((id) => QUESTIONS[id - 1].image);
+  await page.click(`[data-goto="${withImage}"]`);
+  await page.click('[data-zoom]');
+  await page.waitForSelector('dialog[open] .zoom-img');
+  const [small, large] = await page.evaluate(() => [document.querySelector('.q-img').getBoundingClientRect().width, document.querySelector('.zoom-img').getBoundingClientRect().width]);
+  assert.ok(large > small, `zoomed ${large} is not larger than ${small}`);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.isVisible('dialog[open]'), false);
+  assert.deepEqual(page.errors, []);
+});

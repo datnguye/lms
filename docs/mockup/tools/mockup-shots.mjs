@@ -62,7 +62,7 @@ async function shootPhones(browser, only) {
     for (const [name, scenario, route, clicks, theme] of VIEWS.filter(([name]) => /^(drive|sim)/.test(name) && (!only || name.includes(only))).flatMap((v) => ['dark', 'light'].map((th) => [...v, th]))) {
       const label = `${name}-${kind}${theme === 'light' ? '-light' : ''}`;
       await openView(page, scenario, theme, route, []);
-      if (clicks.length && (await page.isVisible('#portrait-ok'))) await page.click('#portrait-ok');
+      if (name !== 'drive-rotate' && (await page.isVisible('#portrait-ok'))) await page.click('#portrait-ok');
       for (const selector of clicks) await page.click(selector);
       await page.waitForTimeout(150);
       await page.screenshot({ path: shot(label) });

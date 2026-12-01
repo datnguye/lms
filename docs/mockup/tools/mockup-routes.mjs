@@ -32,6 +32,7 @@ export const VIEWS = [
   ['drive-kerb', 'drive-kerb', '', []],
   ['drive-kerb-out', 'drive-kerb-out', '', []],
   ['drive-portrait', 'drive-portrait', '', []],
+  ['drive-rotate', 'drive-b4', '', []],
   ['drive-tutorial-done', 'drive-tutorial-done', '', []],
   ['drive-start', 'drive-start', '', []],
   ['drive-b4', 'drive-b4', '', []],

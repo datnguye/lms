@@ -1,6 +1,6 @@
 import { currentRuleSet, failReason, resultReason, score, upcomingRuleSets } from '../business/exam.js';
 import { isValidAttempt, ruleById } from '../business/progress.js';
-import { esc, fmtDate, fmtDateTime, mmss } from './format.js';
+import { ICON, esc, fmtDate, fmtDateTime, mmss } from './format.js';
 
 const critCount = (rule) => rule.draw?.find((d) => d.from === 'critical')?.count ?? 0;
 const attemptHref = (m, exam) => `#/m/${m.id}/h/${exam.startedAt}`;
@@ -198,7 +198,7 @@ export function resultView(ctx, m, key) {
       <p class="score">${result.correct}/${exam.ids.length} câu đúng</p>
       <p>${esc(reason)}</p>
       <div class="mascot ${result.passed ? 'happy' : 'sad'}">${result.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(goatLine(result, exam.startedAt))}</p></div>
-      <div class="row" style="justify-content:center"><a class="btn primary" href="${attemptHref(m, exam)}/review" data-review="0">Xem lại bài</a>${ctx.progress.selectedRule(m).draw ? '<button id="start-exam">Thi đề mới</button>' : ''}<a class="btn" href="#/m/${m.id}">Về module</a><button id="share-result">📷 Chia sẻ ảnh kết quả</button></div>
+      <div class="row" style="justify-content:center"><a class="btn primary" href="${attemptHref(m, exam)}/review" data-review="0">Xem lại bài</a>${ctx.progress.selectedRule(m).draw ? '<button id="start-exam">Thi đề mới</button>' : ''}<a class="btn" href="#/m/${m.id}">Về module</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button></div>
     </section>
     <section class="panel" aria-labelledby="h-wrong"><h2 id="h-wrong">Câu sai (${wrong.length})</h2>
       ${wrong.length ? `<div class="table-wrap"><table><thead><tr><th class="num">Câu</th><th>Nội dung</th><th class="num">Bạn chọn</th><th class="num">Đáp án</th></tr></thead><tbody>${wrong.map((row) => {

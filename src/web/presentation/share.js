@@ -1,6 +1,6 @@
 import { resultReason, score } from '../business/exam.js';
 import { ruleById } from '../business/progress.js';
-import { esc, fmtDateTime } from './format.js';
+import { ICON, esc, fmtDateTime } from './format.js';
 import { goatLine, goatSvg } from './views.js';
 
 const FILE = 'ket-qua-on-thi-bang-lai.png';
@@ -117,6 +117,6 @@ export async function sharePicture(summary) {
   const native = Boolean(file && navigator.canShare?.({ files: [file] }));
   const html = `<h2 id="dlg-title">Chia sẻ ảnh kết quả</h2><img class="share-img" src="${url}" alt="Ảnh kết quả: ${esc(summary.title)}, ${summary.passed ? 'đạt' : 'không đạt'}, ${esc(summary.score)}">
     <p class="muted">${native ? 'Chọn Facebook (hoặc ứng dụng khác) trong bảng chia sẻ của máy.' : 'Trình duyệt này không chia sẻ ảnh thẳng được: tải ảnh về rồi đăng lên Facebook như một ảnh bình thường.'}${summary.site ? ' Ảnh ghi địa chỉ trang, không có câu hỏi hay đáp án.' : ' Ảnh không có câu hỏi hay đáp án.'}</p>
-    <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">Đóng</button><a class="btn" id="share-download" href="${url}" download="${FILE}">⬇ Tải ảnh</a>${native ? '<button class="primary" id="share-native">Chia sẻ ảnh</button>' : ''}</div>`;
+    <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">Đóng</button><a class="btn" id="share-download" href="${url}" download="${FILE}">${ICON.download}Tải ảnh</a>${native ? `<button class="primary" id="share-native">${ICON.share}Chia sẻ ảnh</button>` : ''}</div>`;
   return { file, html, focusId: native ? 'share-native' : 'share-download' };
 }

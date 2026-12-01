@@ -165,8 +165,11 @@ test('the result can be shared as a 1080x1080 picture with the site address', as
   const exam = await startExam(page);
   await setExam(page, { answers: rightAnswers(exam) });
   await submit(page);
+  assert.equal(await page.locator('#share-result svg.icon').count(), 1);
   await page.click('#share-result');
   await page.waitForSelector('dialog[open] .share-img');
+  assert.equal(await page.locator('#share-download svg.icon').count(), 1);
+  for (const where of ['#share-result', 'dialog[open]']) assert.doesNotMatch(await page.textContent(where), /\p{Extended_Pictographic}/u, `emoji in ${where}`);
   const image = await page.$eval('.share-img', (img) => ({ alt: img.alt, src: img.src.slice(0, 22), width: img.naturalWidth, height: img.naturalHeight }));
   assert.deepEqual(image, { alt: 'Ảnh kết quả: Lý thuyết · Hạng B, đạt, 30/30 câu đúng', src: 'data:image/png;base64,', width: 1080, height: 1080 });
   const drawn = await page.evaluate(() => globalThis.drawnText.join(' | '));

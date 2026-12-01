@@ -16,11 +16,11 @@ Thi thử đạt thì người học muốn khoe lên Facebook, thi trượt th�
 
 ## Đề xuất
 
-- Trang **Kết quả** có thêm nút **📷 Chia sẻ ảnh kết quả**.
+- Trang **Kết quả** có thêm nút **Chia sẻ ảnh kết quả**.
 - Bấm thì vẽ trong trình duyệt một ảnh vuông 1080×1080 (canvas). Ảnh gồm: *Lý thuyết · {tên ngắn module}*, *✓ ĐẠT* / *✕ KHÔNG ĐẠT*, `28/30 câu đúng`, tên bộ luật, đúng câu lý do như trên trang, ngày giờ của lần thi, con dê và câu của nó như trên trang (mặt dê, bong bóng thoại), logo trang cạnh chữ *Ôn thi bằng lái* và dòng địa chỉ trang lấy từ `config.json` › `site` (*thibanglai.datnguye.me*, chữ in trên ảnh).
 - Ảnh không có câu hỏi hay đáp án.
 - Hộp thoại xem trước ảnh có `alt` nói kết quả, và hai nút:
-  - **⬇ Tải ảnh**: tải tệp PNG `ket-qua-on-thi-bang-lai.png`.
+  - **Tải ảnh**: tải tệp PNG `ket-qua-on-thi-bang-lai.png`.
   - **Chia sẻ ảnh**: chỉ hiện khi `navigator.canShare({ files })` đúng; mở bảng chia sẻ của máy.
 - Trình duyệt không chia sẻ tệp được thì hộp thoại nói: *Trình duyệt này không chia sẻ ảnh thẳng được: tải ảnh về rồi đăng lên Facebook như một ảnh bình thường.*
 - Ảnh chỉ rời máy khi người học tự chia sẻ hay tải về; trang không gửi gì đi.
@@ -29,7 +29,7 @@ Thi thử đạt thì người học muốn khoe lên Facebook, thi trượt th�
 
 Áp vào `docs/agentic/spec.md`:
 
-- *Kết quả*: dòng **📷 Chia sẻ ảnh kết quả**.
+- *Kết quả*: dòng **Chia sẻ ảnh kết quả**.
 - *Quyền riêng tư*: ảnh kết quả được vẽ trong trình duyệt và chỉ rời máy khi người học tự chia sẻ hay tải về.
 - *An toàn*: ngoại lệ của câu *code của trang không gửi đáp án hay tiến độ đi đâu*.
 
@@ -37,8 +37,8 @@ Thi thử đạt thì người học muốn khoe lên Facebook, thi trượt th�
 
 - Unit, `business/exam.js` › `resultReason`: một bảng trường hợp (đạt có và không có điểm liệt, trượt vì câu điểm liệt, trượt vì điểm, tự nộp vì hết giờ). Trang kết quả và ảnh dùng chung hàm này, nên câu lý do luôn giống nhau.
 - E2E, `test/e2e/exam.e2e.mjs`:
-  - nộp bài rồi bấm **📷 Chia sẻ ảnh kết quả**: thấy hộp thoại có ảnh PNG 1080×1080 và `alt` đúng kết quả;
-  - **⬇ Tải ảnh** tải ra tệp PNG;
+  - nộp bài rồi bấm **Chia sẻ ảnh kết quả**: thấy hộp thoại có ảnh PNG 1080×1080 và `alt` đúng kết quả;
+  - **Tải ảnh** tải ra tệp PNG;
   - không có **Chia sẻ ảnh** khi `canShare` sai;
   - khi `canShare` đúng (giả lập): **Chia sẻ ảnh** gọi `navigator.share` với đúng một tệp `image/png`;
   - ảnh có dòng *thibanglai.datnguye.me* và không có `http` hay `www.`, kiểm qua dữ liệu vẽ được ghi lại.

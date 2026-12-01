@@ -1,6 +1,10 @@
 /** Every mockup view to screenshot and every journey to walk: [name, scenario, route, clicks or steps]. */
 export const VIEWS = [
   ['catalog', 'catalog', '', []],
+  ['ads-consent', 'ads-consent', '', []],
+  ['ads-catalog', 'ads-catalog', '', []],
+  ['ads-result', 'ads-result', '', []],
+  ['privacy', 'privacy', '', []],
   ['module', 'module', '', []],
   ['module-empty', 'module-empty', '', []],
   ['module-after-change', 'module-after-change', '', []],
@@ -20,6 +24,15 @@ export const VIEWS = [
 ];
 
 export const JOURNEYS = [
+  ['ads-consent', 'ads-consent', '', [
+    ['no ad before choosing', 'absent:.ad-slot'],
+    ['choose standard', '[data-consent="standard"]'],
+    ['ad appears', '.ad-slot', 'see'],
+    ['open settings', '#ads-settings'],
+    ['refuse', '[data-consent="none"]'],
+    ['ad gone', 'absent:.ad-slot'],
+    ['privacy page', 'a[href="#/privacy"]'],
+  ]],
   ['take-exam', 'catalog', '', [
     ['enter module', 'a.btn.primary'],
     ['start', '#start-exam'],

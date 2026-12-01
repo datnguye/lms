@@ -1,12 +1,13 @@
+import { adSlot, isNarrower, showConsentBar } from '../business/consent.js';
 import { score } from '../business/exam.js';
 import { ruleById } from '../business/progress.js';
 import { createServices } from '../business/services.js';
 import { mmss } from './format.js';
-import { catalogView, clearDialog, examView, header, leaveDialog, moduleView, resultView, reviewIndexes, reviewView, studyQuestions, studyView, submitDialog, zoomDialog } from './views.js';
+import { catalogView, clearDialog, consentBar, examView, header, leaveDialog, moduleView, navGrid, privacyView, resultView, reviewIndexes, reviewView, siteFooter, studyQuestions, studyView, submitDialog, zoomDialog } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
-const { progress } = services;
-const ui = { theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false };
+const { progress, consent } = services;
+const ui = { adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false };
 const ctx = { ui, progress, imageUrl: services.imageUrl, catalog: { base: '', modules: [], refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
 const $ = (id) => document.getElementById(id);
@@ -16,20 +17,85 @@ const mod = (id) => ctx.catalog.modules.find((m) => m.id === id);
 const currentModule = () => mod(route()[1]);
 const onReview = () => route()[2] === 'h' && route()[4] === 'review';
 const attemptHref = (m, exam) => `#/m/${m.id}/h/${exam.startedAt}`;
+const ADS_SCRIPT = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
+
+/** The page kind of the current route, as the business layer names it. */
+function pageOf() {
+  const [top, , page, , sub] = route();
+  if (top === 'privacy') return 'privacy';
+  if (top !== 'm') return 'catalog';
+  if (page === 'h') return sub === 'review' ? 'review' : 'result';
+  return ['exam', 'study'].includes(page) ? page : 'module';
+}
+
+function loadAdsScript(choice) {
+  window.adsbygoogle = window.adsbygoogle || [];
+  window.adsbygoogle.requestNonPersonalizedAds = choice === 'standard' ? 1 : 0;
+  if (document.querySelector(`script[src^="${ADS_SCRIPT}"]`)) return;
+  const script = document.createElement('script');
+  script.async = true;
+  script.crossOrigin = 'anonymous';
+  script.src = `${ADS_SCRIPT}?client=${encodeURIComponent(ctx.catalog.ads.client)}`;
+  document.head.append(script);
+}
+
+function adNode(slot) {
+  const aside = document.createElement('aside');
+  aside.className = 'ad-slot';
+  aside.setAttribute('aria-label', 'Quảng cáo');
+  const label = document.createElement('span');
+  label.className = 'ad-label';
+  label.textContent = 'Quảng cáo';
+  const ins = document.createElement('ins');
+  ins.className = 'adsbygoogle ad-box';
+  ins.style.display = 'block';
+  Object.assign(ins.dataset, { adClient: ctx.catalog.ads.client, adSlot: slot, adFormat: 'auto', fullWidthResponsive: 'true' });
+  aside.append(label, ins);
+  return aside;
+}
+
+/** The ad and footer live outside #app, so re-rendering a page never touches the ad: one request per visit to a page. */
+function syncTail(kind) {
+  const focus = ['exam', 'review'].includes(kind);
+  $('tail').hidden = focus;
+  $('tail-foot').innerHTML = focus ? '' : siteFooter(ctx);
+  const choice = consent.choice();
+  const slot = focus ? null : adSlot(kind, ctx.catalog.ads, choice);
+  const key = slot ? `${location.hash}|${slot}|${choice}` : '';
+  if (key === ui.adKey) return;
+  ui.adKey = key;
+  if (!slot) { $('tail-ad').replaceChildren(); return; }
+  loadAdsScript(choice);
+  $('tail-ad').replaceChildren(adNode(slot));
+  window.adsbygoogle.push({});
+}
+
+function chooseAds(choice) {
+  const before = consent.choice();
+  consent.choose(choice);
+  ui.adSettings = false;
+  if (isNarrower(before, choice)) { location.reload(); return; }
+  render();
+  announce(choice === 'none' ? 'Đã tắt quảng cáo' : 'Đã lưu lựa chọn quảng cáo');
+}
 
 function render() {
   document.documentElement.dataset.theme = ui.theme;
   const [top, id, page, arg] = route();
   const m = top === 'm' ? mod(id) : null;
   let body;
-  if (top !== 'm') body = catalogView(ctx);
+  if (top === 'privacy') body = privacyView(ctx);
+  else if (top !== 'm') body = catalogView(ctx);
   else if (!m) body = '<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>';
   else if (page === 'exam') body = examView(ctx, m);
   else if (page === 'h') body = (onReview() ? reviewView : resultView)(ctx, m, arg);
   else if (page === 'study') body = studyView(ctx, m, arg);
   else body = moduleView(ctx, m);
   const fitted = m && ((page === 'exam' && progress.running(m)) || (onReview() && progress.attempt(m, arg)));
-  $('app').innerHTML = `${header(ctx, m)}<main id="main" tabindex="-1" class="${fitted ? 'exam-page' : ''}">${body}</main>`;
+  const kind = pageOf();
+  const bar = showConsentBar(kind, ctx.catalog.ads, consent.choice(), ui.adSettings) ? consentBar() : '';
+  $('app').innerHTML = `${header(ctx, m)}<main id="main" tabindex="-1" class="${fitted ? 'exam-page' : ''}">${bar}${body}</main>`;
+  syncTail(kind);
   onRendered();
 }
 
@@ -68,6 +134,7 @@ function onRendered() {
 function go(hash, focusId = 'main') {
   if (location.hash !== hash) history.pushState(null, '', hash);
   ui.reveal = new Set();
+  ui.adSettings = false;
   render();
   $(focusId)?.focus();
 }
@@ -101,13 +168,31 @@ function stillRunning(m) {
   return false;
 }
 
+/** Refresh only what an answer or a flag changes: the options, the counter and the current cell; no re-render, no refit. */
+function patchExam(m, exam) {
+  const id = exam.ids[exam.current];
+  document.querySelectorAll('.q-body .option').forEach((option, i) => {
+    const chosen = exam.answers[id] === i + 1;
+    option.classList.toggle('chosen', chosen);
+    option.querySelector('input').checked = chosen;
+  });
+  $('answered').textContent = `${exam.ids.filter((x) => exam.answers[x]).length}/${exam.ids.length}`;
+  const focused = document.activeElement?.dataset?.goto;
+  const grid = document.createElement('div');
+  grid.innerHTML = navGrid(m, exam, 'exam');
+  document.querySelector('.nav-grid').replaceWith(grid.firstElementChild);
+  if (focused) document.querySelector(`[data-goto="${focused}"]`)?.focus();
+  const flagged = exam.flagged.includes(id);
+  $('flag').setAttribute('aria-pressed', String(flagged));
+  $('flag').textContent = flagged ? '⚑ Bỏ đánh dấu' : '⚐ Đánh dấu';
+}
+
 function answer(m, choice) {
   if (!stillRunning(m)) return;
   const exam = progress.answer(m, choice);
   if (!exam) return;
-  render();
+  patchExam(m, exam);
   announce(`Đã chọn đáp án ${choice} cho câu ${exam.current + 1}`);
-  document.querySelector(`input[data-answer="${choice}"]`)?.focus();
 }
 
 function move(m, index, focusSelector) {
@@ -162,13 +247,15 @@ function onClick(event) {
   }
   const m = currentModule();
   if (t.id === 'more-below') { document.querySelector('.q-body .option:last-child')?.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
+  if (t.dataset.consent) { chooseAds(t.dataset.consent); return; }
+  if (t.id === 'ads-settings') { ui.adSettings = true; render(); document.querySelector('[data-consent]')?.focus(); return; }
   if (t.dataset.review) ui.reviewAt = Number(t.dataset.review);
   if (t.id === 'dlg-leave') { $('dlg').close(); location.hash = t.dataset.href; }
   else if (t.id === 'dlg-cancel' || t.id === 'dlg-close') $('dlg').close();
   else if (t.id === 'theme') { ui.theme = progress.theme(ui.theme === 'dark' ? 'light' : 'dark'); render(); $('theme').focus(); }
   else if (t.id === 'start-exam') startExam(m);
   else if (t.id === 'prev' || t.id === 'next') { const exam = progress.running(m); if (exam) move(m, exam.current + (t.id === 'next' ? 1 : -1), `#${t.id}`); else render(); }
-  else if (t.id === 'flag') { if (stillRunning(m)) { progress.toggleFlag(m); render(); $('flag').focus(); } }
+  else if (t.id === 'flag') { if (stillRunning(m)) patchExam(m, progress.toggleFlag(m)); }
   else if (t.dataset.goto) { if (route()[2] === 'h') { ui.reviewAt = Number(t.dataset.goto); render(); document.querySelector(`[data-goto="${t.dataset.goto}"]`)?.focus(); } else move(m, Number(t.dataset.goto), `[data-goto="${t.dataset.goto}"]`); }
   else if (t.id === 'submit') { if (stillRunning(m)) openDialog(submitDialog(ctx, m, progress.running(m))); }
   else if (t.id === 'dlg-submit') { $('dlg').close(); submitExam(m); }
@@ -221,7 +308,7 @@ ui.theme = progress.theme() ?? (matchMedia('(prefers-color-scheme: light)').matc
 document.addEventListener('click', onClick);
 document.addEventListener('change', onChange);
 document.addEventListener('keydown', onKey);
-window.addEventListener('hashchange', () => { ui.reveal = new Set(); render(); });
+window.addEventListener('hashchange', () => { ui.reveal = new Set(); ui.adSettings = false; render(); });
 window.addEventListener('resize', fitQuestion);
 window.addEventListener('beforeunload', (event) => { if (runningHere()) event.preventDefault(); });
 ctx.catalog = await services.loadCatalog();

@@ -225,3 +225,134 @@ test('a question image opens larger in a dialog and closes with Escape', async (
   assert.equal(await page.isVisible('dialog[open]'), false);
   assert.deepEqual(page.errors, []);
 });
+
+test('answering and flagging update in place without rebuilding the question', async () => {
+  const page = await freshPage({ viewport: { width: 390, height: 844 } });
+  const exam = await startExam(page);
+  const withImage = exam.ids.findIndex((id) => QUESTIONS[id - 1].image);
+  await page.click(`[data-goto="${withImage}"]`);
+  await page.evaluate(() => { document.querySelector('.q-img').dataset.marker = 'same'; });
+  await page.click('input[data-answer="1"]');
+  await page.click('#flag');
+  const state = await page.evaluate((i) => ({
+    marker: document.querySelector('.q-img')?.dataset.marker,
+    chosen: [...document.querySelectorAll('.q-body .option')].map((o) => o.classList.contains('chosen')),
+    answered: document.getElementById('answered').textContent,
+    cell: document.querySelector(`[data-goto="${i}"]`).className,
+    flag: document.getElementById('flag').getAttribute('aria-pressed'),
+    theme: document.getElementById('theme').textContent.trim(),
+  }), withImage);
+  assert.equal(state.marker, 'same');
+  assert.equal(state.chosen[0], true);
+  assert.ok(state.chosen.slice(1).every((c) => !c));
+  assert.equal(state.answered, '1/30');
+  assert.match(state.cell, /answered/);
+  assert.match(state.cell, /flagged/);
+  assert.equal(state.flag, 'true');
+  assert.match(state.theme, /^[☀☾]$/);
+  assert.deepEqual(page.errors, []);
+});
+
+/** Stands in for adsbygoogle.js: every push fills each empty slot with an iframe, as AdSense does. */
+const ADS_STUB = `window.__adsScript = true;
+(() => {
+  const queue = window.adsbygoogle;
+  const fill = () => document.querySelectorAll('ins.adsbygoogle:not([data-filled])').forEach((ins, n) => {
+    ins.dataset.filled = '1';
+    const frame = document.createElement('iframe');
+    frame.src = 'https://ad-frame.test/' + ins.dataset.adSlot + '?' + Date.now() + n;
+    ins.append(frame);
+  });
+  queue.push = (...items) => { fill(); return Array.prototype.push.apply(queue, items); };
+  fill();
+})();`;
+const ADS = { client: 'ca-pub-0000000000000000', slots: { catalog: '111', module: '222', result: '333', study: '444' } };
+
+/** A page whose config enables ads, with every Google request stubbed and counted. */
+async function adsPage(options = {}) {
+  const context = await browser.newContext(options);
+  const page = await context.newPage();
+  const errors = [];
+  const google = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await context.route('**/config.json', (route) => route.fulfill({ json: { data: 'lms-data/', ads: ADS } }));
+  const frames = [];
+  await context.route(/googlesyndication\.com/, (route) => { google.push(route.request().url()); return route.fulfill({ contentType: 'text/javascript', body: ADS_STUB }); });
+  await context.route(/ad-frame\.test/, (route) => { frames.push(route.request().url()); return route.fulfill({ contentType: 'text/html', body: '<p>ad</p>' }); });
+  await page.goto(URL);
+  await page.waitForSelector('.loading', { state: 'detached' });
+  return Object.assign(page, { errors, google, frames });
+}
+
+test('with ads configured, nothing from Google loads before a choice and the bar never shows on exam pages', async () => {
+  const page = await adsPage();
+  assert.ok(await page.isVisible('.consent-bar'));
+  assert.equal(await page.locator('.ad-slot').count(), 0);
+  await page.click('a.btn.primary');
+  await page.click('#start-exam');
+  await page.waitForSelector('.q-text');
+  assert.equal(await page.isVisible('.consent-bar'), false);
+  assert.deepEqual(page.google, []);
+  assert.deepEqual(page.errors, []);
+});
+
+test('standard ads load non-personalized, one slot per page visit, none on the exam', async () => {
+  const page = await adsPage();
+  await page.click('[data-consent="standard"]');
+  await page.waitForSelector('.ad-slot ins[data-ad-slot="111"]');
+  assert.equal(await page.isVisible('.consent-bar'), false);
+  assert.equal(await page.evaluate(() => window.adsbygoogle.requestNonPersonalizedAds), 1);
+  assert.equal(page.google.length, 1);
+  const pushes = await page.evaluate(() => window.adsbygoogle.length);
+  await page.click('#theme');
+  assert.equal(await page.evaluate(() => window.adsbygoogle.length), pushes, 'a re-render must not request again');
+  await page.click('a.btn.primary');
+  await page.waitForSelector('.ad-slot ins[data-ad-slot="222"]');
+  await page.click('#start-exam');
+  await page.waitForSelector('.q-text');
+  assert.equal(await page.locator('.ad-slot').count(), 0);
+  assert.equal(await page.isVisible('#tail'), false);
+  assert.deepEqual(page.errors, []);
+});
+
+test('refusing after accepting reloads the page and leaves no Google script', async () => {
+  const page = await adsPage();
+  await page.click('[data-consent="personalized"]');
+  await page.waitForSelector('.ad-slot');
+  assert.equal(await page.evaluate(() => window.adsbygoogle.requestNonPersonalizedAds), 0);
+  await page.click('#ads-settings');
+  await Promise.all([page.waitForEvent('load'), page.click('[data-consent="none"]')]);
+  await page.waitForSelector('.loading', { state: 'detached' });
+  assert.equal(await page.locator('.ad-slot').count(), 0);
+  assert.equal(await page.evaluate(() => Boolean(window.__adsScript) || Boolean(document.querySelector('script[src*="googlesyndication"]'))), false);
+  assert.equal(await page.isVisible('.consent-bar'), false);
+});
+
+test('the privacy page explains data use and offers the ad settings', async () => {
+  const page = await adsPage({ viewport: { width: 390, height: 844 } });
+  await page.click('.consent-bar a[href="#/privacy"]');
+  await page.waitForSelector('.privacy');
+  assert.match(await page.textContent('.privacy'), /chỉ nằm trong trình duyệt[\s\S]*cookie[\s\S]*Rút lại đồng ý/);
+  assert.ok(await page.isVisible('.privacy #ads-settings'));
+  const size = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+  assert.ok(size[0] <= size[1] + 1);
+});
+
+test('re-rendering a page with an ad never reloads the ad', async () => {
+  const page = await adsPage();
+  await page.click('[data-consent="standard"]');
+  await page.click('a.btn.primary');
+  await page.click('a[href$="/study/1"]');
+  await page.waitForSelector('#tail-ad iframe');
+  await page.waitForTimeout(200);
+  const loads = page.frames.length;
+  await page.evaluate(() => { document.querySelector('#tail-ad iframe').dataset.marker = 'same'; });
+  await page.click('#theme');
+  await page.click('[data-reveal]');
+  await page.click('#reveal-all');
+  await page.waitForTimeout(200);
+  assert.equal(page.frames.length, loads, 'the ad iframe loaded again without navigation');
+  assert.equal(await page.evaluate(() => document.querySelector('#tail-ad iframe')?.dataset.marker), 'same');
+  assert.equal(await page.getAttribute('#tail-ad ins', 'data-ad-slot'), '444');
+  assert.deepEqual(page.errors, []);
+});

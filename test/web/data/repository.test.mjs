@@ -8,12 +8,18 @@ const DATA = 'https://data.example/lms';
 const table = (extra = {}) => ({ 'config.json': { data: DATA }, [`${DATA}/index.json`]: ['a', 'b', 'c'], [`${DATA}/a/module.json`]: { order: 1 }, [`${DATA}/a/questions.json`]: [], [`${DATA}/b/module.json`]: '{broken', [`${DATA}/b/questions.json`]: [], ...extra });
 
 test('load reads config, index and every module, keeping per-module failures', async () => {
-  const { base, entries } = await createRepository(fakeFetch(table())).load();
+  const { base, ads, entries } = await createRepository(fakeFetch(table())).load();
   assert.equal(base, `${DATA}/`);
+  assert.equal(ads, null);
   assert.deepEqual(entries[0], { id: 'a', module: { order: 1 }, questions: [] });
   assert.equal(entries[1].id, 'b');
   assert.match(entries[1].error, /JSON/);
   assert.deepEqual(entries[2], { id: 'c', error: `${DATA}/c/module.json: HTTP 404` });
+});
+
+test('ads come from config.json when set', async () => {
+  const ads = { client: 'ca-pub-1', slots: { catalog: '1' } };
+  assert.deepEqual((await createRepository(fakeFetch(table({ 'config.json': { data: DATA, ads } }))).load()).ads, ads);
 });
 
 test('a base that already ends with a slash is kept', async () => {

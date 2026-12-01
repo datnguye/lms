@@ -25,7 +25,7 @@ export function createRepository(fetch, configUrl = 'config.json') {
       const config = await getJson(configUrl);
       const base = config.data.endsWith('/') ? config.data : `${config.data}/`;
       const ids = await getJson(`${base}index.json`);
-      return { base, entries: await Promise.all(ids.map((id) => loadModule(base, id))) };
+      return { base, ads: config.ads ?? null, entries: await Promise.all(ids.map((id) => loadModule(base, id))) };
     },
     imageUrl: (base, moduleId, file) => `${base}${moduleId}/images/${encodeURIComponent(file)}`,
     isReadError: (error) => READ_ERRORS.some((type) => error instanceof type),

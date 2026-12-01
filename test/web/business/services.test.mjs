@@ -13,13 +13,14 @@ test('loadCatalog returns usable modules and refused ones', async () => {
     'd/bad/module.json': { order: 2, chapters: [], rules: [] }, 'd/bad/questions.json': [],
   }).loadCatalog();
   assert.equal(catalog.base, 'd/');
+  assert.equal(catalog.ads, null);
   assert.deepEqual(catalog.modules.map((m) => m.id), ['ok']);
   assert.deepEqual(catalog.refused.map((m) => m.id), ['bad']);
 });
 
 test('loadCatalog turns an unreadable index into one refused entry', async () => {
   const catalog = await services({ 'config.json': { data: 'd' } }).loadCatalog();
-  assert.deepEqual(catalog, { base: '', modules: [], refused: [{ id: 'index.json', problems: ['d/index.json: HTTP 404'] }] });
+  assert.deepEqual(catalog, { base: '', ads: null, modules: [], refused: [{ id: 'index.json', problems: ['d/index.json: HTTP 404'] }] });
 });
 
 test('loadCatalog rethrows what is not a read error', async () => {
@@ -30,5 +31,6 @@ test('loadCatalog rethrows what is not a read error', async () => {
 test('services expose progress and image URLs', () => {
   const s = services({});
   assert.equal(typeof s.progress.start, 'function');
+  assert.equal(s.consent.choice(), null);
   assert.equal(s.imageUrl('d/', 'm', 'x.webp'), 'd/m/images/x.webp');
 });

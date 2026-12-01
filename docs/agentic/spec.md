@@ -13,6 +13,7 @@
 - **Phát hành**: GitHub Pages tại <https://thibanglai.datnguye.me> khi `main` đổi và mọi kiểm tra xanh ([0007](decisions/0007-github-pages.md)). Dev: `npm start` phục vụ `src/web/` trên `127.0.0.1:4321`, dữ liệu từ bản clone `../lms-data`.
 - **Dữ liệu** ở repo riêng [lms-data](https://github.com/datnguye/lms-data); trang nạp từ URL trong `src/web/config.json`, mặc định `https://raw.githubusercontent.com/datnguye/lms-data/main/` ([0009](decisions/0009-data-repo.md)). Câu hỏi nguyên văn bản chính thức của Cục CSGT ([0005](decisions/0005-official-question-bank.md)).
 - **Tiến độ** chỉ trong `localStorage`; đáp án không rời trình duyệt ([0004](decisions/0004-progress-in-the-browser.md)).
+- **Quảng cáo** Google AdSense khi `config.json` có `ads`, chỉ sau khi người học chọn ở **Thanh hỏi ý quảng cáo** ([0011](decisions/0011-adsense-with-consent.md)).
 - **Giao diện**: tiếng Việt, Montserrat (400–800, đóng gói kèm, SIL OFL). Đỏ đen vintage, nhạt: đỏ son trầm trên nền đen ấm (tối) hoặc giấy ngà (sáng). Màu trạng thái luôn kèm chữ và ký hiệu (✓ ✕ ⚠ ⚑). Giao diện đã duyệt: `docs/mockup/lms.html`.
 - **Hình thương hiệu**: logo là con dê giơ tấm bằng lái, vẽ nét (`src/web/assets/brand/goat-licence.svg`, cũng là favicon). Thẻ module có huy hiệu mặt dê hai màu theo `art`: `car` (vô lăng, hai móng giữ lái) hoặc `motorbike` (mũ bảo hiểm, ghi-đông, hai móng giữ lái); vô lăng hay ghi-đông lắc nhẹ, đứng yên khi người dùng chọn giảm chuyển động.
 
@@ -22,10 +23,10 @@ Ba lớp, phụ thuộc một chiều **trình bày → nghiệp vụ → dữ l
 
 ```
 src/web/
-  index.html  config.json       trang; { "data": "<URL gốc của dữ liệu>" }
+  index.html  config.json       trang; { "data": "<URL gốc của dữ liệu>", "ads": { "client": "ca-pub-…", "slots": { "catalog": "…", "module": "…", "result": "…", "study": "…" } } | null }
   assets/                       style.css, fonts/, brand/
   presentation/                 app.js views.js format.js: DOM, định tuyến hash, sự kiện, đồng hồ
-  business/                     exam.js catalog.js progress.js services.js: luật thi, tiến độ; không DOM
+  business/                     exam.js catalog.js progress.js consent.js services.js: luật thi, tiến độ, lựa chọn quảng cáo; không DOM
   data/                         repository.js storage.js load-error.js: fetch, Web Storage; không luật
 lms-data/
   index.json                    danh sách id module
@@ -65,9 +66,24 @@ Theo ngày hôm nay (đồng hồ trình duyệt):
 
 Đầu mọi trang: logo và **Ôn thi bằng lái** (về danh mục), đường dẫn *Danh mục › tên module*, nút sáng/tối. Trong lúc nạp: logo nhún nhảy giữa màn hình và *Đang nạp đề…*.
 
+### Quảng cáo
+
+Chỉ khi `config.json` có `ads`; `ads: null` thì không có thanh hỏi ý, không ô quảng cáo, không tải gì của Google.
+
+- **Thanh hỏi ý quảng cáo**: khi chưa chọn, một dải ngay dưới đầu trang, nằm trong dòng chảy của trang nên đẩy nội dung xuống chứ không che gì; **không hiện** ở trang thi và xem lại bài (ở đó không có quảng cáo, và người học cần tập trung): *Trang miễn phí nhờ quảng cáo của Google. Bạn chọn:* **Đồng ý quảng cáo phù hợp với tôi** / **Chỉ quảng cáo thông thường** / **Không hiện quảng cáo**, cùng cỡ, cùng kiểu, cùng mức nổi bật; link **Quyền riêng tư** nằm sau ba nút. Chưa chọn thì không yêu cầu quảng cáo nào.
+- Lựa chọn lưu trong trình duyệt kèm thời điểm (`lms:consent`); **Cài đặt quảng cáo** (ở chân trang danh mục và trên trang **Quyền riêng tư**) mở lại thanh để đổi. *Chỉ quảng cáo thông thường* gửi yêu cầu không cá nhân hóa. Đổi sang lựa chọn hẹp hơn (*Không hiện quảng cáo*, hoặc từ phù hợp sang thông thường) thì trang tải lại để script đã chạy không còn trong trang.
+- **Vị trí**: mỗi trang được phép có đúng một ô, ở cuối trang ngay trên chân trang: danh mục, trang module, trang kết quả, ôn tập. **Không bao giờ** ở trang thi, xem lại bài, hộp thoại hay màn hình nạp. Ô và chân trang nằm ngoài phần nội dung được dựng lại, nên thao tác trong trang (đổi giao diện, hiện đáp án, đổi bộ luật, mở cài đặt) không tải lại quảng cáo.
+- Mỗi ô: nhãn *Quảng cáo* phía trên, giữ sẵn chiều cao tối thiểu để trang không xô lệch, cách mọi nút và đáp án ít nhất 24px. Ô chưa có quảng cáo thì để trống trong khung giữ chỗ, không thông báo lỗi.
+- Đổi trang: mỗi lần người học chuyển trang, ô của trang mới gửi đúng một yêu cầu; không tự làm mới theo thời gian, không tải lại khi trang dựng lại.
+- `ads.txt` (`google.com, pub-9818368894527523, DIRECT, f08c47fec0942fa0`) nằm ở `src/web/ads.txt`, lên `thibanglai.datnguye.me/ads.txt`; `datnguye.me/ads.txt` chuyển hướng 301 tới đó (URL Mappings của Squarespace).
+
+### Quyền riêng tư `#/privacy`
+
+Tiếng Việt, đọc được không cần đồng ý: tiến độ và đáp án chỉ ở trong trình duyệt và trang không gửi đi; khi có quảng cáo, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo (cá nhân hóa chỉ khi đồng ý), kèm link [Cài đặt quảng cáo của Google](https://adssettings.google.com) và cách người học rút lại đồng ý (nút **Cài đặt quảng cáo** ngay trên trang này); dữ liệu và hình ở lms-data; liên hệ chủ trang qua GitHub. Khi có quảng cáo, trang này có nút **Cài đặt quảng cáo** của riêng nó.
+
 ### Danh mục `#/`
 
-Chân trang ghi công (bắt buộc theo giấy phép code): *Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · github.com/datnguye · Hình minh họa © datnguye (CC BY-ND 4.0)*.
+Chân trang ghi công (bắt buộc theo giấy phép code), ở mọi trang trừ thi và xem lại bài: *Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · github.com/datnguye · Hình minh họa © datnguye (CC BY-ND 4.0)*, kèm link **Quyền riêng tư** và (khi có quảng cáo) **Cài đặt quảng cáo**.
 
 Mỗi module một thẻ theo `order`: huy hiệu, tên, tóm tắt, số câu hỏi, đề bao nhiêu câu trong bao nhiêu phút, điểm đạt, số câu điểm liệt, dòng báo luật sắp áp dụng, nút **Lý thuyết**, nút **Sa hình** (tắt, *sắp có*, khi `simulator` là `null`). Module bị từ chối hiện kèm lý do; không có module nào thì một dòng nói thêm module vào `lms-data`.
 
@@ -112,5 +128,5 @@ Thanh tiêu đề gọn (tên ngắn của chương, số câu, **Hiện mọi �
 ## An toàn
 
 - Không có máy chủ của sản phẩm; `npm start` chỉ phục vụ trên `127.0.0.1`.
-- Không tài nguyên từ xa ngoài URL dữ liệu trong `config.json`; không gửi đáp án đi đâu.
+- Không tài nguyên từ xa ngoài URL dữ liệu trong `config.json`, và script Google AdSense chỉ sau khi người học đồng ý ([0011](decisions/0011-adsense-with-consent.md)). Code của trang không gửi đáp án hay tiến độ đi đâu; script quảng cáo là bên thứ ba duy nhất chạy trong trang.
 - Nội dung câu hỏi tới HTML chỉ qua `escape()`.

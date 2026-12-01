@@ -14,3 +14,4 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0008](0008-coverage-pure-e2e-page.md) | Phủ 100% hàm thuần, trang đo bằng hành trình E2E | Chấp nhận |
 | [0009](0009-data-repo.md) | Dữ liệu module nằm ở repo riêng, trang nạp qua link raw đặt trong cấu hình | Chấp nhận |
 | [0010](0010-three-layers.md) | Mã nguồn chia ba lớp: trình bày, nghiệp vụ, dữ liệu | Chấp nhận |
+| [0011](0011-adsense-with-consent.md) | Quảng cáo Google AdSense, chỉ sau khi người học chọn (thay một phần 0002, 0009; thu hẹp 0004) | Chấp nhận |

@@ -35,7 +35,7 @@ export function header(ctx, m) {
   return `<header class="top">
     <a class="brand" href="#/">${ctx.template('logo')}Ôn thi bằng lái</a>
     <nav class="crumbs" aria-label="Vị trí">${m ? `<a href="#/">Danh mục</a> › <a href="#/m/${m.id}">${esc(m.short)}</a>` : 'Danh mục'}</nav>
-    <div class="top-tools"><button id="theme" aria-label="Đổi giao diện sáng/tối">${ctx.ui.theme === 'dark' ? '☀ Sáng' : '☾ Tối'}</button></div>
+    <div class="top-tools"><button id="theme" class="icon-btn" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối">${ctx.ui.theme === 'dark' ? '☀' : '☾'}</button></div>
   </header>`;
 }
 
@@ -72,8 +72,7 @@ export function catalogView(ctx) {
         <div class="row"><a class="btn primary" href="#/m/${m.id}">Lý thuyết</a>${m.simulator ? `<a class="btn" href="#/m/${m.id}/sim">Sa hình</a>` : `<button disabled aria-describedby="sim-note-${m.id}">Sa hình</button><span id="sim-note-${m.id}" class="muted">Mô phỏng sa hình: sắp có</span>`}</div>
       </div>
     </section>`;
-  }).join('')}${refusedHtml}</div>
-    <footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0)</footer>`;
+  }).join('')}${refusedHtml}</div>`;
 }
 
 function historyHtml(ctx, m) {
@@ -137,7 +136,7 @@ function questionHtml(ctx, m, q, label) {
   return `${label ? `<div class="q-num">${label}</div>` : ''}<p class="q-text" id="qt-${q.id}" tabindex="-1">${esc(q.text)}</p>${url ? `<button class="q-img-btn" data-zoom aria-label="Phóng to hình câu ${q.id}"><img class="q-img" srcset="${url} 2x" src="${url}" alt="Hình minh họa cho câu ${q.id}"><span class="zoom-hint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg></span></button>` : ''}`;
 }
 
-function navGrid(m, exam, mode) {
+export function navGrid(m, exam, mode) {
   return `<ol class="nav-grid">${exam.ids.map((id, i) => {
     const right = exam.answers[id] === m.questions[id - 1].answer;
     const flagged = exam.flagged.includes(id);
@@ -156,7 +155,7 @@ export function examView(ctx, m) {
   const last = exam.current === exam.ids.length - 1;
   return `<div class="exam-bar">
       <h1 class="grow" style="margin:0;font-size:1.2rem">Thi thử · ${esc(m.short)}</h1>
-      <span class="muted">Đã trả lời <b>${answered}/${exam.ids.length}</b></span>
+      <span class="muted">Đã trả lời <b id="answered">${answered}/${exam.ids.length}</b></span>
       <span class="timer ${left <= 60 ? 'low' : ''}" role="timer" aria-label="Thời gian còn lại ${mmss(left)}">⏱ ${mmss(left)}</span>
     </div>
     <div class="exam">
@@ -280,6 +279,24 @@ export function submitDialog(ctx, m, exam) {
 export function leaveDialog(href) {
   return `<h2 id="dlg-title">Rời bài đang thi?</h2><p>Bài vẫn tính giờ khi bạn rời đi; quay lại bằng <b>Làm tiếp đề đang thi</b> ở trang module. Hết giờ thì bài tự nộp.</p>
     ${dialogButtons('<button id="dlg-cancel">Ở lại làm bài</button>', `<button class="primary" id="dlg-leave" data-href="${esc(href)}">Rời trang</button>`)}`;
+}
+
+export function consentBar() {
+  return `<section class="consent-bar" aria-labelledby="consent-title"><p id="consent-title"><b>Trang miễn phí nhờ quảng cáo của Google.</b> Bạn chọn:</p>
+    <div class="consent-actions"><button data-consent="personalized">Đồng ý quảng cáo phù hợp với tôi</button><button data-consent="standard">Chỉ quảng cáo thông thường</button><button data-consent="none">Không hiện quảng cáo</button></div>
+    <p class="muted" style="margin:8px 0 0"><a href="#/privacy">Quyền riêng tư</a></p></section>`;
+}
+
+export function privacyView(ctx) {
+  return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
+    <p><b>Tiến độ và đáp án</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Code của trang không gửi chúng đi đâu.</p>
+    <p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://adssettings.google.com">Cài đặt quảng cáo của Google</a>.</p>
+    <p><b>Rút lại đồng ý</b> bất cứ lúc nào${ctx.catalog.ads ? ': <button id="ads-settings">Cài đặt quảng cáo</button>' : '.'}</p>
+    <p><b>Dữ liệu câu hỏi và hình</b> lấy từ <a href="https://github.com/datnguye/lms-data">lms-data</a>. Liên hệ chủ trang qua <a href="https://github.com/datnguye">GitHub</a>.</p></div>`;
+}
+
+export function siteFooter(ctx) {
+  return `Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0) · <a href="#/privacy">Quyền riêng tư</a>${ctx.catalog.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''}`;
 }
 
 export function zoomDialog(src, alt) {

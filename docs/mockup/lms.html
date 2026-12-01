@@ -229,6 +229,20 @@ dialog.zoom { max-width: 96vw; width: auto; padding: 12px; }
 .more-below { position: sticky; bottom: 6px; display: flex; margin: 8px auto 0; width: max-content; max-width: 100%; gap: 6px; border-radius: 999px; background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); box-shadow: 0 2px 8px rgb(0 0 0 / .35); animation: nudge 1.2s ease-in-out infinite alternate; }
 .more-below[hidden] { display: none; }
 @keyframes nudge { to { transform: translateY(3px); } }
+.consent-bar { border: 1px solid var(--line-strong); background: var(--panel-2); border-radius: 12px; padding: 12px 14px; margin: 0 0 16px; }
+.consent-bar p { margin: 0 0 10px; }
+.consent-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.consent-actions button { flex: 1 1 180px; justify-content: center; }
+.ad-slot { margin: 28px 0 0; }
+.ad-label { display: block; font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.ad-box { min-height: 250px; display: grid; place-items: center; border: 1px dashed var(--line-strong); border-radius: 10px; color: var(--muted); font-size: .9rem; text-align: center; padding: 12px; }
+.ad-li { border-top: 0 !important; }
+.linkish { min-height: 0; padding: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; font: inherit; font-size: inherit; cursor: pointer; }
+.privacy p { margin: 0; }
+.site-foot a, .site-foot .linkish { display: inline-block; white-space: nowrap; }
+button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.option:active { transform: scale(.995); }
+.icon-btn { width: 44px; min-width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 1.2rem; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
@@ -269,6 +283,10 @@ const MOTO_ART = `<svg class="goat-scene" viewBox="0 0 64 64" fill="none" stroke
 const IMG = (m, file) => `${window.LMS_DATA_BASE}${m.id}/images/${file}`;
 const SCENARIOS = [
   ['catalog', 'Danh mục'],
+  ['ads-consent', 'Quảng cáo: thanh hỏi ý'],
+  ['ads-catalog', 'Quảng cáo: danh mục (thông thường)'],
+  ['ads-result', 'Quảng cáo: trang kết quả'],
+  ['privacy', 'Quyền riêng tư'],
   ['module', 'Module, có lịch sử'],
   ['module-empty', 'Module, chưa thi lần nào'],
   ['module-after-change', 'Module, sau ngày đổi luật (02/03/2027)'],
@@ -354,7 +372,7 @@ function fakeHistory(m) {
 
 function scenario(name) {
   const m = MODULES[0];
-  S.scenario = name; S.today = name === 'module-after-change' ? '2027-03-02' : '2026-12-01'; S.pick = {}; S.exam = null; S.history = []; S.study = { reveal: new Set(), onlyWrong: false };
+  S.ads = name.startsWith('ads') || name === 'privacy'; S.consent = name === 'ads-catalog' || name === 'ads-result' ? 'standard' : null; S.scenario = name; S.today = name === 'module-after-change' ? '2027-03-02' : '2026-12-01'; S.pick = {}; S.exam = null; S.history = []; S.study = { reveal: new Set(), onlyWrong: false };
   if (!m) { S.route = '#/'; return; }
   const exam = drawExam(m, m.rules[0], seeded(7));
   const imageAt = exam.ids.findIndex((id) => qById(m, id).image);
@@ -362,10 +380,11 @@ function scenario(name) {
     catalog: '#/', module: `#/m/${m.id}`, 'module-empty': `#/m/${m.id}`, 'module-after-change': `#/m/${m.id}`,
     exam: `#/m/${m.id}/exam`, 'exam-image': `#/m/${m.id}/exam`, 'exam-time-low': `#/m/${m.id}/exam`, 'exam-confirm': `#/m/${m.id}/exam`,
     'result-pass': `#/m/${m.id}/result`, 'result-fail-score': `#/m/${m.id}/result`, 'result-fail-critical': `#/m/${m.id}/result`,
+    'ads-consent': '#/', 'ads-catalog': '#/', 'ads-result': `#/m/${m.id}/result`, privacy: '#/privacy',
     review: `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
   };
   S.route = routes[name];
-  if (name !== 'module-empty' && name !== 'catalog') S.history = fakeHistory(m);
+  if (!['module-empty', 'catalog', 'ads-consent', 'ads-catalog', 'privacy'].includes(name)) S.history = fakeHistory(m);
   if (name.startsWith('exam')) {
     S.exam = exam;
     exam.ids.slice(0, 11).forEach((id, i) => { if (i !== 4) exam.answers[id] = qById(m, id).answer; });
@@ -373,7 +392,7 @@ function scenario(name) {
     exam.current = name === 'exam-image' ? Math.max(imageAt, 0) : 11;
     if (name === 'exam-time-low') exam.secondsLeft = 45;
   }
-  if (name.startsWith('result') || name === 'review') {
+  if (name.startsWith('result') || name === 'review' || name === 'ads-result') {
     S.exam = exam;
     fillAnswers(m, exam, name === 'result-fail-score' ? 5 : 2, name === 'result-fail-critical');
     exam.submitted = true;
@@ -389,11 +408,27 @@ function header() {
     <div class="top-tools">
       <div class="scenario"><label for="scenario"><span class="long">Kịch bản </span>mockup</label>
         <select id="scenario">${S.scenario === 'custom' ? '<option value="custom" selected disabled>Tự thao tác</option>' : ''}${SCENARIOS.map(([v, l]) => `<option value="${v}" ${S.scenario === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-      <button id="theme" aria-label="Đổi giao diện sáng/tối">${S.theme === 'dark' ? '☀ Sáng' : '☾ Tối'}</button>
+      <button id="theme" class="icon-btn" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối">${S.theme === 'dark' ? '☀' : '☾'}</button>
     </div>
   </header>`;
 }
 
+function adSlot() {
+  if (!S.ads || !S.consent || S.consent === 'none') return '';
+  return `<aside class="ad-slot" aria-label="Quảng cáo"><span class="ad-label">Quảng cáo</span><div class="ad-box">Ô quảng cáo Google AdSense${S.consent === 'standard' ? ' (không cá nhân hóa)' : ''} · mockup</div></aside>`;
+}
+function consentBar() {
+  if (!S.ads || S.consent || /\/(exam|review)$/.test(S.route)) return '';
+  return `<section class="consent-bar" aria-labelledby="consent-title"><p id="consent-title"><b>Trang miễn phí nhờ quảng cáo của Google.</b> Bạn chọn:</p>
+    <div class="consent-actions"><button data-consent="personalized">Đồng ý quảng cáo phù hợp với tôi</button><button data-consent="standard">Chỉ quảng cáo thông thường</button><button data-consent="none">Không hiện quảng cáo</button></div><p class="muted" style="margin:8px 0 0"><a href="#/privacy">Quyền riêng tư</a></p></section>`;
+}
+function privacyView() {
+  return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
+    <p><b>Tiến độ và đáp án</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Trang không gửi chúng đi đâu.</p>
+    <p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://adssettings.google.com">Cài đặt quảng cáo của Google</a>.</p>
+    <p><b>Rút lại đồng ý</b> bất cứ lúc nào: ${S.ads ? '<button id="ads-settings">Cài đặt quảng cáo</button>' : 'bấm <b>Cài đặt quảng cáo</b>.'}</p>
+    <p><b>Dữ liệu câu hỏi và hình</b> lấy từ <a href="https://github.com/datnguye/lms-data">lms-data</a>. Liên hệ chủ trang qua <a href="https://github.com/datnguye">GitHub</a>.</p></div>`;
+}
 function catalogView() {
   if (!MODULES.length) return `<h1>Danh mục</h1><div class="empty">Chưa có module nào. Thêm module vào <span class="mono">lms-data</span>.</div>`;
   return `<h1>Danh mục</h1><p class="muted">Chọn một module để ôn tập và thi thử.</p><div class="stack">${MODULES.map((m) => `
@@ -412,7 +447,8 @@ function catalogView() {
         <div class="row"><a class="btn primary" href="#/m/${m.id}">Lý thuyết</a><button disabled aria-describedby="sim-note-${m.id}">Sa hình</button><span id="sim-note-${m.id}" class="muted">Mô phỏng sa hình: sắp có</span></div>
       </div>
     </section>`).join('')}</div>
-    <footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0)</footer>`;
+    ${adSlot()}
+    <footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0) · <a href="#/privacy">Quyền riêng tư</a>${S.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''}</footer>`;
 }
 
 function moduleView(m) {
@@ -444,7 +480,7 @@ function moduleView(m) {
       <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Số câu</th><th class="num hide-sm">Trong đề</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${m.chapters.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${m.questions.filter((q) => q.chapter === c.id).length}</td><td class="num hide-sm">${rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—'}</td><td><a href="#/m/${m.id}/study/${c.id}" aria-label="Ôn ${esc(c.name)}">Ôn tập</a></td></tr>`).join('')}
       <tr><td><span class="tag crit">⚠ Câu điểm liệt</span></td><td class="num">${crit}</td><td class="num hide-sm">${critCount(rule)}</td><td><a href="#/m/${m.id}/study/critical" aria-label="Ôn câu điểm liệt">Ôn tập</a></td></tr>
-      </tbody></table></div></section>`;
+      </tbody></table></div></section>${adSlot()}`;
 }
 
 function optionsHtml(m, q, chosen, mode) {
@@ -522,7 +558,7 @@ function resultView(m) {
       ${wrong.length ? `<div class="table-wrap"><table><thead><tr><th class="num">Câu</th><th>Nội dung</th><th class="num">Bạn chọn</th><th class="num">Đáp án</th></tr></thead><tbody>${wrong.map((x) => `
         <tr><td class="num"><a class="wrong-link" href="#/m/${m.id}/review" data-review="${e.ids.indexOf(x.q.id)}">${e.ids.indexOf(x.q.id) + 1}</a></td><td>${e.criticalIds.includes(x.q.id) ? '<span class="tag crit">⚠ Điểm liệt</span> ' : ''}${esc(x.q.text.slice(0, 110))}${x.q.text.length > 110 ? '…' : ''}</td><td class="num">${x.chosen ?? '—'}</td><td class="num">${x.q.answer}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="muted">Không sai câu nào.</p>'}
-    </section></div>`;
+    </section>${adSlot()}</div>`;
 }
 
 function reviewView(m) {
@@ -565,25 +601,26 @@ function studyView(m, key) {
   const title = critical ? 'Câu điểm liệt' : chapter.name;
   return `<div class="exam-bar"><h1 class="grow" style="margin:0">Ôn tập · ${esc(title)}</h1><span class="muted">${qs.length} câu</span><button id="reveal-all">${S.study.reveal.size ? 'Ẩn mọi đáp án' : 'Hiện mọi đáp án'}</button></div>
     <nav class="chips" aria-label="Chương" style="margin-bottom:16px">${m.chapters.map((c) => `<a class="btn" href="#/m/${m.id}/study/${c.id}" ${chapter && chapter.id === c.id ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>${esc(c.short)}</a>`).join('')}<a class="btn" href="#/m/${m.id}/study/critical" ${critical ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>⚠ Điểm liệt</a></nav>
-    <ol class="study-list panel">${qs.map((q) => {
+    <ol class="study-list panel">${qs.map((q, i) => {
       const shown = S.study.reveal.has(q.id);
       return `<li><div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}</div>
         ${questionHtml(m, q, '')}${optionsHtml(m, q, null, shown ? 'review' : 'study')}
         <button data-reveal="${q.id}" aria-expanded="${shown}" style="margin-top:10px">${shown ? 'Ẩn đáp án' : 'Hiện đáp án'}</button></li>`;
-    }).join('')}</ol>`;
+    }).join('')}</ol>${adSlot()}`;
 }
 
 function render() {
   document.documentElement.dataset.theme = S.theme;
   const parts = S.route.replace(/^#\/?/, '').split('/');
   let body;
-  if (parts[0] !== 'm') body = catalogView();
+  if (parts[0] === 'privacy') body = privacyView();
+  else if (parts[0] !== 'm') body = catalogView();
   else {
     const m = mod(parts[1]);
     if (!m) body = `<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>`;
     else body = { undefined: moduleView, exam: examView, result: resultView, review: reviewView, study: (mm) => studyView(mm, parts[3]) }[parts[2]]?.(m) ?? moduleView(m);
   }
-  document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) || (parts[2] === 'review' && S.exam?.submitted) ? 'exam-page' : ''}">${body}</main>`;
+  document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) || (parts[2] === 'review' && S.exam?.submitted) ? 'exam-page' : ''}">${consentBar()}${body}</main>`;
   if (S.scenario === 'exam-confirm' && S.exam && !S.exam.submitted && !document.getElementById('dlg').open) openConfirm();
   const qBody = document.querySelector('.exam-page .q-body');
   if (qBody) { fitQuestion(qBody); qBody.addEventListener('scroll', () => markHidden(qBody), { passive: true }); qBody.querySelector('img')?.decode().then(() => fitQuestion(qBody), () => fitQuestion(qBody)); document.fonts?.ready.then(() => fitQuestion(qBody)); }
@@ -649,6 +686,8 @@ document.addEventListener('click', (ev) => {
     dlg.showModal(); document.getElementById('dlg-cancel').focus(); return;
   }
   if (t.id === 'dlg-leave') { document.getElementById('dlg').close(); go(t.dataset.href); return; }
+  if (t.dataset.consent) { S.consent = t.dataset.consent; custom(); render(); announce(t.textContent); return; }
+  if (t.id === 'ads-settings') { S.consent = null; custom(); render(); document.querySelector('[data-consent]')?.focus(); return; }
   if (t.id === 'more-below') { document.querySelector('.q-body .option:last-child')?.scrollIntoView({ block: 'end' }); return; }
   if (t.dataset.review) S.reviewAt = Number(t.dataset.review);
   const m = mod(S.route.split('/')[2]) ?? MODULES[0];

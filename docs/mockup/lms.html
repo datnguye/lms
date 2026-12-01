@@ -486,12 +486,17 @@ html.driving { overscroll-behavior: none; }
   .drive-page .ready, .drive-page .tutorial { left: 50%; right: auto; top: 48px; bottom: auto; transform: translateX(-50%); width: min(340px, 40vw); max-height: calc(100% - 60px); overflow: auto; }
   .drive-page .ready { flex-direction: column; align-items: stretch; font-size: .82rem; }
 }
-@media (pointer: coarse) and (orientation: landscape) and (max-width: 760px), (pointer: coarse) and (orientation: landscape) and (max-height: 340px) { .drive-page .hud { left: 300px; right: 8px; } .drive-page .stage .minimap, .drive-page .hz-light { display: none; } }
-@media (pointer: coarse) { .stage:has(.toast) .gaps { visibility: hidden; } .drive-page .stage-tools { z-index: 5; } }
+@media (pointer: coarse) and (orientation: landscape) and (max-width: 760px), (pointer: coarse) and (orientation: landscape) and (max-height: 340px) { .drive-page .hud { left: 300px; right: 8px; } .drive-page .stage .minimap, .drive-page .hz-light { display: none; } .drive-page .stage .ready { max-height: calc(100% - 80px); } }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 340px) { .drive-page .stage .ready { max-height: 156px; } }
+.drive-page .stage-tools { z-index: 5; }
+@media (pointer: coarse) { .stage:has(.toast) .gaps, .stage:has(.toast) .tutorial { visibility: hidden; } }
 @media (pointer: coarse) { .stage:has(.gaps) .fault-log { display: none; } }
 @media (pointer: coarse) and (orientation: portrait), (max-width: 900px) and (orientation: portrait) {
   main.drive-page { display: flex; flex-direction: column; height: 100dvh; }
-  .drive-page .toast { z-index: 4; }
+  .drive-page .toast { z-index: 4; top: 112px; }
+  .drive-page .hazard-alert { padding-top: 112px !important; }
+  .drive-page .stage:has(.hazard-alert) .minimap, .drive-page .hz-light { display: none; }
+  .drive-page .lamps { align-self: flex-start; align-items: flex-start; }
   .drive-page .stage { flex: 1; min-height: 0; }
   .drive-page .tc { --wheel: min(40vw, 160px); --pedal: min(15vh, 110px); background: #141110; }
   .drive-page .tc-drive { flex-direction: column; align-items: flex-end; gap: 6px; }

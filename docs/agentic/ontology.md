@@ -72,11 +72,11 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Nơi đỗ | `Exercise.bays` | Các chuồng của bài 7, 8, bên phải làn theo chiều xe chạy; chuồng thi là `examBay`. |
 | Khu ghép xe | `Exercise.zone` | Vùng của bài ghép xe (chuồng và khoảng sân trước chuồng, hay cả hốc ghép ngang) để xét *cả thân xe trong khu ghép*. |
 | Góc cua | `CORNERS`, `Course.lanes` | Cung nối các bài; Thông tư 108 đòi xi nhan khi rẽ ở đây. |
-| Giới hạn thời gian của bài | `limit: { seconds }` | 2 phút ở bài 4, 6, 7, 8, 10 (đếm trong vùng bài), 20 giây ở bài 1 và 5, 30 giây ở bài 3. |
-| Vạch cuối ngã tư | `exercises[5].lines.exit` | Vạch phía bên kia ngã tư; bài 5 tính 20 và 30 giây từ đèn xanh tới lúc mũi xe qua vạch này. |
+| Giới hạn thời gian của bài | `limitSeconds` | 2 phút ở bài 4, 6, 7, 8, 10 (đếm trong vùng bài), 20 giây ở bài 1 và 5, 30 giây ở bài 3. |
+| Vạch cuối ngã tư | `Exercise.lines.exit` (bài 5) | Vạch phía bên kia ngã tư; bài 5 tính 20 và 30 giây từ đèn xanh tới lúc mũi xe qua vạch này. |
 | Đèn khẩn cấp | `hazardOn`, `[data-sig="hazard"]`, phím `H` | Nút bật tín hiệu nguy hiểm trên xe (văn bản gọi *tín hiệu nguy hiểm*). |
 | Đèn trên xe | `redBeacon`, `yellowBeacon` | Đèn vàng và đỏ trên nóc xe, nhấp nháy khi có tình huống nguy hiểm. |
-| Lỗi chung riêng của Thông tư 108 | `rules[tt108].extra` | Xi nhan khi rẽ, chuyển làn ngoài khu vực bài; dừng xe sai chỗ ngoài khu vực bài. |
+| Lỗi chung riêng của Thông tư 108 | `SimRuleSet.extra` | Xi nhan khi rẽ, chuyển làn ngoài khu vực bài; dừng xe sai chỗ ngoài khu vực bài. |
 | Khoảng lùi | `Exercise.backup` | Khoảng `Ed` để quay đầu xe khi ghép dọc. |
 | Biển báo | `Course.signs` (`{ no, kind, x, y }`) | Biển theo bài đặt bên phải đường, theo QCVN 15:2026 2.1.15.x. |
 | Sân mẫu | `Course.note` | Sân dựng theo công thức QCVN 15:2026, không phải sơ đồ của một trung tâm cụ thể. |
@@ -126,7 +126,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Tạm dừng | `pause` | Dừng đồng hồ và xe; **Lái tiếp** hoặc **Bỏ lần lái này**. |
 | Có tạm dừng | `DriveResult.paused` | Ghi trên kết quả lần **Thi sa hình** đã tạm dừng, vì thi thật không có tạm dừng. |
 | Lái lại | `#sim-again` | Bắt đầu lần lái mới cùng chế độ, cùng bài (tốn một lượt lái). |
-| Chia sẻ ảnh kết quả | `shareCard()`, `#share-result`; **Tải ảnh** `#share-download`; **Chia sẻ ảnh** `#share-native` | Ảnh vuông kết quả thi (in địa chỉ trang, không câu hỏi) để tải về hay chia sẻ qua bảng chia sẻ của máy. |
+| Chia sẻ ảnh kết quả | `shareCard()`, `#share-result`; **Tải ảnh** `#share-download`; **Chia sẻ ảnh** `#share-native` | Ảnh vuông kết quả thi lý thuyết hoặc lần lái sa hình (in địa chỉ trang, không câu hỏi) để tải về hay chia sẻ qua bảng chia sẻ của máy. |
 | Kịch bản mockup | `?scenario=` | Trạng thái dựng sẵn của mockup để xem và chụp màn hình. |
 
 ## Thuật ngữ đã bỏ

@@ -59,9 +59,9 @@ async function shootPhones(browser, only) {
     const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     const page = await context.newPage();
     page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
-    for (const [name, scenario, route, clicks] of VIEWS.filter(([name]) => /^(drive|sim)/.test(name) && (!only || name.includes(only)))) {
-      const label = `${name}-${kind}`;
-      await openView(page, scenario, 'dark', route, []);
+    for (const [name, scenario, route, clicks, theme] of VIEWS.filter(([name]) => /^(drive|sim)/.test(name) && (!only || name.includes(only))).flatMap((v) => ['dark', 'light'].map((th) => [...v, th]))) {
+      const label = `${name}-${kind}${theme === 'light' ? '-light' : ''}`;
+      await openView(page, scenario, theme, route, []);
       if (clicks.length && (await page.isVisible('#portrait-ok'))) await page.click('#portrait-ok');
       for (const selector of clicks) await page.click(selector);
       await page.waitForTimeout(150);

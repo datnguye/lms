@@ -127,7 +127,7 @@ th { white-space: nowrap; }
 dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: 12px; padding: 22px; max-width: 440px; width: calc(100% - 32px); }
 dialog.share { max-width: 560px; }
 .rot-phone .icon { width: 56px; height: 56px; }
-.lamps .icon { width: 12px; height: 12px; vertical-align: -1px; }
+.lamps .icon, .tut-list .icon { width: 12px; height: 12px; vertical-align: -1px; }
 .tc button .icon { width: 22px; height: 22px; }
 .timer-sm .icon, .toast .icon, .ex-meta .icon, .notice .icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
 #drive-go { min-height: 44px; }
@@ -462,7 +462,10 @@ html.driving { overscroll-behavior: none; }
   .drive-page .hud .ex-short { display: block; white-space: nowrap; }
   .drive-page .hud-cell.ex { flex: 1 1 auto; min-width: 0; }
   .drive-page .hud-cell b { font-size: .85rem; } .drive-page .hud-cell.score b { font-size: 1rem; }
-  .drive-page .hud-cell { background: rgb(29 25 23 / .92); border-color: transparent; }
+  .drive-page .hud-cell { background: rgb(29 25 23 / .92); border-color: transparent; color: #f1e8dc; --muted: #b9aa9a; }
+  .drive-page .hazard-alert > * { max-width: calc(100% - 2 * (var(--wheel, 170px) + 24px)); }
+  .drive-page .toast { max-width: calc(100% - 2 * (var(--wheel, 170px) + 24px)); white-space: normal; text-align: center; }
+  .drive-page .stage:has(.gaps) .toast { top: 50px; z-index: 4; }
   .drive-page .hud-cell.gearc { display: none; }
   .drive-page .hud-cell.ex { min-width: 110px; }
   .drive-page .stage { position: absolute; inset: 0; }
@@ -483,7 +486,7 @@ html.driving { overscroll-behavior: none; }
   .drive-page .ready, .drive-page .tutorial { left: 50%; right: auto; top: 48px; bottom: auto; transform: translateX(-50%); width: min(340px, 40vw); max-height: calc(100% - 60px); overflow: auto; }
   .drive-page .ready { flex-direction: column; align-items: stretch; font-size: .82rem; }
 }
-@media (pointer: coarse) and (orientation: landscape) and (max-width: 720px) { .drive-page .hud { left: 300px; } }
+@media (pointer: coarse) and (orientation: landscape) and (max-width: 720px) { .drive-page .hud { left: 300px; right: 8px; } .drive-page .stage .minimap { top: 52px; } }
 @media (pointer: coarse) { .stage:has(.gaps) .fault-log { display: none; } }
 @media (pointer: coarse) and (orientation: portrait), (max-width: 900px) and (orientation: portrait) {
   main.drive-page { display: flex; flex-direction: column; height: 100dvh; }
@@ -879,13 +882,13 @@ function draw3d() {
   const f = [Math.cos(a), Math.sin(a)]; const r = [-Math.sin(a), Math.cos(a)];
   const cam = R3.camera; const mode = S.cam ?? 'chase';
   cam.fov = mode === 'cabin' ? 72 : 60; cam.updateProjectionMatrix();
-  if (mode === 'top') { const k = isTouch() ? -2.5 : 1.5; cam.up.set(f[0], 0, f[1]); cam.position.set(x + f[0] * k, z + 15, y + f[1] * k); cam.lookAt(x + f[0] * k, z, y + f[1] * k); }
+  if (mode === 'top') { const k = isTouch() && innerWidth > innerHeight ? 0 : 1.5; cam.up.set(f[0], 0, f[1]); cam.position.set(x + f[0] * k, z + 15, y + f[1] * k); cam.lookAt(x + f[0] * k, z, y + f[1] * k); }
   else if (mode === 'cabin') { cam.up.set(0, 1, 0); cam.position.set(x - f[0] * 0.45 - r[0] * 0.37, z + 1.32, y - f[1] * 0.45 - r[1] * 0.37); cam.lookAt(x + f[0] * 12 - r[0] * 0.37, z + 0.95, y + f[1] * 12 - r[1] * 0.37); }
   else { cam.up.set(0, 1, 0); cam.position.set(x - f[0] * 8, z + 3.8, y - f[1] * 8); cam.lookAt(x + f[0] * 5, z + 0.6, y + f[1] * 5); }
   R3.upper.forEach((m) => { m.visible = mode === 'chase'; });
   R3.outside?.forEach((m) => { m.visible = mode !== 'cabin'; });
   if (R3.lights) { const ph = lightPhase(d); R3.lights.forEach(([r, a, g]) => { r.material.color.set(ph === 'red' ? 0xff3b2f : 0x331111); a.material.color.set(ph === 'amber' ? 0xf0b43c : 0x332611); g.material.color.set(ph === 'green' ? 0x3cc46b : 0x113319); }); }
-  const flash = d.hazard && Math.floor(performance.now() / 300) % 2; R3.redBeacon.color.set(flash ? 0xff5040 : 0x6a1a14); R3.yellowBeacon.color.set(flash ? 0xffc23a : 0x7a5a10);
+  const flash = d.hazard && (matchMedia('(prefers-reduced-motion: reduce)').matches || Math.floor(performance.now() / 300) % 2); R3.redBeacon.color.set(flash ? 0xff5040 : 0x6a1a14); R3.yellowBeacon.color.set(flash ? 0xffc23a : 0x7a5a10);
   R3.dash.visible = mode === 'cabin';
   if (R3.seeMode !== mode) { R3.seeMode = mode; R3.see.forEach((m) => { m.material.transparent = mode === 'top'; m.material.opacity = mode === 'top' ? 0.35 : 1; m.material.needsUpdate = true; }); }
   R3.tyres.forEach((t) => t.material.color.set(mode === 'top' ? 0xff8a1f : 0x151515));
@@ -976,12 +979,12 @@ const EXERCISES = [
 const HAZARDS = [[160, 88], [50, 62], [12, 35]];
 const SIM_RULES = {
   'tt12-2025': { name: 'Thông tư 12/2025/TT-BCA', minutes: 18, crossTol: 500, general: [
-    ['Chết máy', '−5 mỗi lần'], ['Vòng tua trên 4000 vòng/phút', '−5 mỗi lần'], ['Quá 24 km/h (trừ bài 10)', '−1 mỗi 3 giây'],
+    ['Chết máy', '−5 mỗi lần'], ['Vòng tua trên 4000 vòng/phút', '−5 mỗi lần'], ['Quá 24 km/h', '−1 mỗi 3 giây (không tính ở bài 10)'],
     ['Tổng thời gian quá 18 phút', '−1 mỗi 3 giây'], ['Lên vỉa hè', 'Đình chỉ'], ['Không đúng trình tự bài', 'Đình chỉ'],
     ['Tình huống nguy hiểm: không phanh dừng trong 3 giây', '−10'], ['Tình huống nguy hiểm: không bật đèn khẩn cấp (tín hiệu nguy hiểm) trong 5 giây', '−10'], ['Tình huống nguy hiểm: không tắt đèn khẩn cấp trước khi đi tiếp', '−10'], ['Tình huống nguy hiểm: không thực hiện được các thao tác trên', '−10'], ['Xử lý tình huống không hợp lý gây tai nạn', 'Đình chỉ'],
   ] },
   'tt108-2026': { name: 'Thông tư 108/2026/TT-BCA', minutes: 18, crossTol: 1000, extra: [
-    ['Không xi nhan khi rẽ, chuyển làn ngoài khu vực bài', '−5 mỗi lần'], ['Không xi nhan khi chuyển hướng', '−5 mỗi lần'], ['Dừng xe ở vị trí không đúng quy định (ngoài khu vực bài)', '−5 mỗi lần'],
+    ['Không xi nhan khi rẽ, chuyển làn (ngoài khu vực bài)', '−5 mỗi lần'], ['Không xi nhan khi chuyển hướng', '−5 mỗi lần'], ['Dừng xe ở vị trí không đúng quy định (ngoài khu vực bài)', '−5 mỗi lần'],
   ] },
 };
 const LINE = [['Đè vạch', '−5 mỗi lần'], ['Bánh xe còn đè vạch', '−5 mỗi 5 giây'], ['Quá 2 phút', '−5 mỗi 2 phút']];
@@ -990,7 +993,7 @@ const FAULTS = (tol) => ({
   2: [['Không dừng xe', '−5'], ['Dừng chưa tới vạch (cách quá 50 cm)', '−5'], ['Dừng quá vạch', '−5']],
   3: [['Dừng chưa tới vạch (cách quá 50 cm)', '−5'], ['Không dừng xe ở vạch', 'Đình chỉ'], ['Dừng quá vạch', 'Đình chỉ'], ['Quá 30 giây chưa khởi hành qua vạch', 'Đình chỉ'], ['Tụt dốc quá 50 cm', 'Đình chỉ']],
   4: [['Đi sai hình', 'Đình chỉ'], ['Bánh trước hoặc sau bên phụ không qua vệt bánh xe', 'Đình chỉ'], ...LINE],
-  5: [['Vượt đèn đỏ', '−10'], ['Dừng quá vạch', '−5'], [`Dừng chưa tới vạch (cách quá ${tol / 10} cm)`, '−5'], ['Không xi nhan khi rẽ', '−5'], ['Quá 20 giây từ đèn xanh chưa qua vạch cuối', '−5'], ['Quá 30 giây từ đèn xanh chưa qua vạch cuối', 'Đình chỉ'], ['Đi sai vạch kẻ đường', 'Đình chỉ']],
+  5: [['Vượt đèn đỏ', '−10'], ...(tol === 1000 ? [['Đi khi đèn vàng mà chưa tới vạch dừng', '−10']] : []), ['Dừng quá vạch', '−5'], [`Dừng chưa tới vạch (cách quá ${tol / 10} cm)`, '−5'], ['Không xi nhan khi rẽ', '−5'], ['Quá 20 giây từ đèn xanh chưa qua vạch cuối', '−5'], ['Quá 30 giây từ đèn xanh chưa qua vạch cuối', 'Đình chỉ'], ['Đi sai vạch kẻ đường', 'Đình chỉ']],
   6: [['Đi sai hình', 'Đình chỉ'], ...LINE],
   7: [['Đi sai hình', 'Đình chỉ'], ...LINE, ['Cả xe trong khu ghép xe nhưng không có tín hiệu kết thúc', '−5'], ['Hết bài mà còn một phần thân xe ngoài khu ghép xe', 'Đình chỉ']],
   8: [['Đi sai hình', 'Đình chỉ'], ...LINE, ['Cả xe trong khu ghép xe nhưng không có tín hiệu kết thúc', '−5'], ['Hết bài mà còn một phần thân xe ngoài khu ghép xe', 'Đình chỉ']],
@@ -1002,11 +1005,11 @@ const LIMITS = { 1: '20 giây', 3: '30 giây', 4: '2 phút', 5: '20 giây', 6: '
 const AUTO_SKIP = 'QCVN 15:2026 2.1.15.11 không bố trí bài này cho xe số tự động; thông tư không nói cách chấm, nên trang không chấm (cách hiểu của trang).';
 const SIM_SCENES = {
   'drive-b4': { steer: -0.3, clutch: 0.4, car: [111.2, 113.6, -90, 6], ex: 4, score: 90, gear: '1', rpm: 1100, time: 16 * 60 + 22, exTime: 82, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [4, 'Đè vạch', 5, '02:58']], toast: 'Bài 4 · Đè vạch · −5' },
-  'drive-hazard': { car: [160, 91, -90, 0], ex: 5, score: 85, gear: '2', rpm: 900, time: 12 * 60 + 5, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [4, 'Đè vạch', 5, '02:58'], [5, 'Dừng chưa tới vạch', 5, '04:30']], hazard: true },
+  'drive-hazard': { car: [160, 91, -90, 0], ex: 5, score: 85, gear: '2', rpm: 900, time: 12 * 60 + 5, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [4, 'Đè vạch', 5, '02:58'], [4, 'Bánh xe còn đè vạch', 5, '03:03']], hazard: true },
   'drive-auto': { car: [100, 95, 180, 22], ex: 10, score: 90, gear: 'D', time: 6 * 60 + 40, auto: true, info: true, faults: [[4, 'Đè vạch', 5, '02:58'], [6, 'Đè vạch', 5, '06:12']], toast: 'Bài 10 · Không chấm với xe số tự động' },
   'drive-exercise': { car: [97, 8, 0, 0], ex: 8, score: 100, gear: 'R', rpm: 850, exercise: true, exTime: 108, faults: [] },
   'drive-suspended': { car: [55.6, 118, 0, 0], ex: 3, score: 95, gear: '1', rpm: 0, time: 15 * 60 + 2, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [3, 'Tụt dốc quá 50 cm', null, '02:58']], suspended: 'Tụt dốc quá 50 cm' },
-  'drive-low': { car: [95, 62, 180, 27], ex: 6, score: 74, gear: '3', rpm: 2900, time: 9 * 60 + 12, exTime: 70, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [4, 'Đè vạch', 5, '02:58'], [4, 'Bánh xe còn đè vạch', 5, '03:03'], [5, 'Vượt đèn đỏ', 10, '04:30'], [0, 'Quá tốc độ', 1, '09:10']], toast: 'Lỗi chung · Quá tốc độ · −1' },
+  'drive-low': { car: [95, 62, 180, 27], ex: 6, score: 74, gear: '3', rpm: 2900, time: 9 * 60 + 12, exTime: 70, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [4, 'Đè vạch', 5, '02:58'], [4, 'Bánh xe còn đè vạch', 5, '03:03'], [5, 'Vượt đèn đỏ', 10, '04:30'], [0, 'Quá 24 km/h', 1, '09:10']], toast: 'Lỗi chung · Quá 24 km/h · −1' },
   'drive-2d': { car: [111.2, 113.6, -90, 6], ex: 4, score: 90, gear: '1', rpm: 1100, time: 16 * 60 + 22, exTime: 82, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41']] },
   'drive-portrait': { steer: -0.2, clutch: 0.5, car: [111.2, 113.6, -90, 6], ex: 4, score: 90, gear: '1', rpm: 1100, time: 16 * 60 + 22, exTime: 82, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41']] },
   'drive-kerb': { steer: 0.3, car: [36, 119.3, 12, 0], ex: 2, score: 95, gear: '1', rpm: 800, time: 17 * 60, faults: [[1, 'Không bật xi nhan trái', 5, '00:12']], toast: 'Xe chạm bó vỉa · lùi ra rồi đi tiếp', info: true },
@@ -1185,7 +1188,7 @@ function driveView(m) {
     ${d.toast ? `<p class="toast ${d.info ? 'info' : ''}" aria-hidden="true">${d.info ? ICON.info : ''}${esc(d.toast)}</p>` : ''}
     ${d.hazard ? `<div class="hazard-alert" role="alert"><span class="hz-light" aria-hidden="true"></span><b>${esc(d.hazardText ?? 'Còi hú: tình huống nguy hiểm')}</b><span>Phanh dừng · bật đèn khẩn cấp (${isTouch() ? '⚠' : 'H'}) · nghe tiếng tút thì tắt rồi đi tiếp</span></div>` : ''}
     ${d.autopilot ? `<section class="tutorial demo" aria-labelledby="demo-h"><h2 id="demo-h">Vòng mẫu tự động${d.autoDone ? '' : ` · Bước ${Math.min(d.step + 1, d.steps.length)}/${d.steps.length}`}</h2>${d.autoDone ? '<p class="tut-now">✓ Xe đã làm trọn 11 bài. Giờ tới lượt bạn.</p><div class="row"><button id="sim-tutorial">Vòng hướng dẫn phím</button><button class="primary" id="sim-exam">Thi sa hình</button><button id="demo-again">Xem lại vòng mẫu</button></div>' : `<p class="tut-now" aria-live="off">${esc(d.caption ?? '')}</p><div class="row"><button id="demo-speed" aria-pressed="${(S.autoSpeed ?? 1) === 2}">${(S.autoSpeed ?? 1) === 2 ? 'Tốc độ ×2' : 'Tốc độ ×1'}</button><span class="muted" style="font-size:.8rem">Đổi góc nhìn bằng nút trên cùng</span></div>`}</section>` : ''}
-    ${d.tutorial ? (() => { const steps = tutSteps(); return `<section class="tutorial" aria-labelledby="tut-h"><h2 id="tut-h">Vòng hướng dẫn${d.step < steps.length ? ` · Bước ${d.step + 1}/${steps.length}` : ''}</h2>${d.step < steps.length ? `<p class="tut-now">${esc(tutText(steps[d.step]))}</p>` : '<p class="tut-now">✓ Xong! Bạn đã biết mọi phím. Vòng hướng dẫn không tính lượt lái.</p><div class="row"><button class="primary" id="sim-exam">Thi sa hình</button><button id="tut-again">Làm lại hướng dẫn</button></div>'}<details class="tut-all" ${innerWidth > 900 ? 'open' : ''}><summary>Mọi bước (${Math.min(d.step, steps.length)}/${steps.length} xong)</summary><ol class="tut-list">${steps.map((t, i) => `<li class="${i < d.step ? 'done' : i === d.step ? 'now' : ''}">${i < d.step ? '✓' : i === d.step ? '▸' : '·'} ${esc(tutText(t))}</li>`).join('')}</ol></details></section>`; })() : ''}
+    ${d.tutorial ? (() => { const steps = tutSteps(); return `<section class="tutorial" aria-labelledby="tut-h"><h2 id="tut-h">Vòng hướng dẫn${d.step < steps.length ? ` · Bước ${d.step + 1}/${steps.length}` : ''}</h2>${d.step < steps.length ? `<p class="tut-now">${esc(tutText(steps[d.step]))}</p>` : '<p class="tut-now">✓ Xong! Bạn đã biết mọi phím. Vòng hướng dẫn không tính lượt lái.</p><div class="row"><button class="primary" id="sim-exam">Thi sa hình</button><button id="tut-again">Làm lại hướng dẫn</button></div>'}<details class="tut-all" ${innerWidth > 900 ? 'open' : ''}><summary>Mọi bước (${Math.min(d.step, steps.length)}/${steps.length} xong)</summary><ol class="tut-list">${steps.map((t, i) => `<li class="${i < d.step ? 'done' : i === d.step ? 'now' : ''}">${i < d.step ? '✓ ' : i === d.step ? ICON.right : '· '}${esc(tutText(t))}</li>`).join('')}</ol></details></section>`; })() : ''}
     ${d.ready ? `<div class="ready"><p><b>“Xin mời bạn đưa xe ra vạch xuất phát.”</b> ${isTouch() ? 'Chạm nút dây an toàn, nút máy, xi nhan trái và nút phanh tay' : 'Thắt dây (B), nổ máy (K), bật xi nhan trái (Q), nhả phanh tay (Space)'}, rồi bắt đầu.</p><button class="primary" id="drive-go">Bắt đầu</button></div>` : ''}
     <details class="fault-log" ${d.faults.length && innerWidth > 900 ? 'open' : ''}><summary>Lỗi trong lần lái (${d.faults.length})</summary>${d.faults.length ? `<ol>${d.faults.map(([no, t, p, at]) => `<li><span class="mono">${at}</span> ${no ? `Bài ${no}` : 'Lỗi chung'} · ${esc(t)} · <b>${fmtPts(p)}</b></li>`).join('')}</ol>` : '<p class="muted">Chưa có lỗi nào.</p>'}</details>
   </div>
@@ -1260,7 +1263,7 @@ function driveResultView(m) {
       <h1 id="h-verdict" class="big">${r.passed ? '✓ ĐẠT' : '✕ KHÔNG ĐẠT'}</h1>
       <p class="score">${r.score}/100 điểm</p>
       <p>${esc(r.reason)}</p>
-      <div class="mascot ${r.passed ? 'happy' : 'sad'}">${r.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(r.passed ? 'Bánh xe ngoan như dê con! Ra sân thật cứ thế mà lái.' : r.stoppedAt === 3 ? 'Dốc này dê leo còn trượt móng. Luyện bài dốc thêm vài lần nhé!' : 'Máy chấm khó tính thật, nhưng dê khó tính hơn. Lái lại nào!')}</p></div>
+      <div class="mascot ${r.passed ? 'happy' : 'sad'}">${r.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(simGoat(r))}</p></div>
       <p class="muted">${esc(r.mode)} · ${esc(r.gearbox)} · lái ${r.took} · ${esc(r.rule)}${r.paused ? ' · <b>Có tạm dừng</b>' : ''}</p>
       ${S.user === 'free' && S.quota === 0 ? '<p class="quota bad" style="text-align:left">✕ Đã dùng lượt lái miễn phí hôm nay. Lượt mới lúc 00:00, hoặc lái không giới hạn với <b>gói Pro</b> (sắp mở bán).</p>' : ''}<div class="row" style="justify-content:center"><button class="primary" id="sim-again" ${S.user === 'free' && S.quota === 0 ? 'disabled' : ''}>Lái lại</button><button id="share-result" data-kind="sim">${ICON.camera}Chia sẻ ảnh kết quả</button><a class="btn" href="#/m/${m.id}/sim">Về sa hình</a></div>
     </section>
@@ -1325,12 +1328,14 @@ const COMFORTS = [
   'Đường còn dài, xăng còn đầy. Thi đề mới nào!',
 ];
 const SIM_CHEERS = [
+  'Bánh xe ngoan như dê con! Ra sân thật cứ thế mà lái.',
   'Đạt! Vô lăng nghe lời bạn hơn cả dê nghe lời chủ.',
   'Ghép xe gọn như dê về chuồng. Đạt rồi!',
   'Lên dốc không tụt một phân, dê cũng phải nể.',
   'Qua hết 11 bài. Giờ chỉ còn việc khó nhất: tìm chỗ đậu xe ngoài phố.',
 ];
 const SIM_COMFORTS = [
+  'Máy chấm khó tính thật, nhưng dê khó tính hơn. Lái lại nào!',
   'Chưa đạt, nhưng xe còn nguyên, dê còn nguyên. Lái lại nhé!',
   'Vạch kẻ hơi khó tính. Lần sau chậm lại, nhìn gương kỹ hơn.',
   'Trượt lần này để lần sau đậu chắc hơn. Dê tin bạn.',
@@ -1843,9 +1848,10 @@ function shareCard(x, art = {}) {
   write('thibanglai.datnguye.me', 1000, '700 30px Montserrat, sans-serif', '#f1e8dc', 410);
   return c;
 }
+const simGoat = (r) => pickFor(r.passed ? SIM_CHEERS : SIM_COMFORTS, r.score + r.faults.length);
 function simSummary(m) {
   const r = S.driveResult;
-  return { title: `Sa hình · ${m.short}`, passed: r.passed, score: `${r.score}/100 điểm`, rule: r.rule, reason: r.reason, goat: pickFor(r.passed ? SIM_CHEERS : SIM_COMFORTS, r.score + r.faults.length), when: '01/12/2026 21:05', sim: true };
+  return { title: `Sa hình · ${m.short}`, passed: r.passed, score: `${r.score}/100 điểm`, rule: r.rule, reason: r.reason, goat: simGoat(r), when: '01/12/2026 21:05', sim: true };
 }
 async function openShare(m, x = shareSummary(m)) {
   await document.fonts?.ready; const [goat, logo] = await Promise.all([svgImage(goatSvg(x.passed)), svgImage(LOGO_SVG)]); const c = shareCard(x, { goat, logo }); const url = c.toDataURL('image/png');
@@ -2283,10 +2289,10 @@ function physics(d, dt, auto) {
 function scorePlay(d, dt, auto, p) {
   const k = d.car[3]; const no = d.ex; const { c } = p;
   d.t = (d.t ?? 0) + dt;
-  if (!d.exercise) { d.time = Math.max(0, 18 * 60 - Math.round(d.t)); every(d, 'total', 3, dt, d.t > 18 * 60, () => penalize(d, 'Quá thời gian', 1, 0)); }
+  if (!d.exercise) { d.time = Math.max(0, 18 * 60 - Math.round(d.t)); every(d, 'total', 3, dt, d.t > 18 * 60, () => penalize(d, 'Tổng thời gian quá 18 phút', 1, 0)); }
   if (d.lug && d.started) { d.engine = false; d.rpm = 0; penalize(d, 'Chết máy', 5, 0); }
-  if (d.rpm > 4000) every(d, 'rpm', 999, dt, true, () => penalize(d, 'Vòng tua quá 4000 vòng/phút', 5, 0)); else every(d, 'rpm', 999, dt, false);
-  every(d, 'speed', 3, dt, k > 24 && no !== 10, () => penalize(d, 'Quá tốc độ', 1, 0));
+  if (d.rpm > 4000) every(d, 'rpm', 999, dt, true, () => penalize(d, 'Vòng tua trên 4000 vòng/phút', 5, 0)); else every(d, 'rpm', 999, dt, false);
+  every(d, 'speed', 3, dt, k > 24 && no !== 10, () => penalize(d, 'Quá 24 km/h', 1, 0));
   const free = (w) => OPEN_AREAS.some((r) => inRect(w, r)) || (no <= 1 && w[0] < 22 && w[1] > 100);
   const dists = c.wheels.map((w) => (free(w) ? 0 : routeDist(...w)));
 
@@ -2365,7 +2371,7 @@ function tt108Extra(d, dt, c, k) {
   CORNERS.forEach(([cx, cy, side], i) => {
     const near = Math.hypot(d.car[0] - cx, d.car[1] - cy) < 8; const st = (d.corners[i] ??= {});
     if (near) { st.in = true; if (d[side]) st.sig = true; }
-    else if (st.in && !st.done) { st.done = true; if (!st.sig) penalize(d, `Không xi nhan khi rẽ, chuyển làn (ngoài khu vực bài; ${side === 'left' ? 'rẽ trái' : 'rẽ phải'})`, 5, 0); }
+    else if (st.in && !st.done) { st.done = true; if (!st.sig) penalize(d, 'Không xi nhan khi rẽ, chuyển làn (ngoài khu vực bài)', 5, 0); }
   });
   const allowed = d.hazard || STOP_OK.some((r) => inRect(d.car, r)) || (d.ex === 1 && !d.crossedStart);
   if (k === 0 && !allowed) { d.badStop = (d.badStop ?? 0) + dt; if (d.badStop > 3 && !d.badStopped) { d.badStopped = true; penalize(d, 'Dừng xe ở vị trí không đúng quy định', 5, 0); } }

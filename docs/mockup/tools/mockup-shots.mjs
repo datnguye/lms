@@ -33,12 +33,13 @@ async function axeProblems(page, label) {
   return violations.flatMap((v) => v.nodes.slice(0, 3).map((n) => `${label}: axe ${v.id} (${v.impact}): ${n.target} ${(n.failureSummary ?? '').slice(0, 150)}`));
 }
 
-async function shootViews(page, only, runAxe) {
+async function shootViews(pages, only, runAxe) {
   const problems = [];
   for (const [name, scenario, route, clicks] of VIEWS.filter(([name]) => !only || name.includes(only))) {
     for (const theme of THEMES) {
       for (const width of WIDTHS) {
         const label = `${name}-${theme}-${width}`;
+        const page = name.startsWith('drive') ? pages.gpu : pages.plain;
         await page.setViewportSize({ width, height: 900 });
         await openView(page, scenario, theme, route, clicks);
         await page.screenshot({ path: shot(label), fullPage: true });
@@ -110,13 +111,15 @@ const { values } = parseArgs({ options: { only: { type: 'string' }, 'no-axe': { 
 fs.mkdirSync(OUT, { recursive: true });
 const problems = [];
 const browser = await chromium.launch();
-const page = await (await browser.newContext()).newPage();
-page.on('console', (message) => { if (message.type() === 'error') problems.push(`console: ${message.text()}`); });
-page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
-problems.push(...(await shootViews(page, values.only, !values['no-axe'])));
-problems.push(...(await shootPhones(browser, values.only)));
+const gpuBrowser = await chromium.launch({ args: ['--enable-gpu', '--ignore-gpu-blocklist'] });
+const watch = (page) => { page.on('console', (message) => { if (message.type() === 'error') problems.push(`console: ${message.text()}`); }); page.on('pageerror', (error) => problems.push(`page error: ${error.message}`)); return page; };
+const page = watch(await (await browser.newContext()).newPage());
+const gpu = watch(await (await gpuBrowser.newContext()).newPage());
+problems.push(...(await shootViews({ plain: page, gpu }, values.only, !values['no-axe'])));
+problems.push(...(await shootPhones(gpuBrowser, values.only)));
 if (!values.only) for (const journey of JOURNEYS) await walk(page, journey, problems);
 await browser.close();
+await gpuBrowser.close();
 const unique = [...new Set(problems)];
 unique.forEach((p) => console.log(p));
 console.log(`${fs.readdirSync(OUT).filter((f) => f.endsWith('.png')).length} screenshots in temp/shots; ${unique.length} problems`);

@@ -126,6 +126,7 @@ th { white-space: nowrap; }
 #flag[aria-pressed="true"], .chips button[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: 12px; padding: 22px; max-width: 440px; width: calc(100% - 32px); }
 dialog.share { max-width: 560px; }
+.rot-phone .icon { width: 56px; height: 56px; }
 .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .share-img { display: block; width: 100%; height: auto; border-radius: 10px; margin: 0 0 10px; }
 dialog::backdrop { background: rgb(0 0 0 / .55); }
@@ -398,7 +399,7 @@ dialog:has(.share-img) { max-width: 560px; }
 .touch-guide { padding-left: 18px; } .touch-guide li { margin-bottom: 6px; }
 html.driving { overscroll-behavior: none; }
 .tc-row { display: flex; gap: 6px; }
-.tc-wheel { position: relative; width: var(--wheel, 150px); aspect-ratio: 1; touch-action: none; border-radius: 50%; cursor: grab; }
+.tc-wheel { position: relative; width: var(--wheel, 150px); aspect-ratio: 1; touch-action: none; border-radius: 50%; cursor: grab; overflow: hidden; }
 .tc-wheel .ck-wheel { position: static; width: 100%; height: 100%; filter: drop-shadow(0 3px 6px rgb(0 0 0 / .5)); }
 .tc-wheel svg circle:first-child { stroke: #201b18; }
 .tc-turns { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); background: rgb(20 17 16 / .85); color: #f1e8dc; border-radius: 999px; padding: 2px 8px; font-weight: 700; font-size: .78rem; white-space: nowrap; }
@@ -587,16 +588,22 @@ function sampleRoute(d, step = 0.5) {
   svg.remove();
   return pts;
 }
-function routePolyline() {
-  const straight = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); const out = [a]; for (let t = 2.5; t < l - 2.5; t += 1) out.push([a[0] + ((b[0] - a[0]) * t) / l, a[1] + ((b[1] - a[1]) * t) / l]); return out; };
-  const v = [[20, 118], [110, 118], [110, 109.2], [160, 109.2], [160, 62], [110, 62]];
-  const pts = v.slice(0, -1).flatMap((p, i) => straight(p, v[i + 1]));
-  pts.push(...sampleRoute(S_CURVE, 0.5));
-  const w = [[80, 62], [12, 62], [12, 8], [135, 8], [135, 95], [12, 95], [12, 110]];
-  pts.push(...w.slice(0, -1).flatMap((p, i) => straight(p, w[i + 1])));
-  pts.push(...sampleRoute('M12 110 Q12 118 20 118', 0.5));
-  return pts;
+function routeSamples(step, straights = true) {
+  const out = []; let cur = null; let chunk = '';
+  const flush = () => { if (!chunk) return; const pts = sampleRoute(`M${cur[0]} ${cur[1]} ${chunk}`, step); out.push(...pts.slice(1)); cur = pts.at(-1); chunk = ''; };
+  for (const c of ROUTE.match(/[MHVACSQ][^MHVACSQ]*/g)) {
+    const n = c.slice(1).trim().split(/[\s,]+/).map(Number);
+    if (c[0] === 'M') { cur = n; out.push([...n]); continue; }
+    if (c[0] !== 'H' && c[0] !== 'V') { chunk += `${c} `; continue; }
+    flush();
+    const to = c[0] === 'H' ? [n[0], cur[1]] : [cur[0], n[0]]; const k = straights ? Math.max(1, Math.ceil(Math.hypot(to[0] - cur[0], to[1] - cur[1]) / step)) : 1;
+    for (let i = 1; i <= k; i++) out.push([cur[0] + ((to[0] - cur[0]) * i) / k, cur[1] + ((to[1] - cur[1]) * i) / k]);
+    cur = to;
+  }
+  flush();
+  return out.filter((p, i) => !i || Math.hypot(p[0] - out[i - 1][0], p[1] - out[i - 1][1]) > 0.01);
 }
+function routePolyline() { return routeSamples(1); }
 function stripeRibbon(mesh, pts) {
   const uv = []; let dist = 0;
   pts.forEach((p, i) => { if (i) dist += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); uv.push(dist / 3, 0, dist / 3, 1); });
@@ -605,26 +612,27 @@ function stripeRibbon(mesh, pts) {
   tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.wrapS = THREE.RepeatWrapping; tex.generateMipmaps = false;
   mesh.material.map = tex; mesh.material.needsUpdate = true; return mesh;
 }
-function ribbon(pts, offset, width, lift, color) {
-  const pos = []; const idx = [];
+function ribbon(pts, offset, width, lift, color, material) {
+  const pos = []; const idx = []; const uv = []; let dist = 0;
   const norm = (p, q) => { const dx = q[0] - p[0]; const dy = q[1] - p[1]; const l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
   pts.forEach((p, i) => {
     const n1 = norm(pts[Math.max(0, i - 1)], pts[Math.max(1, i)]); const n2 = norm(pts[Math.min(pts.length - 2, i)], pts[Math.min(pts.length - 1, i + 1)]);
     let mx = n1[0] + n2[0]; let my = n1[1] + n2[1]; const ml = Math.hypot(mx, my) || 1; mx /= ml; my /= ml;
     const k = Math.min(3, 1 / Math.max(0.33, mx * n1[0] + my * n1[1]));
+    if (i) dist += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
     for (const side of [-1, 1]) {
       const o = (offset + (side * width) / 2) * k;
       const x = p[0] + mx * o; const y = p[1] + my * o;
-      pos.push(x, groundZ(x, y) + lift, y);
+      pos.push(x, groundZ(x, y) + lift, y); uv.push(((side + 1) / 2) * width / 4, dist / 4);
     }
     if (i) { const j = i * 2; idx.push(j - 2, j - 1, j, j - 1, j + 1, j); }
   });
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide }));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  return new THREE.Mesh(g, material ?? stdMat(color, 0.7, 0, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 }
 function box(w, h, d, color, x, y, z, ry = 0) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color }));
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), color === 0x4a4542 ? asphaltMat(w, d) : stdMat(color, color === 0xf4efe6 ? 0.6 : 0.85));
   m.position.set(x, y, z); m.rotation.y = ry; return m;
 }
 function paint(w, d, x, y, rot = 0) { return box(w, 0.02, d, 0xf4efe6, x, groundZ(x, y) + 0.03, y, rot); }
@@ -637,7 +645,47 @@ function label(text, x, y, h = 3.2, bg = '#1d1917', fg = '#f1e8dc') {
   const pole = box(0.08, h - 0.8, 0.08, 0x8a8a8a, x, (h - 0.8) / 2, y);
   const grp = new THREE.Group(); grp.add(s, pole); return grp;
 }
-function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = R3.aniso ?? 8; return t; }
+function stdMat(color, roughness = 0.9, metalness = 0, extra = {}) { return new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra }); }
+function speckleTex(size, base, spots, seed) {
+  const rnd = seeded(seed);
+  const t = canvasTex(size, size, (g) => {
+    g.fillStyle = base; g.fillRect(0, 0, size, size);
+    for (const [color, n, rmax, alpha] of spots) {
+      g.fillStyle = color;
+      for (let i = 0; i < n; i++) {
+        const x = rnd() * size; const y = rnd() * size; const r = rnd() * rmax + 0.5; g.globalAlpha = alpha * (0.4 + rnd() * 0.6);
+        for (const [ox, oy] of [[0, 0], [-size, 0], [0, -size], [-size, -size]]) { g.beginPath(); g.arc(x + ox, y + oy, r, 0, 7); g.fill(); }
+      }
+    }
+    g.globalAlpha = 1;
+  });
+  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; return t;
+}
+function asphaltTex() {
+  R3.asphalt ??= speckleTex(512, '#4d4a47', [['#3c3937', 90, 60, 0.18], ['#5b5753', 70, 50, 0.14], ['#36332f', 5200, 1.4, 0.55], ['#67625d', 4200, 1.3, 0.5], ['#7d7872', 700, 0.9, 0.6]], 11);
+  return R3.asphalt;
+}
+function asphaltMat(w = 4, d = 4) {
+  const t = asphaltTex().clone(); t.needsUpdate = true; t.repeat.set(w / 4, d / 4);
+  return stdMat(0xffffff, 0.92, 0, { map: t });
+}
+function grassTex() {
+  const t = speckleTex(512, '#537c3d', [['#4c7438', 160, 46, 0.25], ['#6f9a52', 140, 40, 0.22], ['#3f6530', 6000, 1.6, 0.5], ['#7aa65a', 5000, 1.4, 0.45], ['#8aa860', 600, 2.2, 0.35]], 5);
+  return t;
+}
+function skyTex() {
+  const t = canvasTex(1024, 512, (g) => {
+    const gr = g.createLinearGradient(0, 0, 0, 512);
+    gr.addColorStop(0, '#3f78c4'); gr.addColorStop(0.32, '#7fb0e6'); gr.addColorStop(0.49, '#d6e6f2'); gr.addColorStop(0.5, '#a9b6a4'); gr.addColorStop(0.56, '#6c7f5c'); gr.addColorStop(1, '#3c4a33');
+    g.fillStyle = gr; g.fillRect(0, 0, 1024, 512);
+    const sun = g.createRadialGradient(330, 120, 0, 330, 120, 90); sun.addColorStop(0, 'rgba(255,252,236,1)'); sun.addColorStop(0.15, 'rgba(255,246,214,.9)'); sun.addColorStop(1, 'rgba(255,240,200,0)');
+    g.fillStyle = sun; g.fillRect(200, 0, 260, 260);
+    const rnd = seeded(3); g.fillStyle = 'rgba(255,255,255,.55)';
+    for (let i = 0; i < 26; i++) { const x = rnd() * 1024; const y = 120 + rnd() * 110; for (let k = 0; k < 7; k++) { g.beginPath(); g.ellipse(x + k * 14 - 40, y + Math.sin(k) * 5, 26 + rnd() * 24, 9 + rnd() * 7, 0, 0, 7); g.fill(); } }
+  });
+  t.mapping = THREE.EquirectangularReflectionMapping; return t;
+}
 function roadText(text, x, y, size, deg) {
   const t = canvasTex(512, 128, (g) => { g.fillStyle = '#f4efe6'; g.font = '900 96px Montserrat, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 68); });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(size * 4, size), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
@@ -676,9 +724,9 @@ function shell(pts, depth, bevel, mat) {
 }
 function buildCar() {
   const car = new THREE.Group();
-  const silver = new THREE.MeshPhongMaterial({ color: 0xb8bdc3, specular: 0xffffff, shininess: 70 });
-  const glassMat = new THREE.MeshPhongMaterial({ color: 0x1b2630, specular: 0x9fb4c8, shininess: 110 });
-  const black = new THREE.MeshPhongMaterial({ color: 0x141414, shininess: 30 });
+  const silver = new THREE.MeshPhysicalMaterial({ color: 0xb4b9bf, metalness: 0.6, roughness: 0.36, clearcoat: 0.8, clearcoatRoughness: 0.1, envMapIntensity: 1 });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x101a22, metalness: 0.2, roughness: 0.04, clearcoat: 1, envMapIntensity: 1.6 });
+  const black = stdMat(0x161616, 0.55);
   const body = shell([[-2.0, 0.36], [-1.62, 0.36], [-1.6, 0.62, -1.3, 0.64], [-1.0, 0.62, -0.98, 0.36], [0.98, 0.36], [1.0, 0.62, 1.3, 0.64], [1.6, 0.62, 1.62, 0.36], [2.04, 0.36], [2.12, 0.4, 2.13, 0.52], [2.13, 0.64], [2.1, 0.76, 1.9, 0.8], [1.1, 0.92], [-1.6, 0.96], [-2.02, 0.94, -2.08, 0.84], [-2.12, 0.6], [-2.11, 0.4, -2.0, 0.36]], 1.58, 0.06, silver);
   const glass = shell([[-1.55, 0.97], [0.95, 0.95], [0.55, 1.18, 0.28, 1.36], [-0.85, 1.4], [-1.25, 1.3, -1.55, 0.97]], 1.34, 0.06, glassMat);
   const roof = shell([[0.26, 1.37], [-0.84, 1.41], [-0.84, 1.45], [0.26, 1.42]], 1.26, 0.06, silver);
@@ -688,30 +736,31 @@ function buildCar() {
   add(new THREE.BoxGeometry(0.05, 0.07, 0.6), black, 2.18, 0.68, 0);
   for (const z of [-0.84, 0.84]) add(new THREE.BoxGeometry(2.0, 0.08, 0.04), black, 0, 0.37, z);
   for (const z of [-0.62, 0.62]) {
-    add(new THREE.BoxGeometry(0.08, 0.1, 0.36), new THREE.MeshBasicMaterial({ color: 0xfff6d8 }), 2.1, 0.72, z, 0, z > 0 ? 0.35 : -0.35, -0.25);
+    add(new THREE.BoxGeometry(0.08, 0.1, 0.36), stdMat(0xfff6d8, 0.1, 0, { emissive: 0xfff2cc, emissiveIntensity: 0.6 }), 2.1, 0.72, z, 0, z > 0 ? 0.35 : -0.35, -0.25);
     add(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 14), new THREE.MeshBasicMaterial({ color: 0xffffff }), 2.18, 0.44, z * 1.1, 0, 0, Math.PI / 2);
-    add(new THREE.BoxGeometry(0.05, 0.1, 0.34), new THREE.MeshBasicMaterial({ color: 0xc81e1e }), -2.16, 0.78, z);
+    add(new THREE.BoxGeometry(0.05, 0.1, 0.34), stdMat(0xb01818, 0.2, 0, { emissive: 0x7a0c0c, emissiveIntensity: 0.5 }), -2.16, 0.78, z);
     const mirror = add(new THREE.SphereGeometry(0.11, 14, 10), silver, 0.92, 1.0, Math.sign(z) * 0.9); mirror.scale.set(1, 0.75, 1.3); (R3.outside ??= []).push(mirror);
     add(new THREE.BoxGeometry(0.02, 0.5, 0.01), black, 0.15, 0.68, Math.sign(z) * 0.86);
     add(new THREE.BoxGeometry(0.02, 0.5, 0.01), black, -0.9, 0.68, Math.sign(z) * 0.86);
-    add(new THREE.BoxGeometry(0.15, 0.03, 0.02), new THREE.MeshPhongMaterial({ color: 0x8c9196 }), 0.32, 0.86, Math.sign(z) * 0.87);
-    add(new THREE.BoxGeometry(0.15, 0.03, 0.02), new THREE.MeshPhongMaterial({ color: 0x8c9196 }), -0.72, 0.86, Math.sign(z) * 0.87);
+    add(new THREE.BoxGeometry(0.15, 0.03, 0.02), stdMat(0x9aa0a6, 0.3, 0.8), 0.32, 0.86, Math.sign(z) * 0.87);
+    add(new THREE.BoxGeometry(0.15, 0.03, 0.02), stdMat(0x9aa0a6, 0.3, 0.8), -0.72, 0.86, Math.sign(z) * 0.87);
   }
   const plateTex = canvasTex(256, 64, (g) => { g.fillStyle = '#f7f7f2'; g.fillRect(0, 0, 256, 64); g.strokeStyle = '#111'; g.lineWidth = 4; g.strokeRect(2, 2, 252, 60); g.fillStyle = '#111'; g.font = '800 40px sans-serif'; g.textAlign = 'center'; g.fillText('SH-17', 128, 46); });
   for (const x of [2.215, -2.19]) add(new THREE.PlaneGeometry(0.46, 0.12), new THREE.MeshBasicMaterial({ map: plateTex }), x, 0.5, 0, 0, x > 0 ? Math.PI / 2 : -Math.PI / 2);
   const hoodTex = canvasTex(256, 256, (g) => { g.strokeStyle = '#2b55c9'; g.lineWidth = 16; g.beginPath(); g.ellipse(128, 128, 112, 80, 0, 0, 7); g.stroke(); g.fillStyle = '#2b55c9'; g.font = '900 120px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('17', 128, 136); });
   add(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ map: hoodTex, transparent: true }), 1.5, 0.94, 0, -Math.PI / 2, 0, 0); car.children.at(-1).rotation.set(-Math.PI / 2, 0.13, -Math.PI / 2, 'YXZ');
   const signTex = canvasTex(512, 128, (g) => { g.fillStyle = '#fafafa'; g.fillRect(0, 0, 512, 128); [['#d8231a', 0], ['#f0c419', 1], ['#1f5fb0', 2]].forEach(([c, i]) => { g.fillStyle = c; g.fillRect(0, 22 + i * 30, 60, 26); g.fillRect(452, 22 + i * 30, 60, 26); }); g.fillStyle = '#1f3f9a'; g.font = '900 60px Montserrat, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('XE SÁT HẠCH', 256, 68, 370); });
-  const signMat = new THREE.MeshPhongMaterial({ color: 0xfafafa });
+  const signMat = stdMat(0xfafafa, 0.4);
   const roofSign = add(new THREE.BoxGeometry(0.16, 0.24, 1.15), [new THREE.MeshBasicMaterial({ map: signTex }), new THREE.MeshBasicMaterial({ map: signTex }), signMat, signMat, signMat, signMat], -0.3, 1.6, 0);
-  const beacons = [0x2f6cf0, 0xf2a41c, 0xe0281c].map((c, i) => { const m = add(new THREE.CylinderGeometry(0.07, 0.08, 0.13, 16), new THREE.MeshBasicMaterial({ color: c }), -0.3, 1.79, -0.35 + i * 0.35); add(new THREE.SphereGeometry(0.07, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: c }), -0.3, 1.855, -0.35 + i * 0.35); return m; });
+  const beacons = [0x2f6cf0, 0xf2a41c, 0xe0281c].map((c, i) => { const mat = new THREE.MeshBasicMaterial({ color: c }); const m = add(new THREE.CylinderGeometry(0.07, 0.08, 0.13, 16), mat, -0.3, 1.79, -0.35 + i * 0.35); add(new THREE.SphereGeometry(0.07, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat, -0.3, 1.855, -0.35 + i * 0.35); return m; });
+  R3.redBeacon = beacons[2].material;
   car.add(...parts);
   const dash = new THREE.Group(); car.add(dash);
   R3.body = body; R3.see = [body, roof]; R3.upper = [glass, roof, roofSign, ...beacons, ...car.children.filter((m) => m.geometry?.type === 'SphereGeometry' && m.position.y > 1.8)]; R3.dash = dash;
   R3.wheels = [[1.3, -0.76], [1.3, 0.76], [-1.3, -0.76], [-1.3, 0.76]].map(([x, z]) => {
     const holder = new THREE.Group(); holder.position.set(x, 0.31, z);
-    const tyre = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.09, 12, 28), new THREE.MeshLambertMaterial({ color: 0x151515 }));
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.17, 20), new THREE.MeshPhongMaterial({ color: 0xc9ccd0, shininess: 90 }));
+    const tyre = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.09, 16, 40), stdMat(0x1b1b1b, 0.88));
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.17, 32), stdMat(0xcfd3d7, 0.25, 0.9));
     rim.rotation.x = Math.PI / 2;
     const spokes = new THREE.Group(); for (let i = 0; i < 5; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.17, 0.02), black); sp.position.set(0, 0, Math.sign(z) * 0.09); sp.rotation.z = (i * Math.PI * 2) / 5; spokes.add(sp); }
     holder.add(tyre, rim, spokes); car.add(holder); return holder;
@@ -720,15 +769,23 @@ function buildCar() {
 }
 function buildCourse() {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xa9c8e8);
-  scene.fog = new THREE.Fog(0xa9c8e8, 90, 260);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x445533, 1.1));
-  const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(80, 60, 200); scene.add(fill);
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-60, 120, 40); scene.add(sun);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 500), new THREE.MeshLambertMaterial({ color: 0x5f8a4a }));
-  ground.rotation.x = -Math.PI / 2; ground.position.set(86, -0.02, 64); scene.add(ground);
+  const sky = skyTex();
+  scene.background = sky;
+  const pmrem = new THREE.PMREMGenerator(R3.renderer);
+  scene.environment = pmrem.fromEquirectangular(sky).texture; pmrem.dispose();
+  scene.fog = new THREE.Fog(0xc9dbe8, 110, 330);
+  scene.add(new THREE.HemisphereLight(0xdfeeff, 0x4a5a3a, 0.55));
+  const sun = new THREE.DirectionalLight(0xfff3df, 2.6); sun.position.set(-40, 70, 30);
+  sun.castShadow = true; const lite = matchMedia('(pointer: coarse)').matches;
+  sun.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 200 });
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
+  scene.add(sun, sun.target); R3.sun = sun;
+  const grass = grassTex(); grass.repeat.set(75, 62.5);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 500), stdMat(0xffffff, 1, 0, { map: grass }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(86, -0.02, 64); ground.receiveShadow = true; scene.add(ground);
   const route = routePolyline();
-  scene.add(ribbon(route, 0, 4, 0, 0x4a4542));
+  const road = ribbon(route, 0, 4, 0, 0x4a4542, stdMat(0xffffff, 0.92, 0, { map: asphaltTex(), side: THREE.DoubleSide }));
+  scene.add(road);
   const southGap = ([x, y]) => Math.abs(y - 8) < 1 && DOC_APRONS.concat(NGANG_POCKETS).some(([a, , c]) => x > a - 0.3 && x < c + 0.3);
   const crossGap = ([x, y]) => (Math.abs(x - 135) < 2.3 && Math.abs(y - 62) < 3) || (Math.abs(y - 62) < 2.3 && Math.abs(x - 135) < 3);
   const pieces = (skip) => { const out = []; let cur = []; route.forEach((pt) => { if (skip(pt)) { if (cur.length > 1) out.push(cur); cur = []; } else cur.push(pt); }); if (cur.length > 1) out.push(cur); return out; };
@@ -754,30 +811,29 @@ function buildCourse() {
   scene.add(paint(4.4, 0.08, 95.2, 118.55), paint(4.4, 0.08, 95.2, 118.95));
   scene.add(roadText('XUẤT PHÁT', 24.8, 118, 0.8, -90), roadText('KẾT THÚC', 12, 103.8, 0.8, 180));
   for (const [x, y, kind] of SIGNS) scene.add(signPost(x, y, kind));
-  for (let i = 0; i < 8; i++) scene.add(box(0.3, 0.12, 2.6, 0x6b5a48, 124.2 + i * 0.5, 0.06, 8));
-  scene.add(box(0.18, 0.18, 9, 0xc9c2b8, 125.3, 0.15, 8).rotateY(Math.PI / 2) && box(9, 0.18, 0.12, 0xc9c2b8, 126, 0.15, 7.3), box(9, 0.18, 0.12, 0xc9c2b8, 126, 0.15, 8.7));
+  for (let yy = -1; yy <= 17; yy += 0.6) if (yy < 5.8 || yy > 10.2) scene.add(box(2.4, 0.08, 0.24, 0x5e4a38, 126, 0.04, yy));
+  scene.add(box(2.8, 0.012, 4.2, 0x9d968c, 126, 0.012, 8));
+  for (const rx of [125.3, 126.7]) scene.add(box(0.07, 0.06, 18, 0xb9b3ab, rx, 0.05, 8));
   for (const [x, y, fx, fy] of LIGHTS) {
     scene.add(box(0.15, 3.2, 0.15, 0x333333, x, 1.6, y), box(0.4, 1.4, 0.4, 0x222222, x, 3.4, y));
     (R3.lights ??= []).push(['#ff3b2f', '#f0b43c', '#3cc46b'].map((c, i) => { const sp = new THREE.Mesh(new THREE.SphereGeometry(0.15), new THREE.MeshBasicMaterial({ color: i === 0 ? c : '#333' })); sp.position.set(x + fx * 0.22, 3.85 - i * 0.42, y + fy * 0.22); scene.add(sp); return sp; }));
   }
   [['Bắt đầu tăng số', 'tăng tốc độ'], ['Bắt đầu giảm số', 'giảm tốc độ'], ['Kết thúc giảm số', 'giảm tốc độ']].forEach((t, i) => scene.add(signPost(113 - i * 25, 91.4, 'aux', t)));
-  HAZARDS.forEach(([x, y], i) => {
-    const off = HAZ_OFF[i];
-    scene.add(box(0.12, 2.6, 0.12, 0x333333, x + off[0], 1.3, y + off[1]));
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.28), new THREE.MeshBasicMaterial({ color: 0x5a1a14 }));
-    lamp.position.set(x + off[0], 2.75, y + off[1]); scene.add(lamp, box(0.45, 0.45, 0.45, 0x2a2a2a, x + off[0] * 1.08, 2.75, y + off[1] * 1.08));
-    (R3.hazardLamps ??= []).push([lamp, HAZARDS[i]]);
-  });
-  scene.add(box(30, 6, 18, 0xd8ccbb, 40, 3, 39), box(31, 0.4, 19, 0x8c2a22, 40, 6.2, 39));
-  TREES.forEach(([x, y]) => {
-    scene.add(box(0.4, 2, 0.4, 0x6b4a2e, x, 1, y));
-    const crown = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 8), new THREE.MeshLambertMaterial({ color: 0x3f6b34 })); crown.position.set(x, 3.4, y); scene.add(crown);
+  const facade = canvasTex(512, 128, (g) => { g.fillStyle = '#ddd2c2'; g.fillRect(0, 0, 512, 128); for (let i = 0; i < 12; i++) { g.fillStyle = '#2c3a46'; g.fillRect(14 + i * 42, 30, 26, 34); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(14 + i * 42, 30, 26, 6); } g.fillStyle = '#b9ab98'; g.fillRect(0, 100, 512, 28); g.fillStyle = '#8c2a22'; g.fillRect(230, 72, 52, 56); g.fillStyle = '#1f3f9a'; g.fillRect(150, 6, 212, 18); g.fillStyle = '#fff'; g.font = '800 13px Montserrat, sans-serif'; g.textAlign = 'center'; g.fillText('TRUNG TÂM SÁT HẠCH', 256, 20); });
+  const wall = stdMat(0xffffff, 0.85, 0, { map: facade }); const plain = stdMat(0xd8ccbb, 0.9);
+  const hall = new THREE.Mesh(new THREE.BoxGeometry(30, 6, 18), [plain, plain, plain, plain, wall, wall]); hall.position.set(40, 3, 39); scene.add(hall, box(31, 0.4, 19, 0x8c2a22, 40, 6.2, 39));
+  const leaf = [0x3d6b2f, 0x4a7a36, 0x335d29].map((c) => stdMat(c, 0.95, 0, { flatShading: true }));
+  const bark = stdMat(0x5c4128, 0.95);
+  TREES.forEach(([x, y], n) => {
+    const rnd = seeded(n + 1); const k = 0.85 + rnd() * 0.4;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * k, 0.26 * k, 2.4 * k, 8), bark); trunk.position.set(x, 1.2 * k, y); scene.add(trunk);
+    for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry((1.3 + rnd() * 0.8) * k, 1), leaf[i % 3]); c.position.set(x + (rnd() - 0.5) * 1.6 * k, (2.9 + rnd() * 1.3) * k, y + (rnd() - 0.5) * 1.6 * k); c.rotation.set(rnd() * 3, rnd() * 3, 0); scene.add(c); }
   });
   EXERCISES.forEach((e) => scene.add(label(String(e.no), e.mark[0], e.mark[1])));
   const car = buildCar();
   scene.add(car);
   R3.scene = scene; R3.car = car;
-  scene.traverse((o) => { if (o.material && !Array.isArray(o.material)) o.material.side = THREE.DoubleSide; });
+  scene.traverse((o) => { if (!o.isMesh) return; if (o.material && !Array.isArray(o.material)) o.material.side = THREE.DoubleSide; const flat = o.geometry.type === 'PlaneGeometry' || (o.geometry.parameters?.height ?? 1) < 0.05; o.receiveShadow = true; o.castShadow = !flat && o !== road; });
   R3.tyres = R3.wheels.map((h) => h.children[0]);
   R3.guides = ['#f0c419', '#f0c419', '#4cc3e8', '#4cc3e8'].map((c, i) => { const l = new THREE.Line(new THREE.BufferGeometry(), i < 2 ? new THREE.LineBasicMaterial({ color: c }) : new THREE.LineDashedMaterial({ color: c, dashSize: 0.4, gapSize: 0.3 })); scene.add(l); return l; });
   R3.mirrorCam = new THREE.PerspectiveCamera(40, 2, 0.1, 300);
@@ -789,8 +845,11 @@ function mount3d() {
   if (!host || !S.drive) return;
   if (S.no3d || !window.THREE || !document.createElement('canvas').getContext('webgl2')) { document.querySelector('.cams')?.setAttribute('hidden', ''); host.innerHTML = courseSvg({ view: [S.drive.car[0] - 18, S.drive.car[1] - 11, 36, 22], car: S.drive.car }) + '<p class="no3d">Trình duyệt này không vẽ được 3D; đang dùng hình từ trên xuống.</p>'; return; }
   if (!R3.renderer) {
-    R3.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    R3.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     R3.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+    R3.renderer.toneMapping = THREE.ACESFilmicToneMapping; R3.renderer.toneMappingExposure = 1.05;
+    R3.renderer.shadowMap.enabled = true; R3.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    R3.aniso = R3.renderer.capabilities.getMaxAnisotropy();
     R3.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 600);
     R3.renderer.domElement.setAttribute('role', 'img');
     buildCourse();
@@ -805,8 +864,9 @@ function draw3d() {
   const w = host.clientWidth; const h = host.clientHeight;
   if (w && h) { R3.renderer.setSize(w, h); R3.camera.aspect = w / h; R3.camera.updateProjectionMatrix(); }
   const [x, y, deg] = d.car; const a = (deg * Math.PI) / 180; const z = groundZ(x, y);
-  const pitch = x > 75 && x < 113 && y > 160 && y < 170 ? (x < 90 ? -0.1 : x > 98 ? 0.1 : 0) : 0;
-  R3.car.position.set(x, z, y); R3.car.rotation.set(0, -a, Math.atan(-pitch));
+  const half = CAR.wheelbase / 2; const zf = groundZ(x + Math.cos(a) * half, y + Math.sin(a) * half); const zr = groundZ(x - Math.cos(a) * half, y - Math.sin(a) * half);
+  R3.car.position.set(x, (zf + zr) / 2, y); R3.car.rotation.set(0, -a, Math.atan2(zf - zr, CAR.wheelbase));
+  R3.sun.position.set(x - 45, 42, y + 28); R3.sun.target.position.set(x, 0, y); R3.sun.target.updateMatrixWorld();
   R3.wheels.slice(0, 2).forEach((wh) => { wh.rotation.y = -(d.steer ?? 0); });
   const f = [Math.cos(a), Math.sin(a)]; const r = [-Math.sin(a), Math.cos(a)];
   const cam = R3.camera; const mode = S.cam ?? 'chase';
@@ -817,9 +877,9 @@ function draw3d() {
   R3.upper.forEach((m) => { m.visible = mode === 'chase'; });
   R3.outside?.forEach((m) => { m.visible = mode !== 'cabin'; });
   if (R3.lights) { const ph = lightPhase(d); R3.lights.forEach(([r, a, g]) => { r.material.color.set(ph === 'red' ? 0xff3b2f : 0x331111); a.material.color.set(ph === 'amber' ? 0xf0b43c : 0x332611); g.material.color.set(ph === 'green' ? 0x3cc46b : 0x113319); }); }
-  R3.hazardLamps?.forEach(([lamp, at]) => lamp.material.color.set(d.hazard && (!d.hazardAt || d.hazardAt === at || (!S.drive.hazardAt && at === HAZARDS[1])) ? 0xff3b2f : 0x5a1a14));
+  R3.redBeacon.color.set(d.hazard && Math.floor(performance.now() / 300) % 2 ? 0xff5040 : 0x6a1a14);
   R3.dash.visible = mode === 'cabin';
-  R3.see.forEach((m) => { m.material.transparent = mode === 'top'; m.material.opacity = mode === 'top' ? 0.35 : 1; m.material.needsUpdate = true; });
+  if (R3.seeMode !== mode) { R3.seeMode = mode; R3.see.forEach((m) => { m.material.transparent = mode === 'top'; m.material.opacity = mode === 'top' ? 0.35 : 1; m.material.needsUpdate = true; }); }
   R3.tyres.forEach((t) => t.material.color.set(mode === 'top' ? 0xff8a1f : 0x151515));
   R3.outline.visible = mode === 'top';
   R3.guides.forEach((l, i) => { l.visible = mode === 'top'; if (l.visible) { l.geometry.setFromPoints(guidePath(d, i).map(([gx, gy]) => new THREE.Vector3(gx, groundZ(gx, gy) + 0.06, gy))); l.computeLineDistances(); } });
@@ -843,7 +903,7 @@ function guidePath(d, i) {
 function renderMirrors(d, f, r, z, w, h) {
   const rr = R3.renderer; const canvas = rr.domElement.getBoundingClientRect(); const mc = R3.mirrorCam;
   const [x, y] = d.car;
-  const spots = { 'm-rear': { pos: [0.2, 0, 1.3], look: [-12, 0, 1.1], fov: 38, hideCar: true }, 'm-left': { pos: [0.9, -1.0, 1.05], look: [-10, -3.4, -0.6], fov: 30 }, 'm-right': { pos: [0.9, 1.0, 1.05], look: [-10, 3.4, -0.6], fov: 30 } };
+  const spots = { 'm-rear': { pos: [0.2, 0, 1.3], look: [-12, 0, 0.2], fov: 38, hideCar: true }, 'm-left': { pos: [0.9, -1.0, 1.05], look: [-10, -3.0, -1.2], fov: 34 }, 'm-right': { pos: [0.9, 1.0, 1.05], look: [-10, 3.0, -1.2], fov: 34 } };
   rr.setScissorTest(true);
   for (const [id, sp] of Object.entries(spots)) {
     const el = document.getElementById(id); if (!el) continue;
@@ -891,49 +951,47 @@ const TREES = [[30, 75], [70, 30], [100, 38], [118, 30], [150, 30], [150, 88], [
 const LIGHTS = [[139.4, 58.2, 1, 0], [131.6, 55.8, 0, -1]];
 const CAR = { length: 4.4, width: 1.7, wheelbase: 2.6, track: 1.5 };
 const COURSE_SIZE = [172, 128];
-const ROUTE = 'M20 118 H110 V109.2 H160 V62 H110 C104 50 98 50 95 62 S86 74 80 62 H12 V8 H135 V95 H12 V110 Q12 118 20 118';
-const S_CURVE = 'M110 62 C104 50 98 50 95 62 S86 74 80 62';
+const ROUTE = 'M20 118 H110 V109.2 H154 A6 6 0 0 0 160 103.2 V68 A6 6 0 0 0 154 62 H110 C104 50 98 50 95 62 S86 74 80 62 H18 A6 6 0 0 1 12 56 V14 A6 6 0 0 1 18 8 H129 A6 6 0 0 1 135 14 V89 A6 6 0 0 1 129 95 H18 A6 6 0 0 0 12 101 V110 Q12 118 20 118';
 const EXERCISES = [
   { no: 1, name: 'Xuất phát', at: [27, 118], mark: [27, 126] },
   { no: 2, name: 'Dừng xe nhường đường cho người đi bộ', at: [40, 118], mark: [40, 126] },
   { no: 3, name: 'Dừng và khởi hành xe ngang dốc', at: [66, 118], mark: [66, 126] },
   { no: 4, name: 'Qua vệt bánh xe và đường vòng vuông góc', at: [108, 113], mark: [100, 104] },
   { no: 5, name: 'Qua ngã tư có tín hiệu điều khiển giao thông', at: [135, 62], mark: [146, 71] },
-  { no: 6, name: 'Qua đường vòng quanh co', at: [95, 62], mark: [95, 84] },
+  { no: 6, name: 'Qua đường vòng quanh co', at: [95, 62], mark: [95, 42] },
   { no: 7, name: 'Ghép xe dọc vào nơi đỗ', at: [42, 15], mark: [42, 26] },
   { no: 8, name: 'Ghép xe ngang vào nơi đỗ', at: [89.6, 11], mark: [89.6, 20] },
   { no: 9, name: 'Tạm dừng ở chỗ có đường sắt chạy qua', at: [126, 8], mark: [126, 18] },
-  { no: 10, name: 'Thay đổi số trên đường bằng', at: [88, 95], mark: [88, 86] },
+  { no: 10, name: 'Thay đổi số trên đường bằng', at: [88, 95], mark: [70, 86] },
   { no: 11, name: 'Kết thúc', at: [12, 106], mark: [22, 104] },
 ];
 const HAZARDS = [[160, 88], [50, 62], [12, 35]];
-const HAZ_OFF = [[2.6, 0], [0, -2.6], [2.6, 0]];
 const SIM_RULES = {
   'tt12-2025': { name: 'Thông tư 12/2025/TT-BCA', minutes: 18, crossTol: 500, general: [
     ['Chết máy', '−5 mỗi lần'], ['Vòng tua trên 4000 vòng/phút', '−5 mỗi lần'], ['Quá 24 km/h (trừ bài 10)', '−1 mỗi 3 giây'],
-    ['Tổng thời gian quá 18 phút', '−1 mỗi 3 giây'], ['Lên vỉa hè', '⛔ Đình chỉ'], ['Không đúng trình tự bài', '⛔ Đình chỉ'],
-    ['Tình huống nguy hiểm: không phanh dừng trong 3 giây', '−10'], ['Tình huống nguy hiểm: không bật đèn khẩn cấp trong 5 giây', '−10'], ['Tình huống nguy hiểm: không tắt đèn khẩn cấp trước khi đi tiếp', '−10'],
+    ['Tổng thời gian quá 18 phút', '−1 mỗi 3 giây'], ['Lên vỉa hè', 'Đình chỉ'], ['Không đúng trình tự bài', 'Đình chỉ'],
+    ['Tình huống nguy hiểm: không phanh dừng trong 3 giây', '−10'], ['Tình huống nguy hiểm: không bật tín hiệu nguy hiểm trong 5 giây', '−10'], ['Tình huống nguy hiểm: không tắt tín hiệu nguy hiểm trước khi đi tiếp', '−10'], ['Tình huống nguy hiểm: không thực hiện được các thao tác trên', '−10'], ['Xử lý tình huống không hợp lý gây tai nạn', 'Đình chỉ'],
   ] },
   'tt108-2026': { name: 'Thông tư 108/2026/TT-BCA', minutes: 18, crossTol: 1000, extra: [
-    ['Không xi nhan khi rẽ, chuyển làn ngoài khu vực bài', '−5 mỗi lần'], ['Không xi nhan khi chuyển hướng', '−5 mỗi lần'], ['Dừng xe ở vị trí không đúng quy định', '−5 mỗi lần'],
+    ['Không xi nhan khi rẽ, chuyển làn ngoài khu vực bài', '−5 mỗi lần'], ['Không xi nhan khi chuyển hướng', '−5 mỗi lần'], ['Dừng xe ở vị trí không đúng quy định (ngoài khu vực bài)', '−5 mỗi lần'],
   ] },
 };
 const LINE = [['Đè vạch', '−5 mỗi lần'], ['Bánh xe còn đè vạch', '−5 mỗi 5 giây'], ['Quá 2 phút', '−5 mỗi 2 phút']];
 const FAULTS = (tol) => ({
-  1: [['Không thắt dây an toàn', '−5'], ['Không bật xi nhan trái', '−5'], ['Không tắt xi nhan trong 5 m sau vạch', '−5'], ['Quá 20 giây chưa qua vạch xuất phát', '−5'], ['Quá 30 giây chưa qua vạch xuất phát', '⛔ Đình chỉ']],
+  1: [['Không thắt dây an toàn', '−5'], ['Không bật xi nhan trái', '−5'], ['Không tắt xi nhan trong 5 m sau vạch', '−5'], ['Không bật và tắt xi nhan trái kịp thời', '−5'], ['Quá 20 giây chưa qua vạch xuất phát', '−5'], ['Quá 30 giây chưa qua vạch xuất phát', 'Đình chỉ']],
   2: [['Không dừng xe', '−5'], ['Dừng chưa tới vạch (cách quá 50 cm)', '−5'], ['Dừng quá vạch', '−5']],
-  3: [['Dừng chưa tới vạch (cách quá 50 cm)', '−5'], ['Không dừng xe ở vạch', '⛔ Đình chỉ'], ['Dừng quá vạch', '⛔ Đình chỉ'], ['Quá 30 giây chưa khởi hành qua vạch', '⛔ Đình chỉ'], ['Tụt dốc quá 50 cm', '⛔ Đình chỉ']],
-  4: [['Đi sai hình', '⛔ Đình chỉ'], ['Bánh trước hoặc sau bên phụ không qua vệt bánh xe', '⛔ Đình chỉ'], ...LINE],
-  5: [['Vượt đèn đỏ', '−10'], ['Dừng quá vạch', '−5'], [`Dừng chưa tới vạch (cách quá ${tol / 10} cm)`, '−5'], ['Không xi nhan khi rẽ', '−5'], ['Quá 20 giây từ đèn xanh chưa qua vạch cuối', '−5'], ['Quá 30 giây chưa qua vạch cuối', '⛔ Đình chỉ'], ['Đi sai vạch kẻ đường', '⛔ Đình chỉ']],
-  6: [['Đi sai hình', '⛔ Đình chỉ'], ...LINE],
-  7: [['Đi sai hình', '⛔ Đình chỉ'], ...LINE, ['Cả xe trong nơi đỗ nhưng không có tín hiệu kết thúc', '−5'], ['Hết bài mà xe còn nằm ngoài nơi đỗ', '⛔ Đình chỉ']],
-  8: [['Đi sai hình', '⛔ Đình chỉ'], ...LINE, ['Cả xe trong nơi đỗ nhưng không có tín hiệu kết thúc', '−5'], ['Hết bài mà xe còn nằm ngoài nơi đỗ', '⛔ Đình chỉ']],
+  3: [['Dừng chưa tới vạch (cách quá 50 cm)', '−5'], ['Không dừng xe ở vạch', 'Đình chỉ'], ['Dừng quá vạch', 'Đình chỉ'], ['Quá 30 giây chưa khởi hành qua vạch', 'Đình chỉ'], ['Tụt dốc quá 50 cm', 'Đình chỉ']],
+  4: [['Đi sai hình', 'Đình chỉ'], ['Bánh trước hoặc sau bên phụ không qua vệt bánh xe', 'Đình chỉ'], ...LINE],
+  5: [['Vượt đèn đỏ', '−10'], ['Dừng quá vạch', '−5'], [`Dừng chưa tới vạch (cách quá ${tol / 10} cm)`, '−5'], ['Không xi nhan khi rẽ', '−5'], ['Quá 20 giây từ đèn xanh chưa qua vạch cuối', '−5'], ['Quá 30 giây từ đèn xanh chưa qua vạch cuối', 'Đình chỉ'], ['Đi sai vạch kẻ đường', 'Đình chỉ']],
+  6: [['Đi sai hình', 'Đình chỉ'], ...LINE],
+  7: [['Đi sai hình', 'Đình chỉ'], ...LINE, ['Cả xe trong khu ghép xe nhưng không có tín hiệu kết thúc', '−5'], ['Hết bài mà còn một phần thân xe ngoài khu ghép xe', 'Đình chỉ']],
+  8: [['Đi sai hình', 'Đình chỉ'], ...LINE, ['Cả xe trong khu ghép xe nhưng không có tín hiệu kết thúc', '−5'], ['Hết bài mà còn một phần thân xe ngoài khu ghép xe', 'Đình chỉ']],
   9: [['Không dừng xe', '−5'], ['Dừng chưa tới vạch (cách quá 50 cm)', '−5'], ['Dừng quá vạch', '−5']],
   10: [['Không lên số 2 hoặc về số 1 đúng đoạn', '−5'], ['Không vượt 24 km/h rồi giảm đúng đoạn', '−5'], ['Sai cả số và tốc độ', '−5'], ['Quá 2 phút', '−5 mỗi 2 phút']],
-  11: [['Không bật xi nhan phải khi qua vạch kết thúc', '−5'], ['Không qua vạch kết thúc', '⛔ Đình chỉ']],
+  11: [['Không bật xi nhan phải khi qua vạch kết thúc', '−5'], ['Không qua vạch kết thúc', 'Đình chỉ']],
 });
-const LIMITS = { 4: '2 phút', 5: '20 giây', 6: '2 phút', 7: '2 phút', 8: '2 phút', 10: '2 phút' };
-const AUTO_SKIP = 'QCVN 15:2026 không bố trí bài này cho xe số tự động; thông tư chưa nói cách chấm.';
+const LIMITS = { 1: '20 giây', 3: '30 giây', 4: '2 phút', 5: '20 giây', 6: '2 phút', 7: '2 phút', 8: '2 phút', 10: '2 phút' };
+const AUTO_SKIP = 'QCVN 15:2026 2.1.15.11 không bố trí bài này cho xe số tự động; thông tư không nói cách chấm, nên trang không chấm (cách hiểu của trang).';
 const SIM_SCENES = {
   'drive-b4': { steer: -0.3, clutch: 0.4, car: [111.2, 113.6, -90, 6], ex: 4, score: 90, gear: '1', rpm: 1100, time: 16 * 60 + 22, exTime: 82, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [4, 'Đè vạch', 5, '02:58']], toast: 'Bài 4 · Đè vạch · −5' },
   'drive-hazard': { car: [160, 91, -90, 0], ex: 5, score: 85, gear: '2', rpm: 900, time: 12 * 60 + 5, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [4, 'Đè vạch', 5, '02:58'], [5, 'Không xi nhan khi rẽ', 5, '04:30']], hazard: true },
@@ -952,7 +1010,7 @@ const SIM_SCENES = {
   'drive-start': { car: [22, 118, 0, 0], ex: 1, score: 100, gear: 'N', rpm: 0, time: 18 * 60, faults: [], ready: true },
 };
 const EX_SHORT = { 1: 'Xuất phát', 2: 'Người đi bộ', 3: 'Dốc', 4: 'Vệt bánh, vuông góc', 5: 'Ngã tư', 6: 'Quanh co', 7: 'Ghép dọc', 8: 'Ghép ngang', 9: 'Đường sắt', 10: 'Đổi số', 11: 'Kết thúc' };
-const fmtPts = (p) => (p === null ? '⛔ Đình chỉ' : `−${p}`);
+const fmtPts = (p) => (p === null ? 'Đình chỉ' : `−${p}`);
 
 function simRuleId(m) { return selectedRule(m).id; }
 function hasSim(m) { return m.id === 'b'; }
@@ -1049,7 +1107,7 @@ function simView(m) {
         <div class="row" style="margin-top:14px"><button id="sim-tutorial">Vòng hướng dẫn phím</button><button id="sim-demo">▶ Vòng mẫu tự động</button></div><p class="muted" style="font-size:.88rem;margin:6px 0 0">Hai vòng này không tính lượt lái, không cần đăng nhập. Vòng mẫu: xe tự lái trọn 11 bài, chỉ rõ từng thao tác.</p>
         <div class="row" style="margin-top:10px"><button class="primary" id="sim-exam" ${S.user && S.quota === 0 && S.user !== 'pro' ? 'disabled' : ''}>Thi sa hình</button></div>
         <div class="row" style="margin-top:10px"><label for="ex-pick">Luyện từng bài</label><select id="ex-pick">${EXERCISES.map((e) => `<option value="${e.no}" ${(S.simFocus ?? 3) === e.no ? 'selected' : ''}>${e.no}. ${esc(e.name)}</option>`).join('')}</select><button id="sim-exercise" ${S.user && S.quota === 0 && S.user !== 'pro' ? 'disabled' : ''}>Luyện bài này</button></div>
-        ${S.noViVoice || S.scenario === 'sim-novoice' ? '<p class="quota" role="note">🔇 Máy này chưa có giọng đọc tiếng Việt nên khẩu lệnh chỉ hiện bằng chữ. Cài giọng tiếng Việt (macOS: Linh; Windows: An; Android: Google Tiếng Việt; iPhone: Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói › Tiếng Việt) rồi mở lại trang.</p>' : ''}
+        ${S.noViVoice || S.scenario === 'sim-novoice' ? '<p class="quota" role="note">Máy này chưa có giọng đọc tiếng Việt nên khẩu lệnh chỉ hiện bằng chữ. Cài giọng tiếng Việt (macOS: Linh; Windows: An; Android: Google Tiếng Việt; iPhone: Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói › Tiếng Việt) rồi mở lại trang.</p>' : ''}
         <p class="muted" style="margin:12px 0 0;font-size:.88rem">Bàn phím: <span class="kbd">↑</span> ga, <span class="kbd">↓</span> phanh, <span class="kbd">←</span> <span class="kbd">→</span> lái, <span class="kbd">?</span> mọi phím. Điện thoại: nút chạm trên màn hình.</p>
       </section>
     </div>
@@ -1104,7 +1162,7 @@ async function openSimShare(kind) {
   S.shareFile = file;
   dialog(`<h2 id="dlg-title">Chia sẻ ảnh kết quả</h2><img class="share-img" src="${url}" alt="Ảnh kết quả: ${esc(simShareData(kind).title)}, ${simShareData(kind).passed ? 'đạt' : 'không đạt'}, ${esc(simShareData(kind).big)}">
     <p class="muted">${canShare ? 'Chọn Facebook (hoặc ứng dụng khác) trong bảng chia sẻ của máy.' : 'Máy tính không chia sẻ ảnh thẳng lên Facebook được: tải ảnh về rồi đăng lên Facebook như một ảnh bình thường.'} Ảnh không có đường link hay số điện thoại.</p>
-    <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">Đóng</button><a class="btn" id="share-download" href="${url}" download="ket-qua-on-thi-bang-lai.png">⬇ Tải ảnh</a>${canShare ? '<button class="primary" id="share-native">Chia sẻ ảnh</button>' : ''}</div>`, canShare ? 'share-native' : 'share-download');
+    <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">Đóng</button><a class="btn" id="share-download" href="${url}" download="ket-qua-on-thi-bang-lai.png">${ICON.download}Tải ảnh</a>${canShare ? '<button class="primary" id="share-native">Chia sẻ ảnh</button>' : ''}</div>`, canShare ? 'share-native' : 'share-download');
 }
 function simBlock(m) {
   if (!hasSim(m)) return '';
@@ -1146,13 +1204,13 @@ function driveView(m) {
     <div class="stage-view" id="stage-view" tabindex="-1"></div>
     ${(S.cam ?? 'chase') === 'cabin' && !S.no3d ? cockpitHtml(d, auto) : `<div class="wheel-float" aria-hidden="true">${WHEEL_SVG}<span id="wf-turns">${turnsText(d.steer ?? 0)}</span></div>`}
     ${(S.cam ?? 'chase') === 'top' && !S.no3d ? `<p class="gaps" id="gaps" aria-live="off">${gapText(d)}</p><p class="guide-key"><span class="gk f">━</span> đường bánh trước <span class="gk r">┅</span> đường bánh sau (theo góc lái)</p>` : ''}
-    <div class="stage-tools"><button id="drive-pause" class="icon-btn" aria-label="Tạm dừng (Esc)" title="Tạm dừng (Esc)">❚❚</button><button id="drive-keys" class="icon-btn" aria-label="Bảng phím (?)" title="Bảng phím (?)">?</button><button data-sig="sound" class="icon-btn hide-touch" aria-pressed="${S.sound !== false}" aria-label="Âm thanh máy chấm (M)" title="Âm thanh máy chấm (M)">${S.sound !== false ? '🔊' : '🔇'}</button><div class="cams" role="group" aria-label="Góc nhìn (C)">${CAMS.map(([k, l]) => `<button class="tool-btn" data-cam="${k}" aria-pressed="${(S.cam ?? 'chase') === k}">${l}</button>`).join('')}</div></div>
+    <div class="stage-tools"><button id="drive-pause" class="icon-btn" aria-label="Tạm dừng (Esc)" title="Tạm dừng (Esc)">❚❚</button><button id="drive-keys" class="icon-btn" aria-label="Bảng phím (?)" title="Bảng phím (?)">?</button><button data-sig="sound" class="icon-btn hide-touch" aria-pressed="${S.sound !== false}" aria-label="Âm thanh máy chấm (M)" title="Âm thanh máy chấm (M)">${S.sound !== false ? ICON.sound : ICON.mute}</button><div class="cams" role="group" aria-label="Góc nhìn (C)">${CAMS.map(([k, l]) => `<button class="tool-btn" data-cam="${k}" aria-pressed="${(S.cam ?? 'chase') === k}">${l}</button>`).join('')}</div></div>
     <div class="minimap" aria-hidden="true">${courseSvg({ car: [d.car[0], d.car[1], d.car[2]] })}</div>
     ${d.toast ? `<p class="toast ${d.info ? 'info' : ''}" aria-hidden="true">${d.info ? 'ℹ ' : ''}${esc(d.toast)}</p>` : ''}
-    ${d.hazard ? `<div class="hazard-alert" role="alert"><span class="hz-light" aria-hidden="true"></span><b>${esc(d.hazardText ?? '🔊 Còi hú: tình huống nguy hiểm')}</b><span>Phanh dừng · bật đèn khẩn cấp (${isTouch() ? '⚠' : 'H'}) · nghe tiếng tút thì tắt rồi đi tiếp</span></div>` : ''}
+    ${d.hazard ? `<div class="hazard-alert" role="alert"><span class="hz-light" aria-hidden="true"></span><b>${esc(d.hazardText ?? 'Còi hú: tình huống nguy hiểm')}</b><span>Phanh dừng · bật đèn khẩn cấp (${isTouch() ? '⚠' : 'H'}) · nghe tiếng tút thì tắt rồi đi tiếp</span></div>` : ''}
     ${d.autopilot ? `<section class="tutorial demo" aria-labelledby="demo-h"><h2 id="demo-h">Vòng mẫu tự động${d.autoDone ? '' : ` · Bước ${Math.min(d.step + 1, d.steps.length)}/${d.steps.length}`}</h2>${d.autoDone ? '<p class="tut-now">✓ Xe đã làm trọn 11 bài. Giờ tới lượt bạn.</p><div class="row"><button id="sim-tutorial">Vòng hướng dẫn phím</button><button class="primary" id="sim-exam">Thi sa hình</button><button id="demo-again">Xem lại vòng mẫu</button></div>' : `<p class="tut-now" aria-live="off">${esc(d.caption ?? '')}</p><div class="row"><button id="demo-speed" aria-pressed="${(S.autoSpeed ?? 1) === 2}">${(S.autoSpeed ?? 1) === 2 ? 'Tốc độ ×2' : 'Tốc độ ×1'}</button><span class="muted" style="font-size:.8rem">Đổi góc nhìn bằng nút trên cùng</span></div>`}</section>` : ''}
     ${d.tutorial ? (() => { const steps = tutSteps(); return `<section class="tutorial" aria-labelledby="tut-h"><h2 id="tut-h">Vòng hướng dẫn${d.step < steps.length ? ` · Bước ${d.step + 1}/${steps.length}` : ''}</h2>${d.step < steps.length ? `<p class="tut-now">${esc(tutText(steps[d.step]))}</p>` : '<p class="tut-now">✓ Xong! Bạn đã biết mọi phím. Vòng hướng dẫn không tính lượt lái.</p><div class="row"><button class="primary" id="sim-exam">Thi sa hình</button><button id="tut-again">Làm lại hướng dẫn</button></div>'}<details class="tut-all" ${innerWidth > 900 ? 'open' : ''}><summary>Mọi bước (${Math.min(d.step, steps.length)}/${steps.length} xong)</summary><ol class="tut-list">${steps.map((t, i) => `<li class="${i < d.step ? 'done' : i === d.step ? 'now' : ''}">${i < d.step ? '✓' : i === d.step ? '▸' : '·'} ${esc(tutText(t))}</li>`).join('')}</ol></details></section>`; })() : ''}
-    ${d.ready ? '<div class="ready"><p><b>🔊 “Xin mời bạn đưa xe ra vạch xuất phát.”</b> Thắt dây (B, ⛓), nổ máy (K, ⏻), bật xi nhan trái (Q, ◀), nhả phanh tay (Space, Ⓟ), rồi bắt đầu.</p><button class="primary" id="drive-go">Bắt đầu</button></div>' : ''}
+    ${d.ready ? '<div class="ready"><p><b>“Xin mời bạn đưa xe ra vạch xuất phát.”</b> Thắt dây (B), nổ máy (K), bật xi nhan trái (Q, ◀), nhả phanh tay (Space, Ⓟ), rồi bắt đầu.</p><button class="primary" id="drive-go">Bắt đầu</button></div>' : ''}
     <details class="fault-log" ${d.faults.length && innerWidth > 900 ? 'open' : ''}><summary>Lỗi trong lần lái (${d.faults.length})</summary>${d.faults.length ? `<ol>${d.faults.map(([no, t, p, at]) => `<li><span class="mono">${at}</span> ${no ? `Bài ${no}` : 'Lỗi chung'} · ${esc(t)} · <b>${fmtPts(p)}</b></li>`).join('')}</ol>` : '<p class="muted">Chưa có lỗi nào.</p>'}</details>
   </div>
   ${touchControls(d, auto, gears)}`;
@@ -1171,34 +1229,48 @@ function touchControls(d, auto, gears) {
       <div class="tc-wheel" id="tc-wheel" role="slider" tabindex="0" aria-label="Vô lăng: kéo xoay" aria-valuemin="-540" aria-valuemax="540" aria-valuenow="${Math.round(wheelDeg(d.steer ?? 0))}" aria-valuetext="${turnsText(d.steer ?? 0)}">${WHEEL_SVG.replace('id="ck-wheel"', 'id="tc-wheel-svg"')}<span class="tc-turns" id="tc-turns">${turnsText(d.steer ?? 0)}</span></div>
     </div>
     <div class="tc-right">
-      <div class="tc-row"><button data-sig="belt" aria-pressed="${d.belt !== false}" aria-label="Dây an toàn">⛓</button><button data-sig="engine" aria-pressed="${!!d.engine}" aria-label="Máy">⏻</button><button data-sig="handbrake" aria-pressed="${!!d.handbrake}" aria-label="Phanh tay">Ⓟ</button><button data-sig="sound" aria-pressed="${S.sound !== false}" aria-label="Âm thanh máy chấm">${S.sound !== false ? '🔊' : '🔇'}</button></div>
+      <div class="tc-row"><button data-sig="belt" aria-pressed="${d.belt !== false}" aria-label="Dây an toàn">${ICON.belt}</button><button data-sig="engine" aria-pressed="${!!d.engine}" aria-label="Máy">⏻</button><button data-sig="handbrake" aria-pressed="${!!d.handbrake}" aria-label="Phanh tay">Ⓟ</button><button data-sig="sound" aria-pressed="${S.sound !== false}" aria-label="Âm thanh máy chấm">${S.sound !== false ? ICON.sound : ICON.mute}</button></div>
       <div class="tc-drive">
         <div class="tc-gate ${auto ? 'auto' : 'manual'}" role="radiogroup" aria-label="Cần số">${gate.map((g) => `<button role="radio" aria-checked="${d.gear === g}" data-gear="${g}">${g}</button>`).join('')}</div>
-        <div class="tc-pedals">${auto ? '' : `<div class="tc-clutch">${pedal('clutch', d.clutchLock != null ? '🔒 Côn' : 'Côn', d.clutch ?? 0)}<button class="tc-lock" id="clutch-lock" aria-pressed="${d.clutchLock != null}">${d.clutchLock != null ? '🔒 Đang giữ' : 'Giữ côn'}</button></div>`}${pedal('brake', 'Phanh', d.pedalBrake ?? 0)}${pedal('gas', 'Ga', d.pedalGas ?? 0)}</div>
+        <div class="tc-pedals">${auto ? '' : `<div class="tc-clutch">${pedal('clutch', d.clutchLock != null ? 'Côn (giữ)' : 'Côn', d.clutch ?? 0)}<button class="tc-lock" id="clutch-lock" aria-pressed="${d.clutchLock != null}">${d.clutchLock != null ? `${ICON.lock}Đang giữ` : 'Giữ côn'}</button></div>`}${pedal('brake', 'Phanh', d.pedalBrake ?? 0)}${pedal('gas', 'Ga', d.pedalGas ?? 0)}</div>
       </div>
     </div>
   </div>
-  ${hint ? `<dialog open class="rotate-hint" aria-labelledby="rot-h"><span class="rot-phone" aria-hidden="true">📱↻</span><h2 id="rot-h">Xoay ngang điện thoại để lái</h2><p>Màn hình ngang có chỗ cho vô lăng, bàn đạp và cần số như trong xe.</p>${document.fullscreenEnabled ? '' : '<p class="muted">iPhone: xoay máy ngang; thêm trang vào Màn hình chính để ẩn thanh trình duyệt.</p>'}<div class="row">${document.fullscreenEnabled ? '<button class="primary" id="go-full">⛶ Toàn màn hình, xoay ngang</button>' : '<button class="primary" id="go-full">Tôi đã xoay ngang</button>'}<button id="portrait-ok">Vẫn lái màn hình dọc</button></div></dialog>` : ''}`;
+  ${hint ? `<dialog open class="rotate-hint" aria-labelledby="rot-h"><span class="rot-phone" aria-hidden="true">${ICON.rotate}</span><h2 id="rot-h">Xoay ngang điện thoại để lái</h2><p>Màn hình ngang có chỗ cho vô lăng, bàn đạp và cần số như trong xe.</p>${document.fullscreenEnabled ? '' : '<p class="muted">iPhone: xoay máy ngang; thêm trang vào Màn hình chính để ẩn thanh trình duyệt.</p>'}<div class="row">${document.fullscreenEnabled ? `<button class="primary" id="go-full">${ICON.full}Toàn màn hình, xoay ngang</button>` : '<button class="primary" id="go-full">Tôi đã xoay ngang</button>'}<button id="portrait-ok">Vẫn lái màn hình dọc</button></div></dialog>` : ''}`;
 }
 
 function dial(id, label, max, step) {
   const ticks = Array.from({ length: max / step + 1 }, (_, i) => { const a = ((-120 + (i * step * 240) / max) * Math.PI) / 180; return `<line x1="${Math.sin(a) * 34}" y1="${-Math.cos(a) * 34}" x2="${Math.sin(a) * 40}" y2="${-Math.cos(a) * 40}" stroke="#f1e8dc" stroke-width="2"/><text x="${Math.sin(a) * 26}" y="${-Math.cos(a) * 26 + 3}" font-size="8" fill="#f1e8dc" text-anchor="middle">${id === 'ck-rpm' ? i * step / 1000 : i * step}</text>`; }).join('');
   return `<g>${ticks}<text y="20" font-size="7" fill="#b9aa9a" text-anchor="middle">${label}</text><g id="${id}"><line y1="4" y2="-36" stroke="#e8553f" stroke-width="2.5"/></g><circle r="4" fill="#e8553f"/></g>`;
 }
-const WHEEL_SVG = '<svg class="ck-wheel" id="ck-wheel" viewBox="-100 -100 200 200"><circle r="88" fill="none" stroke="#151210" stroke-width="18"/><circle r="88" fill="none" stroke="#2c2522" stroke-width="3" stroke-dasharray="6 10"/><path d="M-80 10 L-28 18 M80 10 L28 18 M0 30 L0 82" stroke="#1b1714" stroke-width="16" stroke-linecap="round"/><circle r="28" fill="#1b1714"/><circle r="12" fill="#3b322d"/><rect x="-5" y="-96" width="10" height="14" fill="#e8553f"/></svg>';
+const WHEEL_SVG = '<svg class="ck-wheel" id="ck-wheel" viewBox="-100 -100 200 200"><circle r="86" fill="none" stroke="#1c1715" stroke-width="20"/><path d="M-80 -33 A86 86 0 0 1 80 -33" fill="none" stroke="#4a413b" stroke-width="3" stroke-linecap="round"/><circle r="86" fill="none" stroke="#4a413b" stroke-width="1.2" stroke-dasharray="3 5" opacity=".9"/><circle r="95.5" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.5"/><path d="M-28 6 C-50 4 -70 0 -82 -4 L-80 22 C-62 22 -44 28 -30 34 Z M28 6 C50 4 70 0 82 -4 L80 22 C62 22 44 28 30 34 Z M-16 34 L16 34 L12 80 L-12 80 Z" fill="#231d1a" stroke="#060505" stroke-width="1"/><circle r="34" fill="#2a2420" stroke="#060505" stroke-width="1.5"/><ellipse rx="13" ry="9" fill="none" stroke="#9aa0a6" stroke-width="2.4"/><circle cx="-56" cy="12" r="4" fill="#3b322d"/><circle cx="56" cy="12" r="4" fill="#3b322d"/><rect x="-5" y="-97" width="10" height="16" rx="2" fill="#e8553f"/></svg>';
 function cockpitHtml(d, auto) {
   return `<div class="cockpit" aria-hidden="true">
     <svg class="ck-frame" viewBox="0 0 1000 600" preserveAspectRatio="none">
-      <path d="M0 0 H1000 V38 Q500 60 0 38 Z" fill="#1b1714"/>
-      <path d="M0 0 L95 0 L40 600 L0 600 Z" fill="#221d1a"/><path d="M1000 0 L905 0 L960 600 L1000 600 Z" fill="#221d1a"/>
-      <path d="M0 470 Q500 425 1000 470 V600 H0 Z" fill="#1d1917"/><path d="M0 470 Q500 425 1000 470" stroke="#3b322d" stroke-width="4" fill="none"/>
-      <rect x="560" y="500" width="110" height="60" rx="8" fill="#141110"/><rect x="580" y="512" width="70" height="8" rx="3" fill="#3b322d"/><rect x="580" y="528" width="70" height="8" rx="3" fill="#3b322d"/>
+      <defs>
+        <linearGradient id="ck-dash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a332e"/><stop offset=".08" stop-color="#26201d"/><stop offset=".5" stop-color="#1a1614"/><stop offset="1" stop-color="#0d0b0a"/></linearGradient>
+        <linearGradient id="ck-pillar" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#14110f"/><stop offset=".7" stop-color="#2a2420"/><stop offset="1" stop-color="#3a332e"/></linearGradient>
+        <linearGradient id="ck-pillar-r" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#14110f"/><stop offset=".7" stop-color="#2a2420"/><stop offset="1" stop-color="#3a332e"/></linearGradient>
+        <linearGradient id="ck-roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2521"/><stop offset="1" stop-color="#3d3530"/></linearGradient>
+        <linearGradient id="ck-vent" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0908"/><stop offset="1" stop-color="#1e1a17"/></linearGradient>
+      </defs>
+      <path d="M0 0 H1000 V36 Q500 62 0 36 Z" fill="url(#ck-roof)"/><path d="M60 40 Q500 66 940 40" stroke="#4b423c" stroke-width="2" fill="none"/>
+      <path d="M0 0 L98 0 L42 600 L0 600 Z" fill="url(#ck-pillar)"/><path d="M98 0 L42 600" stroke="#51473f" stroke-width="2.5"/>
+      <path d="M1000 0 L902 0 L958 600 L1000 600 Z" fill="url(#ck-pillar-r)"/><path d="M902 0 L958 600" stroke="#51473f" stroke-width="2.5"/>
+      <path d="M0 466 Q500 418 1000 466 V600 H0 Z" fill="url(#ck-dash)"/>
+      <path d="M0 466 Q500 418 1000 466" stroke="#5a4f47" stroke-width="3" fill="none"/><path d="M0 472 Q500 425 1000 472" stroke="#000" stroke-opacity=".5" stroke-width="2" fill="none"/>
+      <path d="M0 540 Q500 505 1000 540" stroke="#2f2925" stroke-width="2" fill="none"/>
+      <g><rect x="92" y="486" width="92" height="40" rx="12" fill="url(#ck-vent)" stroke="#3a332e" stroke-width="2"/><path d="M100 496 H176 M100 506 H176 M100 516 H176" stroke="#2c2622" stroke-width="3"/></g>
+      <g><rect x="816" y="486" width="92" height="40" rx="12" fill="url(#ck-vent)" stroke="#3a332e" stroke-width="2"/><path d="M824 496 H900 M824 506 H900 M824 516 H900" stroke="#2c2622" stroke-width="3"/></g>
+      <g><rect x="548" y="470" width="128" height="34" rx="9" fill="url(#ck-vent)" stroke="#3a332e" stroke-width="2"/><path d="M556 480 H668 M556 488 H668 M556 496 H668" stroke="#2c2622" stroke-width="2.5"/></g>
+      <rect x="556" y="512" width="112" height="56" rx="8" fill="#0b0a09" stroke="#3a332e" stroke-width="2"/><rect x="564" y="519" width="96" height="28" rx="4" fill="#132029"/><path d="M572 533 H620" stroke="#4cc3e8" stroke-opacity=".5" stroke-width="3"/>
+      <path d="M604 552 L612 562 H596 Z" fill="none" stroke="#e8553f" stroke-width="2.4"/><circle cx="578" cy="558" r="5" fill="#26201d" stroke="#4b423c"/><circle cx="646" cy="558" r="5" fill="#26201d" stroke="#4b423c"/>
     </svg>
     <div class="ck-mirror rear"><div id="m-rear"></div></div>
     <div class="ck-mirror side left"><div id="m-left"></div></div>
     <div class="ck-mirror side right"><div id="m-right"></div></div>
     <svg class="ck-cluster" viewBox="-100 -48 200 70"><rect x="-100" y="-48" width="200" height="70" rx="18" fill="#0f0d0c" stroke="#3b322d"/><g transform="translate(-48 0)">${dial('ck-speed', 'km/h', 120, 20)}</g><g transform="translate(48 0)">${dial('ck-rpm', 'x1000 v/p', 7000, 1000)}</g><text y="12" font-size="14" font-weight="800" fill="#f3c9a0" text-anchor="middle">${esc(d.gear)}</text></svg>
-    <svg class="ck-wheel" id="ck-wheel" viewBox="-100 -100 200 200"><circle r="88" fill="none" stroke="#151210" stroke-width="18"/><circle r="88" fill="none" stroke="#2c2522" stroke-width="3" stroke-dasharray="6 10"/><path d="M-80 10 L-28 18 M80 10 L28 18 M0 30 L0 82" stroke="#1b1714" stroke-width="16" stroke-linecap="round"/><circle r="28" fill="#1b1714"/><circle r="12" fill="#3b322d"/><rect x="-5" y="-96" width="10" height="14" fill="#e8553f"/></svg>
+    <svg class="ck-wheel" id="ck-wheel" viewBox="-100 -100 200 200"><circle r="86" fill="none" stroke="#1c1715" stroke-width="20"/><path d="M-80 -33 A86 86 0 0 1 80 -33" fill="none" stroke="#4a413b" stroke-width="3" stroke-linecap="round"/><circle r="86" fill="none" stroke="#4a413b" stroke-width="1.2" stroke-dasharray="3 5" opacity=".9"/><circle r="95.5" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.5"/><path d="M-28 6 C-50 4 -70 0 -82 -4 L-80 22 C-62 22 -44 28 -30 34 Z M28 6 C50 4 70 0 82 -4 L80 22 C62 22 44 28 30 34 Z M-16 34 L16 34 L12 80 L-12 80 Z" fill="#231d1a" stroke="#060505" stroke-width="1"/><circle r="34" fill="#2a2420" stroke="#060505" stroke-width="1.5"/><ellipse rx="13" ry="9" fill="none" stroke="#9aa0a6" stroke-width="2.4"/><circle cx="-56" cy="12" r="4" fill="#3b322d"/><circle cx="56" cy="12" r="4" fill="#3b322d"/><rect x="-5" y="-97" width="10" height="16" rx="2" fill="#e8553f"/></svg>
     ${auto ? '' : '<svg class="ck-pedal" viewBox="0 0 60 30"><text x="30" y="20" font-size="12" fill="#b9aa9a" text-anchor="middle">côn · phanh · ga</text></svg>'}
   </div>`;
 }
@@ -1214,7 +1286,7 @@ function driveResultView(m) {
       <p>${esc(r.reason)}</p>
       <div class="mascot ${r.passed ? 'happy' : 'sad'}">${r.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(r.passed ? 'Bánh xe ngoan như dê con! Ra sân thật cứ thế mà lái.' : r.stoppedAt === 3 ? 'Dốc này dê leo còn trượt móng. Luyện bài dốc thêm vài lần nhé!' : 'Máy chấm khó tính thật, nhưng dê khó tính hơn. Lái lại nào!')}</p></div>
       <p class="muted">${esc(r.mode)} · ${esc(r.gearbox)} · lái ${r.took} · ${esc(r.rule)}${r.paused ? ' · <b>Có tạm dừng</b>' : ''}</p>
-      ${S.user === 'free' && S.quota === 0 ? '<p class="quota bad" style="text-align:left">✕ Đã dùng lượt lái miễn phí hôm nay. Lượt mới lúc 00:00, hoặc lái không giới hạn với <b>gói Pro</b> (sắp mở bán).</p>' : ''}<div class="row" style="justify-content:center"><button class="primary" id="sim-again" ${S.user === 'free' && S.quota === 0 ? 'disabled' : ''}>Lái lại</button><button id="share-result" data-kind="sim">📷 Chia sẻ ảnh kết quả</button><a class="btn" href="#/m/${m.id}/sim">Về sa hình</a></div>
+      ${S.user === 'free' && S.quota === 0 ? '<p class="quota bad" style="text-align:left">✕ Đã dùng lượt lái miễn phí hôm nay. Lượt mới lúc 00:00, hoặc lái không giới hạn với <b>gói Pro</b> (sắp mở bán).</p>' : ''}<div class="row" style="justify-content:center"><button class="primary" id="sim-again" ${S.user === 'free' && S.quota === 0 ? 'disabled' : ''}>Lái lại</button><button id="share-result" data-kind="sim">${ICON.camera}Chia sẻ ảnh kết quả</button><a class="btn" href="#/m/${m.id}/sim">Về sa hình</a></div>
     </section>
     <div class="sim-grid">
       <section class="panel" aria-labelledby="h-byex"><h2 id="h-byex">Lỗi theo bài</h2>
@@ -1223,7 +1295,7 @@ function driveResultView(m) {
           const notReached = r.stoppedAt && e.no > r.stoppedAt;
           const sum = list.reduce((s, f) => s + (f[2] ?? 0), 0);
           const stop = list.some((f) => f[2] === null);
-          const status = skipped ? '<span class="tag">Không chấm</span>' : notReached ? '<span class="muted">Chưa tới</span>' : stop ? '<span class="tag bad">⛔ Đình chỉ</span>' : list.length ? `<span class="tag bad">✕ −${sum}</span>` : '<span class="tag ok">✓ Không lỗi</span>';
+          const status = skipped ? '<span class="tag">Không chấm</span>' : notReached ? '<span class="muted">Chưa tới</span>' : stop ? '<span class="tag bad">Đình chỉ</span>' : list.length ? `<span class="tag bad">✕ −${sum}</span>` : '<span class="tag ok">✓ Không lỗi</span>';
           return `<li>${list.length ? `<details><summary><span class="ex-no" aria-hidden="true">${e.no}</span><span class="ex-name">${esc(e.name)}</span>${status}</summary><ul class="fault-items">${list.map((f) => `<li><span class="mono">${f[3]}</span> ${esc(f[1])} · <b>${fmtPts(f[2])}</b> <span class="muted">(dấu ${r.faults.indexOf(f) + 1} trên sơ đồ)</span></li>`).join('')}</ul></details>` : `<div class="ex-row"><span class="ex-no" aria-hidden="true">${e.no}</span><span class="ex-name">${esc(e.name)}</span>${status}</div>`}</li>`;
         }).join('')}${(() => { const g = r.faults.filter((f) => f[0] === 0); return `<li>${g.length ? `<details><summary><span class="ex-no" aria-hidden="true">✱</span><span class="ex-name">Lỗi chung</span><span class="tag bad">✕ −${g.reduce((a, f) => a + (f[2] ?? 0), 0)}</span></summary><ul class="fault-items">${g.map((f) => `<li><span class="mono">${f[3]}</span> ${esc(f[1])} · <b>${fmtPts(f[2])}</b> <span class="muted">(dấu ${r.faults.indexOf(f) + 1} trên sơ đồ)</span></li>`).join('')}</ul></details>` : '<div class="ex-row"><span class="ex-no" aria-hidden="true">✱</span><span class="ex-name">Lỗi chung</span><span class="tag ok">✓ Không lỗi</span></div>'}</li>`; })()}</ol>
       </section>
@@ -1342,6 +1414,13 @@ const SCENARIOS = [
   ['share', 'Chia sẻ ảnh kết quả'],
 ];
 const ICON = {
+  sound: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
+  mute: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
+  belt: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><path d="M8 21v-8a4 4 0 0 1 8 0v8M9 9l7 11"/></svg>',
+  lock: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  rotate: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M8 3h5a5 5 0 0 1 5 4M18 7l1.5-2.5M18 7l-2.6-1"/></svg>',
+  user: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  full: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
   camera: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   download: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
   share: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9 15.8 7.1M8.2 13.1l7.6 3.8"/></svg>',
@@ -1472,7 +1551,7 @@ function header() {
   return `<header class="top">
     <a class="brand" href="#/" ><svg viewBox="0 0 32 32" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 12.5 1.8M19.5 5.5 21.5 1.8M11.2 9.2 7.6 10.4M22.8 9.2 26.4 10.4"/><circle cx="17" cy="10" r="5.8" fill="var(--logo-bg, #fff)"/><circle cx="14.9" cy="10.2" r=".95" fill="currentColor" stroke="none"/><circle cx="19.1" cy="10.2" r=".95" fill="currentColor" stroke="none"/><rect x="5" y="15.5" width="24" height="14.5" rx="2.6" fill="var(--logo-bg, #fff)"/><rect x="8.2" y="19" width="5.6" height="7.4" rx="1.1"/><path d="M17 21H26M17 24.5H23.5"/><circle cx="5.4" cy="20.5" r="1.9" fill="currentColor" stroke="none"/><circle cx="28.6" cy="20.5" r="1.9" fill="currentColor" stroke="none"/></svg>Ôn thi bằng lái</a>
     <nav class="crumbs" aria-label="Vị trí">${m ? `<a href="#/">Danh mục</a> › <a href="#/m/${m.id}">${esc(m.short)}</a>${parts[3] === 'sim' ? ` › <a href="#/m/${m.id}/sim">Sa hình</a>` : ''}` : 'Danh mục'}</nav>
-    <a class="acct" href="${S.user ? '#/account' : '#/login'}">${S.user ? `☺ 0912 ••• 678${S.user === 'pro' ? ' · Pro' : ''}` : 'Đăng nhập'}</a>
+    <a class="acct" href="${S.user ? '#/account' : '#/login'}">${S.user ? `${ICON.user}0912 ••• 678${S.user === 'pro' ? ' · Pro' : ''}` : 'Đăng nhập'}</a>
     <div class="top-tools">
       <div class="scenario"><label for="scenario"><span class="long">Kịch bản </span>mockup</label>
         <select id="scenario">${S.scenario === 'custom' ? '<option value="custom" selected disabled>Tự thao tác</option>' : ''}${SCENARIOS.map(([v, l]) => `<option value="${v}" ${S.scenario === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -1695,7 +1774,7 @@ function render() {
     else body = { undefined: moduleView, exam: examView, result: resultView, review: reviewView, study: (mm) => studyView(mm, parts[3]) }[parts[2]]?.(m) ?? moduleView(m);
   }
   document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) || (parts[2] === 'review' && S.exam?.submitted) ? 'exam-page' : parts[3] === 'drive' && S.drive ? 'drive-page' : ''}">${consentBar()}${body}</main>`;
-  if (S.drive?.suspended && S.route.endsWith('/drive') && !document.getElementById('dlg').open) dialog(`<h2 id="dlg-title">⛔ Đình chỉ: ${esc(S.drive.suspended)}</h2><p>Bài ${S.drive.ex} · ${esc(EXERCISES[S.drive.ex - 1].name)}. Lần lái dừng ở đây, kết quả <b>Không đạt</b>.</p><div class="row" style="justify-content:flex-end"><button class="primary" id="dlg-to-result">Xem kết quả</button></div>`, 'dlg-to-result');
+  if (S.drive?.suspended && S.route.endsWith('/drive') && !document.getElementById('dlg').open) dialog(`<h2 id="dlg-title">Đình chỉ: ${esc(S.drive.suspended)}</h2><p>Bài ${S.drive.ex} · ${esc(EXERCISES[S.drive.ex - 1].name)}. Lần lái dừng ở đây, kết quả <b>Không đạt</b>.</p><div class="row" style="justify-content:flex-end"><button class="primary" id="dlg-to-result">Xem kết quả</button></div>`, 'dlg-to-result');
   if (S.scenario === 'share' && !document.getElementById('dlg').open) openShare(MODULES[0]);
   if (S.scenario === 'exam-confirm' && S.exam && !S.exam.submitted && !document.getElementById('dlg').open) openConfirm();
   document.querySelector('.nav-wrap [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -1935,7 +2014,7 @@ function tone(freq, t0, len, gain = 0.16, type = 'sine') {
   o.type = type; o.frequency.setValueAtTime(freq, t0); g.gain.setValueAtTime(gain, t0); g.gain.setValueAtTime(0, t0 + len);
   o.connect(g).connect(audioCtx.destination); o.start(t0); o.stop(t0 + len + 0.02); return o;
 }
-const SOUND_TEXT = { tut: '🔔 Tút', chime: '🔔 Tính tong', siren: '🔊 Còi hú' };
+const SOUND_TEXT = { tut: 'Tút', chime: 'Tính tong', siren: 'Còi hú' };
 function cue(kind, text) { const d = S.drive; announce(`${SOUND_TEXT[kind]} · ${text}`); if (d) { d.toast = `${SOUND_TEXT[kind]} · ${text}`; d.info = true; render(); } sound(kind); }
 function sound(kind) {
   if (S.sound === false || S.scenario !== 'custom') return;
@@ -1994,7 +2073,7 @@ function dialog(html, focusId) {
   const dlg = document.getElementById('dlg'); dlg.className = ''; dlg.innerHTML = html; dlg.showModal(); document.getElementById(focusId).focus();
 }
 function keysDialog() {
-  if (isTouch()) { dialog(`<h2 id="dlg-title">Cách lái bằng tay</h2><ul class="touch-guide"><li><b>Vô lăng</b>: đặt ngón lên vô lăng, xoay theo vòng tròn; buông tay: xe đứng thì vô lăng giữ nguyên, xe chạy thì tự trả về giữa (trợ lực lái).</li><li><b>Bàn đạp</b>: chạm càng thấp là đạp càng sâu, kéo lên xuống để đổi độ sâu.</li><li><b>Giữ côn</b>: chạm nút Giữ côn hoặc chạm hai lần vào Côn để khóa côn ở độ sâu đang đạp; chạm lại để côn nhả từ từ.</li><li><b>Cần số</b>: chạm số ở cổng chữ H (R 1 3 5 / N 2 4).</li><li><b>Nút</b>: ◀ ⚠ ▶ xi nhan và khẩn cấp; ⛓ dây; ⏻ máy; Ⓟ phanh tay; 🔊 âm thanh.</li></ul><div class="row" style="justify-content:flex-end"><button id="dlg-cancel" class="primary">Đóng</button></div>`, 'dlg-cancel'); return; }
+  if (isTouch()) { dialog(`<h2 id="dlg-title">Cách lái bằng tay</h2><ul class="touch-guide"><li><b>Vô lăng</b>: đặt ngón lên vô lăng, xoay theo vòng tròn; buông tay: xe đứng thì vô lăng giữ nguyên, xe chạy thì tự trả về giữa (trợ lực lái).</li><li><b>Bàn đạp</b>: chạm càng thấp là đạp càng sâu, kéo lên xuống để đổi độ sâu.</li><li><b>Giữ côn</b>: chạm nút Giữ côn hoặc chạm hai lần vào Côn để khóa côn ở độ sâu đang đạp; chạm lại để côn nhả từ từ.</li><li><b>Cần số</b>: chạm số ở cổng chữ H (R 1 3 5 / N 2 4).</li><li><b>Nút</b>: ◀ ⚠ ▶ xi nhan và khẩn cấp; nút dây an toàn; ⏻ máy; Ⓟ phanh tay; nút loa âm thanh.</li></ul><div class="row" style="justify-content:flex-end"><button id="dlg-cancel" class="primary">Đóng</button></div>`, 'dlg-cancel'); return; }
   const rows = [['↑', 'Ga'], ['↓', 'Phanh'], ['← →', 'Lái (giữ lâu thì đánh lái nhiều)'], ['Space', 'Phanh tay'], ['Shift', 'Côn, giữ là đạp (số sàn)'], ['1–5 N R', 'Vào số (số sàn)'], ['P R N D', 'Vào số (số tự động)'], ['Q / E', 'Xi nhan trái / phải'], ['H', 'Đèn khẩn cấp'], ['B', 'Dây an toàn'], ['K', 'Máy'], ['C', 'Đổi góc nhìn: sau xe, trong xe, trên cao'], ['M', 'Bật/tắt âm thanh máy chấm'], ['Enter', 'Bắt đầu (khi xe ở vạch xuất phát)'], ['?', 'Bảng phím'], ['Esc', 'Tạm dừng']];
   dialog(`<h2 id="dlg-title">Bảng phím</h2><table><tbody>${rows.map(([k, v]) => `<tr><td><span class="kbd">${k}</span></td><td>${v}</td></tr>`).join('')}</tbody></table><div class="row" style="justify-content:flex-end;margin-top:12px"><button id="dlg-cancel" class="primary">Đóng</button></div>`, 'dlg-cancel');
 }
@@ -2023,7 +2102,7 @@ function simClick(t) {
   if (t.id === 'sim-demo' || t.id === 'demo-again') { startAutopilot(m); return true; }
   if (t.id === 'demo-speed' && d) { S.autoSpeed = (S.autoSpeed ?? 1) === 1 ? 2 : 1; render(); document.getElementById('demo-speed')?.focus(); return true; }
   if (t.dataset.drive) { S.driveResult = t.dataset.drive === 'fail' ? RESULT_FAIL : RESULT_PASS; return false; }
-  if (t.id === 'drive-go') { navigator.wakeLock?.request('screen').catch(() => {}); d.clutch = KEYS.has('Shift') ? 1 : 0; d.ready = false; d.exStart = 0; d.t = 0; d.toast = '🔊 Bắt đầu thi.'; d.info = true; custom(); render(); speak('start'); document.getElementById('stage-view').focus?.(); return true; }
+  if (t.id === 'drive-go') { navigator.wakeLock?.request('screen').catch(() => {}); d.clutch = KEYS.has('Shift') ? 1 : 0; d.ready = false; d.exStart = 0; d.t = 0; d.toast = 'Bắt đầu thi.'; d.info = true; custom(); render(); speak('start'); document.getElementById('stage-view').focus?.(); return true; }
   if (t.id === 'drive-pause') { pauseDialog(); return true; }
   if (t.id === 'drive-keys') { keysDialog(); return true; }
   if (t.dataset.cam) { if (d) d.camChanged = true; S.cam = t.dataset.cam; render(); document.querySelector(`[data-cam="${t.dataset.cam}"]`).focus(); announce(`Góc nhìn ${t.textContent}`); return true; }
@@ -2078,8 +2157,15 @@ const BAYS = { 7: DOC_BAYS[1], 8: NGANG_BAYS[1] };
 const OPEN_AREAS = [...DOC_APRONS, ...DOC_BAYS, ...NGANG_POCKETS].map(([a, b, c, e]) => [a, b - 0.5, c, e]).concat([[131, 58, 139, 66]]);
 const RATIO = { 1: 190, 2: 105, 3: 68, 4: 50, 5: 40, R: 190 };
 const LIMIT2 = { 4: 120, 6: 120, 7: 120, 8: 120, 10: 120 };
+const EX_END = {
+  4: (d, c) => c.front[0] > 124 && Math.abs(d.car[1] - 109.2) < 3,
+  6: (d, c) => c.front[0] < 79 && Math.abs(d.car[1] - 62) < 3,
+  7: (d) => d.car[0] > BAYS[7][2] + 14,
+  8: (d) => d.car[0] > BAYS[8][2] + 14,
+  10: (d) => d.car[0] < 63 && Math.abs(d.car[1] - 95) < 3,
+};
 const TUTORIAL = [
-  [['Nhấn B để thắt dây an toàn', 'Chạm ⛓ để thắt dây an toàn'], (d) => d.belt],
+  [['Nhấn B để thắt dây an toàn', 'Chạm nút dây an toàn để thắt dây'], (d) => d.belt],
   [['Nhấn K để nổ máy', 'Chạm ⏻ để nổ máy'], (d) => d.engine],
   [['Giữ Shift (đạp côn) rồi nhấn 1 để vào số 1', 'Chạm Giữ côn (hoặc chạm hai lần vào Côn), rồi chọn số 1 ở cần số'], (d) => d.gear === '1', 'manual'],
   [['Nhấn D để vào số tiến', 'Chọn D ở ô số'], (d) => d.gear === 'D', 'automatic'],
@@ -2095,18 +2181,30 @@ const TUTORIAL = [
   [['Nhấn E để bật xi nhan phải', 'Chạm ▶ để bật xi nhan phải'], (d) => d.right],
   [['Nhấn H để bật đèn khẩn cấp, rồi H lần nữa để tắt', 'Chạm ⚠ để bật đèn khẩn cấp, rồi chạm lần nữa để tắt'], (d) => d.hzToggled >= 2],
   [['Nhấn C để đổi góc nhìn', 'Chạm Trên cao hoặc Trong xe để đổi góc nhìn'], (d) => d.camChanged],
-  [['Nhấn M để bật hoặc tắt tiếng máy chấm', 'Chạm 🔊 để bật hoặc tắt tiếng máy chấm'], (d) => d.soundToggled],
+  [['Nhấn M để bật hoặc tắt tiếng máy chấm', 'Chạm nút loa để bật hoặc tắt tiếng máy chấm'], (d) => d.soundToggled],
 ];
 const isTouch = () => matchMedia('(max-width: 900px), (pointer: coarse)').matches;
 const tutSteps = () => TUTORIAL.filter((t) => !t[2] || t[2] === gearbox(mod(S.route.split('/')[2]) ?? MODULES[0]));
 const tutText = (t) => t[0][isTouch() ? 1 : 0];
 let ROUTE_PTS = null;
 const elapsed = (d) => mmss(Math.max(0, Math.round((d.t ?? 0))));
+const CELL = 4;
+function routeGrid() {
+  const pts = routeSamples(0.5); const grid = new Map();
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1], pts[i]];
+    for (let cx = Math.floor((Math.min(a[0], b[0]) - 3) / CELL); cx <= Math.floor((Math.max(a[0], b[0]) + 3) / CELL); cx++) for (let cy = Math.floor((Math.min(a[1], b[1]) - 3) / CELL); cy <= Math.floor((Math.max(a[1], b[1]) + 3) / CELL); cy++) { const k = cx * 1000 + cy; if (!grid.has(k)) grid.set(k, []); grid.get(k).push([a[0], a[1], b[0] - a[0], b[1] - a[1]]); }
+  }
+  return grid;
+}
 function routeDist(x, y) {
-  ROUTE_PTS ??= sampleRoute(ROUTE, 0.25);
+  ROUTE_PTS ??= routeGrid();
   let best = Infinity;
-  for (const [px, py] of ROUTE_PTS) { const q = (px - x) ** 2 + (py - y) ** 2; if (q < best) best = q; }
-  return Math.sqrt(best);
+  for (const [ax, ay, dx, dy] of ROUTE_PTS.get(Math.floor(x / CELL) * 1000 + Math.floor(y / CELL)) ?? []) {
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    const q = (ax + dx * t - x) ** 2 + (ay + dy * t - y) ** 2; if (q < best) best = q;
+  }
+  return Math.min(9, Math.sqrt(best));
 }
 const inRect = ([x, y], [a, b, c, e]) => x >= a && x <= c && y >= b && y <= e;
 function corners(d) {
@@ -2117,7 +2215,7 @@ function corners(d) {
 function penalize(d, text, points, no = d.ex) {
   if (d.over) return;
   d.faults.push([no, text, points, elapsed(d), [d.car[0], d.car[1]]]);
-  d.toast = `${no ? `Bài ${no}` : 'Lỗi chung'} · ${text} · ${points === null ? '⛔ Đình chỉ' : `−${points}`}`; d.info = false;
+  d.toast = `${no ? `Bài ${no}` : 'Lỗi chung'} · ${text} · ${points === null ? 'Đình chỉ' : `−${points}`}`; d.info = false;
   announce(d.toast); speak('fault', { text, points }); navigator.vibrate?.(points === null ? [120, 80, 220] : 90);
   if (points === null) { d.over = true; d.suspended = text; d.v = 0; render(); return; }
   d.score -= points; render();
@@ -2140,7 +2238,7 @@ function every(d, key, seconds, dt, active, fn) {
   d.timers[key] += dt;
   if (d.timers[key] >= seconds) { d.timers[key] -= seconds; fn(); }
 }
-const STEER_MAX = 0.6;
+const STEER_MAX = 0.62;
 const WHEEL_TURNS = 1.5;
 const wheelDeg = (steer) => (steer / STEER_MAX) * WHEEL_TURNS * 360;
 function turnsText(steer) {
@@ -2169,7 +2267,7 @@ function physics(d, dt, auto) {
   let acc = 0;
   if (live && engage > 0) acc = engage * (gas && Math.abs(d.v) * 3.6 < top ? 2.6 * gasAmt : Math.abs(d.v) < creep ? 1.3 : 0) * dir;
   acc -= 9.8 * grade * (live && engage > 0.5 && gas ? 0.3 : 1);
-  acc -= 0.35 * d.v;
+  acc -= 0.12 * d.v;
   if (brakeAmt > 0.05 || d.handbrake || d.gear === 'P') { const stop = 7 * (d.handbrake || d.gear === 'P' ? 1 : brakeAmt) * dt; d.v = Math.abs(d.v) <= stop ? 0 : d.v - Math.sign(d.v) * stop; if (d.v === 0) acc = 0; }
   d.v += acc * dt;
   if (!d.engine && Math.abs(grade) < 0.01 && Math.abs(d.v) < 0.05) d.v = 0;
@@ -2197,16 +2295,18 @@ function scorePlay(d, dt, auto, p) {
   if (no === 1 && !d.crossedStart && c.front[0] >= 27) {
     d.crossedStart = true; d.startT = d.t;
     if (!d.belt) penalize(d, 'Không thắt dây an toàn', 5);
-    if (!d.leftAtStart) penalize(d, 'Không bật xi nhan trái', 5);
+    if (!d.leftAtStart) d.leftLateOn = true;
+    else if (!d.left) penalize(d, 'Không bật và tắt xi nhan trái kịp thời', 5);
   }
+  if (d.leftLateOn && !d.leftJudged && (d.left || c.front[0] > 33.5)) { d.leftJudged = true; penalize(d, d.left ? 'Không bật và tắt xi nhan trái kịp thời' : 'Không bật xi nhan trái', 5); }
   if (no === 1 && !d.crossedStart) { if (d.left) d.leftAtStart = true; if (d.t > 20 && !d.slow20) { d.slow20 = true; penalize(d, 'Quá 20 giây chưa qua vạch xuất phát', 5); } if (d.t > 30) { penalize(d, 'Quá 30 giây chưa qua vạch xuất phát', null); return; } }
   if (d.crossedStart && c.front[0] > 32 && d.car[1] > 112 && !d.chime5) { d.chime5 = true; cue('chime', 'Đã qua 5 m, tắt xi nhan'); }
-  if (d.crossedStart && c.front[0] > 33.5 && d.car[1] > 112 && d.left && !d.leftLate) { d.leftLate = true; penalize(d, 'Không tắt xi nhan trong 5 m sau vạch', 5, 1); }
+  if (d.crossedStart && !d.leftLateOn && c.front[0] > 33.5 && d.car[1] > 112 && d.left && !d.leftLate) { d.leftLate = true; penalize(d, 'Không tắt xi nhan trong 5 m sau vạch', 5, 1); }
   const st = STOPS[no];
   if (st && !d.stopDone) {
     const gap = (st.line - c.front[st.axis]) * st.dir;
     if (k === 0) d.still = (d.still ?? 0) + dt; else d.still = 0;
-    const red = no === 5 && lightPhase(d) !== 'green';
+    const red = no === 5 && stopLight(d, (st.line - c.front[st.axis]) * st.dir);
     if (d.still >= 1 && gap < 3 && gap > -1.5) {
       d.stopDone = true; d.stopPos = [...d.car]; d.stopAt = d.t; cue('tut', `Bài ${no} · Đã dừng, đi tiếp được`);
       if (gap < 0) penalize(d, 'Dừng quá vạch', st.crit ? null : 5);
@@ -2216,7 +2316,17 @@ function scorePlay(d, dt, auto, p) {
       if (no === 5 ? red : true) penalize(d, no === 5 ? 'Vượt đèn đỏ' : 'Không dừng xe', no === 5 ? 10 : st.crit ? null : 5);
     }
   }
-  if (no === 5 && d.stopDone && lightPhase(d) !== 'green' && (st.line - c.front[st.axis]) * st.dir < -0.3 && !d.ranRed) { d.ranRed = true; penalize(d, 'Vượt đèn đỏ', 10); }
+  if (no === 5 && d.stopDone && !d.ranRed && !d.crossed5) { const gap = (st.line - c.front[st.axis]) * st.dir; if (gap < -0.3 && gap > -1.5 && stopLight(d, gap + 0.3)) { d.ranRed = true; penalize(d, 'Vượt đèn đỏ', 10); } }
+  if (no === 5 && !d.crossed5) {
+    if (c.front[0] < 131) d.crossed5 = true;
+    else if (c.front[0] < 150) {
+      const past = (st.line - c.front[st.axis]) * st.dir < 0;
+      if (lightPhase(d) === 'green') d.greenAt ??= d.t; else if (!past) d.greenAt = null;
+      const waited = d.greenAt == null ? 0 : d.t - d.greenAt;
+      if (waited > 20 && !d.slow5) { d.slow5 = true; penalize(d, 'Quá 20 giây từ đèn xanh chưa qua vạch cuối', 5); }
+      if (waited > 30) { penalize(d, 'Quá 30 giây từ đèn xanh chưa qua vạch cuối', null); return; }
+    }
+  }
   if (no === 3 && d.stopDone && d.stopPos && !d.uphillDone) {
     if (d.car[0] < d.stopPos[0] - 0.5) { penalize(d, 'Tụt dốc quá 50 cm', null); return; }
     if (c.front[0] > 59.5) d.uphillDone = true;
@@ -2226,9 +2336,11 @@ function scorePlay(d, dt, auto, p) {
   if (BAYS[no] && !d.parked) {
     const inside = c.box.every((w) => inRect(w, BAYS[no]));
     const wrongBay = [...DOC_BAYS, ...NGANG_BAYS].filter((b) => b !== BAYS[no]).some((b) => c.box.every((w) => inRect(w, b)));
-    if (wrongBay && k === 0) { d.wrongStill = (d.wrongStill ?? 0) + dt; if (d.wrongStill > 1) { penalize(d, 'Hết bài mà xe còn nằm ngoài nơi đỗ', null); return; } } else d.wrongStill = 0;
+    const zone = no === 7 ? [...DOC_APRONS, ...DOC_BAYS] : [...NGANG_POCKETS];
+    const inZone = !inside && c.box.every((w) => zone.some((r) => inRect(w, [r[0] - 0.05, r[1] - 0.05, r[2] + 0.05, r[3] + 0.05])));
+    if ((wrongBay || inZone) && k === 0) { d.wrongStill = (d.wrongStill ?? 0) + dt; if (d.wrongStill > 1) d.wrongPos = true; } else d.wrongStill = 0;
     if (inside && k === 0) { d.parkStill = (d.parkStill ?? 0) + dt; if (d.parkStill > 1) { d.parked = true; cue('tut', `Bài ${no} · Đã vào nơi đỗ`); } } else d.parkStill = 0;
-    if (d.car[0] > BAYS[no][2] + 14) { penalize(d, 'Hết bài mà xe còn nằm ngoài nơi đỗ', null); return; }
+    if (d.car[0] > BAYS[no][2] + 14) { if (d.wrongPos) { d.parked = true; penalize(d, 'Cả xe trong khu ghép xe nhưng không có tín hiệu kết thúc', 5); } else { penalize(d, 'Hết bài mà còn một phần thân xe ngoài khu ghép xe', null); return; } }
   }
   if (no === 10 && !auto) {
     const xg = d.car[0];
@@ -2237,12 +2349,28 @@ function scorePlay(d, dt, auto, p) {
     if (xg < 88 && xg > 63) { if (d.gear === '1') d.g1 = true; if (k < 24) d.vdown = true; }
     if (xg <= 63 && !d.gearChecked) { d.gearChecked = true; const g = d.g2 && d.g1; const v = d.v24 && d.vdown; if (!g && !v) penalize(d, 'Sai cả số và tốc độ', 5); else if (!g) penalize(d, 'Không lên số 2 hoặc về số 1 đúng đoạn', 5); else if (!v) penalize(d, 'Không vượt 24 km/h rồi giảm đúng đoạn', 5); }
   }
-  if (LIMIT2[no]) every(d, `lim${no}`, 120, dt, d.t - (d.exStart ?? d.t) > 120, () => penalize(d, 'Quá 2 phút', 5));
+  if (!d.exDone && EX_END[no]?.(d, c)) d.exDone = true;
+  if (LIMIT2[no]) every(d, `lim${no}`, 120, dt, !d.exDone && d.t - (d.exStart ?? d.t) > 120, () => penalize(d, 'Quá 2 phút', 5));
   hazardCheck(d, dt);
+  if (S_TOL() === 1) tt108Extra(d, dt, c, k);
   if (no === 11 && d.car[0] < 15 && d.car[1] > 106) { if (!d.right) penalize(d, 'Không bật xi nhan phải khi qua vạch kết thúc', 5); if (!d.over) finishPlay(d); }
+}
+const CORNERS = [[160, 109.2, 'left'], [160, 62, 'left'], [12, 62, 'right'], [12, 8, 'right'], [135, 8, 'right'], [135, 95, 'right'], [12, 95, 'left']];
+const STOP_OK = [[34, 112, 40, 124], [52, 112, 60, 124], [138, 56, 150, 68], [114, 2, 122, 14], [129, 44, 141, 58], [20, 2, 60, 22], [65, 2, 110, 14], [4, 98, 30, 124]];
+function tt108Extra(d, dt, c, k) {
+  d.corners ??= {};
+  CORNERS.forEach(([cx, cy, side], i) => {
+    const near = Math.hypot(d.car[0] - cx, d.car[1] - cy) < 8; const st = (d.corners[i] ??= {});
+    if (near) { st.in = true; if (d[side]) st.sig = true; }
+    else if (st.in && !st.done) { st.done = true; if (!st.sig) penalize(d, `Không xi nhan ${side === 'left' ? 'trái' : 'phải'} khi rẽ`, 5, 0); }
+  });
+  const allowed = d.hazard || STOP_OK.some((r) => inRect(d.car, r)) || (d.ex === 1 && !d.crossedStart);
+  if (k === 0 && !allowed) { d.badStop = (d.badStop ?? 0) + dt; if (d.badStop > 3 && !d.badStopped) { d.badStopped = true; penalize(d, 'Dừng xe ở vị trí không đúng quy định', 5, 0); } }
+  else if (k > 0) { d.badStop = 0; d.badStopped = false; }
 }
 const S_TOL = () => (selectedRule(mod(S.route.split('/')[2])).id === 'tt108-2026' ? 1 : 0.5);
 function lightPhase(d) { const t = (d.t ?? 0) % 23; return t < 10 ? 'red' : t < 20 ? 'green' : 'amber'; }
+function stopLight(d, gap) { const ph = lightPhase(d); return ph === 'red' || (ph === 'amber' && S_TOL() === 1 && gap > 0); }
 function hazardCheck(d, dt) {
   if (d.exercise) return;
   d.hazardAt ??= HAZARDS[Math.floor(Math.random() * HAZARDS.length)];
@@ -2252,10 +2380,10 @@ function hazardCheck(d, dt) {
   if (d.car[3] === 0) d.hzStopped = true;
   if (d.hazardOn) d.hzLit = true;
   if (d.hzT > 3 && !d.hzStopped && !d.hzStopFault) { d.hzStopFault = true; penalize(d, 'Tình huống nguy hiểm: không phanh dừng trong 3 giây', 10, 0); }
-  if (d.hzT > 5 && !d.hzLit && !d.hzLitFault) { d.hzLitFault = true; penalize(d, 'Tình huống nguy hiểm: không bật đèn khẩn cấp trong 5 giây', 10, 0); }
-  if (d.hzT > 5 && !d.hzEnd) { d.hzEnd = true; d.hazardText = '🔔 Tút · Tắt đèn khẩn cấp rồi đi tiếp'; cue('tut', 'Hết tình huống nguy hiểm, tắt đèn khẩn cấp rồi đi tiếp'); }
+  if (d.hzT > 5 && !d.hzLit && !d.hzLitFault) { d.hzLitFault = true; penalize(d, 'Tình huống nguy hiểm: không bật tín hiệu nguy hiểm trong 5 giây', 10, 0); }
+  if (d.hzT > 5 && !d.hzEnd) { d.hzEnd = true; d.hazardText = 'Tút · Tắt đèn khẩn cấp rồi đi tiếp'; cue('tut', 'Hết tình huống nguy hiểm, tắt đèn khẩn cấp rồi đi tiếp'); }
   if (d.hzEnd && d.hzStopped && d.hzLit && !d.hazardOn) { d.hazard = false; d.hazardDone = true; render(); }
-  if (d.hzStopped && d.hazardOn && d.car[3] > 3) { d.hazard = false; d.hazardDone = true; penalize(d, 'Tình huống nguy hiểm: không tắt đèn khẩn cấp trước khi đi tiếp', 10, 0); }
+  if (d.hzStopped && d.hazardOn && d.car[3] > 3) { d.hazard = false; d.hazardDone = true; penalize(d, 'Tình huống nguy hiểm: không tắt tín hiệu nguy hiểm trước khi đi tiếp', 10, 0); }
 }
 function tutorialLine(d) {
   const c = corners(d); const on = c.wheels.some((w) => !OPEN_AREAS.some((r) => inRect(w, r)) && routeDist(...w) > 1.8);
@@ -2295,39 +2423,38 @@ function resample(pts, step = 0.2) {
   return out;
 }
 function autoRoute() {
-  const raw = [[20, 118], [110, 118], [110, 109.2], [160, 109.2], [160, 62], [110, 62], ...sampleRoute(S_CURVE, 0.5).slice(1), [12, 62], [12, 8], [135, 8], [135, 95], [12, 95], [12, 110], ...sampleRoute('M12 110 Q12 118 20 118', 0.5).slice(1)];
-  return resample(filletPath(raw, 4.2));
+  return resample(filletPath(routeSamples(0.5, false), 4.1));
 }
 const nearestIdx = (pts, [x, y]) => { let best = 0; let bd = Infinity; pts.forEach((p, i) => { const q = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (q < bd) { bd = q; best = i; } }); return best; };
-function arcPts(cx, cy, r, a0, a1) { const n = Math.ceil(Math.abs(a1 - a0) * r / 0.2); return Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; }); }
+const DEMO_TRAJ = {"ex4":[[96,118,0.0,0.0],[96.2,118.0,0.0,0.0],[96.4,118.0,0.0,0.0],[96.6,118.0,0.0,0.0],[96.8,118.0,0.0,0.0],[97.0,118.0,-0.007,-0.128],[97.2,118.0,-0.025,-0.256],[97.4,117.99,-0.053,-0.384],[97.6,117.97,-0.087,-0.384],[97.8,117.95,-0.11,-0.256],[98.0,117.92,-0.123,-0.128],[98.19,117.9,-0.125,0.0],[98.39,117.88,-0.118,0.128],[98.59,117.86,-0.1,0.256],[98.79,117.84,-0.075,0.32],[98.99,117.83,-0.057,0.192],[99.19,117.82,-0.05,0.064],[99.39,117.81,-0.052,-0.064],[99.59,117.8,-0.064,-0.192],[99.79,117.78,-0.082,-0.192],[99.99,117.76,-0.089,-0.064],[100.19,117.74,-0.094,-0.064],[100.39,117.72,-0.099,-0.064],[100.59,117.7,-0.104,-0.064],[100.78,117.68,-0.102,0.064],[100.98,117.66,-0.089,0.192],[101.18,117.65,-0.067,0.32],[101.38,117.64,-0.044,0.256],[101.58,117.63,-0.031,0.128],[101.78,117.63,-0.029,0.0],[101.98,117.62,-0.036,-0.128],[102.18,117.61,-0.054,-0.256],[102.38,117.59,-0.082,-0.384],[102.58,117.57,-0.122,-0.512],[102.78,117.54,-0.156,-0.384],[102.98,117.51,-0.179,-0.256],[103.17,117.47,-0.191,-0.128],[103.37,117.43,-0.194,0.0],[103.56,117.39,-0.186,0.128],[103.76,117.36,-0.169,0.256],[103.96,117.33,-0.141,0.384],[104.16,117.31,-0.101,0.512],[104.36,117.3,-0.054,0.512],[104.56,117.29,-0.02,0.384],[104.76,117.29,0.003,0.256],[104.96,117.29,0.015,0.128],[105.16,117.3,0.018,0.0],[105.36,117.3,0.01,-0.128],[105.56,117.3,0.003,-0.064],[105.76,117.3,0.001,-0.064],[105.96,117.3,0.001,0.0],[106.16,117.3,-0.007,-0.128],[106.36,117.3,-0.024,-0.256],[106.56,117.29,-0.053,-0.384],[106.76,117.27,-0.093,-0.512],[106.95,117.24,-0.139,-0.512],[107.15,117.21,-0.18,-0.512],[107.35,117.17,-0.226,-0.512],[107.54,117.12,-0.26,-0.384],[107.73,117.06,-0.3,-0.512],[107.92,117.0,-0.347,-0.512],[108.11,116.92,-0.381,-0.384],[108.29,116.84,-0.415,-0.448],[108.47,116.76,-0.443,-0.32],[108.65,116.67,-0.466,-0.32],[108.83,116.58,-0.5,-0.448],[109.0,116.47,-0.547,-0.576],[109.17,116.36,-0.602,-0.62],[109.33,116.24,-0.656,-0.62],[109.48,116.11,-0.711,-0.62],[109.63,115.98,-0.766,-0.62],[109.77,115.83,-0.821,-0.62],[109.89,115.68,-0.876,-0.62],[110.02,115.52,-0.931,-0.62],[110.13,115.36,-0.986,-0.62],[110.23,115.19,-1.041,-0.62],[110.33,115.01,-1.096,-0.62],[110.41,114.83,-1.151,-0.62],[110.48,114.64,-1.206,-0.62],[110.55,114.45,-1.261,-0.62],[110.6,114.26,-1.315,-0.62],[110.64,114.06,-1.37,-0.62],[110.68,113.87,-1.425,-0.62],[110.7,113.67,-1.47,-0.492],[110.71,113.47,-1.502,-0.364],[110.72,113.27,-1.523,-0.236],[110.73,113.07,-1.534,-0.108],[110.74,112.87,-1.535,0.02],[110.75,112.67,-1.526,0.148],[110.76,112.47,-1.507,0.276],[110.78,112.27,-1.477,0.404],[110.8,112.07,-1.441,0.468],[110.83,111.88,-1.392,0.596],[110.88,111.68,-1.35,0.468],[110.92,111.48,-1.32,0.34],[110.98,111.29,-1.29,0.404],[111.04,111.1,-1.248,0.532],[111.11,110.92,-1.199,0.532],[111.19,110.73,-1.15,0.596],[111.28,110.55,-1.098,0.596],[111.38,110.38,-1.043,0.62],[111.48,110.21,-0.988,0.62],[111.6,110.05,-0.933,0.62],[111.72,109.89,-0.879,0.62],[111.86,109.74,-0.824,0.62],[112.0,109.6,-0.769,0.62],[112.15,109.47,-0.714,0.62],[112.31,109.34,-0.659,0.62],[112.47,109.23,-0.604,0.62],[112.64,109.12,-0.549,0.62],[112.81,109.03,-0.494,0.62],[112.99,108.94,-0.439,0.62],[113.18,108.86,-0.384,0.62],[113.37,108.79,-0.329,0.62],[113.56,108.74,-0.274,0.62],[113.75,108.69,-0.22,0.62],[113.95,108.65,-0.165,0.62],[114.15,108.63,-0.11,0.62],[114.35,108.61,-0.058,0.556],[114.55,108.61,-0.02,0.428],[114.75,108.61,0.006,0.3],[114.95,108.61,0.022,0.172],[115.15,108.62,0.043,0.3],[115.35,108.63,0.076,0.428],[115.55,108.66,0.12,0.556],[115.74,108.69,0.158,0.428],[115.94,108.72,0.185,0.3],[116.14,108.76,0.201,0.172],[116.33,108.8,0.207,0.044],[116.53,108.84,0.203,-0.084],[116.72,108.88,0.189,-0.212],[116.92,108.92,0.169,-0.212],[117.12,108.95,0.16,-0.084],[117.31,108.98,0.161,0.044],[117.51,109.01,0.172,0.172],[117.71,109.05,0.178,0.044],[117.91,109.08,0.177,-0.02],[118.1,109.12,0.168,-0.148],[118.3,109.15,0.148,-0.276],[118.5,109.17,0.118,-0.404],[118.7,109.19,0.076,-0.532],[118.9,109.2,0.04,-0.404],[119.1,109.2,0.016,-0.276],[119.3,109.2,0.002,-0.148],[119.5,109.2,-0.002,-0.02],[119.7,109.2,-0.001,-0.02],[119.9,109.2,-0.0,-0.02],[120.1,109.2,0.001,0.044],[120.3,109.2,-0.001,-0.02],[120.5,109.2,0.0,-0.02],[120.7,109.2,0.001,0.044],[120.9,109.2,-0.001,-0.02],[121.1,109.2,0.0,-0.02],[121.3,109.2,-0.001,-0.02],[121.5,109.2,-0.0,-0.02],[121.7,109.2,0.001,0.044],[121.9,109.2,-0.001,-0.02],[122.1,109.2,0.0,-0.02],[122.3,109.2,0.001,0.044],[122.5,109.2,-0.001,-0.02],[122.7,109.2,0.0,-0.02],[122.9,109.2,-0.001,-0.02],[123.1,109.2,-0.0,-0.02],[123.3,109.2,0.001,0.044],[123.5,109.2,-0.001,-0.02],[123.7,109.2,0.0,-0.02],[123.9,109.2,0.001,0.044],[124.1,109.2,-0.001,-0.02]],"ex6":[[114,62,3.142,0.0],[113.8,62.0,3.144,0.064],[113.6,62.0,3.156,0.192],[113.4,61.99,3.179,0.32],[113.2,61.98,3.213,0.448],[113.0,61.96,3.26,0.576],[112.8,61.93,3.3,0.448],[112.61,61.89,3.334,0.448],[112.41,61.85,3.377,0.512],[112.22,61.8,3.411,0.384],[112.03,61.74,3.451,0.512],[111.84,61.67,3.498,0.512],[111.65,61.59,3.532,0.384],[111.47,61.51,3.555,0.256],[111.29,61.43,3.583,0.384],[111.11,61.34,3.617,0.384],[110.94,61.24,3.64,0.256],[110.76,61.15,3.652,0.128],[110.59,61.05,3.67,0.256],[110.42,60.94,3.698,0.384],[110.25,60.83,3.738,0.512],[110.09,60.72,3.79,0.6],[109.93,60.59,3.832,0.472],[109.78,60.46,3.862,0.344],[109.63,60.32,3.882,0.216],[109.49,60.19,3.891,0.088],[109.34,60.05,3.891,-0.04],[109.19,59.92,3.88,-0.168],[109.04,59.78,3.865,-0.232],[108.89,59.65,3.838,-0.36],[108.73,59.53,3.812,-0.296],[108.58,59.41,3.796,-0.168],[108.42,59.28,3.791,-0.04],[108.26,59.16,3.795,0.088],[108.1,59.04,3.81,0.216],[107.95,58.91,3.834,0.344],[107.8,58.78,3.868,0.408],[107.65,58.65,3.893,0.28],[107.5,58.51,3.907,0.152],[107.36,58.37,3.916,0.088],[107.22,58.23,3.93,0.216],[107.08,58.08,3.942,0.152],[106.94,57.94,3.947,0.024],[106.8,57.8,3.941,-0.104],[106.66,57.66,3.925,-0.232],[106.52,57.52,3.915,-0.104],[106.38,57.38,3.914,0.024],[106.23,57.23,3.921,0.088],[106.09,57.09,3.923,0.024],[105.95,56.95,3.927,0.088],[105.81,56.81,3.927,-0.04],[105.67,56.67,3.926,-0.04],[105.52,56.53,3.923,-0.04],[105.38,56.39,3.925,0.024],[105.24,56.25,3.924,0.024],[105.1,56.11,3.923,0.024],[104.96,55.97,3.923,-0.04],[104.81,55.83,3.912,-0.168],[104.67,55.69,3.892,-0.296],[104.52,55.55,3.871,-0.296],[104.37,55.42,3.839,-0.424],[104.21,55.3,3.813,-0.296],[104.05,55.18,3.797,-0.168],[103.89,55.06,3.781,-0.232],[103.73,54.94,3.755,-0.36],[103.56,54.83,3.723,-0.36],[103.39,54.72,3.686,-0.488],[103.22,54.62,3.648,-0.488],[103.04,54.53,3.598,-0.6],[102.86,54.45,3.555,-0.472],[102.67,54.38,3.522,-0.408],[102.49,54.31,3.48,-0.536],[102.3,54.25,3.43,-0.536],[102.1,54.2,3.385,-0.536],[101.91,54.16,3.336,-0.536],[101.71,54.13,3.283,-0.6],[101.51,54.11,3.23,-0.6],[101.31,54.1,3.178,-0.6],[101.11,54.1,3.125,-0.6],[100.91,54.11,3.072,-0.6],[100.71,54.13,3.02,-0.6],[100.51,54.16,2.967,-0.6],[100.32,54.2,2.915,-0.6],[100.13,54.26,2.862,-0.6],[99.94,54.32,2.809,-0.6],[99.75,54.39,2.757,-0.6],[99.57,54.48,2.704,-0.6],[99.39,54.57,2.651,-0.6],[99.22,54.67,2.599,-0.6],[99.05,54.78,2.546,-0.6],[98.89,54.9,2.494,-0.6],[98.73,55.02,2.441,-0.6],[98.59,55.16,2.388,-0.6],[98.45,55.3,2.336,-0.6],[98.31,55.45,2.283,-0.6],[98.19,55.61,2.23,-0.6],[98.07,55.77,2.181,-0.536],[97.96,55.94,2.145,-0.408],[97.86,56.11,2.115,-0.408],[97.76,56.28,2.084,-0.408],[97.67,56.46,2.042,-0.536],[97.58,56.64,2.006,-0.408],[97.5,56.82,1.981,-0.28],[97.42,57.01,1.966,-0.152],[97.34,57.19,1.962,-0.024],[97.27,57.38,1.968,0.104],[97.19,57.56,1.973,0.04],[97.11,57.74,1.974,-0.024],[97.03,57.93,1.972,-0.024],[96.95,58.11,1.977,0.104],[96.87,58.29,1.993,0.232],[96.79,58.47,2.019,0.36],[96.7,58.65,2.04,0.232],[96.61,58.83,2.051,0.104],[96.51,59.01,2.054,0.04],[96.42,59.19,2.064,0.168],[96.32,59.36,2.08,0.168],[96.22,59.53,2.085,0.04],[96.13,59.71,2.081,-0.088],[96.03,59.88,2.077,-0.024],[95.93,60.06,2.077,0.04],[95.84,60.23,2.076,-0.024],[95.74,60.41,2.076,-0.024],[95.64,60.58,2.067,-0.152],[95.55,60.76,2.063,-0.024],[95.45,60.94,2.068,0.104],[95.36,61.11,2.079,0.104],[95.26,61.28,2.079,-0.024],[95.16,61.46,2.07,-0.152],[95.07,61.64,2.05,-0.28],[94.98,61.82,2.036,-0.152],[94.89,61.99,2.029,-0.088],[94.8,62.17,2.025,-0.024],[94.71,62.35,2.028,0.04],[94.63,62.53,2.026,-0.024],[94.54,62.71,2.027,-0.024],[94.45,62.89,2.023,-0.024],[94.36,63.07,2.026,0.04],[94.28,63.25,2.026,-0.024],[94.19,63.43,2.017,-0.152],[94.1,63.61,2.003,-0.152],[94.02,63.8,1.998,-0.024],[93.94,63.98,2.004,0.104],[93.85,64.16,2.019,0.232],[93.76,64.34,2.03,0.104],[93.67,64.52,2.031,-0.024],[93.59,64.7,2.021,-0.152],[93.5,64.88,2.007,-0.152],[93.42,65.06,2.003,-0.024],[93.33,65.24,2.006,0.04],[93.25,65.42,2.009,0.04],[93.16,65.6,2.014,0.104],[93.08,65.78,2.03,0.232],[92.98,65.96,2.056,0.36],[92.89,66.14,2.088,0.36],[92.78,66.31,2.109,0.232],[92.68,66.48,2.119,0.104],[92.58,66.65,2.13,0.104],[92.47,66.82,2.131,-0.024],[92.36,66.99,2.126,-0.024],[92.26,67.16,2.127,0.04],[92.15,67.33,2.137,0.168],[92.04,67.49,2.158,0.296],[91.93,67.66,2.184,0.296],[91.81,67.82,2.2,0.168],[91.69,67.98,2.221,0.296],[91.56,68.14,2.253,0.424],[91.43,68.29,2.294,0.488],[91.3,68.43,2.338,0.488],[91.15,68.57,2.369,0.36],[91.01,68.71,2.39,0.232],[90.86,68.84,2.417,0.36],[90.71,68.97,2.454,0.488],[90.55,69.09,2.504,0.6],[90.38,69.21,2.547,0.472],[90.21,69.31,2.596,0.6],[90.04,69.41,2.645,0.536],[89.86,69.5,2.694,0.536],[89.68,69.58,2.734,0.472],[89.49,69.65,2.783,0.6],[89.3,69.72,2.832,0.6],[89.11,69.77,2.884,0.6],[88.91,69.81,2.937,0.6],[88.72,69.85,2.99,0.6],[88.52,69.87,3.042,0.6],[88.32,69.88,3.095,0.6],[88.12,69.88,3.148,0.6],[87.92,69.87,3.2,0.6],[87.72,69.85,3.253,0.6],[87.52,69.82,3.305,0.6],[87.33,69.78,3.358,0.6],[87.13,69.73,3.411,0.6],[86.94,69.67,3.463,0.6],[86.75,69.6,3.516,0.6],[86.57,69.52,3.569,0.6],[86.39,69.43,3.621,0.6],[86.22,69.33,3.674,0.6],[86.05,69.22,3.726,0.6],[85.89,69.11,3.779,0.6],[85.73,68.98,3.832,0.6],[85.58,68.85,3.874,0.472],[85.44,68.71,3.905,0.344],[85.29,68.57,3.924,0.216],[85.15,68.43,3.933,0.088],[85.01,68.29,3.938,0.088],[84.87,68.14,3.937,-0.04],[84.73,68.0,3.927,-0.168],[84.59,67.86,3.921,-0.04],[84.45,67.72,3.925,0.088],[84.31,67.58,3.94,0.216],[84.17,67.43,3.959,0.216],[84.03,67.28,3.971,0.152],[83.9,67.14,3.978,0.088],[83.77,66.99,3.977,-0.04],[83.63,66.84,3.976,-0.04],[83.5,66.69,3.966,-0.168],[83.36,66.55,3.945,-0.296],[83.22,66.41,3.919,-0.296],[83.07,66.27,3.903,-0.168],[82.93,66.13,3.898,-0.04],[82.78,65.99,3.902,0.088],[82.64,65.85,3.916,0.216],[82.5,65.71,3.936,0.216],[82.36,65.57,3.948,0.152],[82.22,65.42,3.952,0.024],[82.08,65.28,3.946,-0.104],[81.94,65.14,3.931,-0.232],[81.8,65.0,3.92,-0.104],[81.66,64.85,3.92,0.024],[81.52,64.71,3.924,0.024],[81.37,64.57,3.923,0.024],[81.23,64.43,3.933,0.152],[81.09,64.29,3.947,0.152],[80.96,64.14,3.951,0.024],[80.82,64.0,3.946,-0.104],[80.68,63.85,3.93,-0.232],[80.53,63.72,3.904,-0.36],[80.39,63.58,3.872,-0.36],[80.23,63.45,3.84,-0.424],[80.08,63.33,3.806,-0.424],[79.92,63.21,3.768,-0.424],[79.75,63.09,3.736,-0.424],[79.58,62.99,3.692,-0.552],[79.41,62.89,3.639,-0.6],[79.23,62.8,3.587,-0.6],[79.05,62.72,3.534,-0.6],[78.86,62.65,3.481,-0.6],[78.67,62.59,3.429,-0.6],[78.47,62.55,3.376,-0.6],[78.28,62.51,3.323,-0.6],[78.08,62.48,3.271,-0.6],[77.88,62.46,3.228,-0.472],[77.68,62.45,3.198,-0.344],[77.48,62.44,3.178,-0.216],[77.28,62.43,3.169,-0.088],[77.08,62.43,3.17,0.04],[76.88,62.42,3.18,0.168],[76.68,62.41,3.201,0.296],[76.48,62.39,3.227,0.296],[76.28,62.37,3.243,0.168],[76.08,62.35,3.249,0.04],[75.88,62.33,3.244,-0.088],[75.69,62.31,3.23,-0.216],[75.49,62.3,3.216,-0.152],[75.29,62.28,3.211,-0.024],[75.09,62.27,3.217,0.104],[74.89,62.25,3.227,0.104],[74.69,62.24,3.228,-0.024],[74.49,62.22,3.226,-0.024],[74.29,62.2,3.227,0.04],[74.09,62.19,3.227,0.04],[73.89,62.17,3.225,-0.024],[73.69,62.15,3.226,-0.024],[73.49,62.13,3.227,0.04],[73.29,62.12,3.232,0.04],[73.09,62.1,3.238,0.04],[72.89,62.08,3.233,-0.088],[72.7,62.06,3.219,-0.216],[72.5,62.05,3.194,-0.344],[72.3,62.05,3.161,-0.408],[72.1,62.05,3.136,-0.28],[72.0,62.05,3.128,-0.216]],"docIn":[[46.5,8,0.0,0.0],[46.26,8.0,-0.012,0.192],[46.02,8.01,-0.043,0.384],[45.78,8.03,-0.095,0.576],[45.54,8.06,-0.161,0.62],[45.31,8.11,-0.226,0.62],[45.08,8.17,-0.292,0.62],[44.85,8.25,-0.358,0.62],[44.63,8.35,-0.424,0.62],[44.41,8.45,-0.49,0.62],[44.21,8.58,-0.556,0.62],[44.01,8.71,-0.622,0.62],[43.82,8.86,-0.688,0.62],[43.64,9.02,-0.754,0.62],[43.48,9.19,-0.82,0.62],[43.32,9.38,-0.885,0.62],[43.18,9.57,-0.951,0.62],[43.05,9.77,-1.017,0.62],[42.93,9.98,-1.083,0.62],[42.83,10.2,-1.149,0.62],[42.74,10.42,-1.215,0.62],[42.66,10.65,-1.281,0.62],[42.6,10.88,-1.347,0.62],[42.56,11.12,-1.413,0.62],[42.53,11.35,-1.47,0.492],[42.52,11.59,-1.505,0.3],[42.5,11.83,-1.526,0.236],[42.5,12.07,-1.548,0.3],[42.49,12.31,-1.57,0.172],[42.5,12.55,-1.582,0.108],[42.5,12.79,-1.58,-0.084],[42.5,13.03,-1.569,-0.148],[42.49,13.27,-1.542,-0.34],[42.48,13.51,-1.496,-0.532],[42.45,13.75,-1.441,-0.468],[42.42,13.99,-1.408,-0.276],[42.38,14.22,-1.394,-0.084],[42.33,14.46,-1.399,0.108],[42.3,14.7,-1.421,0.3],[42.27,14.94,-1.461,0.428],[42.24,15.17,-1.489,0.236],[42.23,15.41,-1.499,0.044],[42.21,15.65,-1.497,-0.02],[42.19,15.89,-1.498,-0.02],[42.17,16.13,-1.498,-0.02],[42.16,16.37,-1.498,-0.02],[42.14,16.61,-1.498,-0.02],[42.12,16.85,-1.5,0.044],[42.11,17.09,-1.516,0.236],[42.1,17.33,-1.547,0.3],[42.1,17.57,-1.563,0.108],[42.1,17.81,-1.573,0.044]],"docOut":[[42.1,17.81,-1.573,0.0],[42.1,17.54,-1.56,0.192],[42.11,17.27,-1.528,0.32],[42.12,17.0,-1.507,0.128],[42.14,16.73,-1.503,0.0],[42.16,16.46,-1.501,0.0],[42.18,16.19,-1.487,0.192],[42.21,15.92,-1.467,0.128],[42.24,15.65,-1.46,0.064],[42.27,15.39,-1.454,0.128],[42.3,15.12,-1.426,0.32],[42.35,14.85,-1.376,0.512],[42.41,14.59,-1.308,0.556],[42.49,14.33,-1.26,0.364],[42.58,14.08,-1.235,0.172],[42.67,13.82,-1.231,-0.02],[42.76,13.57,-1.246,-0.212],[42.84,13.31,-1.283,-0.404],[42.91,13.05,-1.327,-0.34],[42.97,12.79,-1.35,-0.148],[43.03,12.52,-1.352,0.044],[43.09,12.26,-1.334,0.236],[43.16,12.0,-1.294,0.428],[43.24,11.74,-1.229,0.62],[43.34,11.49,-1.155,0.62],[43.47,11.25,-1.081,0.62],[43.6,11.02,-1.007,0.62],[43.76,10.8,-0.933,0.62],[43.93,10.59,-0.877,0.428],[44.11,10.38,-0.845,0.236],[44.29,10.18,-0.827,0.172],[44.47,9.99,-0.802,0.3],[44.67,9.8,-0.754,0.492],[44.87,9.62,-0.683,0.62],[45.09,9.46,-0.609,0.62],[45.32,9.32,-0.535,0.62],[45.56,9.2,-0.47,0.492],[45.8,9.08,-0.414,0.428],[46.05,8.98,-0.382,0.236],[46.3,8.88,-0.371,0.044],[46.55,8.78,-0.366,0.108],[46.81,8.69,-0.362,-0.02],[47.06,8.59,-0.377,-0.212],[47.31,8.49,-0.386,-0.02],[47.56,8.39,-0.375,0.172],[47.81,8.29,-0.342,0.364],[48.07,8.21,-0.287,0.556],[48.33,8.15,-0.231,0.428],[48.6,8.09,-0.194,0.364],[48.86,8.05,-0.138,0.556],[49.13,8.02,-0.082,0.428],[49.4,8.01,-0.037,0.364],[49.67,8.0,-0.012,0.172],[49.94,8.0,-0.001,0.044],[50.21,8.0,-0.001,-0.02],[50.48,8.0,-0.001,-0.02],[50.75,8.0,-0.0,-0.02],[51.02,8.0,-0.0,-0.02]],"ngIn":[[96.6,8,0.0,0.0],[96.39,8.0,-0.005,0.128],[96.18,8.0,-0.026,0.32],[95.97,8.02,-0.065,0.512],[95.76,8.04,-0.115,0.512],[95.55,8.07,-0.161,0.576],[95.35,8.11,-0.211,0.492],[95.14,8.16,-0.264,0.556],[94.94,8.22,-0.301,0.364],[94.74,8.28,-0.328,0.364],[94.55,8.36,-0.371,0.556],[94.35,8.44,-0.408,0.364],[94.16,8.53,-0.447,0.492],[93.98,8.62,-0.5,0.556],[93.8,8.73,-0.548,0.556],[93.62,8.85,-0.603,0.62],[93.45,8.97,-0.653,0.492],[93.29,9.1,-0.684,0.3],[93.13,9.24,-0.698,0.108],[92.97,9.37,-0.697,-0.084],[92.8,9.51,-0.679,-0.276],[92.64,9.63,-0.645,-0.468],[92.47,9.76,-0.61,-0.34],[92.29,9.87,-0.593,-0.148],[92.12,9.99,-0.575,-0.276],[91.94,10.1,-0.552,-0.212],[91.76,10.21,-0.545,-0.02],[91.58,10.32,-0.533,-0.212],[91.4,10.42,-0.505,-0.404],[91.21,10.52,-0.457,-0.596],[91.02,10.6,-0.416,-0.404],[90.83,10.68,-0.379,-0.404],[90.63,10.76,-0.332,-0.596],[90.43,10.82,-0.277,-0.556],[90.22,10.87,-0.238,-0.428],[90.02,10.91,-0.196,-0.492],[89.81,10.95,-0.141,-0.62],[89.6,10.97,-0.084,-0.62],[89.39,10.98,-0.028,-0.62],[89.32,10.98,-0.009,-0.62]],"ngOut":[[89.32,10.98,-0.009,0.0],[89.59,10.97,-0.022,-0.192],[89.86,10.96,-0.057,-0.384],[90.13,10.94,-0.115,-0.576],[90.4,10.89,-0.18,-0.492],[90.66,10.84,-0.23,-0.492],[90.92,10.76,-0.301,-0.62],[91.17,10.67,-0.357,-0.428],[91.43,10.57,-0.389,-0.236],[91.67,10.47,-0.401,-0.044],[91.92,10.36,-0.392,0.148],[92.17,10.27,-0.362,0.34],[92.43,10.18,-0.321,0.34],[92.69,10.1,-0.298,0.148],[92.95,10.02,-0.296,-0.044],[93.2,9.94,-0.314,-0.236],[93.46,9.85,-0.354,-0.428],[93.71,9.74,-0.412,-0.556],[93.95,9.63,-0.46,-0.364],[94.19,9.5,-0.485,-0.172],[94.43,9.38,-0.49,0.02],[94.67,9.25,-0.481,0.148],[94.91,9.13,-0.451,0.34],[95.16,9.02,-0.417,0.34],[95.4,8.91,-0.385,0.276],[95.66,8.82,-0.343,0.404],[95.91,8.73,-0.314,0.212],[96.17,8.65,-0.289,0.212],[96.43,8.58,-0.255,0.34],[96.69,8.52,-0.223,0.276],[96.96,8.46,-0.194,0.276],[97.22,8.42,-0.171,0.148],[97.49,8.37,-0.169,-0.044],[97.76,8.32,-0.183,-0.108],[98.02,8.27,-0.183,0.02],[98.29,8.23,-0.181,0.02],[98.55,8.18,-0.176,0.084],[98.82,8.13,-0.154,0.276],[99.09,8.1,-0.109,0.468],[99.36,8.08,-0.051,0.468],[99.63,8.08,-0.001,0.468]]};
 function buildAutoPath() {
   const route = autoRoute();
-  const cut = (from, to) => route.slice(nearestIdx(route, from), nearestIdx(route, to) + 1);
-  const R = 4.5; const bx = DOC_CX[1];
-  const dockIn = arcPts(bx + R, 8 + R, R, -Math.PI / 2, -Math.PI).concat([[bx, 18]]);
-  const xs = NGANG_CX[1] + 7.2; const xe = NGANG_CX[1]; const yb = 11.06;
-  const sCurve = Array.from({ length: 37 }, (_, i) => { const t = i / 36; return [xs + (xe - xs) * t, 8 + (yb - 8) * (1 - Math.cos(Math.PI * t)) / 2]; });
+  const between = (from, to) => route.slice(nearestIdx(route, from), nearestIdx(route, to) + 1);
+  const traj = (key) => DEMO_TRAJ[key].map(([x, y, h, steer]) => ({ x, y, h, steer, fixed: true }));
+  const T = DEMO_TRAJ; const first = (k) => T[k][0]; const last = (k) => T[k].at(-1);
+  const plain = (pts) => pts.map(([x, y]) => ({ x, y }));
   const segs = [
-    { pts: cut([22, 118], [bx + R, 8]), dir: 1 },
-    { pts: resample(dockIn), dir: -1, tag: 'dock' },
-    { pts: resample([...dockIn].reverse()), dir: 1 },
-    { pts: cut([bx + R, 8], [xs, 8]), dir: 1 },
-    { pts: resample(sCurve), dir: -1, tag: 'park' },
-    { pts: resample([...sCurve].reverse()), dir: 1 },
-    { pts: cut([xs, 8], [12, 104]), dir: 1 },
-    { pts: resample(sampleRoute('M12 104 L12 112', 0.2)), dir: 1 },
+    { pts: [...plain(between([22, 118], first('ex4'))), ...traj('ex4'), ...plain(between(last('ex4'), first('ex6')).slice(1)), ...traj('ex6'), ...plain(between(last('ex6'), first('docIn')).slice(1))], dir: 1 },
+    { pts: traj('docIn'), dir: -1, tag: 'dock' },
+    { pts: traj('docOut'), dir: 1 },
+    { pts: plain(between(last('docOut'), first('ngIn'))), dir: 1 },
+    { pts: traj('ngIn'), dir: -1, tag: 'park' },
+    { pts: traj('ngOut'), dir: 1 },
+    { pts: plain(between(last('ngOut'), [12, 104])), dir: 1 },
+    { pts: plain(resample(sampleRoute('M12 104 L12 112', 0.2))), dir: 1 },
   ];
   const path = []; const marks = {};
-  segs.forEach((sg, k) => { marks[k] = path.length; sg.pts.forEach((p, i) => { if (k && !i) return; path.push({ x: p[0], y: p[1], dir: sg.dir, seg: k }); }); });
+  segs.forEach((sg, k) => { marks[k] = path.length; sg.pts.forEach((p, i) => { if (k && !i && !p.fixed) return; path.push({ ...p, dir: sg.dir, seg: k }); }); });
   for (let i = 0; i < path.length; i++) {
+    if (path[i].fixed) continue;
     const a = path[i - 1]?.seg === path[i].seg ? path[i - 1] : path[i]; const b = path[i + 1]?.seg === path[i].seg ? path[i + 1] : path[i];
-    if (a === b) { path[i].h = path[i - 1]?.h ?? 0; continue; }
-    const h = Math.atan2(b.y - a.y, b.x - a.x);
-    path[i].h = path[i].dir < 0 ? h + Math.PI : h;
+    path[i].h = a === b ? path[i - 1]?.h ?? 0 : Math.atan2(b.y - a.y, b.x - a.x) + (path[i].dir < 0 ? Math.PI : 0);
   }
   for (let i = 1; i < path.length - 1; i++) {
+    if (path[i].fixed) continue;
     let dh = path[i + 1].h - path[i - 1].h; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
-    path[i].steer = Math.max(-STEER_MAX, Math.min(STEER_MAX, Math.atan((CAR.wheelbase * dh) / (0.4 * path[i].dir))));
+    const ds = Math.max(0.05, Math.hypot(path[i + 1].x - path[i - 1].x, path[i + 1].y - path[i - 1].y));
+    path[i].steer = Math.max(-STEER_MAX, Math.min(STEER_MAX, Math.atan((CAR.wheelbase * dh) / (ds * path[i].dir))));
   }
   path[0].steer = 0; path[path.length - 1].steer = 0;
   return { path, marks, at: (pt) => nearestIdx(path.map((p) => [p.x, p.y]), pt) };
@@ -2359,7 +2486,7 @@ function autoScript(P, auto) {
   drive('Đèn xanh: đi thẳng qua ngã tư', stopBefore(120, 62), 2.6);
   drive('Qua đường vòng quanh co, đánh lái theo cung đường', stopBefore(78, 62), 2);
   drive('Đi tiếp', stopBefore(60, 62), 2.4);
-  drive('Tình huống nguy hiểm: còi hú, phanh dừng ngay', stopBefore(53, 62), 2.4, { stop: true, fn: (d) => { d.hazard = true; d.hazardText = '🔊 Còi hú: tình huống nguy hiểm'; sound('siren'); render(); } });
+  drive('Tình huống nguy hiểm: còi hú, phanh dừng ngay', stopBefore(53, 62), 2.4, { stop: true, fn: (d) => { d.hazard = true; d.hazardText = 'Còi hú: tình huống nguy hiểm'; sound('siren'); render(); } });
   act('Bật đèn khẩn cấp trong 5 giây', (d) => { d.hazardOn = true; }, 3.6);
   act('Hết còi, nghe tiếng tút: tắt đèn khẩn cấp rồi đi tiếp', (d) => { sound('tut'); d.hazardOn = false; d.hazard = false; render(); }, 1.2);
   drive('Đi quá khu ghép dọc số 2 rồi dừng', m[1], 1.8, { stop: true });
@@ -2442,11 +2569,12 @@ function tick(now) {
     else if (!d.kerbToast) { d.kerbToast = true; d.toast = 'Xe chạm bó vỉa · lùi ra rồi đi tiếp'; d.info = true; announce(d.toast); render(); setTimeout(() => { if (S.drive) S.drive.kerbToast = false; }, 2500); }
   }
   if (p.dir && d.car[3] > 0) d.started = true;
+  if (d.toast !== d.lastToast) { d.lastToast = d.toast; d.toastAt = d.t ?? 0; } else if (d.toast && (d.t ?? 0) - d.toastAt > 4) { d.toast = null; d.lastToast = null; render(); }
   if (d.tutorial) tutorialStep(d);
   else {
     const next = EXERCISES[d.ex];
     const start = next && EX_START[next.no];
-    if (!d.exercise && start && Math.hypot(d.car[0] - start[0], d.car[1] - start[1]) < 4) { d.ex += 1; d.exStart = d.t; Object.assign(d, { stopDone: false, stopPos: null, parked: false, still: 0 }); d.toast = null; d.toast = `🔊 ${VOICE.next.replace('{name}', VOICE.names[next.no])}`; d.info = true; render(); speak('enter', { no: next.no }); }
+    if (!d.exercise && start && Math.hypot(d.car[0] - start[0], d.car[1] - start[1]) < 4) { d.ex += 1; d.exStart = d.t; Object.assign(d, { stopDone: false, stopPos: null, parked: false, still: 0, exDone: false }); d.toast = null; d.toast = `${VOICE.next.replace('{name}', VOICE.names[next.no])}`; d.info = true; render(); speak('enter', { no: next.no }); }
     scorePlay(d, dt, auto, p);
     if (d.exercise && !d.over && EXERCISES[d.ex] && Math.hypot(d.car[0] - EX_START[d.ex + 1][0], d.car[1] - EX_START[d.ex + 1][1]) < 4) finishPlay(d);
     if (d.suspended && !document.getElementById('dlg').open) render();

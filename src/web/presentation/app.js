@@ -4,7 +4,7 @@ import { ruleById } from '../business/progress.js';
 import { createServices } from '../business/services.js';
 import { mmss } from './format.js';
 import { sharePicture, shareSummary } from './share.js';
-import { catalogView, clearDialog, consentBar, examView, header, leaveDialog, moduleView, navGrid, privacyView, resultView, reviewIndexes, reviewView, siteFooter, studyQuestions, studyView, submitDialog, zoomDialog } from './views.js';
+import { catalogView, clearDialog, consentBar, examView, flagLabel, header, leaveDialog, moduleView, navGrid, privacyView, resultView, reviewIndexes, reviewView, siteFooter, studyQuestions, studyView, submitDialog, zoomDialog } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent } = services;
@@ -186,7 +186,7 @@ function patchExam(m, exam) {
   if (focused) document.querySelector(`[data-goto="${focused}"]`)?.focus();
   const flagged = exam.flagged.includes(id);
   $('flag').setAttribute('aria-pressed', String(flagged));
-  $('flag').textContent = flagged ? '⚑ Bỏ đánh dấu' : '⚐ Đánh dấu';
+  $('flag').innerHTML = flagLabel(flagged);
 }
 
 function answer(m, choice) {

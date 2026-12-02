@@ -142,6 +142,9 @@ function questionHtml(ctx, m, q, label) {
   return `${label ? `<div class="q-num">${label}</div>` : ''}<p class="q-text" id="qt-${q.id}" tabindex="-1">${esc(q.text)}</p>${url ? `<button class="q-img-btn" data-zoom aria-label="Phóng to hình câu ${q.id}"><img class="q-img" srcset="${url} 2x" src="${url}" alt="Hình minh họa cho câu ${q.id}"><span class="zoom-hint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg></span></button>` : ''}`;
 }
 
+/** The flag button's content; the words hide on phones, where the button is icon-only. */
+export const flagLabel = (flagged) => (flagged ? '⚑<span class="lbl"> Bỏ đánh dấu</span>' : '⚐<span class="lbl"> Đánh dấu</span>');
+
 export function navGrid(m, exam, mode) {
   return `<ol class="nav-grid">${exam.ids.map((id, i) => {
     const right = exam.answers[id] === m.questions[id - 1].answer;
@@ -173,7 +176,7 @@ export function examView(ctx, m) {
         <p class="muted hint">Phím tắt: <span class="kbd">1</span>–<span class="kbd">4</span> chọn đáp án, <span class="kbd">←</span> <span class="kbd">→</span> chuyển câu, <span class="kbd">F</span> đánh dấu.</p>${MORE_BELOW}</div>
         <div class="q-actions">
           <button id="prev" ${exam.current === 0 ? 'disabled' : ''}>←<span class="lbl"> Câu trước</span></button>
-          <button id="flag" aria-pressed="${exam.flagged.includes(q.id)}">${exam.flagged.includes(q.id) ? '⚑<span class="lbl"> Bỏ đánh dấu</span>' : '⚐<span class="lbl"> Đánh dấu</span>'}</button>
+          <button id="flag" aria-pressed="${exam.flagged.includes(q.id)}">${flagLabel(exam.flagged.includes(q.id))}</button>
           <span class="grow"></span>
           <button id="next" class="${last ? '' : 'primary'}" ${last ? 'disabled' : ''}><span class="lbl">Câu sau </span>→</button>
         </div>

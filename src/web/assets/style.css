@@ -239,7 +239,7 @@ button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit
 .privacy p { margin: 0; }
 .page-tail { max-width: 1120px; margin: -40px auto 0; padding: 0 20px 48px; }
 .page-tail .site-foot { margin-top: 28px; }
-@media (max-width: 520px) {
+@media (max-width: 520px), (max-height: 500px) {
   #app:has(.exam-bar #submit) header.top { display: none; }
   main.exam-page:has(.exam-bar #submit) { padding: 6px 0 0; }
   .exam-page .exam-bar:has(#submit) { padding: 0 10px; gap: 10px; flex-wrap: nowrap; margin-bottom: 6px; }

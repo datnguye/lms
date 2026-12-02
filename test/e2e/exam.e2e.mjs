@@ -6,7 +6,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
-const PORT = '4399';
+const PORT = process.env.E2E_PORT ?? '4399';
 const URL = `http://127.0.0.1:${PORT}/`;
 const DATA = path.resolve(ROOT, process.env.LMS_DATA ?? '../lms-data');
 const QUESTIONS = JSON.parse(fs.readFileSync(path.join(DATA, 'b/questions.json'), 'utf8'));
@@ -323,8 +323,13 @@ test('answering and flagging update in place without rebuilding the question', a
     answered: document.getElementById('answered').textContent,
     cell: document.querySelector(`[data-goto="${i}"]`).className,
     flag: document.getElementById('flag').getAttribute('aria-pressed'),
+    flagLabel: document.querySelector('#flag .lbl')?.textContent.trim(),
+    flagBox: ['prev', 'flag', 'next'].map((id) => document.getElementById(id).getBoundingClientRect()).map((r) => [r.left, r.right, r.width]),
     theme: document.getElementById('theme').textContent.trim(),
   }), withImage);
+  const [prevBox, flagBox, nextBox] = state.flagBox;
+  assert.equal(state.flagLabel, 'Bỏ đánh dấu');
+  assert.ok(flagBox[2] <= 48 && flagBox[0] >= prevBox[1] && flagBox[1] <= nextBox[0], `flag button stays icon-only between the arrows: ${JSON.stringify(state.flagBox)}`);
   assert.equal(state.marker, 'same');
   assert.equal(state.chosen[0], true);
   assert.ok(state.chosen.slice(1).every((c) => !c));

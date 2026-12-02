@@ -247,7 +247,7 @@ dialog.zoom { max-width: 96vw; width: auto; padding: 12px; }
 button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .option:active { transform: scale(.995); }
 .icon-btn { width: 44px; min-width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 1.2rem; }
-@media (max-width: 520px) {
+@media (max-width: 520px), (max-height: 500px) {
   #app:has(.exam-bar #submit) header.top { display: none; }
   main.exam-page:has(.exam-bar #submit) { padding: 6px 0 0; }
   .exam-page .exam-bar:has(#submit) { padding: 0 10px; gap: 10px; flex-wrap: nowrap; margin-bottom: 6px; }

@@ -42,9 +42,10 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Lịch sử thi | `lms:<id>:history` | Các lần thi đã nộp của module trên trình duyệt này, mới nhất trước. |
 | Sa hình | `Module.simulator`, `#/m/<id>/sim` | Lái xe 3D trên một sân sát hạch dựng lại, chấm và đọc khẩu lệnh như thiết bị chấm tự động. |
 | Sơ đồ sân | `courseMap` | Hình 2D toàn sân, số bài trên sơ đồ, chiều đi. |
-| Vòng mẫu tự động | `autopilot`, `#sim-demo` | Xe tự lái trọn 11 bài với từng thao tác giải thích; không chấm, không tính lượt lái. |
+| Vòng mẫu tự động | `autopilot`, `#sim-demo` | Xe tự lái trọn 11 bài với từng thao tác giải thích; không chấm. |
+| Thẻ hướng dẫn bài | `EX_GUIDE`, `exGuide()` | Thẻ trong khung vòng mẫu: tên bài, giới hạn thời gian, ba bước cách làm và lỗi hay gặp của bài xe đang làm. |
 | Bước mẫu | `autoScript()` | Một thao tác của vòng mẫu kèm câu giải thích. |
-| Vòng hướng dẫn phím | `mode: "tutorial"`, `#sim-tutorial` | 13–14 bước (theo hộp số) tập phím trên đoạn thẳng, không chấm, không tính lượt lái. |
+| Vòng hướng dẫn phím | `mode: "tutorial"`, `#sim-tutorial` | 13–14 bước (theo hộp số) tập phím trên đoạn thẳng, không chấm. |
 | Âm thanh máy chấm | `createSound()` (`presentation/sound.js`), phím `M` | Khẩu lệnh, chuông, tiếng tút và còi hú như máy chấm thật. |
 | Giọng đọc thu sẵn, Danh mục tệp khẩu lệnh | `voice/<mục>.mp3` | Tệp giọng người thật cho từng câu: welcome, start, next-2…11, fault-<khóa câu>, pass, fail. |
 | Khóa câu | `voice.clips` | Tên một câu lỗi máy đọc; nhiều lỗi có thể dùng chung một khóa câu. |
@@ -105,33 +106,24 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Khoảng cách tới vạch | `gapText()` | Dòng ở góc nhìn Trên cao: bánh trái, bánh phải tới vạch (cm), mũi xe tới vạch dừng (m). |
 | Góc nhìn | `camera` (`chase`, `cabin`, `top`) | Camera của trang Lái: **Sau xe**, **Trong xe**, **Trên cao**. |
 | Sơ đồ nhỏ | `minimap` | Toàn sân thu nhỏ ở góc trang lái, chấm vị trí xe. |
-| Lần lái | `drives[i]`, `#/m/<id>/sim/h/<startedAt>` | Một lần lái xe trên sân, từ **Bắt đầu** tới khi kết thúc: chế độ, bài, hộp số, bộ luật, các lỗi, điểm, lý do. Bắt đầu một lần lái tốn một **lượt lái**. |
+| Lần lái | `drives[i]`, `#/m/<id>/sim/h/<startedAt>` | Một lần lái xe trên sân, từ **Bắt đầu** tới khi kết thúc: chế độ, bài, hộp số, bộ luật, các lỗi, điểm, lý do. |
 | Kết quả sa hình | `DriveResult` | Đạt hay không đạt, điểm còn lại, lý do, lỗi theo bài. |
 | Không hoàn thành | `DriveResult.reason === "unfinished"` | Lần lái bị bỏ, rời trang hay tải lại trước vạch kết thúc. |
 | Lịch sử sa hình | `lms:<id>:drives` | Các lần lái của module trên trình duyệt này, mới nhất trước. |
 | Quảng cáo | `config.ads`, `adSlotsFor(route, ads)` | Ô quảng cáo Google AdSense có nhãn *Quảng cáo*, chỉ ở danh mục, trang module, kết quả, ôn tập, trang Sa hình, kết quả sa hình. |
-| Thanh hỏi ý quảng cáo | `consentBar()` | Dải ngay dưới đầu trang hỏi người học chọn trước khi có quảng cáo; không hiện ở trang thi, xem lại bài, Lái, Đăng nhập, Tài khoản. |
+| Thanh hỏi ý quảng cáo | `consentBar()` | Dải ngay dưới đầu trang hỏi người học chọn trước khi có quảng cáo; không hiện ở trang thi, xem lại bài, Lái. |
 | Đồng ý quảng cáo phù hợp với tôi | `lms:consent` = `{ choice: "personalized", at }` | Cho phép quảng cáo cá nhân hóa. |
 | Chỉ quảng cáo thông thường | `lms:consent` = `{ choice: "standard", at }` | Quảng cáo không cá nhân hóa. |
 | Không hiện quảng cáo | `lms:consent` = `{ choice: "none", at }` | Không tải gì của Google (đổi sang lựa chọn này thì tải lại trang). |
 | Cài đặt quảng cáo | `button#ads-settings` | Mở lại thanh hỏi ý để đổi lựa chọn. |
 | Quyền riêng tư | `#/privacy` | Trang nói rõ dữ liệu nào ở đâu và ai nhận. |
-| Tài khoản | `createAccount()`, `#/account` | Danh tính người học bằng số điện thoại, chỉ để lái sa hình. |
-| Đăng nhập | `#/login` | Nhập số điện thoại, đồng ý lưu số, nhận và nhập mã OTP. |
-| Mã OTP | `verify(code)` | Mã 6 số Firebase gửi qua SMS. |
 | Đăng xuất | `signOut()` | Kết thúc phiên trên trình duyệt này. |
-| Xóa tài khoản | `remove()` | Xóa số điện thoại, các lượt lái đã dùng và gói Pro trên máy chủ; đòi mã OTP mới khi phiên đã cũ. |
-| Bản nhớ tài khoản | `lms:account` (`{ phone, proUntil }`) | Bản sao trong trình duyệt để đầu trang hiện trạng thái đăng nhập mà không nạp Firebase. |
-| Đồng ý lưu số điện thoại | `lms:phone-consent` | Thời điểm người học đánh dấu đồng ý ở trang Đăng nhập. |
-| Lượt lái | `claimDrive()`, `claims/{uid}_{YYYY-MM-DD}` | Quyền bắt đầu một lần lái **Thi sa hình** hoặc **Luyện từng bài**; tài khoản miễn phí có 1 lượt mỗi ngày theo giờ Việt Nam. |
-| Gói Pro | `users/{uid}.proUntil` | Lái không giới hạn tới `proUntil`; trả một lần, 6 tháng, không tự gia hạn. |
-| Trạng thái lượt | `quotaState()` (`guest`, `free`, `used`, `pro`) | Chưa đăng nhập, còn lượt, đã dùng lượt hôm nay, hoặc Pro. |
 | Vào sa hình | `a[href$="/sim"]` | Nút ở trang module mở trang Sa hình. |
 | Luyện bài này | `#sim-exercise` | Bắt đầu một lần lái **Luyện từng bài** với bài đang chọn. |
 | Bắt đầu | `#drive-go` | Phát tín hiệu xuất phát; đồng hồ chạy. |
 | Tạm dừng | `pause` | Dừng đồng hồ và xe; **Lái tiếp** hoặc **Bỏ lần lái này**. |
 | Có tạm dừng | `DriveResult.paused` | Ghi trên kết quả lần **Thi sa hình** đã tạm dừng, vì thi thật không có tạm dừng. |
-| Lái lại | `#sim-again` | Bắt đầu lần lái mới cùng chế độ, cùng bài (tốn một lượt lái). |
+| Lái lại | `#sim-again` | Bắt đầu lần lái mới cùng chế độ, cùng bài. |
 | Chia sẻ ảnh kết quả | `shareCard()`, `#share-result`; **Tải ảnh** `#share-download`; **Chia sẻ ảnh** `#share-native` | Ảnh vuông kết quả thi lý thuyết hoặc lần lái sa hình (in địa chỉ trang, không câu hỏi) để tải về hay chia sẻ qua bảng chia sẻ của máy. |
 | Kịch bản mockup | `?scenario=` | Trạng thái dựng sẵn của mockup để xem và chụp màn hình. |
 

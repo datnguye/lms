@@ -18,7 +18,6 @@
 - **Phát hành**: GitHub Pages tại <https://thibanglai.datnguye.me> khi `main` đổi và mọi kiểm tra xanh ([0007](decisions/0007-github-pages.md)). Dev: `npm start` phục vụ `src/web/` trên `127.0.0.1:4321`, dữ liệu từ bản clone `../lms-data`.
 - **Dữ liệu** ở repo riêng [lms-data](https://github.com/datnguye/lms-data); trang nạp từ URL trong `src/web/config.json`, mặc định `https://raw.githubusercontent.com/datnguye/lms-data/main/` ([0009](decisions/0009-data-repo.md)). Câu hỏi nguyên văn bản chính thức của Cục CSGT ([0005](decisions/0005-official-question-bank.md)).
 - **Tiến độ** chỉ trong `localStorage`; đáp án không rời trình duyệt ([0004](decisions/0004-progress-in-the-browser.md)).
-- **Tài khoản** chỉ để lái sa hình: đăng nhập bằng số điện thoại và mã OTP qua Firebase; 1 lượt lái miễn phí mỗi ngày, **gói Pro** lái không giới hạn 6 tháng ([0013](decisions/0013-tai-khoan-firebase.md)). Lý thuyết không cần tài khoản.
 - **Quảng cáo** Google AdSense khi `config.json` có `ads`, chỉ sau khi người học chọn ở **Thanh hỏi ý quảng cáo** ([0011](decisions/0011-adsense-with-consent.md)).
 - **Giao diện**: tiếng Việt, Montserrat (400–800, đóng gói kèm, SIL OFL). Đỏ đen vintage, nhạt: đỏ son trầm trên nền đen ấm (tối) hoặc giấy ngà (sáng). Màu trạng thái luôn kèm chữ và ký hiệu (✓ ✕ ⚠ ⚑). Nút và nhãn dùng icon SVG nét (`ICON`, màu theo chữ), không dùng emoji. Giao diện đã duyệt: `docs/mockup/lms.html`.
 - **Hình thương hiệu**: logo là con dê giơ tấm bằng lái, vẽ nét (`src/web/assets/brand/goat-licence.svg`, cũng là favicon). Thẻ module có huy hiệu mặt dê hai màu theo `art`: `car` (vô lăng, hai móng giữ lái) hoặc `motorbike` (mũ bảo hiểm, ghi-đông, hai móng giữ lái); vô lăng hay ghi-đông lắc nhẹ, đứng yên khi người dùng chọn giảm chuyển động.
@@ -29,8 +28,7 @@ Ba lớp, phụ thuộc một chiều **trình bày → nghiệp vụ → dữ l
 
 ```
 src/web/
-  index.html  config.json       trang; { "data": "<URL gốc của dữ liệu>", "site": "<địa chỉ in trên ảnh kết quả, ví dụ thibanglai.datnguye.me>" | null, "ads": { "client": "ca-pub-…", "slots": { "catalog": "…", "module": "…", "result": "…", "study": "…", "sim": "…", "simResult": "…" } } | null, "firebase": { "apiKey", "authDomain", "projectId", "appId" } | null }
-  vendor/firebase/              Firebase JS SDK (Apache-2.0): auth, firestore; chỉ trang Sa hình, Lái, Kết quả sa hình, Đăng nhập, Tài khoản nạp
+  index.html  config.json       trang; { "data": "<URL gốc của dữ liệu>", "site": "<địa chỉ in trên ảnh kết quả, ví dụ thibanglai.datnguye.me>" | null, "ads": { "client": "ca-pub-…", "slots": { "catalog": "…", "module": "…", "result": "…", "study": "…", "sim": "…", "simResult": "…" } } | null }
   assets/                       style.css, fonts/, brand/
   presentation/                 app.js views.js format.js: DOM, định tuyến hash, sự kiện, đồng hồ
   presentation/sound.js         khẩu lệnh (tệp MP3 thu sẵn, dự phòng Web Speech `vi`), chuông, tút, còi (Web Audio)
@@ -42,9 +40,6 @@ src/web/
   business/                     exam.js catalog.js progress.js consent.js services.js: luật thi, tiến độ, lựa chọn quảng cáo; không DOM
   business/drive.js scoring.js  động học xe và chấm điểm sa hình: hàm thuần, bước 1/60 giây; trình bày gọi qua `services.sim` (`step`, `createScorer`)
   data/                         repository.js storage.js load-error.js: fetch, Web Storage; không luật
-  data/account.js               Firebase: đăng nhập (tự dựng reCAPTCHA trên phần tử có id trình bày đưa vào), lấy lượt lái, xóa tài khoản; trình bày gọi qua `services.account`
-  business/quota.js             trạng thái lượt lái: khách, miễn phí, đã dùng, Pro
-firestore.rules                 luật Firestore: lượt lái chỉ tạo một lần mỗi ngày, Pro chỉ chủ trang ghi, chủ tài khoản xóa được dữ liệu của mình
 lms-data/
   index.json                    danh sách id module
   <id>/                         module.json, questions.json, images/, course.json và voice/*.mp3 (khi có sa hình)
@@ -108,35 +103,22 @@ Theo ngày hôm nay (đồng hồ trình duyệt):
 
 ## Trang
 
-Đầu mọi trang: logo và **Ôn thi bằng lái** (về danh mục), đường dẫn *Danh mục › tên module*, **Đăng nhập** hoặc số điện thoại đã che (*0912 ••• 678*, thêm *· Pro*) dẫn tới **Tài khoản**, nút sáng/tối. Đầu trang đọc bản nhớ `lms:account` (`{ phone, proUntil }`, ghi khi đăng nhập, xóa khi đăng xuất hay xóa tài khoản), nên trang lý thuyết không nạp Firebase. Khi `firebase` là `null` thì không có mục đăng nhập. Trong lúc nạp: logo nhún nhảy giữa màn hình và *Đang nạp đề…*.
+Đầu mọi trang: logo và **Ôn thi bằng lái** (về danh mục), đường dẫn *Danh mục › tên module*, nút sáng/tối. Trong lúc nạp: logo nhún nhảy giữa màn hình và *Đang nạp đề…*.
 
 ### Quảng cáo
 
 Chỉ khi `config.json` có `ads`; `ads: null` thì không có thanh hỏi ý, không ô quảng cáo, không tải gì của Google.
 
-- **Thanh hỏi ý quảng cáo**: khi chưa chọn, một dải ngay dưới đầu trang, nằm trong dòng chảy của trang nên đẩy nội dung xuống chứ không che gì; **không hiện** ở trang thi, xem lại bài và Lái (ở đó không có quảng cáo, và người học cần tập trung), cũng không ở Đăng nhập và Tài khoản: *Trang miễn phí nhờ quảng cáo của Google. Bạn chọn:* **Đồng ý quảng cáo phù hợp với tôi** / **Chỉ quảng cáo thông thường** / **Không hiện quảng cáo**, cùng cỡ, cùng kiểu, cùng mức nổi bật; link **Quyền riêng tư** nằm sau ba nút. Chưa chọn thì không yêu cầu quảng cáo nào.
+- **Thanh hỏi ý quảng cáo**: khi chưa chọn, một dải ngay dưới đầu trang, nằm trong dòng chảy của trang nên đẩy nội dung xuống chứ không che gì; **không hiện** ở trang thi, xem lại bài và Lái (ở đó không có quảng cáo, và người học cần tập trung): *Trang miễn phí nhờ quảng cáo của Google. Bạn chọn:* **Đồng ý quảng cáo phù hợp với tôi** / **Chỉ quảng cáo thông thường** / **Không hiện quảng cáo**, cùng cỡ, cùng kiểu, cùng mức nổi bật; link **Quyền riêng tư** nằm sau ba nút. Chưa chọn thì không yêu cầu quảng cáo nào.
 - Lựa chọn lưu trong trình duyệt kèm thời điểm (`lms:consent`); **Cài đặt quảng cáo** (ở chân trang danh mục và trên trang **Quyền riêng tư**) mở lại thanh để đổi. *Chỉ quảng cáo thông thường* gửi yêu cầu không cá nhân hóa. Đổi sang lựa chọn hẹp hơn (*Không hiện quảng cáo*, hoặc từ phù hợp sang thông thường) thì trang tải lại để script đã chạy không còn trong trang.
-- **Vị trí**: mỗi trang được phép có đúng một ô, ở cuối trang ngay trên chân trang: danh mục, trang module, trang kết quả, ôn tập, trang Sa hình, kết quả sa hình. **Không bao giờ** ở trang thi, xem lại bài, trang Lái, Đăng nhập, Tài khoản, hộp thoại hay màn hình nạp. Ô và chân trang nằm ngoài phần nội dung được dựng lại, nên thao tác trong trang (đổi giao diện, hiện đáp án, đổi bộ luật, mở cài đặt) không tải lại quảng cáo.
+- **Vị trí**: mỗi trang được phép có đúng một ô, ở cuối trang ngay trên chân trang: danh mục, trang module, trang kết quả, ôn tập, trang Sa hình, kết quả sa hình. **Không bao giờ** ở trang thi, xem lại bài, trang Lái, hộp thoại hay màn hình nạp. Ô và chân trang nằm ngoài phần nội dung được dựng lại, nên thao tác trong trang (đổi giao diện, hiện đáp án, đổi bộ luật, mở cài đặt) không tải lại quảng cáo.
 - Mỗi ô: nhãn *Quảng cáo* phía trên, giữ sẵn chiều cao tối thiểu để trang không xô lệch, cách mọi nút và đáp án ít nhất 24px. Ô chưa có quảng cáo thì để trống trong khung giữ chỗ, không thông báo lỗi.
 - Đổi trang: mỗi lần người học chuyển trang, ô của trang mới gửi đúng một yêu cầu; không tự làm mới theo thời gian, không tải lại khi trang dựng lại.
 - `ads.txt` (`google.com, pub-9818368894527523, DIRECT, f08c47fec0942fa0`) nằm ở `src/web/ads.txt`, lên `thibanglai.datnguye.me/ads.txt`; `datnguye.me/ads.txt` chuyển hướng 301 tới đó (URL Mappings của Squarespace).
 
 ### Quyền riêng tư `#/privacy`
 
-Tiếng Việt, đọc được không cần đồng ý: tiến độ, đáp án, lịch sử và điểm sa hình chỉ ở trong trình duyệt và trang không gửi đi; khi có tài khoản, số điện thoại và các ngày đã dùng lượt lái được lưu trên Google Firebase (đăng nhập chạy ở Mỹ, lượt lái ở Singapore) chỉ để đăng nhập và đếm lượt, xóa được bằng **Xóa tài khoản**; trang Đăng nhập chạy reCAPTCHA của Google, gửi tín hiệu về trình duyệt và thiết bị cho Google để chặn gửi mã tự động; khi có quảng cáo, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo (cá nhân hóa chỉ khi đồng ý), kèm link [Cài đặt quảng cáo của Google](https://adssettings.google.com) và cách người học rút lại đồng ý (nút **Cài đặt quảng cáo** ngay trên trang này); ảnh kết quả để chia sẻ được vẽ ngay trong trình duyệt, chỉ rời máy khi người học tự chia sẻ hay tải về; dữ liệu và hình ở lms-data; liên hệ chủ trang qua GitHub. Khi có quảng cáo, trang này có nút **Cài đặt quảng cáo** của riêng nó.
-
-### Đăng nhập `#/login`
-
-Chỉ khi `config.json` có `firebase`. *Đăng nhập để lái sa hình. Lý thuyết vẫn miễn phí, không cần tài khoản.*
-
-- **Số điện thoại**: ô có sẵn *+84*, nhận `0912345678` hay `912 345 678`, chuẩn hóa thành `+84912345678`; số sai thì *Số điện thoại chưa đúng* ngay dưới ô.
-- **Đồng ý** (ô đánh dấu, không đánh dấu sẵn): *Tôi đồng ý cho trang lưu số điện thoại của tôi (trên Google Firebase, máy chủ ở Mỹ) để đăng nhập và đếm lượt lái, như ở Quyền riêng tư.* Chưa đánh dấu mà bấm **Gửi mã OTP** thì báo *✕ Cần đánh dấu đồng ý để nhận mã.* Trang ghi thời điểm đồng ý (`lms:phone-consent`).
-- **Gửi mã OTP** (reCAPTCHA ẩn của Firebase) → *Đã gửi mã 6 số tới 0912 345 678.* **Đổi số**; ô **Mã OTP** (`autocomplete="one-time-code"`); *Gửi lại mã sau 00:42* (đếm ngược 60 giây từ lần gửi), hết giờ thì thành nút **Gửi lại mã**; **Xác nhận**. Mã sai: *Mã chưa đúng, kiểm tra lại tin nhắn.* Firebase chặn vì gửi quá nhiều: *Gửi mã quá nhiều lần, thử lại sau.*
-- Đăng nhập xong thì quay về trang đã dẫn tới đây (thường là **Sa hình**). Phiên giữ tới khi **Đăng xuất**.
-
-### Tài khoản `#/account`
-
-Số điện thoại (che giữa); **Gói**: *Miễn phí: 1 lượt lái mỗi ngày* hoặc *Pro, tới 01/06/2027 (lái không giới hạn)*; **Hôm nay**: còn hay đã dùng lượt; khi chưa có Pro, một dòng *Gói Pro: trả một lần, lái không giới hạn trong 6 tháng, không tự gia hạn. Sắp mở bán.* **Đăng xuất**; **Xóa tài khoản** hỏi lại (*Xóa số điện thoại và lượt lái trên máy chủ, kể cả gói Pro còn hạn. Lịch sử sa hình trong trình duyệt này vẫn giữ. Không hoàn tác được.*, **Giữ tài khoản** / **Xóa tài khoản**); khi phiên đã cũ, Firebase đòi đăng nhập lại, nên trang gửi mã OTP mới trước khi xóa. Xóa theo thứ tự: `claims/{uid}_*`, `users/{uid}`, rồi tài khoản Auth, rồi `lms:account`. Chưa đăng nhập thì hiện trang **Đăng nhập**.
+Tiếng Việt, đọc được không cần đồng ý: tiến độ, đáp án, lịch sử và điểm sa hình chỉ ở trong trình duyệt và trang không gửi đi; không có tài khoản, không đăng ký; khi có quảng cáo, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo (cá nhân hóa chỉ khi đồng ý), kèm link [Cài đặt quảng cáo của Google](https://adssettings.google.com) và cách người học rút lại đồng ý (nút **Cài đặt quảng cáo** ngay trên trang này); ảnh kết quả để chia sẻ được vẽ ngay trong trình duyệt, chỉ rời máy khi người học tự chia sẻ hay tải về; dữ liệu và hình ở lms-data; liên hệ chủ trang qua GitHub. Khi có quảng cáo, trang này có nút **Cài đặt quảng cáo** của riêng nó.
 
 ### Danh mục `#/`
 
@@ -190,29 +172,23 @@ Thanh tiêu đề gọn (tên ngắn của chương, số câu, **Hiện mọi �
 - **Sơ đồ sân**: toàn sân từ trên xuống, mỗi bài một số tròn trên sơ đồ, mũi tên chiều đi, mọi chuồng ghép xe (chuồng thi viền vàng), ký hiệu biển báo (bát giác đỏ *Dừng lại*, tam giác vàng viền đỏ biển cảnh báo, tròn xanh có mũi tên biển hiệu lệnh, vuông xanh chữ P *Nơi đỗ xe*, chữ thập đỏ đường sắt), hình thoi cam vị trí tình huống nguy hiểm; chú thích dùng đúng các ký hiệu đó kèm chữ; dòng `note` của sân ngay dưới. Bấm số trên sơ đồ hoặc dòng trong danh sách thì làm nổi bài đó ở cả hai nơi.
 - **Các bài sát hạch**: 11 dòng theo `no`: tên bài, giới hạn thời gian nếu có, và mở ra thì là bảng lỗi của bài (*−5*, *−5 mỗi 5 giây*, *Đình chỉ*), cuối cùng là **Lỗi chung**. Bộ luật theo **Luyện theo** của module; khi có bộ sắp áp dụng, báo trước như trang module: *Từ 01/03/2027 sa hình đổi: thêm 3 lỗi chung, ngã tư dừng cách vạch tới 1000 mm, đèn vàng mà chưa tới vạch dừng thì phải dừng (Thông tư 108/2026/TT-BCA).*
 - **Hộp số**: **Số sàn** / **Số tự động**, nhớ theo module (`lms:<id>:gearbox`). Số tự động: dòng bài 10 ghi *Không chấm với xe số tự động* kèm lý do từ `automatic`.
-- **Lượt lái** (khi `config.json` có `firebase`), một dòng phía trên nút lái:
-  - Chưa đăng nhập: *Cần đăng nhập để lái. Mỗi ngày 1 lượt lái miễn phí; gói Pro lái không giới hạn trong 6 tháng.* Bấm nút lái thì sang **Đăng nhập**, đăng nhập xong thì quay lại.
-  - Còn lượt: *Hôm nay còn 1 lượt lái miễn phí. Lượt mới lúc 00:00.*
-  - Đã dùng: *✕ Đã dùng lượt lái miễn phí hôm nay. Lượt mới lúc 00:00, hoặc lái không giới hạn với gói Pro (sắp mở bán).* Hai nút lái tắt.
-  - Pro: *✓ Gói Pro tới 01/06/2027 · lái không giới hạn*
-  - Một lượt được tính khi bấm **Thi sa hình** hoặc **Luyện bài này**, trước khi vào trang Lái: trang tạo `claims/{uid}_{YYYY-MM-DD}` trong một transaction Firestore (transaction thất bại khi mất mạng, không xếp hàng chờ). Ngày lấy theo giờ máy chủ (`request.time` + 7 giờ), không theo đồng hồ trình duyệt. Tạo được thì lái. Đã có thì chuyển sang trạng thái *đã dùng*. Mất mạng hay quá 10 giây thì báo *Không kết nối được; lượt chưa bị tính, thử lại*. Lượt đã tính không hoàn lại, kể cả khi bỏ giữa chừng.
 - **Thi sa hình**: lái liên hoàn 11 bài trong `minutes` phút, như thi thật. **Luyện từng bài**: chọn một bài, xe đặt ngay trước vùng bài đó, chỉ chấm bài đó cùng lỗi chung (không tính tổng thời gian); xong bài thì lần lái kết thúc.
 - **Cách lái**: bảng phím (luôn mở được bằng **?** khi đang lái) và một dòng nói trên điện thoại có nút chạm.
 - **Lịch sử sa hình** (`lms:<id>:drives`), mới nhất trước: thời gian, chế độ (*Thi sa hình* hoặc *Luyện: {tên bài}*), hộp số, điểm `85/100`, *✓ Đạt* / *✕ Không đạt* kèm *Đình chỉ: {lỗi}* / *Dưới 80 điểm* / *Không hoàn thành*; bấm để mở lại. **Xóa lịch sử sa hình** hỏi lại.
 
 ### Vòng hướng dẫn phím
 
-Nút **Vòng hướng dẫn phím** ở trang Sa hình (*Không tính lượt lái*, không cần đăng nhập): mở trang Lái với xe đứng đầu đoạn đường thẳng của bài 10, không chấm điểm, không đồng hồ thi (đồng hồ thiết bị không có ô điểm và thời gian), không ghi vào **Lịch sử sa hình**. Một khung bên phải ghi *Vòng hướng dẫn · Bước 3/14* (14 bước với số sàn, 13 với số tự động), câu của bước hiện tại, và **Mọi bước** (✓ bước đã xong, icon mũi tên ở bước đang làm, · bước sau; dưới 900px thì gập lại). Chỉ có các bước của hộp số đã chọn. Trang tự nhận khi người học làm xong một bước, bằng phím hay bằng nút chạm (kêu *tút*, đọc bước kế tiếp qua `aria-live`):
+Nút **Vòng hướng dẫn phím** ở trang Sa hình: mở trang Lái với xe đứng đầu đoạn đường thẳng của bài 10, không chấm điểm, không đồng hồ thi (đồng hồ thiết bị không có ô điểm và thời gian), không ghi vào **Lịch sử sa hình**. Một khung bên phải ghi *Vòng hướng dẫn · Bước 3/14* (14 bước với số sàn, 13 với số tự động), câu của bước hiện tại, và **Mọi bước** (✓ bước đã xong, icon mũi tên ở bước đang làm, · bước sau; dưới 900px thì gập lại). Chỉ có các bước của hộp số đã chọn. Trang tự nhận khi người học làm xong một bước, bằng phím hay bằng nút chạm (kêu *tút*, đọc bước kế tiếp qua `aria-live`):
 
 `B` thắt dây; `K` nổ máy; vào số (số sàn: giữ `Shift` rồi `1`; số tự động: `D`); `Space` nhả phanh tay; `Q` xi nhan trái; (số sàn) thả `Shift` để côn nhả từ từ, qua nửa côn là xe bò đi, chưa cần ga; giữ `↑` tới 10 km/h; giữ `←` tới khi vô lăng quay một vòng; giữ `→` trả lái về *Thẳng*; giữ `↓` tới khi dừng (số sàn giữ `Shift` trước để không chết máy); `E` xi nhan phải; `H` bật rồi tắt đèn khẩn cấp; `C` đổi góc nhìn; `M` bật/tắt âm thanh.
 
 Trong vòng hướng dẫn, bánh chạm vạch cũng kêu *Bánh xe đè vạch.* và hiện *Bánh xe đè vạch · vòng hướng dẫn không trừ điểm*; bó vỉa vẫn là vật cản.
 
-Xong: *✓ Xong! Bạn đã biết mọi phím. Vòng hướng dẫn không tính lượt lái.* với **Thi sa hình** (đi theo luật lượt lái như ở trang Sa hình: khách thì sang **Đăng nhập**, hết lượt thì nút tắt kèm lý do) và **Làm lại hướng dẫn**. Trên màn hình chạm, các bước gọi tên nút thay cho phím (*Chạm nút dây an toàn để thắt dây*). **Tạm dừng** trong vòng hướng dẫn chỉ có **Học tiếp** / **Về sa hình**; rời trang không hỏi lại.
+Xong: *✓ Xong! Bạn đã biết mọi phím.* với **Thi sa hình** và **Làm lại hướng dẫn**. Trên màn hình chạm, các bước gọi tên nút thay cho phím (*Chạm nút dây an toàn để thắt dây*). **Tạm dừng** trong vòng hướng dẫn chỉ có **Học tiếp** / **Về sa hình**; rời trang không hỏi lại.
 
 ### Vòng mẫu tự động
 
-Nút **Vòng mẫu tự động** (icon phát) ở trang Sa hình (không tính lượt lái, không cần đăng nhập, không ghi vào **Lịch sử sa hình**): mở trang Lái, xe **tự lái trọn 11 bài** theo thứ tự của sân với hộp số đã chọn, đúng từng thao tác như một lần thi đạt. Đường đi ở bài 4, 6, 7, 8 là quỹ đạo tìm trước trên đúng mô hình xe (giới hạn góc lái, tốc độ quay vô lăng), bánh xe luôn cách vạch giới hạn và thành chuồng; xe nằm giữa chuồng khi ghép. Mỗi thao tác là một **bước mẫu** có câu giải thích ở khung bên phải (*Vòng mẫu tự động · Bước 23/43*), đưa vào `aria-live`:
+Nút **Vòng mẫu tự động** (icon phát) ở trang Sa hình (không ghi vào **Lịch sử sa hình**): mở trang Lái, xe **tự lái trọn 11 bài** theo thứ tự của sân với hộp số đã chọn, đúng từng thao tác như một lần thi đạt. Đường đi ở bài 4, 6, 7, 8 là quỹ đạo tìm trước trên đúng mô hình xe (giới hạn góc lái, tốc độ quay vô lăng), bánh xe luôn cách vạch giới hạn và thành chuồng; xe nằm giữa chuồng khi ghép. Mỗi thao tác là một **bước mẫu** có câu giải thích ở khung bên phải (*Vòng mẫu tự động · Bước 23/48*), đưa vào `aria-live`. Ngay dưới câu đó là **thẻ hướng dẫn bài** của bài xe đang làm: số và tên bài, giới hạn thời gian của bài, ba bước **cách làm** (bánh trước qua vạch vàng là vào bài, cách dừng, căn lái, lùi chuồng, điều kiện có tiếng tút; khoảng dừng ở ngã tư lấy theo bộ luật đang chọn) và **lỗi hay gặp** (ba dòng đầu của bảng lỗi bài đó). Thẻ đổi khi xe vào bài mới. Trên điện thoại vòng mẫu ẩn cần số và bàn đạp chạm (xe tự lái, không bấm được) để khung có chỗ; khung nằm bên phải khi ngang, trên cùng khi dọc (cao tối đa 42%, cuộn được), dòng lỗi hay gặp và giờ của bài ẩn đi. Máy đọc nhanh hơn một chút (×1,1; ×1,5 khi **Tốc độ ×2**), câu *Bài thi tiếp theo…* cắt ngang câu cũ, và các bước đứng yên chờ máy đọc xong mới làm tiếp, để tiếng không trễ so với xe:
 
 - Thắt dây, nổ máy, đạp côn vào số 1 (số tự động: đạp phanh, cần số D), bật xi nhan trái, chờ *Bắt đầu thi.*, nhả phanh tay, nhả côn từ từ qua vạch; qua 5 m (chuông) tắt xi nhan.
 - Dừng trước vạch dưới 50 cm ở bài 2, 9 và (đèn đỏ) bài 5, chờ đèn xanh; bài 3 dừng trên dốc, kéo phanh tay, nửa côn và ga nhẹ, nhả phanh tay, khởi hành không tụt.
@@ -222,7 +198,7 @@ Nút **Vòng mẫu tự động** (icon phát) ở trang Sa hình (không tính 
 - Bài 10 (số sàn): biển tăng số lên số 2 vượt 24 km/h, biển giảm số về số 1; số tự động thì đi qua, ghi không chấm.
 - Bài 11 bật xi nhan phải, qua vạch kết thúc, dừng, kéo phanh tay; *Chúc mừng bạn đã thi đạt phần thi lái xe trong hình.*
 
-Khẩu lệnh, chuông, tút, còi phát như lần thi thật. Đồng hồ thiết bị, vô lăng, côn, ga, phanh (và bàn đạp chạm trên điện thoại, chỉ để xem) chuyển động theo xe. Người học chỉ đổi được góc nhìn, âm thanh, **Tốc độ ×1 / ×2** và **Tạm dừng** (**Xem tiếp** / **Về sa hình**). Xong: *✓ Xe đã làm trọn 11 bài. Giờ tới lượt bạn.* với **Vòng hướng dẫn phím**, **Thi sa hình** (theo luật lượt lái như ở trang Sa hình), **Xem lại vòng mẫu**. Đường đi của vòng mẫu là dữ liệu tính từ `course.json` (tim làn, chuồng thi, vạch dừng), nên sân khác có vòng mẫu riêng không sửa code.
+Khẩu lệnh, chuông, tút, còi phát như lần thi thật. Đồng hồ thiết bị, vô lăng, côn, ga, phanh (và bàn đạp chạm trên điện thoại, chỉ để xem) chuyển động theo xe. Người học chỉ đổi được góc nhìn, âm thanh, **Tốc độ ×1 / ×2** và **Tạm dừng** (**Xem tiếp** / **Về sa hình**). Xong: *✓ Xe đã làm trọn 11 bài. Giờ tới lượt bạn.* với **Vòng hướng dẫn phím**, **Thi sa hình**, **Xem lại vòng mẫu**. Đường đi của vòng mẫu là dữ liệu tính từ `course.json` (tim làn, chuồng thi, vạch dừng), nên sân khác có vòng mẫu riêng không sửa code.
 
 ### Lái `#/m/<id>/sim/drive`
 
@@ -280,12 +256,12 @@ Bắt đầu bằng **Thi sa hình**, **Luyện từng bài**, **Vòng hướng 
 - *✓ ĐẠT* / *✕ KHÔNG ĐẠT*, điểm `85/100`, và lý do: *Còn 85 điểm, từ 80 là đạt.* / *Đình chỉ ở bài 3: Tụt dốc quá 50 cm.* / *Còn 70 điểm, cần ít nhất 80.* / *Không hoàn thành.*; con dê như kết quả lý thuyết.
 - **Lỗi theo bài**: mỗi bài một dòng (*✓ Không lỗi* hoặc tổng điểm trừ), mở ra là từng lỗi với thời điểm `mm:ss`; bài không chấm ghi lý do. **Sơ đồ sân** nhỏ đánh dấu nơi xảy ra từng lỗi (số bài của lỗi trên chấm, *\** cho lỗi chung, kèm danh sách nên không cần màu).
 - Thời gian lái, hộp số, bộ luật, *Có tạm dừng* nếu có.
-- **Chia sẻ ảnh kết quả** (icon máy ảnh): cùng mẫu ảnh và hộp thoại như ở *Kết quả* lý thuyết (logo, *Ôn thi bằng lái*, địa chỉ trang từ `config.json` `site`, dê và lời dê, **Tải ảnh**, **Chia sẻ ảnh**), với *Sa hình · {tên ngắn module}*, điểm `85/100 điểm`, bộ luật và lý do của lần lái; lời dê lấy từ bộ câu riêng của sa hình (đạt / chưa đạt). Ảnh không có số điện thoại hay thông tin tài khoản; hộp thoại ghi đúng như vậy.
-- **Lái lại** (cùng chế độ, cùng bài; lấy lượt lái như nút ở trang Sa hình, nên trang này cũng nạp Firebase), **Về sa hình**. Tài khoản miễn phí đã dùng lượt hôm nay: **Lái lại** tắt, kèm cùng dòng *✕ Đã dùng lượt lái miễn phí hôm nay…* như trang Sa hình.
+- **Chia sẻ ảnh kết quả** (icon máy ảnh): cùng mẫu ảnh và hộp thoại như ở *Kết quả* lý thuyết (logo, *Ôn thi bằng lái*, địa chỉ trang từ `config.json` `site`, dê và lời dê, **Tải ảnh**, **Chia sẻ ảnh**), với *Sa hình · {tên ngắn module}*, điểm `85/100 điểm`, bộ luật và lý do của lần lái; lời dê lấy từ bộ câu riêng của sa hình (đạt / chưa đạt). Ảnh không có thông tin cá nhân; hộp thoại ghi đúng như vậy.
+- **Lái lại** (cùng chế độ, cùng bài), **Về sa hình**.
 
 ## An toàn
 
-- Không có máy chủ của sản phẩm (Firebase là dịch vụ bên ngoài, xem [0013](decisions/0013-tai-khoan-firebase.md)); `npm start` chỉ phục vụ trên `127.0.0.1`.
-- Không tài nguyên từ xa ngoài URL dữ liệu trong `config.json`, script Google AdSense chỉ sau khi người học đồng ý ([0011](decisions/0011-adsense-with-consent.md)), và khi có `firebase`, các API của Firebase chỉ ở trang Sa hình, Lái, Kết quả sa hình, Đăng nhập, Tài khoản; script reCAPTCHA chỉ ở trang Đăng nhập (và khi đăng nhập lại để xóa tài khoản) ([0013](decisions/0013-tai-khoan-firebase.md)). SDK Firebase và three.js đi cùng trang (vendor), không nạp từ CDN.
-- Firestore chỉ nhận `claims/{uid}_{YYYY-MM-DD}` `{ mode, at }`, với `at` là giờ máy chủ và rules kiểm ngày trong id khớp `request.time` + 7 giờ; `users/{uid}` (`proUntil`) chỉ chủ trang ghi. Rules cấm sửa lượt, cấm đọc tài liệu của người khác, và chỉ cho chủ tài khoản xóa `claims` và `users` của chính mình (xóa tài khoản; lượt hôm nay cũng mất, chấp nhận vì là rào mềm). Giới hạn lượt là rào mềm: xe chạy và chấm trong trình duyệt. Code của trang không gửi đáp án, tiến độ hay điểm sa hình đi đâu (trừ ảnh kết quả người học tự chia sẻ hay tải về); bên thứ ba chạy trong trang chỉ có script quảng cáo (sau khi đồng ý) và reCAPTCHA (trang Đăng nhập).
+- Không có máy chủ của sản phẩm, không tài khoản; `npm start` chỉ phục vụ trên `127.0.0.1`.
+- Không tài nguyên từ xa ngoài URL dữ liệu trong `config.json`, script Google AdSense chỉ sau khi người học đồng ý ([0011](decisions/0011-adsense-with-consent.md)). three.js đi cùng trang (vendor), không nạp từ CDN.
+- Code của trang không gửi đáp án, tiến độ hay điểm sa hình đi đâu (trừ ảnh kết quả người học tự chia sẻ hay tải về); bên thứ ba chạy trong trang chỉ có script quảng cáo (sau khi đồng ý).
 - Nội dung câu hỏi tới HTML chỉ qua `escape()`.

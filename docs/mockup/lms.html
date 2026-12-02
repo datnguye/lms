@@ -408,9 +408,9 @@ function fillAnswers(m, exam, wrongCount, missCritical) {
 function fakeHistory(m) {
   const rule = m.rules[0].name;
   return [
-    { at: '30/11/2026 20:14', correct: 28, total: 30, passed: true, reason: '', rule },
-    { at: '29/11/2026 21:02', correct: 29, total: 30, passed: false, reason: 'Sai câu điểm liệt', rule },
-    { at: '28/11/2026 19:40', correct: 24, total: 30, passed: false, reason: `Dưới ${m.rules[0].passMark} câu đúng`, rule },
+    { at: '30/11/2026 20:14', taken: 754, correct: 28, total: 30, passed: true, reason: '', rule },
+    { at: '29/11/2026 21:02', taken: 1105, correct: 29, total: 30, passed: false, reason: 'Sai câu điểm liệt', rule },
+    { at: '28/11/2026 19:40', taken: 1200, correct: 24, total: 30, passed: false, reason: `Dưới ${m.rules[0].passMark} câu đúng`, rule },
   ];
 }
 
@@ -451,6 +451,7 @@ function scenario(name) {
   if (name.startsWith('result') || name === 'review') {
     S.exam = exam;
     fillAnswers(m, exam, name === 'result-fail-score' ? 5 : 2, name === 'result-fail-critical');
+    exam.secondsLeft = ruleById(m, exam.rule).minutes * 60 - (name === 'result-fail-score' ? 1105 : 754);
     exam.submitted = true;
   }
 }
@@ -525,8 +526,8 @@ function moduleView(m) {
   const rule = selectedRule(m);
   const choices = [currentRule(m, S.today), ...upcomingRules(m, S.today).filter((r) => r.draw)];
   const crit = m.questions.filter((q) => q.critical).length;
-  const history = S.history.length ? `<div class="table-wrap"><table><thead><tr><th>Thời gian</th><th class="hide-sm">Bộ luật</th><th class="num">Đúng</th><th>Kết quả</th></tr></thead><tbody>${S.history.map((h) => `
-      <tr><td><a href="#/m/${m.id}/result" aria-label="Xem chi tiết bài thi ${esc(h.at)}">${esc(h.at)}</a></td><td class="hide-sm">${esc(h.rule)}</td><td class="num">${h.correct}/${h.total}</td><td>${h.passed ? '<span class="tag ok">✓ Đạt</span>' : `<span class="tag bad">✕ Không đạt</span> <span class="muted">${esc(h.reason)}</span>`}</td></tr>`).join('')}</tbody></table></div>
+  const history = S.history.length ? `<div class="table-wrap"><table><thead><tr><th>Thời gian</th><th class="hide-sm">Bộ luật</th><th class="num">Đúng</th><th class="num hide-sm">Làm trong</th><th>Kết quả</th></tr></thead><tbody>${S.history.map((h) => `
+      <tr><td><a href="#/m/${m.id}/result" aria-label="Xem chi tiết bài thi ${esc(h.at)}">${esc(h.at)}</a></td><td class="hide-sm">${esc(h.rule)}</td><td class="num">${h.correct}/${h.total}</td><td class="num hide-sm">${mmss(h.taken)}</td><td>${h.passed ? '<span class="tag ok">✓ Đạt</span>' : `<span class="tag bad">✕ Không đạt</span> <span class="muted">${esc(h.reason)}</span>`}</td></tr>`).join('')}</tbody></table></div>
       <div class="row" style="margin-top:12px"><button id="clear-history">Xóa lịch sử</button></div>`
     : `<div class="empty">Chưa có bài thi nào. Làm đề đầu tiên để xem kết quả ở đây.</div>`;
   return `<h1>${esc(m.name)}</h1>
@@ -546,9 +547,9 @@ function moduleView(m) {
         ${rule.draw ? `<button class="primary" id="start-exam">Thi đề mới${rule.effective > S.today ? ' theo luật mới' : ''}</button>` : `<button class="primary" disabled aria-describedby="no-draw">Thi đề mới</button><p id="no-draw" class="muted" style="margin-top:8px">Cơ quan chưa công bố cấu trúc đề theo ${esc(rule.name)}. Ôn tập vẫn dùng được.</p>`}</section>
       <section class="panel" aria-labelledby="h-hist"><h2 id="h-hist">Lịch sử thi</h2>${history}</section>
     </div>
-    ${guideHtml(m, rule)}
     <section class="panel weak-card" style="margin-top:16px" aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>
       ${S.history.length ? `<p><b>${S.weak.rows.length} câu</b> bạn hay sai · ${S.weak.mastered} câu đã thuộc. Một câu thuộc khi 2 lần trả lời gần nhất đều đúng.</p><div class="row"><a class="btn primary" href="#/m/${m.id}/weak">Luyện câu hay sai</a></div>` : '<p class="muted">Phân tích câu hay sai có sau bài thi đầu tiên.</p>'}</section>
+    ${guideHtml(m, rule)}
     <section class="panel" style="margin-top:16px" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>
       <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Số câu</th><th class="num hide-sm">Trong đề</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${m.chapters.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${m.questions.filter((q) => q.chapter === c.id).length}</td><td class="num hide-sm">${rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—'}</td><td><a href="#/m/${m.id}/study/${c.id}" aria-label="Ôn ${esc(c.name)}">Ôn tập</a></td></tr>`).join('')}
@@ -612,6 +613,7 @@ function navGrid(m, e, mode) {
   }).join('')}</ol>`;
 }
 
+const taken = (m, e) => ruleById(m, e.rule).minutes * 60 - e.secondsLeft;
 function resultView(m) {
   const e = S.exam;
   if (!e || !e.submitted) return `<div class="empty">Chưa có kết quả. <a href="#/m/${m.id}">Về module</a></div>`;
@@ -624,6 +626,7 @@ function resultView(m) {
     <section class="verdict-box ${r.passed ? 'pass' : 'fail'}" aria-labelledby="h-verdict">
       <h1 id="h-verdict" class="big">${r.passed ? '✓ ĐẠT' : '✕ KHÔNG ĐẠT'}</h1>
       <p class="score">${r.correct}/${e.ids.length} câu đúng</p>
+      <p class="muted">Làm trong <b>${mmss(taken(m, e))}</b></p>
       <p>${esc(reason)}</p>
       <div class="mascot ${r.passed ? 'happy' : 'sad'}">${r.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(pickFor(r.passed ? CHEERS : r.criticalMissed.length ? CRITICAL_COMFORTS : COMFORTS, e.ids[0]))}</p></div>
       <div class="row" style="justify-content:center"><a class="btn primary" href="#/m/${m.id}/review">Xem lại bài</a><button id="start-exam">Thi đề mới</button><a class="btn" href="#/m/${m.id}">Về module</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button></div>
@@ -753,13 +756,13 @@ function submitExam() {
   S.exam.submitted = true;
   const m = mod(S.exam.module);
   const r = score(m, S.exam);
-  S.history.unshift({ at: new Date().toISOString().slice(0, 16).replace('T', ' '), correct: r.correct, total: S.exam.ids.length, passed: r.passed, rule: ruleById(m, S.exam.rule).name, reason: r.passed ? '' : r.criticalMissed.length ? 'Sai câu điểm liệt' : `Dưới ${ruleById(m, S.exam.rule).passMark} câu đúng` });
+  S.history.unshift({ at: new Date().toISOString().slice(0, 16).replace('T', ' '), taken: taken(m, S.exam), correct: r.correct, total: S.exam.ids.length, passed: r.passed, rule: ruleById(m, S.exam.rule).name, reason: r.passed ? '' : r.criticalMissed.length ? 'Sai câu điểm liệt' : `Dưới ${ruleById(m, S.exam.rule).passMark} câu đúng` });
   go(`#/m/${m.id}/result`);
 }
 function shareSummary(m) {
   const r = score(m, S.exam); const rule = ruleById(m, S.exam.rule);
   const reason = r.passed ? `Đúng ${r.correct}/${S.exam.ids.length} câu và không sai câu điểm liệt.` : r.criticalMissed.length ? `Sai câu điểm liệt (câu số ${r.criticalMissed.map((x) => S.exam.ids.indexOf(x.q.id) + 1).join(', ')}). Sai câu điểm liệt là trượt, dù đúng bao nhiêu câu.` : `Đúng ${r.correct} câu, cần ít nhất ${rule.passMark}.`;
-  return { title: `Lý thuyết · ${m.short}`, passed: r.passed, score: `${r.correct}/${S.exam.ids.length} câu đúng`, rule: rule.name, reason, goat: pickFor(r.passed ? CHEERS : r.criticalMissed.length ? CRITICAL_COMFORTS : COMFORTS, S.exam.ids[0]), when: '30/11/2026 20:14' };
+  return { title: `Lý thuyết · ${m.short}`, passed: r.passed, score: `${r.correct}/${S.exam.ids.length} câu đúng`, rule: rule.name, reason, goat: pickFor(r.passed ? CHEERS : r.criticalMissed.length ? CRITICAL_COMFORTS : COMFORTS, S.exam.ids[0]), when: `30/11/2026 20:14 · Làm trong ${mmss(taken(m, S.exam))}` };
 }
 function wrapLines(g, text, width) { const words = text.split(' '); const lines = ['']; for (const w of words) { const next = lines.at(-1) ? `${lines.at(-1)} ${w}` : w; if (g.measureText(next).width > width && lines.at(-1)) lines.push(w); else lines[lines.length - 1] = next; } return lines; }
 const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#a5342b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:#a5342b"><path d="M14.5 5.5 12.5 1.8M19.5 5.5 21.5 1.8M11.2 9.2 7.6 10.4M22.8 9.2 26.4 10.4"/><circle cx="17" cy="10" r="5.8" fill="var(--logo-bg, #fff)"/><circle cx="14.9" cy="10.2" r=".95" fill="currentColor" stroke="none"/><circle cx="19.1" cy="10.2" r=".95" fill="currentColor" stroke="none"/><rect x="5" y="15.5" width="24" height="14.5" rx="2.6" fill="var(--logo-bg, #fff)"/><rect x="8.2" y="19" width="5.6" height="7.4" rx="1.1"/><path d="M17 21H26M17 24.5H23.5"/><circle cx="5.4" cy="20.5" r="1.9" fill="currentColor" stroke="none"/><circle cx="28.6" cy="20.5" r="1.9" fill="currentColor" stroke="none"/></svg>';

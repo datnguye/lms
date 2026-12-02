@@ -34,6 +34,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Nộp bài | `submitExam` | Kết thúc đề và chấm điểm; không sửa được nữa. |
 | Hết giờ | `secondsLeft(exam, rule, nowMs) == 0` | Bài tự nộp. |
 | Lần thi | `history[i].exam`, `#/m/<id>/h/<startedAt>` | Một bài đã nộp, lưu đủ đề và đáp án để mở lại kết quả và xem lại bài. |
+| Thời gian đã làm | `timeTaken(rule, startedAt, at)` | Giây từ lúc bắt đầu tới lúc nộp một lần thi, không quá thời gian của bộ luật; hiện là *Làm trong mm:ss*. |
 | Kết quả | `Result`, `#/m/<id>/h/<startedAt>` | Đạt hay không đạt, số câu đúng, lý do, các câu sai. |
 | Đạt | `Result.passed` | Đúng ≥ điểm đạt và, nếu bộ luật có `criticalFails`, không sai câu điểm liệt nào của đề. |
 | Không đạt | `!Result.passed`, `failReason(result)` (`critical`, `score`) | Sai câu điểm liệt, hoặc đúng dưới điểm đạt. |

@@ -663,6 +663,7 @@ function ribbon(pts, offset, width, lift, color, material) {
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const nrm = g.attributes.normal; for (let i = 0; i < nrm.count; i++) if (Math.abs(nrm.getY(i)) < 0.9) nrm.setXYZ(i, 0, 1, 0);
   return new THREE.Mesh(g, material ?? stdMat(color, 0.7, 0, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 }
 function box(w, h, d, color, x, y, z, ry = 0) {
@@ -821,14 +822,29 @@ function buildCourse() {
   const southGap = ([x, y]) => Math.abs(y - 8) < 1 && NGANG_POCKETS.some(([a, , c]) => x > a - 0.3 && x < c + 0.3);
   const crossGap = ([x, y]) => (Math.abs(x - 135) < 2.3 && Math.abs(y - 62) < 3) || (Math.abs(y - 62) < 2.3 && Math.abs(x - 135) < 3);
   const inBox = (q) => inRect(q, [DOC_BOX[0] - 0.3, DOC_BOX[1] - 0.3, DOC_BOX[2] + 0.3, DOC_BOX[3] + 0.3]);
-  const runs = (n, state) => { const out = []; let cur = []; let miss = 0; for (let i = 0; i < n; i++) { const st = state(i); if (st === 'keep') { if (miss > 4) { if (cur.length > 1) out.push(cur); cur = []; } cur.push(i); miss = 0; } else { miss = st === 'hard' ? 99 : miss + 1; } } if (cur.length > 1) out.push(cur); return out; };
+  const runs = (n, state) => { const out = []; let cur = []; let miss = 0; for (let i = 0; i < n; i++) { const st = state(i); if (st === 'keep') { if (miss > 9) { if (cur.length > 1) out.push(cur); cur = []; } cur.push(i); miss = 0; } else { miss = st === 'hard' ? 99 : miss + 1; } } if (cur.length > 1) out.push(cur); return out; };
   R3.flat = new Set();
-  roadPaths(1).forEach(({ path, pts, ext }) => {
-    const surface = ribbon(pts, ext.map((e) => -e / 2), ext.map((e) => 4 + e), path === BYPASS ? -0.004 : 0, 0x4a4542, asphalt); R3.flat.add(surface); scene.add(surface);
+  roadPaths(0.5).forEach(({ path, pts, ext }) => {
     const normal = (i) => { const q = pts[Math.min(i + 1, pts.length - 1)]; const r = pts[Math.max(i - 1, 0)]; const l = Math.hypot(q[0] - r[0], q[1] - r[1]) || 1; return [-(q[1] - r[1]) / l, (q[0] - r[0]) / l]; };
+    const folds = (i, o) => { const n = normal(i); const q = [pts[i][0] + n[0] * o, pts[i][1] + n[1] * o]; for (let k = Math.max(1, i - 24); k < Math.min(pts.length, i + 24); k++) { const [a, b] = [pts[k - 1], pts[k]]; const dx = b[0] - a[0]; const dy = b[1] - a[1]; const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); if (Math.hypot(a[0] + dx * t - q[0], a[1] + dy * t - q[1]) < Math.abs(o) - 0.15) return true; } return false; };
+    for (let i = 6; i < pts.length - 6; i++) {
+      const a = Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]); const b = Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]);
+      let turn = b - a; while (turn > Math.PI) turn -= 2 * Math.PI; while (turn < -Math.PI) turn += 2 * Math.PI;
+      if (Math.abs(turn) < 0.3) continue;
+      const o = turn < 0 ? -(2 + ext[i]) : 2; const at = (k, dir) => [pts[k][0] - Math.sin(dir) * o, pts[k][1] + Math.cos(dir) * o];
+      const k = 1 / (1 + Math.cos(turn)); const m = [pts[i][0] + (at(i, a)[0] + at(i, b)[0] - 2 * pts[i][0]) * k, pts[i][1] + (at(i, a)[1] + at(i, b)[1] - 2 * pts[i][1]) * k];
+      const ring = [pts[i - 6], at(i - 6, a), m, at(i + 6, b), pts[i + 6], pts[i]];
+      const shape = new THREE.Shape(ring.map(([x, y]) => new THREE.Vector2(x, -y))); const g = new THREE.ShapeGeometry(shape);
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count }, (_, k) => [g.attributes.position.getX(k) / 4, -g.attributes.position.getY(k) / 4]).flat(), 2));
+      const patch = new THREE.Mesh(g, asphalt); patch.rotation.x = -Math.PI / 2; patch.position.y = 0.003; R3.flat.add(patch); scene.add(patch);
+    }
+    for (const side of [-1, 1]) for (const run of runs(pts.length, (i) => (folds(i, side < 0 ? -(2 + ext[i]) : 2) ? 'soft' : 'keep'))) {
+      const surface = ribbon(run.map((i) => pts[i]), run.map((i) => (side < 0 ? -(2 + ext[i]) / 2 : 1)), run.map((i) => (side < 0 ? 2 + ext[i] : 2)), path === BYPASS ? -0.004 : 0, 0x4a4542, asphalt);
+      const sp = surface.geometry.attributes.position; surface.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: sp.count }, (_, k) => [sp.getX(k) / 4, sp.getZ(k) / 4]).flat(), 2)); R3.flat.add(surface); scene.add(surface);
+    }
     for (const [side, w, skip] of [[-1, 1.95, crossGap], [-1, 2.145, crossGap], [1, 1.95, (pt) => crossGap(pt) || southGap(pt)], [1, 2.145, (pt) => crossGap(pt) || southGap(pt)]]) {
       const off = pts.map((p, i) => (side < 0 ? -(w + ext[i]) : w));
-      const state = (i) => { const n = normal(i); const q = [pts[i][0] + n[0] * off[i], pts[i][1] + n[1] * off[i]]; return skip(pts[i]) || inBox(q) ? 'hard' : roadOut(...q) < 1.9 ? 'soft' : 'keep'; };
+      const state = (i) => { const n = normal(i); const q = [pts[i][0] + n[0] * off[i], pts[i][1] + n[1] * off[i]]; return skip(pts[i]) || inBox(q) || (path === BYPASS && side > 0 && pts[i][0] < 18.5) ? 'hard' : roadOut(...q) < 1.88 ? 'soft' : 'keep'; };
       for (const run of runs(pts.length, state)) { const rp = run.map((i) => pts[i]); const ro = run.map((i) => off[i]); scene.add(w < 2 ? ribbon(rp, ro, 0.1, 0.02, 0xf4efe6) : stripeRibbon(ribbon(rp, ro, 0.3, 0.15, 0xffffff), rp)); }
     }
     for (const run of runs(pts.length, (i) => (ext[i] > 3.5 && !crossGap(pts[i]) ? 'keep' : 'hard'))) { const rp = run.map((i) => pts[i]); scene.add(dashRibbon(ribbon(rp, -1.95, 0.12, 0.02, 0xf4efe6), rp)); }
@@ -2096,20 +2112,24 @@ function pickVietnamese() { const all = 'speechSynthesis' in window ? speechSynt
 if ('speechSynthesis' in window) { pickVietnamese(); speechSynthesis.addEventListener('voiceschanged', pickVietnamese); }
 const VOICE_FILES = new Set(window.LMS_VOICE_FILES ?? []);
 const VOICE_QUEUE = [];
+const voiceBusy = () => VOICE_QUEUE.playing || VOICE_QUEUE.length > 0;
+const voiceRate = () => (S.drive?.autopilot && S.autoSpeed === 2 ? 1.5 : 1.1);
 function playNext() {
   if (VOICE_QUEUE.playing || !VOICE_QUEUE.length) return;
   const { id, text } = VOICE_QUEUE.shift(); VOICE_QUEUE.playing = true;
-  const done = () => { VOICE_QUEUE.playing = false; playNext(); };
+  const done = () => { if (VOICE_QUEUE.stop !== stop) return; VOICE_QUEUE.playing = false; VOICE_QUEUE.stop = null; playNext(); };
+  let audio = null; const stop = () => { audio?.pause(); if ('speechSynthesis' in window) speechSynthesis.cancel(); VOICE_QUEUE.stop = null; VOICE_QUEUE.playing = false; }; VOICE_QUEUE.stop = stop;
   const tts = () => {
     const v = viVoice(); if (!v) { done(); return; }
-    const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.onend = done; u.onerror = done; speechSynthesis.speak(u);
+    const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = voiceRate(); u.onend = done; u.onerror = done; speechSynthesis.speak(u);
   };
   if (!id || !VOICE_FILES.has(id)) { tts(); return; }
-  const audio = new Audio(`voice/${id}.mp3`); audio.onended = done; audio.onerror = tts; audio.play().catch(tts);
+  audio = new Audio(`voice/${id}.mp3`); audio.playbackRate = voiceRate(); audio.onended = done; audio.onerror = tts; audio.play().catch(tts);
 }
 function say(text, quiet, id) {
   if (!quiet) announce(text);
   if (S.sound === false || S.scenario !== 'custom') return;
+  if (id?.startsWith('next-')) { VOICE_QUEUE.length = 0; VOICE_QUEUE.stop?.(); }
   VOICE_QUEUE.push({ id, text }); playNext();
 }
 const FAULT_IDS = { 'Bánh xe đè vạch.': 'fault-line', 'Dừng xe chưa đến vị trí.': 'fault-stopShort', 'Đã quá 30 giây.': 'fault-timeout30', 'Không đạt tốc độ đúng quy định.': 'fault-speedChange' };
@@ -2263,18 +2283,18 @@ const CELL = 4;
 function roadGrid() {
   const grid = new Map();
   for (const { pts, ext } of roadPaths(0.5)) for (let i = 1; i < pts.length; i++) {
-    const [a, b] = [pts[i - 1], pts[i]]; const e = Math.min(ext[i - 1], ext[i]); const pad = 3 + e;
-    for (let cx = Math.floor((Math.min(a[0], b[0]) - pad) / CELL); cx <= Math.floor((Math.max(a[0], b[0]) + pad) / CELL); cx++) for (let cy = Math.floor((Math.min(a[1], b[1]) - pad) / CELL); cy <= Math.floor((Math.max(a[1], b[1]) + pad) / CELL); cy++) { const k = cx * 1000 + cy; if (!grid.has(k)) grid.set(k, []); grid.get(k).push([a[0], a[1], b[0] - a[0], b[1] - a[1], e]); }
+    const [a, b] = [pts[i - 1], pts[i]]; const pad = 3 + Math.max(ext[i - 1], ext[i]);
+    for (let cx = Math.floor((Math.min(a[0], b[0]) - pad) / CELL); cx <= Math.floor((Math.max(a[0], b[0]) + pad) / CELL); cx++) for (let cy = Math.floor((Math.min(a[1], b[1]) - pad) / CELL); cy <= Math.floor((Math.max(a[1], b[1]) + pad) / CELL); cy++) { const k = cx * 1000 + cy; if (!grid.has(k)) grid.set(k, []); grid.get(k).push([a[0], a[1], b[0] - a[0], b[1] - a[1], ext[i - 1], ext[i]]); }
   }
   return grid;
 }
 function roadSide(x, y) {
   ROUTE_PTS ??= roadGrid();
   let best = Infinity; let side = 0; let ext = 0;
-  for (const [ax, ay, dx, dy, e] of ROUTE_PTS.get(Math.floor(x / CELL) * 1000 + Math.floor(y / CELL)) ?? []) {
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
-    const dist = Math.hypot(ax + dx * t - x, ay + dy * t - y); const s = ((y - ay) * dx - (x - ax) * dy) / Math.hypot(dx, dy);
-    const out = s >= 0 ? dist : dist - e;
+  for (const [ax, ay, dx, dy, e0, e1] of ROUTE_PTS.get(Math.floor(x / CELL) * 1000 + Math.floor(y / CELL)) ?? []) {
+    const len = Math.hypot(dx, dy); const along = ((x - ax) * dx + (y - ay) * dy) / len; const t = Math.max(0, Math.min(1, along / len));
+    const u = along < 0 ? -along : along > len ? along - len : 0; const s = ((y - ay) * dx - (x - ax) * dy) / len; const e = e0 + (e1 - e0) * t;
+    const lat = s >= 0 ? s : -s - e; const out = u > 0 ? Math.hypot(u, Math.max(0, lat)) : lat;
     if (out < best) { best = out; side = s; ext = e; }
   }
   return { out: Math.min(9, best), side, ext };
@@ -2616,7 +2636,7 @@ function autopilotStep(d, dt) {
   if (d.stepT - dt === 0) { d.caption = st.text; announce(st.text); if (st.fn) st.fn(d); render(); }
   if (st.to === undefined) {
     const waitGreen = st.text === 'Chờ đèn xanh';
-    if ((waitGreen && lightPhase(d) === 'green') || (!waitGreen && d.stepT >= st.wait)) { d.step += 1; d.stepT = 0; d.pedalGas = 0; }
+    if ((waitGreen && lightPhase(d) === 'green') || (!waitGreen && d.stepT >= st.wait && (!voiceBusy() || d.stepT > st.wait + 8))) { d.step += 1; d.stepT = 0; d.pedalGas = 0; }
     d.car[3] = 0; d.v = 0;
     return;
   }

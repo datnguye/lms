@@ -3,7 +3,7 @@ import { createStorage } from '../data/storage.js';
 import { advance, buildPlan, guideCard, poseAt, startRun, turnsText, wheelDeg } from './autopilot.js';
 import { buildCatalog, voiceCatalogue } from './catalog.js';
 import { createConsent } from './consent.js';
-import { corners, createRoad, heightAt, lightPhase, roadOutline, samplePath, wheelGaps } from './course.js';
+import { corners, createRoad, heightAt, lightPhase, roadOutline, samplePath, stopGap, wheelGaps, wheelPaths } from './course.js';
 import { currentRuleSet } from './exam.js';
 import { createProgress } from './progress.js';
 
@@ -37,10 +37,14 @@ function createSim({ repository, progress }) {
     turns: (module, steer) => ({ deg: wheelDeg(module.course.car, steer), text: turnsText(module.course.car, steer) }),
     corners: (module, pose) => corners(module.course.car, pose),
     gaps: (module, pose) => wheelGaps(module.course, road(module), pose),
+    /** Lateral metres from the nearest right-lane centreline (`createRoad`). */
+    side: (module, x, y) => road(module).side(x, y),
+    stopGap: (module, pose) => stopGap(module.course, pose),
+    wheelPaths: (module, pose, steer, reverse) => wheelPaths(module.course.car, pose, steer, reverse),
     height: (module, x, y) => heightAt(module.course, x, y),
     light: (module, t) => lightPhase(module.course, t),
-    /** Route and branches every metre with the extra left lane width, for drawing the course. */
-    roads: (module) => roadOutline(module.course, 1),
+    /** Route and branches every `step` metres (default 1) with the extra left lane width, for drawing the course. */
+    roads: (module, step = 1) => roadOutline(module.course, step),
     samplePath,
   };
 }

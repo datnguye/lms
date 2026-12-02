@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { corners, createRoad, roadOutline, crossedLine, filletPath, heightAt, inRect, lightPhase, nearestIndex, resample, samplePath, tubeGap, wheelGaps, wrapAngle } from '../../../src/web/business/course.js';
+import { corners, createRoad, roadOutline, crossedLine, filletPath, heightAt, inRect, lightPhase, nearestIndex, resample, samplePath, stopGap, tubeGap, wheelGaps, wheelPaths, wrapAngle } from '../../../src/web/business/course.js';
 
 const SLOPE = { foot: [0, 50], dir: [1, 0], up: 10, top: 5, down: 10, grade: 0.1, width: 6 };
 const COURSE = {
@@ -108,4 +108,30 @@ test('heightAt is flat on a course with no slope', () => assert.equal(heightAt({
 
 for (const [t, colour] of [[0, 'red'], [12, 'green'], [21, 'amber'], [23, 'red'], [45.5, 'amber']]) {
   test(`lightPhase at ${t} s is ${colour}`, () => assert.equal(lightPhase(COURSE, t), colour));
+}
+
+test('wheelPaths run 7 m ahead from each wheel, curving with the steer, behind when reversing', () => {
+  const pose = { x: 10, y: 0, h: 0 };
+  const [fl, fr, rl, rr] = wheelPaths(COURSE.car, pose, 0, false);
+  assert.equal(fl.length, 36);
+  assert.deepEqual([fl[0], fr[0], rl[0], rr[0]].map((p) => p.map((v) => Math.round(v * 10) / 10)), [[11, -0.8], [11, 0.8], [9, -0.8], [9, 0.8]]);
+  close(rl.at(-1)[0], 16);
+  close(wheelPaths(COURSE.car, pose, 0, true)[2].at(-1)[0], 2);
+  assert.ok(wheelPaths(COURSE.car, pose, 0.4, false)[0].at(-1)[1] > 1);
+});
+
+const STOPS = { car: COURSE.car, exercises: [{ lines: { stop: [[20, -2, 20, 2]] } }, { lines: {} }] };
+for (const [label, pose, gap] of [
+  ['heading into a stop line', { x: 10, y: 0, h: 0 }, 8],
+  ['past it', { x: 21, y: 0, h: 0 }, null],
+  ['facing away', { x: 10, y: 0, h: Math.PI }, null],
+  ['across it', { x: 10, y: 0, h: Math.PI / 2 }, null],
+  ['beside its end', { x: 10, y: 5, h: 0 }, null],
+  ['too far', { x: -10, y: 0, h: 0 }, null],
+]) {
+  test(`stopGap ${label}: ${gap}`, () => {
+    const found = stopGap(STOPS, pose);
+    if (gap === null) assert.equal(found, null);
+    else close(found, gap);
+  });
 }

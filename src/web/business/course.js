@@ -293,3 +293,42 @@ export function lightPhase(course, t) {
   }
   return cycle.at(-1)[0];
 }
+
+const TRACK_AHEAD = 7;
+const TRACK_STEP = 0.2;
+
+/** Where the four wheels (front left, front right, rear left, rear right) go over the next 7 m at a fixed steer, backwards when `reverse`. */
+export function wheelPaths(car, { x, y, h }, steer, reverse) {
+  const half = car.wheelbase / 2;
+  const track = car.track / 2;
+  const ds = reverse ? -TRACK_STEP : TRACK_STEP;
+  const axles = [];
+  let [rx, ry, a] = [x - Math.cos(h) * half, y - Math.sin(h) * half, h];
+  for (let s = 0; s <= TRACK_AHEAD + 1e-9; s += TRACK_STEP) {
+    axles.push([rx, ry, a]);
+    rx += Math.cos(a) * ds;
+    ry += Math.sin(a) * ds;
+    a += (ds / car.wheelbase) * Math.tan(steer);
+  }
+  return [[car.wheelbase, -track], [car.wheelbase, track], [0, -track], [0, track]].map(([lx, ly]) => axles.map(([px, py, ha]) => [px + Math.cos(ha) * lx - Math.sin(ha) * ly, py + Math.sin(ha) * lx + Math.cos(ha) * ly]));
+}
+
+const STOP_AHEAD = 15;
+const FACING = 0.7;
+
+/** Metres from the front bumper to the nearest stop line the car is heading into within 15 m, or null. */
+export function stopGap(course, pose) {
+  const [fx, fy] = corners(course.car, pose).front;
+  const heading = [Math.cos(pose.h), Math.sin(pose.h)];
+  const gaps = course.exercises.flatMap((e) => e.lines.stop ?? []).flatMap(([x1, y1, x2, y2]) => {
+    const [dx, dy] = [x2 - x1, y2 - y1];
+    const length = Math.hypot(dx, dy);
+    const normal = [-dy / length, dx / length];
+    const facing = heading[0] * normal[0] + heading[1] * normal[1];
+    if (Math.abs(facing) < FACING) return [];
+    const ahead = ((x1 - fx) * normal[0] + (y1 - fy) * normal[1]) / facing;
+    const along = ((fx + heading[0] * ahead - x1) * dx + (fy + heading[1] * ahead - y1) * dy) / (length * length);
+    return ahead >= 0 && ahead <= STOP_AHEAD && along >= 0 && along <= 1 ? [ahead] : [];
+  });
+  return gaps.length ? Math.min(...gaps) : null;
+}

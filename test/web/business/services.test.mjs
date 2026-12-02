@@ -63,6 +63,10 @@ test('sim plans once per module, gearbox and rule set, and runs, poses, guides a
   assert.deepEqual(s.sim.turns(SIM, 0), { deg: 0, text: 'Thẳng' });
   assert.equal(s.sim.samplePath('M0 0 H1', 1).length, 2);
   assert.deepEqual(s.sim.roads(SIM).map((r) => r.pts.length === r.ext.length), [true, true]);
+  assert.ok(s.sim.roads(SIM, 0.5)[0].pts.length > s.sim.roads(SIM)[0].pts.length * 1.9);
+  assert.ok(Math.abs(s.sim.side(SIM, 40, 118)) < 0.01);
+  assert.ok(Math.abs(s.sim.stopGap(SIM, { x: 30, y: 118, h: 0 }) - 5.8) < 0.01);
+  assert.equal(s.sim.wheelPaths(SIM, pose, 0, false).length, 4);
   const voice = s.sim.voice('d/', SIM);
   assert.deepEqual(voice[0], { id: 'welcome', text: voice[0].text, url: 'd/b/voice/welcome.mp3' });
   assert.equal(voice.length, 18);

@@ -785,8 +785,8 @@ test('the click that opens the drive unlocks the sound, and Xem tiếp after a p
   const page = await openDrive({ webgl2: false, init: `${NO_WEBGL2}${FAKE_AUDIO}` });
   assert.deepEqual(await page.evaluate(() => [window.audioLog.made, window.audioLog.resumed]), [1, 1]);
   await page.click('#demo-speed');
-  await page.run(100000);
-  for (let i = 0; i < 40 && !(await page.textContent('#drive-hazard')); i += 1) await page.clock.runFor(250);
+  await page.run(90000);
+  for (let i = 0; i < 200 && !(await page.evaluate(() => window.audioLog.sirens.length)); i += 1) await page.clock.runFor(250);
   await page.keyboard.press('Escape');
   assert.ok(await page.isVisible('dialog #dlg-resume'));
   await page.click('#dlg-resume');

@@ -606,10 +606,10 @@ function sampleRoute(d, step = 0.5) {
   svg.remove();
   return pts;
 }
-function routeSamples(step, straights = true) {
+function routeSamples(step, straights = true, path = ROUTE) {
   const out = []; let cur = null; let chunk = '';
   const flush = () => { if (!chunk) return; const pts = sampleRoute(`M${cur[0]} ${cur[1]} ${chunk}`, step); out.push(...pts.slice(1)); cur = pts.at(-1); chunk = ''; };
-  for (const c of ROUTE.match(/[MHVACSQ][^MHVACSQ]*/g)) {
+  for (const c of path.match(/[MHVACSQ][^MHVACSQ]*/g)) {
     const n = c.slice(1).trim().split(/[\s,]+/).map(Number);
     if (c[0] === 'M') { cur = n; out.push([...n]); continue; }
     if (c[0] !== 'H' && c[0] !== 'V') { chunk += `${c} `; continue; }
@@ -621,7 +621,14 @@ function routeSamples(step, straights = true) {
   flush();
   return out.filter((p, i) => !i || Math.hypot(p[0] - out[i - 1][0], p[1] - out[i - 1][1]) > 0.01);
 }
-function routePolyline() { return routeSamples(1); }
+function laneExtra(pts, path) {
+  if (path === BYPASS) return pts.map(() => LANE);
+  const along = [0]; pts.forEach((p, i) => { if (i) along.push(along[i - 1] + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1])); });
+  const near = (q) => along[pts.reduce((b, p, i) => ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 < (pts[b][0] - q[0]) ** 2 + (pts[b][1] - q[1]) ** 2 ? i : b), 0)];
+  const spans = LANES.map(([a, b, tin, tout]) => [near(a), near(b), tin, tout]);
+  return along.map((s) => Math.max(0, ...spans.map(([a, b, tin, tout]) => (s < a || s > b ? 0 : LANE * Math.min(1, tin ? (s - a) / tin : 1, tout ? (b - s) / tout : 1)))));
+}
+function roadPaths(step) { return [ROUTE, BYPASS].map((path) => { const pts = routeSamples(step, true, path); return { path, pts, ext: laneExtra(pts, path) }; }); }
 function stripeRibbon(mesh, pts) {
   const uv = []; let dist = 0;
   pts.forEach((p, i) => { if (i) dist += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); uv.push(dist / 3, 0, dist / 3, 1); });
@@ -630,8 +637,17 @@ function stripeRibbon(mesh, pts) {
   tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.wrapS = THREE.RepeatWrapping; tex.generateMipmaps = false;
   mesh.material.map = tex; mesh.material.needsUpdate = true; return mesh;
 }
+function dashRibbon(mesh, pts) {
+  const uv = []; let dist = 0;
+  pts.forEach((p, i) => { if (i) dist += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); uv.push(dist / 6, 0, dist / 6, 1); });
+  mesh.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const tex = canvasTex(2, 1, (g) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1, 1); });
+  tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.wrapS = THREE.RepeatWrapping; tex.generateMipmaps = false;
+  Object.assign(mesh.material, { map: tex, alphaTest: 0.5, needsUpdate: true }); return mesh;
+}
 function ribbon(pts, offset, width, lift, color, material) {
   const pos = []; const idx = []; const uv = []; let dist = 0;
+  const at = (v, i) => (Array.isArray(v) ? v[i] : v);
   const norm = (p, q) => { const dx = q[0] - p[0]; const dy = q[1] - p[1]; const l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
   pts.forEach((p, i) => {
     const n1 = norm(pts[Math.max(0, i - 1)], pts[Math.max(1, i)]); const n2 = norm(pts[Math.min(pts.length - 2, i)], pts[Math.min(pts.length - 1, i + 1)]);
@@ -639,9 +655,9 @@ function ribbon(pts, offset, width, lift, color, material) {
     const k = Math.min(3, 1 / Math.max(0.33, mx * n1[0] + my * n1[1]));
     if (i) dist += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
     for (const side of [-1, 1]) {
-      const o = (offset + (side * width) / 2) * k;
+      const o = (at(offset, i) + (side * at(width, i)) / 2) * k;
       const x = p[0] + mx * o; const y = p[1] + my * o;
-      pos.push(x, groundZ(x, y) + lift, y); uv.push(((side + 1) / 2) * width / 4, dist / 4);
+      pos.push(x, groundZ(x, y) + lift, y); uv.push(((side + 1) / 2) * at(width, i) / 4, dist / 4);
     }
     if (i) { const j = i * 2; idx.push(j - 2, j - 1, j, j - 1, j + 1, j); }
   });
@@ -801,38 +817,49 @@ function buildCourse() {
   const grass = grassTex(); grass.repeat.set(75, 62.5);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 500), stdMat(0xffffff, 1, 0, { map: grass }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(86, -0.02, 64); ground.receiveShadow = true; scene.add(ground);
-  const route = routePolyline();
-  const road = ribbon(route, 0, 4, 0, 0x4a4542, stdMat(0xffffff, 0.92, 0, { map: asphaltTex(), side: THREE.DoubleSide }));
-  scene.add(road);
-  const southGap = ([x, y]) => Math.abs(y - 8) < 1 && DOC_APRONS.concat(NGANG_POCKETS).some(([a, , c]) => x > a - 0.3 && x < c + 0.3);
+  const asphalt = stdMat(0xffffff, 0.92, 0, { map: asphaltTex(), side: THREE.DoubleSide });
+  const southGap = ([x, y]) => Math.abs(y - 8) < 1 && NGANG_POCKETS.some(([a, , c]) => x > a - 0.3 && x < c + 0.3);
   const crossGap = ([x, y]) => (Math.abs(x - 135) < 2.3 && Math.abs(y - 62) < 3) || (Math.abs(y - 62) < 2.3 && Math.abs(x - 135) < 3);
-  const pieces = (skip) => { const out = []; let cur = []; route.forEach((pt) => { if (skip(pt)) { if (cur.length > 1) out.push(cur); cur = []; } else cur.push(pt); }); if (cur.length > 1) out.push(cur); return out; };
-  const clear = (piece, o) => piece.filter((p, i) => { const q = piece[Math.min(i + 1, piece.length - 1)]; const r = piece[Math.max(i - 1, 0)]; const l = Math.hypot(q[0] - r[0], q[1] - r[1]) || 1; return routeDist(p[0] - ((q[1] - r[1]) / l) * o, p[1] + ((q[0] - r[0]) / l) * o) > Math.abs(o) - 0.05; });
-  for (const [o, skip] of [[-1.95, crossGap], [1.95, (pt) => crossGap(pt) || southGap(pt)]]) for (const piece of pieces(skip)) { const line = clear(piece, o); const kerbLine = clear(piece, o * 1.1); scene.add(ribbon(line, o, 0.1, 0.02, 0xf4efe6), stripeRibbon(ribbon(kerbLine, o * 1.1, 0.3, 0.15, 0xffffff), kerbLine)); }
+  const inBox = (q) => inRect(q, [DOC_BOX[0] - 0.3, DOC_BOX[1] - 0.3, DOC_BOX[2] + 0.3, DOC_BOX[3] + 0.3]);
+  const runs = (n, state) => { const out = []; let cur = []; let miss = 0; for (let i = 0; i < n; i++) { const st = state(i); if (st === 'keep') { if (miss > 4) { if (cur.length > 1) out.push(cur); cur = []; } cur.push(i); miss = 0; } else { miss = st === 'hard' ? 99 : miss + 1; } } if (cur.length > 1) out.push(cur); return out; };
+  R3.flat = new Set();
+  roadPaths(1).forEach(({ path, pts, ext }) => {
+    const surface = ribbon(pts, ext.map((e) => -e / 2), ext.map((e) => 4 + e), path === BYPASS ? -0.004 : 0, 0x4a4542, asphalt); R3.flat.add(surface); scene.add(surface);
+    const normal = (i) => { const q = pts[Math.min(i + 1, pts.length - 1)]; const r = pts[Math.max(i - 1, 0)]; const l = Math.hypot(q[0] - r[0], q[1] - r[1]) || 1; return [-(q[1] - r[1]) / l, (q[0] - r[0]) / l]; };
+    for (const [side, w, skip] of [[-1, 1.95, crossGap], [-1, 2.145, crossGap], [1, 1.95, (pt) => crossGap(pt) || southGap(pt)], [1, 2.145, (pt) => crossGap(pt) || southGap(pt)]]) {
+      const off = pts.map((p, i) => (side < 0 ? -(w + ext[i]) : w));
+      const state = (i) => { const n = normal(i); const q = [pts[i][0] + n[0] * off[i], pts[i][1] + n[1] * off[i]]; return skip(pts[i]) || inBox(q) ? 'hard' : roadOut(...q) < 1.9 ? 'soft' : 'keep'; };
+      for (const run of runs(pts.length, state)) { const rp = run.map((i) => pts[i]); const ro = run.map((i) => off[i]); scene.add(w < 2 ? ribbon(rp, ro, 0.1, 0.02, 0xf4efe6) : stripeRibbon(ribbon(rp, ro, 0.3, 0.15, 0xffffff), rp)); }
+    }
+    for (const run of runs(pts.length, (i) => (ext[i] > 3.5 && !crossGap(pts[i]) ? 'keep' : 'hard'))) { const rp = run.map((i) => pts[i]); scene.add(dashRibbon(ribbon(rp, -1.95, 0.12, 0.02, 0xf4efe6), rp)); }
+  });
   scene.add(box(4.4, 0.01, 4.4, 0x4a4542, 135, 0.012, 62));
   const kerb = (x1, y1, x2, y2) => { const len = Math.hypot(x2 - x1, y2 - y1); const n = Math.max(1, Math.round(len / 1.5)); for (let i = 0; i < n; i++) { const t0 = i / n; const t1 = (i + 1) / n; const cx = x1 + (x2 - x1) * (t0 + t1) / 2; const cy = y1 + (y2 - y1) * (t0 + t1) / 2; scene.add(box(Math.abs(x2 - x1) / n || 0.3, 0.15, Math.abs(y2 - y1) / n || 0.3, i % 2 ? 0xf2f2ee : 0xd2211e, cx, 0.075, cy)); } };
-  DOC_CX.forEach((x, i) => {
-    const [a, b, c, e] = DOC_APRONS[i]; const [p, q, r, t] = DOC_BAYS[i];
-    scene.add(box(c - a, 0.01, e - b, 0x4a4542, x, 0.008, (b + e) / 2), box(r - p, 0.01, t - q, 0x4a4542, x, 0.009, (q + t) / 2));
-    scene.add(paint(0.1, t - q, p, (q + t) / 2), paint(0.1, t - q, r, (q + t) / 2), paint(r - p, 0.1, x, t));
-    kerb(a, b, a, e); kerb(c, b, c, e); kerb(a, e, p, e); kerb(r, e, c, e); kerb(p - 0.2, e, p - 0.2, t + 0.2); kerb(r + 0.2, e, r + 0.2, t + 0.2); kerb(p - 0.2, t + 0.2, r + 0.2, t + 0.2);
+  const [ba, bb, bc, be] = DOC_BOX; let edge = ba;
+  scene.add(box(bc - ba, 0.01, be - bb, 0x4a4542, (ba + bc) / 2, 0.008, (bb + be) / 2), paint(0.2, be - bb, 58, (bb + be) / 2));
+  kerb(ba, bb - 0.2, bc - 2, bb - 0.2); kerb(ba - 0.2, 15.4, ba - 0.2, be); kerb(bc + 0.2, 15.4, bc + 0.2, be);
+  DOC_BAYS.forEach(([p, q, r, t]) => {
+    scene.add(box(r - p, 0.01, t - q, 0x4a4542, (p + r) / 2, 0.009, (q + t) / 2), paint(0.1, t - q, p, (q + t) / 2), paint(0.1, t - q, r, (q + t) / 2), paint(r - p, 0.1, (p + r) / 2, t));
+    kerb(edge, be + 0.2, p - 0.2, be + 0.2); edge = r + 0.2; kerb(p - 0.2, be, p - 0.2, t + 0.2); kerb(r + 0.2, be, r + 0.2, t + 0.2); kerb(p - 0.2, t + 0.2, r + 0.2, t + 0.2);
   });
+  kerb(edge, be + 0.2, bc + 0.2, be + 0.2);
+  for (const [x1, y1, x2, y2] of Object.values(YELLOW)) scene.add(box(Math.max(0.3, x2 - x1), 0.02, Math.max(0.3, y2 - y1), 0xf0c419, (x1 + x2) / 2, groundZ((x1 + x2) / 2, (y1 + y2) / 2) + 0.03, (y1 + y2) / 2));
   NGANG_CX.forEach((x, i) => {
     const [a, b, c, e] = NGANG_POCKETS[i]; const [p, q, r, t] = NGANG_BAYS[i];
     scene.add(box(c - a, 0.01, e - b, 0x4a4542, x, 0.008, (b + e) / 2));
     scene.add(paint(0.1, t - q, p, (q + t) / 2), paint(0.1, t - q, r, (q + t) / 2), paint(r - p, 0.1, x, t));
     kerb(a, b, a, e); kerb(c, b, c, e); kerb(a, e, c, e);
   });
-  scene.add(roadText('7', DOC_CX[1], 19.5, 1, 90), roadText('8', NGANG_CX[1], 11.2, 0.9, 0));
+  scene.add(roadText('7', DOC_CX[1], 19, 1, 90), roadText('8', NGANG_CX[1], 11.2, 0.9, 0));
   for (let i = 0; i < 4; i++) scene.add(paint(3, 0.5, 41, 116.5 + i * 1.0));
   for (let i = 0; i < 4; i++) { scene.add(paint(2.6, 0.5, 140, 60.5 + i * 1.0)); scene.add(paint(0.5, 2.6, 133.5 + i * 1.0, 57)); }
-  scene.add(paint(0.2, 4, 27, 118), paint(0.2, 4, 38, 118), paint(0.2, 4, 58, 118), paint(0.2, 4, 142, 62), paint(4, 0.2, 135, 55), paint(0.2, 4, 120, 8), paint(4, 0.2, 12, 106));
+  scene.add(paint(0.2, 4, 27, 118), paint(0.2, 4, 38, 118), paint(0.2, 4, 58, 118), paint(0.2, 4, 142, 62), paint(4, 0.2, 135, 55), paint(0.2, 7.8, 120, 6.05), paint(4, 0.2, 12, 106));
   scene.add(paint(4.4, 0.08, 95.2, 118.55), paint(4.4, 0.08, 95.2, 118.95));
   scene.add(roadText('XUẤT PHÁT', 24.8, 118, 0.8, -90), roadText('KẾT THÚC', 12, 103.8, 0.8, 180));
   for (const [x, y, kind] of SIGNS) scene.add(signPost(x, y, kind));
-  for (let yy = -1; yy <= 17; yy += 0.6) if (yy < 5.8 || yy > 10.2) scene.add(box(2.4, 0.08, 0.24, 0x5e4a38, 126, 0.04, yy));
-  scene.add(box(2.8, 0.012, 4.2, 0x9d968c, 126, 0.012, 8));
-  for (const rx of [125.3, 126.7]) scene.add(box(0.07, 0.06, 18, 0xb9b3ab, rx, 0.05, 8));
+  for (let yy = -4; yy <= 17; yy += 0.6) if (yy < 1.8 || yy > 10.2) scene.add(box(2.4, 0.08, 0.24, 0x5e4a38, 126, 0.04, yy));
+  scene.add(box(2.8, 0.012, 8.2, 0x9d968c, 126, 0.012, 6.05));
+  for (const rx of [125.3, 126.7]) scene.add(box(0.07, 0.06, 22, 0xb9b3ab, rx, 0.05, 6.5));
   for (const [x, y, fx, fy] of LIGHTS) {
     scene.add(box(0.15, 3.2, 0.15, 0x333333, x, 1.6, y), box(0.4, 1.4, 0.4, 0x222222, x, 3.4, y));
     (R3.lights ??= []).push(['#ff3b2f', '#f0b43c', '#3cc46b'].map((c, i) => { const sp = new THREE.Mesh(new THREE.SphereGeometry(0.15), new THREE.MeshBasicMaterial({ color: i === 0 ? c : '#333' })); sp.position.set(x + fx * 0.22, 3.85 - i * 0.42, y + fy * 0.22); scene.add(sp); return sp; }));
@@ -852,7 +879,7 @@ function buildCourse() {
   const car = buildCar();
   scene.add(car);
   R3.scene = scene; R3.car = car;
-  scene.traverse((o) => { if (!o.isMesh) return; if (o.material && !Array.isArray(o.material)) o.material.side = THREE.DoubleSide; const flat = o.geometry.type === 'PlaneGeometry' || (o.geometry.parameters?.height ?? 1) < 0.05; o.receiveShadow = true; o.castShadow = !flat && o !== road; });
+  scene.traverse((o) => { if (!o.isMesh) return; if (o.material && !Array.isArray(o.material)) o.material.side = THREE.DoubleSide; const flat = o.geometry.type === 'PlaneGeometry' || (o.geometry.parameters?.height ?? 1) < 0.05; o.receiveShadow = true; o.castShadow = !flat && !R3.flat.has(o); });
   R3.tyres = R3.wheels.map((h) => h.children[0]);
   R3.guides = ['#f0c419', '#f0c419', '#4cc3e8', '#4cc3e8'].map((c, i) => { const l = new THREE.Line(new THREE.BufferGeometry(), i < 2 ? new THREE.LineBasicMaterial({ color: c }) : new THREE.LineDashedMaterial({ color: c, dashSize: 0.4, gapSize: 0.3 })); scene.add(l); return l; });
   R3.mirrorCam = new THREE.PerspectiveCamera(40, 2, 0.1, 300);
@@ -947,30 +974,30 @@ function cockpitUpdate(d) {
 }
 function gapText(d) {
   const c = corners(d);
-  const side = (i, j) => { const ws = [c.wheels[i], c.wheels[j]]; if (ws.some((w) => OPEN_AREAS.some((r) => inRect(w, r)))) return '—'; const g = Math.min(...ws.map((w) => 1.9 - routeDist(...w) - 0.1)); return g <= 0 ? 'đè vạch' : `${Math.round(g * 100)} cm`; };
+  const side = (i, j) => { const ws = [c.wheels[i], c.wheels[j]]; if (ws.some((w) => OPEN_AREAS.some((r) => inRect(w, r)))) return '—'; const g = Math.min(...ws.map((w) => 1.9 - roadOut(...w) - 0.1)); return g <= 0 ? 'đè vạch' : `${Math.round(g * 100)} cm`; };
   const st = STOPS[d.ex]; const gap = st ? (st.line - c.front[st.axis]) * st.dir : null;
   return `Bánh trái tới vạch: ${side(0, 2)} · Bánh phải tới vạch: ${side(1, 3)}${gap !== null && gap > -2 && gap < 15 && !d.stopDone ? ` · Mũi xe tới vạch dừng: ${gap.toFixed(1).replace('.', ',')} m` : ''}`;
 }
 </script>
 <script>
 const DOC_CX = [30, 42, 54];
-const NGANG_CX = [75, 89.6, 104.2];
-const DOC_APRONS = DOC_CX.map((x) => [x - 5, 10, x + 5, 15.3]);
-const DOC_BAYS = DOC_CX.map((x) => [x - 1.15, 15.3, x + 1.15, 20.7]);
+const NGANG_CX = [80, 94.6, 109.2];
+const DOC_BOX = [18, 11.4, 61, 20.8];
+const DOC_BAYS = DOC_CX.map((x) => [x - 1.15, 20.8, x + 1.15, 26.2]);
 const NGANG_POCKETS = NGANG_CX.map((x) => [x - 6.3, 10, x + 6.3, 12.6]);
 const NGANG_BAYS = NGANG_CX.map((x) => [x - 3.3, 10, x + 3.3, 12.125]);
 const SIGNS = [
   [33.4, 121.6, 'ped', 'Đường người đi bộ cắt ngang'], [36.8, 121.6, 'stop', 'Dừng lại'],
   [48, 121.6, 'up', 'Dốc lên nguy hiểm'], [56.6, 121.6, 'stop', 'Dừng lại'], [75, 121.6, 'down', 'Dốc xuống nguy hiểm'],
   [153, 58.4, 'cross', 'Đường giao nhau'], [148, 58.4, 'lights', 'Giao nhau có tín hiệu đèn'], [144, 58.4, 'straight', 'Hướng đi phải theo'],
-  [22.5, 11.6, 'parking', 'Nơi đỗ xe'], [66.5, 11.6, 'parking', 'Nơi đỗ xe'],
-  [111, 11.6, 'rail', 'Giao nhau với đường sắt không có rào chắn'], [118.6, 11.6, 'stop', 'Dừng lại'], [122.6, 11.6, 'crossbuck', 'Nơi đường sắt giao vuông góc với đường bộ'],
+  [15.6, 26, 'parking', 'Nơi đỗ xe'], [71.5, 12.2, 'parking', 'Nơi đỗ xe'],
+  [116.6, 11.8, 'rail', 'Giao nhau với đường sắt không có rào chắn'], [119.3, 11.8, 'stop', 'Dừng lại'], [122.8, 11.8, 'crossbuck', 'Nơi đường sắt giao vuông góc với đường bộ'],
 ];
-const TREES = [[30, 75], [70, 30], [100, 38], [118, 30], [150, 30], [150, 88], [105, 80], [60, 80], [30, 105], [75, 105], [130, 101], [160, 124], [4, 60], [166, 10], [120, 80], [60, 48]];
+const TREES = [[30, 75], [70, 30], [100, 38], [118, 30], [150, 30], [150, 88], [105, 80], [60, 80], [30, 105], [75, 105], [130, 101], [160, 124], [1.5, 60], [166, 10], [120, 80], [60, 48]];
 const LIGHTS = [[139.4, 58.2, 1, 0], [131.6, 55.8, 0, -1]];
 const CAR = { length: 4.4, width: 1.7, wheelbase: 2.6, track: 1.5 };
 const COURSE_SIZE = [172, 128];
-const ROUTE = 'M20 118 H110 V109.2 H154 A6 6 0 0 0 160 103.2 V68 A6 6 0 0 0 154 62 H110 C104 50 98 50 95 62 S86 74 80 62 H18 A6 6 0 0 1 12 56 V14 A6 6 0 0 1 18 8 H129 A6 6 0 0 1 135 14 V89 A6 6 0 0 1 129 95 H18 A6 6 0 0 0 12 101 V110 Q12 118 20 118';
+const ROUTE = 'M20 118 H110 V109.2 H154 A6 6 0 0 0 160 103.2 V68 A6 6 0 0 0 154 62 H110 C104 50 98 50 95 62 S86 74 80 62 H18 A6 6 0 0 1 12 56 V19.5 A6 6 0 0 1 18 13.5 H59 C64 13.5 66 8 72 8 H129 A6 6 0 0 1 135 14 V89 A6 6 0 0 1 129 95 H18 A6 6 0 0 0 12 101 V110 Q12 118 20 118';
 const EXERCISES = [
   { no: 1, name: 'Xuất phát', at: [27, 118], mark: [27, 126] },
   { no: 2, name: 'Dừng xe nhường đường cho người đi bộ', at: [40, 118], mark: [40, 126] },
@@ -978,13 +1005,17 @@ const EXERCISES = [
   { no: 4, name: 'Qua vệt bánh xe và đường vòng vuông góc', at: [108, 113], mark: [100, 104] },
   { no: 5, name: 'Qua ngã tư có tín hiệu điều khiển giao thông', at: [135, 62], mark: [146, 71] },
   { no: 6, name: 'Qua đường vòng quanh co', at: [95, 62], mark: [95, 42] },
-  { no: 7, name: 'Ghép xe dọc vào nơi đỗ', at: [42, 15], mark: [42, 26] },
+  { no: 7, name: 'Ghép xe dọc vào nơi đỗ', at: [42, 20], mark: [42, 31] },
   { no: 8, name: 'Ghép xe ngang vào nơi đỗ', at: [89.6, 11], mark: [89.6, 20] },
   { no: 9, name: 'Tạm dừng ở chỗ có đường sắt chạy qua', at: [126, 8], mark: [126, 18] },
   { no: 10, name: 'Thay đổi số trên đường bằng', at: [88, 95], mark: [70, 86] },
   { no: 11, name: 'Kết thúc', at: [12, 106], mark: [22, 104] },
 ];
-const HAZARDS = [[160, 88], [50, 62], [12, 35]];
+const BYPASS = 'M12 19.5 V14 A6 6 0 0 1 18 8 H72';
+const LANE = 3.9;
+const LANES = [[[160, 100], [160, 70], 8, 8], [[74, 62], [12, 19.5], 8, 0], [[72, 8], [135, 52], 0, 8], [[135, 72], [26, 95], 8, 8]];
+const YELLOW = { 2: [31, 116.05, 31, 119.95], 3: [45, 116.05, 45, 119.95], 4: [90, 116.05, 90, 119.95], 5: [152, 60.05, 152, 63.95], 6: [120, 60.05, 120, 63.95], 7: [19, 11.4, 19, 20.8], 8: [73, 2.15, 73, 9.95], 9: [116, 2.15, 116, 9.95], 10: [128, 93.05, 128, 100.85] };
+const HAZARDS = [[160, 88, 154.15, 88, 161.95, 88], [50, 62, 50, 60.05, 50, 67.85], [12, 35, 6.05, 35, 13.95, 35]];
 const SIM_RULES = {
   'tt12-2025': { name: 'Thông tư 12/2025/TT-BCA', minutes: 18, crossTol: 500, general: [
     ['Chết máy', '−5 mỗi lần'], ['Vòng tua trên 4000 vòng/phút', '−5 mỗi lần'], ['Quá 24 km/h', '−1 mỗi 3 giây (không tính ở bài 10)'],
@@ -1015,7 +1046,7 @@ const SIM_SCENES = {
   'drive-b4': { steer: -0.3, clutch: 0.4, car: [111.2, 113.6, -90, 6], ex: 4, score: 90, gear: '1', rpm: 1100, time: 16 * 60 + 22, exTime: 82, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [4, 'Đè vạch', 5, '02:58']], toast: 'Bài 4 · Đè vạch · −5' },
   'drive-hazard': { car: [160, 91, -90, 0], ex: 5, score: 85, gear: '2', rpm: 900, time: 12 * 60 + 5, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [4, 'Đè vạch', 5, '02:58'], [4, 'Bánh xe còn đè vạch', 5, '03:03']], hazard: true },
   'drive-auto': { car: [100, 95, 180, 22], ex: 10, score: 90, gear: 'D', time: 6 * 60 + 40, auto: true, info: true, faults: [[4, 'Đè vạch', 5, '02:58'], [6, 'Đè vạch', 5, '06:12']], toast: 'Bài 10 · Không chấm với xe số tự động' },
-  'drive-exercise': { car: [97, 8, 0, 0], ex: 8, score: 100, gear: 'R', rpm: 850, exercise: true, exTime: 108, faults: [] },
+  'drive-exercise': { car: [102, 8, 0, 0], ex: 8, score: 100, gear: 'R', rpm: 850, exercise: true, exTime: 108, faults: [] },
   'drive-suspended': { car: [55.6, 118, 0, 0], ex: 3, score: 95, gear: '1', rpm: 0, time: 15 * 60 + 2, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [3, 'Tụt dốc quá 50 cm', null, '02:58']], suspended: 'Tụt dốc quá 50 cm' },
   'drive-low': { car: [95, 62, 180, 27], ex: 6, score: 74, gear: '3', rpm: 2900, time: 9 * 60 + 12, exTime: 70, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41'], [4, 'Đè vạch', 5, '02:58'], [4, 'Bánh xe còn đè vạch', 5, '03:03'], [5, 'Vượt đèn đỏ', 10, '04:30'], [0, 'Quá 24 km/h', 1, '09:10']], toast: 'Lỗi chung · Quá 24 km/h · −1' },
   'drive-2d': { car: [111.2, 113.6, -90, 6], ex: 4, score: 90, gear: '1', rpm: 1100, time: 16 * 60 + 22, exTime: 82, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41']] },
@@ -1023,7 +1054,7 @@ const SIM_SCENES = {
   'drive-kerb': { steer: 0.3, car: [36, 119.3, 12, 0], ex: 2, score: 95, gear: '1', rpm: 800, time: 17 * 60, faults: [[1, 'Không bật xi nhan trái', 5, '00:12']], toast: 'Xe chạm bó vỉa · lùi ra rồi đi tiếp', info: true },
   'drive-kerb-out': { steer: 0.4, car: [36, 119.3, 14, 0], ex: 2, score: 90, gear: '2', rpm: 0, time: 17 * 60, faults: [[2, 'Đè vạch', 5, '00:48'], [0, 'Lên vỉa hè', null, '00:49']], suspended: 'Lên vỉa hè' },
   'drive-tutorial-line': { steer: 0.3, car: [110, 96.2, 182, 5], ex: 10, score: 100, gear: '1', rpm: 900, time: 18 * 60, faults: [], tutorial: true, step: 8, toast: 'Bánh xe đè vạch · vòng hướng dẫn không trừ điểm' },
-  'drive-demo': { car: [42, 17.5, -90, 2], ex: 7, score: 100, gear: 'R', rpm: 900, steer: 0.5, clutch: 0.4, time: 18 * 60, faults: [], autopilot: true, caption: 'Lùi vào chuồng ghép dọc, đánh lái hết về phía chuồng', steps: Array(48), step: 22, path: null },
+  'drive-demo': { car: [42, 23, -90, 2], ex: 7, score: 100, gear: 'R', rpm: 900, steer: 0.5, clutch: 0.4, time: 18 * 60, faults: [], autopilot: true, caption: 'Lùi vào chuồng ghép dọc, đánh lái hết về phía chuồng', steps: Array(48), step: 22, path: null },
   'drive-tutorial': { car: [118, 95, 180, 8], ex: 10, score: 100, gear: '1', rpm: 1500, time: 18 * 60, faults: [], tutorial: true, step: 6 },
   'drive-tutorial-done': { car: [70, 95, 180, 0], ex: 10, score: 100, gear: '1', rpm: 800, time: 18 * 60, faults: [], tutorial: true, step: 99, clutch: 1 },
   'drive-start': { car: [22, 118, 0, 0], ex: 1, score: 100, gear: 'N', rpm: 0, time: 18 * 60, faults: [], ready: true },
@@ -1053,13 +1084,30 @@ function signGlyph(x, y, kind) {
   if (kind === 'crossbuck') return `<path d="M${x - 1.2} ${y - 1.2} l2.4 2.4 M${x + 1.2} ${y - 1.2} l-2.4 2.4" stroke="#d8231a" stroke-width=".6"/>`;
   return `<path d="M${x} ${y - 1.4} l1.4 2.5 h-2.8z" fill="#f6c90e" stroke="#d8231a" stroke-width=".35"/>`;
 }
+let ROAD_SVG = null;
+function roadSvg() {
+  if (ROAD_SVG) return ROAD_SVG;
+  const roads = roadPaths(1).map(({ pts, ext }) => {
+    const n = (i) => { const q = pts[Math.min(i + 1, pts.length - 1)]; const r = pts[Math.max(i - 1, 0)]; const l = Math.hypot(q[0] - r[0], q[1] - r[1]) || 1; return [-(q[1] - r[1]) / l, (q[0] - r[0]) / l]; };
+    const at = (i, o) => `${(pts[i][0] + n(i)[0] * o).toFixed(2)} ${(pts[i][1] + n(i)[1] * o).toFixed(2)}`;
+    const poly = `M${pts.map((p, i) => at(i, -(2 + ext[i]))).join(' L')} L${pts.map((p, i) => at(i, 2)).reverse().join(' L')}Z`;
+    const runs = []; let cur = []; pts.forEach((p, i) => { if (ext[i] > 3.5) cur.push(at(i, -1.95)); else { if (cur.length > 1) runs.push(cur); cur = []; } }); if (cur.length > 1) runs.push(cur);
+    const dash = runs.map((r) => `M${r.join(' L')}`).join(' ');
+    return { poly, dash };
+  });
+  ROAD_SVG = roads.map((r) => `<path d="${r.poly}" fill="var(--paint)" stroke="var(--paint)" stroke-width=".4" stroke-linejoin="round"/>`).join('') + roads.map((r) => `<path d="${r.poly}" fill="var(--asphalt)"/>`).join('')
+    + roads.map((r) => `<path d="${r.dash}" fill="none" stroke="var(--paint)" stroke-width=".12" stroke-dasharray="3 3"/>`).join('')
+    + Object.values(YELLOW).map(([x1, y1, x2, y2]) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#f0c419" stroke-width=".3"/>`).join('');
+  return ROAD_SVG;
+}
 function courseSvg({ view, car, faults = [], label }) {
   const [W, H] = COURSE_SIZE;
   const vb = view ? view.join(' ') : faults.length ? `-8 -8 ${W + 16} ${H + 16}` : `0 0 ${W} ${H}`;
   const zebra = [0, 1, 2, 3].map((i) => `<rect x="39.5" y="${116.25 + i}" width="3" height=".5" fill="var(--paint)"/><rect x="138.8" y="${60.25 + i}" width="2.6" height=".5" fill="var(--paint)"/><rect x="${133.25 + i}" y="55.8" width=".5" height="2.6" fill="var(--paint)"/>`).join('');
-  const sleepers = Array.from({ length: 8 }, (_, i) => `<rect x="${124.1 + i * 0.5}" y="6.7" width=".3" height="2.6" fill="var(--rail-bed)"/>`).join('');
+  const sleepers = Array.from({ length: 8 }, (_, i) => `<rect x="${124.1 + i * 0.5}" y="2.4" width=".3" height="7.3" fill="var(--rail-bed)"/>`).join('');
   const trees = TREES.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="var(--tree)"/>`).join('');
-  const stations = DOC_CX.map((x, i) => { const [a, b, c, e] = DOC_APRONS[i]; const [p, q, r, t] = DOC_BAYS[i]; return `<path d="M${a} ${b} H${c} V${e} H${r} V${t} H${p} V${e} H${a}Z" fill="var(--asphalt)" stroke="#c8302a" stroke-width=".3"/><path d="M${p} ${e} V${t} H${r} V${e}" fill="none" stroke="var(--paint)" stroke-width=".12"/>${i === 1 ? `<rect x="${p + 0.15}" y="${q + 0.15}" width="${r - p - 0.3}" height="${t - q - 0.3}" fill="none" stroke="var(--hazard)" stroke-width=".3"/>` : ''}`; }).join('')
+  const [ba, bb, bc, be] = DOC_BOX;
+  const stations = `<rect x="${ba}" y="${bb}" width="${bc - ba}" height="${be - bb}" fill="var(--asphalt)" stroke="#c8302a" stroke-width=".3"/>` + DOC_BAYS.map(([p, q, r, t], i) => `<rect x="${p}" y="${q - 0.2}" width="${r - p}" height="${t - q + 0.2}" fill="var(--asphalt)" stroke="#c8302a" stroke-width=".3"/><path d="M${p} ${q} V${t} H${r} V${q}" fill="none" stroke="var(--paint)" stroke-width=".12"/>${i === 1 ? `<rect x="${p + 0.15}" y="${q + 0.15}" width="${r - p - 0.3}" height="${t - q - 0.3}" fill="none" stroke="var(--hazard)" stroke-width=".3"/>` : ''}`).join('') + `<rect x="${ba}" y="${bb + 0.2}" width="${bc - ba}" height="${be - bb + 0.5}" fill="var(--asphalt)"/><rect x="57.9" y="${bb}" width=".2" height="${be - bb}" fill="var(--paint)"/>`
     + NGANG_CX.map((x, i) => { const [a, b, c, e] = NGANG_POCKETS[i]; const [p, q, r, t] = NGANG_BAYS[i]; return `<path d="M${a} ${b} V${e} H${c} V${b}" fill="var(--asphalt)" stroke="#c8302a" stroke-width=".3"/><path d="M${p} ${q} V${t} H${r} V${q}" fill="none" stroke="var(--paint)" stroke-width=".12"/>${i === 1 ? `<rect x="${p + 0.15}" y="${q + 0.15}" width="${r - p - 0.3}" height="${t - q - 0.3}" fill="none" stroke="var(--hazard)" stroke-width=".3"/>` : ''}`; }).join('');
   const dot = car && !view ? `<g><circle cx="${car[0]}" cy="${car[1]}" r="6" fill="var(--car)" stroke="var(--paint)" stroke-width="2"/><path d="M${car[0]} ${car[1]} l${Math.cos(car[2] * Math.PI / 180) * 11} ${Math.sin(car[2] * Math.PI / 180) * 11}" stroke="var(--paint)" stroke-width="2.4"/></g>` : '';
   const carSvg = car && view ? `<g transform="translate(${car[0]} ${car[1]}) rotate(${car[2]})" class="car"><rect x="-2.2" y="-.85" width="4.4" height="1.7" rx=".45" fill="var(--car)"/><rect x=".55" y="-.7" width=".9" height="1.4" rx=".2" fill="var(--glass)"/><rect x="-1.75" y="-.7" width=".7" height="1.4" rx=".2" fill="var(--glass)"/>${[[1.3, -.75], [1.3, .75], [-1.3, -.75], [-1.3, .75]].map(([x, y]) => `<rect x="${x - 0.33}" y="${y - 0.12}" width=".66" height=".24" rx=".08" fill="var(--tyre)"/>`).join('')}<path d="M1.9 -.5 2.2 0 1.9 .5" fill="none" stroke="var(--paint)" stroke-width=".12"/></g>` : '';
@@ -1067,8 +1115,7 @@ function courseSvg({ view, car, faults = [], label }) {
     <rect width="${W}" height="${H}" fill="var(--grass)"/>
     ${trees}
     <rect x="25" y="30" width="30" height="18" rx="1.5" fill="var(--building)"/>
-    <path d="${ROUTE}" stroke="var(--paint)" stroke-width="4.2" fill="none" stroke-linejoin="miter"/>
-    <path d="${ROUTE}" stroke="var(--asphalt)" stroke-width="4" fill="none" stroke-linejoin="miter"/>
+    ${roadSvg()}
     <rect x="132.8" y="59.8" width="4.4" height="4.4" fill="var(--asphalt)"/>
     ${stations}
     <rect x="50" y="116" width="38" height="4" fill="url(#slope)" opacity=".55"/><text x="69" y="114.2" class="c-label" text-anchor="middle">Dốc 10%</text>
@@ -1079,8 +1126,8 @@ function courseSvg({ view, car, faults = [], label }) {
     <rect x="93" y="118.51" width="4.4" height=".08" fill="var(--paint)"/><rect x="93" y="118.91" width="4.4" height=".08" fill="var(--paint)"/>
     <rect x="141.9" y="60" width=".2" height="4" fill="var(--paint)"/><rect x="133" y="54.9" width="4" height=".2" fill="var(--paint)"/>
     ${LIGHTS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".7" fill="var(--light-red)"/>`).join('')}
-    ${sleepers}<rect x="125.24" y="4" width=".12" height="8" fill="var(--rail)"/><rect x="126.64" y="4" width=".12" height="8" fill="var(--rail)"/>
-    <rect x="119.9" y="6" width=".2" height="4" fill="var(--paint)"/>
+    ${sleepers}<rect x="125.24" y="0" width=".12" height="12" fill="var(--rail)"/><rect x="126.64" y="0" width=".12" height="12" fill="var(--rail)"/>
+    <rect x="119.9" y="2.15" width=".2" height="7.8" fill="var(--paint)"/>
     ${[113, 88, 63].map((x, i) => `<rect x="${x - 0.6}" y="91" width="1.2" height="1.2" fill="var(--sign)"/>${view ? `<text x="${x}" y="90.4" class="c-small" text-anchor="middle">${['Bắt đầu tăng số', 'Bắt đầu giảm số', 'Kết thúc giảm số'][i]}</text>` : ''}`).join('')}
     <rect x="10" y="105.9" width="4" height=".3" fill="url(#check)"/>
     <defs><pattern id="check" width=".6" height=".6" patternUnits="userSpaceOnUse"><rect width=".3" height=".3" fill="var(--paint)"/><rect x=".3" y=".3" width=".3" height=".3" fill="var(--paint)"/></pattern></defs>
@@ -2065,7 +2112,7 @@ function speak(key, vars = {}) {
   if (key === 'hazard') { sound('siren'); announce('Tình huống nguy hiểm: còi hú'); return; }
   say(VOICE[key], false, key);
 }
-const EX_START = { 1: [22, 118, 0], 2: [31, 118, 0], 3: [45, 118, 0], 4: [90, 118, 0], 5: [152, 62, 180], 6: [120, 62, 180], 7: [18, 8, 0], 8: [62, 8, 0], 9: [113, 8, 0], 10: [128, 95, 180], 11: [12, 99, 90] };
+const EX_START = { 1: [22, 118, 0], 2: [31, 118, 0], 3: [45, 118, 0], 4: [90, 118, 0], 5: [152, 62, 180], 6: [120, 62, 180], 7: [19, 13.5, 0], 8: [73, 8, 0], 9: [116, 8, 0], 10: [128, 95, 180], 11: [12, 99, 90] };
 const KEYS = new Set();
 let lastTick = 0;
 function newDrive(m, exercise) {
@@ -2167,13 +2214,17 @@ function driveKey(ev, down) {
 }
 const STOPS = { 2: { axis: 0, line: 38, dir: 1, crit: false }, 3: { axis: 0, line: 58, dir: 1, crit: true }, 5: { axis: 0, line: 142, dir: -1, crit: false }, 9: { axis: 0, line: 120, dir: 1, crit: false } };
 const BAYS = { 7: DOC_BAYS[1], 8: NGANG_BAYS[1] };
-const OPEN_AREAS = [...DOC_APRONS, ...DOC_BAYS, ...NGANG_POCKETS].map(([a, b, c, e]) => [a, b - 0.5, c, e]).concat([[131, 58, 139, 66]]);
+const OPEN_AREAS = [DOC_BOX, ...[...DOC_BAYS, ...NGANG_POCKETS].map(([a, b, c, e]) => [a, b - 0.5, c, e]), [131, 58, 139, 66]];
+const LANE_FREE = [[70, 0, 129, 14], [60, 88, 129, 102]];
+const crossedLine = (a, b, [x1, y1, x2, y2]) => { const d = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return d(a, b, [x1, y1]) * d(a, b, [x2, y2]) <= 0 && d([x1, y1], [x2, y2], a) * d([x1, y1], [x2, y2], b) < 0; };
+function frontStep(d) { const f = corners(d).front; d.lastFront = d.curFront ?? f; d.curFront = f; }
+function lineHit(d, no) { return YELLOW[no] ? crossedLine(d.lastFront, d.curFront, YELLOW[no]) : Math.hypot(d.car[0] - EX_START[no][0], d.car[1] - EX_START[no][1]) < 4; }
 const RATIO = { 1: 190, 2: 105, 3: 68, 4: 50, 5: 40, R: 190 };
 const LIMIT2 = { 4: 120, 6: 120, 7: 120, 8: 120, 10: 120 };
 const EX_END = {
   4: (d, c) => c.front[0] > 124 && Math.abs(d.car[1] - 109.2) < 3,
   6: (d, c) => c.front[0] < 79 && Math.abs(d.car[1] - 62) < 3,
-  7: (d) => d.car[0] > BAYS[7][2] + 14,
+  7: (d, c) => c.front[0] > 58 && d.car[1] > 11,
   8: (d) => d.car[0] > BAYS[8][2] + 14,
   10: (d) => d.car[0] < 63 && Math.abs(d.car[1] - 95) < 3,
 };
@@ -2202,23 +2253,26 @@ const tutText = (t) => t[0][isTouch() ? 1 : 0];
 let ROUTE_PTS = null;
 const elapsed = (d) => mmss(Math.max(0, Math.round((d.t ?? 0))));
 const CELL = 4;
-function routeGrid() {
-  const pts = routeSamples(0.5); const grid = new Map();
-  for (let i = 1; i < pts.length; i++) {
-    const [a, b] = [pts[i - 1], pts[i]];
-    for (let cx = Math.floor((Math.min(a[0], b[0]) - 3) / CELL); cx <= Math.floor((Math.max(a[0], b[0]) + 3) / CELL); cx++) for (let cy = Math.floor((Math.min(a[1], b[1]) - 3) / CELL); cy <= Math.floor((Math.max(a[1], b[1]) + 3) / CELL); cy++) { const k = cx * 1000 + cy; if (!grid.has(k)) grid.set(k, []); grid.get(k).push([a[0], a[1], b[0] - a[0], b[1] - a[1]]); }
+function roadGrid() {
+  const grid = new Map();
+  for (const { pts, ext } of roadPaths(0.5)) for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1], pts[i]]; const e = Math.min(ext[i - 1], ext[i]); const pad = 3 + e;
+    for (let cx = Math.floor((Math.min(a[0], b[0]) - pad) / CELL); cx <= Math.floor((Math.max(a[0], b[0]) + pad) / CELL); cx++) for (let cy = Math.floor((Math.min(a[1], b[1]) - pad) / CELL); cy <= Math.floor((Math.max(a[1], b[1]) + pad) / CELL); cy++) { const k = cx * 1000 + cy; if (!grid.has(k)) grid.set(k, []); grid.get(k).push([a[0], a[1], b[0] - a[0], b[1] - a[1], e]); }
   }
   return grid;
 }
-function routeDist(x, y) {
-  ROUTE_PTS ??= routeGrid();
-  let best = Infinity;
-  for (const [ax, ay, dx, dy] of ROUTE_PTS.get(Math.floor(x / CELL) * 1000 + Math.floor(y / CELL)) ?? []) {
+function roadSide(x, y) {
+  ROUTE_PTS ??= roadGrid();
+  let best = Infinity; let side = 0; let ext = 0;
+  for (const [ax, ay, dx, dy, e] of ROUTE_PTS.get(Math.floor(x / CELL) * 1000 + Math.floor(y / CELL)) ?? []) {
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
-    const q = (ax + dx * t - x) ** 2 + (ay + dy * t - y) ** 2; if (q < best) best = q;
+    const dist = Math.hypot(ax + dx * t - x, ay + dy * t - y); const s = ((y - ay) * dx - (x - ax) * dy) / Math.hypot(dx, dy);
+    const out = s >= 0 ? dist : dist - e;
+    if (out < best) { best = out; side = s; ext = e; }
   }
-  return Math.min(9, Math.sqrt(best));
+  return { out: Math.min(9, best), side, ext };
 }
+const roadOut = (x, y) => roadSide(x, y).out;
 const inRect = ([x, y], [a, b, c, e]) => x >= a && x <= c && y >= b && y <= e;
 function corners(d) {
   const a = (d.car[2] * Math.PI) / 180; const f = [Math.cos(a), Math.sin(a)]; const r = [-Math.sin(a), Math.cos(a)];
@@ -2242,7 +2296,7 @@ function finishPlay(d, reason) {
 }
 function kerbHit(d) {
   const c = corners(d);
-  return c.wheels.some((w) => !OPEN_AREAS.some((r) => inRect(w, r)) && !(w[0] < 22 && w[1] > 100) && routeDist(...w) > 1.9);
+  return c.wheels.some((w) => !OPEN_AREAS.some((r) => inRect(w, r)) && !(w[0] < 22 && w[1] > 100) && roadOut(...w) > 1.9);
 }
 function every(d, key, seconds, dt, active, fn) {
   d.timers ??= {};
@@ -2302,7 +2356,7 @@ function scorePlay(d, dt, auto, p) {
   if (d.rpm > 4000) every(d, 'rpm', 999, dt, true, () => penalize(d, 'Vòng tua trên 4000 vòng/phút', 5, 0)); else every(d, 'rpm', 999, dt, false);
   every(d, 'speed', 3, dt, k > 24 && no !== 10, () => penalize(d, 'Quá 24 km/h', 1, 0));
   const free = (w) => OPEN_AREAS.some((r) => inRect(w, r)) || (no <= 1 && w[0] < 22 && w[1] > 100);
-  const dists = c.wheels.map((w) => (free(w) ? 0 : routeDist(...w)));
+  const dists = c.wheels.map((w) => (free(w) ? 0 : roadOut(...w)));
 
   every(d, 'line', 5, dt, dists.some((x) => x > 1.8), () => penalize(d, d.timers.line ? 'Bánh xe còn đè vạch' : 'Đè vạch', 5));
   if (no === 1 && !d.crossedStart && c.front[0] >= 27) {
@@ -2353,11 +2407,11 @@ function scorePlay(d, dt, auto, p) {
   if (BAYS[no] && !d.parked) {
     const inside = c.box.every((w) => inRect(w, BAYS[no]));
     const wrongBay = [...DOC_BAYS, ...NGANG_BAYS].filter((b) => b !== BAYS[no]).some((b) => c.box.every((w) => inRect(w, b)));
-    const zone = no === 7 ? [...DOC_APRONS, ...DOC_BAYS] : [...NGANG_POCKETS];
-    const inZone = !inside && c.box.every((w) => zone.some((r) => inRect(w, [r[0] - 0.05, r[1] - 0.05, r[2] + 0.05, r[3] + 0.05])));
+    const zone = no === 7 ? [DOC_BOX, ...DOC_BAYS] : NGANG_POCKETS;
+    const inZone = !inside && c.box.every((w) => zone.some((r) => inRect(w, [r[0] - 0.05, r[1] - 0.05, r[2] + 0.05, r[3] + 0.05]))) && (no !== 7 || c.box.some((w) => DOC_BAYS.some((b) => inRect(w, b))));
     if (wrongBay || inZone) d.wrongPos = true;
     if (inside && k === 0) { d.parkStill = (d.parkStill ?? 0) + dt; if (d.parkStill > 1) { d.parked = true; cue('tut', `Bài ${no} · Đã vào nơi đỗ`); } } else d.parkStill = 0;
-    if (d.car[0] > BAYS[no][2] + 14) { if (d.wrongPos) { d.parked = true; penalize(d, 'Cả xe trong khu ghép xe nhưng không có tín hiệu kết thúc', 5); } else { penalize(d, 'Hết bài mà còn một phần thân xe ngoài khu ghép xe', null); return; } }
+    if (no === 7 ? EX_END[7](d, c) : d.car[0] > BAYS[no][2] + 14) { if (d.wrongPos) { d.parked = true; penalize(d, 'Cả xe trong khu ghép xe nhưng không có tín hiệu kết thúc', 5); } else { penalize(d, 'Hết bài mà còn một phần thân xe ngoài khu ghép xe', null); return; } }
   }
   if (no === 10 && !auto) {
     const xg = d.car[0];
@@ -2372,8 +2426,8 @@ function scorePlay(d, dt, auto, p) {
   if (S_TOL() === 1) tt108Extra(d, dt, c, k);
   if (no === 11 && d.car[0] < 15 && d.car[1] > 106) { if (!d.right) penalize(d, 'Không bật xi nhan phải khi qua vạch kết thúc', 5); if (!d.over) finishPlay(d); }
 }
-const CORNERS = [[160, 109.2, 'left'], [160, 62, 'left'], [12, 62, 'right'], [12, 8, 'right'], [135, 8, 'right'], [135, 95, 'right'], [12, 95, 'left']];
-const STOP_OK = [[18, 112, 32, 124], [30, 112, 42, 124], [42, 112, 90, 124], [92, 104, 126, 122], [126, 54, 156, 70], [72, 46, 116, 78], [20, 2, 60, 22], [65, 2, 110, 14], [110, 2, 124, 14], [60, 88, 118, 102], [4, 96, 24, 124], [129, 44, 141, 58]];
+const CORNERS = [[160, 109.2, 'left'], [160, 62, 'left'], [12, 62, 'right'], [12, 13.5, 'right'], [66, 10.7, 'left'], [135, 8, 'right'], [135, 95, 'right'], [12, 95, 'left']];
+const STOP_OK = [[18, 112, 32, 124], [30, 112, 42, 124], [42, 112, 90, 124], [92, 104, 126, 122], [126, 54, 156, 70], [72, 46, 116, 78], [16, 10, 62, 27], [70, 0, 116, 14], [116, 0, 124, 14], [60, 88, 118, 102], [4, 96, 24, 124], [129, 44, 141, 58]];
 function tt108Extra(d, dt, c, k) {
   d.corners ??= {};
   CORNERS.forEach(([cx, cy, side], i) => {
@@ -2381,6 +2435,8 @@ function tt108Extra(d, dt, c, k) {
     if (near) { st.in = true; if (d[side]) st.sig = true; }
     else if (st.in && !st.done) { st.done = true; if (!st.sig) penalize(d, 'Không xi nhan khi rẽ, chuyển làn (ngoài khu vực bài)', 5, 0); }
   });
+  const road = roadSide(d.car[0], d.car[1]);
+  if (road.ext > 3.5) { const lane = road.side < -1.95 ? 'left' : 'right'; if (d.lane && lane !== d.lane && !d[lane] && !LANE_FREE.some((z) => inRect(d.car, z))) penalize(d, 'Không xi nhan khi rẽ, chuyển làn (ngoài khu vực bài)', 5, 0); d.lane = lane; }
   const allowed = d.hazard || STOP_OK.some((r) => inRect(d.car, r)) || (d.ex === 1 && !d.crossedStart);
   if (k === 0 && !allowed) { d.badStop = (d.badStop ?? 0) + dt; if (d.badStop > 3 && !d.badStopped) { d.badStopped = true; penalize(d, 'Dừng xe ở vị trí không đúng quy định', 5, 0); } }
   else if (k > 0) { d.badStop = 0; d.badStopped = false; }
@@ -2390,7 +2446,7 @@ function lightPhase(d) { const t = (d.t ?? 0) % 23; return t < 10 ? 'red' : t < 
 function hazardCheck(d, dt) {
   if (d.exercise) return;
   d.hazardAt ??= HAZARDS[Math.floor(Math.random() * HAZARDS.length)];
-  if (!d.hazard && !d.hazardDone && Math.hypot(d.car[0] - d.hazardAt[0], d.car[1] - d.hazardAt[1]) < 3) { d.hazard = true; d.hzT = 0; speak('hazard'); render(); }
+  if (!d.hazard && !d.hazardDone && crossedLine(d.lastFront, d.curFront, d.hazardAt.slice(2))) { d.hazard = true; d.hzT = 0; speak('hazard'); render(); }
   if (!d.hazard) return;
   d.hzT += dt;
   if (d.car[3] === 0) d.hzStopped = true;
@@ -2402,7 +2458,7 @@ function hazardCheck(d, dt) {
   else if (d.hzEnd && !d.hazardOn) { d.hazard = false; d.hazardDone = true; render(); }
 }
 function tutorialLine(d) {
-  const c = corners(d); const on = c.wheels.some((w) => !OPEN_AREAS.some((r) => inRect(w, r)) && routeDist(...w) > 1.8);
+  const c = corners(d); const on = c.wheels.some((w) => !OPEN_AREAS.some((r) => inRect(w, r)) && roadOut(...w) > 1.8);
   if (on && !d.lineCue) { d.lineCue = true; d.toast = 'Bánh xe đè vạch · vòng hướng dẫn không trừ điểm'; d.info = false; announce(d.toast); say('Bánh xe đè vạch.', true, 'fault-line'); navigator.vibrate?.(90); render(); }
   if (!on) d.lineCue = false;
 }
@@ -2442,7 +2498,7 @@ function autoRoute() {
   return resample(filletPath(routeSamples(0.5, false), 4.1));
 }
 const nearestIdx = (pts, [x, y]) => { let best = 0; let bd = Infinity; pts.forEach((p, i) => { const q = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (q < bd) { bd = q; best = i; } }); return best; };
-const DEMO_TRAJ = {"ex4":[[96,118,0.0,0.0],[96.2,118.0,0.0,0.0],[96.4,118.0,0.0,0.0],[96.6,118.0,0.0,0.0],[96.8,118.0,0.0,0.0],[97.0,118.0,-0.007,-0.128],[97.2,118.0,-0.025,-0.256],[97.4,117.99,-0.053,-0.384],[97.6,117.97,-0.087,-0.384],[97.8,117.95,-0.11,-0.256],[98.0,117.92,-0.123,-0.128],[98.19,117.9,-0.125,0.0],[98.39,117.88,-0.118,0.128],[98.59,117.86,-0.1,0.256],[98.79,117.84,-0.075,0.32],[98.99,117.83,-0.057,0.192],[99.19,117.82,-0.05,0.064],[99.39,117.81,-0.052,-0.064],[99.59,117.8,-0.064,-0.192],[99.79,117.78,-0.082,-0.192],[99.99,117.76,-0.089,-0.064],[100.19,117.74,-0.094,-0.064],[100.39,117.72,-0.099,-0.064],[100.59,117.7,-0.104,-0.064],[100.78,117.68,-0.102,0.064],[100.98,117.66,-0.089,0.192],[101.18,117.65,-0.067,0.32],[101.38,117.64,-0.044,0.256],[101.58,117.63,-0.031,0.128],[101.78,117.63,-0.029,0.0],[101.98,117.62,-0.036,-0.128],[102.18,117.61,-0.054,-0.256],[102.38,117.59,-0.082,-0.384],[102.58,117.57,-0.122,-0.512],[102.78,117.54,-0.156,-0.384],[102.98,117.51,-0.179,-0.256],[103.17,117.47,-0.191,-0.128],[103.37,117.43,-0.194,0.0],[103.56,117.39,-0.186,0.128],[103.76,117.36,-0.169,0.256],[103.96,117.33,-0.141,0.384],[104.16,117.31,-0.101,0.512],[104.36,117.3,-0.054,0.512],[104.56,117.29,-0.02,0.384],[104.76,117.29,0.003,0.256],[104.96,117.29,0.015,0.128],[105.16,117.3,0.018,0.0],[105.36,117.3,0.01,-0.128],[105.56,117.3,0.003,-0.064],[105.76,117.3,0.001,-0.064],[105.96,117.3,0.001,0.0],[106.16,117.3,-0.007,-0.128],[106.36,117.3,-0.024,-0.256],[106.56,117.29,-0.053,-0.384],[106.76,117.27,-0.093,-0.512],[106.95,117.24,-0.139,-0.512],[107.15,117.21,-0.18,-0.512],[107.35,117.17,-0.226,-0.512],[107.54,117.12,-0.26,-0.384],[107.73,117.06,-0.3,-0.512],[107.92,117.0,-0.347,-0.512],[108.11,116.92,-0.381,-0.384],[108.29,116.84,-0.415,-0.448],[108.47,116.76,-0.443,-0.32],[108.65,116.67,-0.466,-0.32],[108.83,116.58,-0.5,-0.448],[109.0,116.47,-0.547,-0.576],[109.17,116.36,-0.602,-0.62],[109.33,116.24,-0.656,-0.62],[109.48,116.11,-0.711,-0.62],[109.63,115.98,-0.766,-0.62],[109.77,115.83,-0.821,-0.62],[109.89,115.68,-0.876,-0.62],[110.02,115.52,-0.931,-0.62],[110.13,115.36,-0.986,-0.62],[110.23,115.19,-1.041,-0.62],[110.33,115.01,-1.096,-0.62],[110.41,114.83,-1.151,-0.62],[110.48,114.64,-1.206,-0.62],[110.55,114.45,-1.261,-0.62],[110.6,114.26,-1.315,-0.62],[110.64,114.06,-1.37,-0.62],[110.68,113.87,-1.425,-0.62],[110.7,113.67,-1.47,-0.492],[110.71,113.47,-1.502,-0.364],[110.72,113.27,-1.523,-0.236],[110.73,113.07,-1.534,-0.108],[110.74,112.87,-1.535,0.02],[110.75,112.67,-1.526,0.148],[110.76,112.47,-1.507,0.276],[110.78,112.27,-1.477,0.404],[110.8,112.07,-1.441,0.468],[110.83,111.88,-1.392,0.596],[110.88,111.68,-1.35,0.468],[110.92,111.48,-1.32,0.34],[110.98,111.29,-1.29,0.404],[111.04,111.1,-1.248,0.532],[111.11,110.92,-1.199,0.532],[111.19,110.73,-1.15,0.596],[111.28,110.55,-1.098,0.596],[111.38,110.38,-1.043,0.62],[111.48,110.21,-0.988,0.62],[111.6,110.05,-0.933,0.62],[111.72,109.89,-0.879,0.62],[111.86,109.74,-0.824,0.62],[112.0,109.6,-0.769,0.62],[112.15,109.47,-0.714,0.62],[112.31,109.34,-0.659,0.62],[112.47,109.23,-0.604,0.62],[112.64,109.12,-0.549,0.62],[112.81,109.03,-0.494,0.62],[112.99,108.94,-0.439,0.62],[113.18,108.86,-0.384,0.62],[113.37,108.79,-0.329,0.62],[113.56,108.74,-0.274,0.62],[113.75,108.69,-0.22,0.62],[113.95,108.65,-0.165,0.62],[114.15,108.63,-0.11,0.62],[114.35,108.61,-0.058,0.556],[114.55,108.61,-0.02,0.428],[114.75,108.61,0.006,0.3],[114.95,108.61,0.022,0.172],[115.15,108.62,0.043,0.3],[115.35,108.63,0.076,0.428],[115.55,108.66,0.12,0.556],[115.74,108.69,0.158,0.428],[115.94,108.72,0.185,0.3],[116.14,108.76,0.201,0.172],[116.33,108.8,0.207,0.044],[116.53,108.84,0.203,-0.084],[116.72,108.88,0.189,-0.212],[116.92,108.92,0.169,-0.212],[117.12,108.95,0.16,-0.084],[117.31,108.98,0.161,0.044],[117.51,109.01,0.172,0.172],[117.71,109.05,0.178,0.044],[117.91,109.08,0.177,-0.02],[118.1,109.12,0.168,-0.148],[118.3,109.15,0.148,-0.276],[118.5,109.17,0.118,-0.404],[118.7,109.19,0.076,-0.532],[118.9,109.2,0.04,-0.404],[119.1,109.2,0.016,-0.276],[119.3,109.2,0.002,-0.148],[119.5,109.2,-0.002,-0.02],[119.7,109.2,-0.001,-0.02],[119.9,109.2,-0.0,-0.02],[120.1,109.2,0.001,0.044],[120.3,109.2,-0.001,-0.02],[120.5,109.2,0.0,-0.02],[120.7,109.2,0.001,0.044],[120.9,109.2,-0.001,-0.02],[121.1,109.2,0.0,-0.02],[121.3,109.2,-0.001,-0.02],[121.5,109.2,-0.0,-0.02],[121.7,109.2,0.001,0.044],[121.9,109.2,-0.001,-0.02],[122.1,109.2,0.0,-0.02],[122.3,109.2,0.001,0.044],[122.5,109.2,-0.001,-0.02],[122.7,109.2,0.0,-0.02],[122.9,109.2,-0.001,-0.02],[123.1,109.2,-0.0,-0.02],[123.3,109.2,0.001,0.044],[123.5,109.2,-0.001,-0.02],[123.7,109.2,0.0,-0.02],[123.9,109.2,0.001,0.044],[124.1,109.2,-0.001,-0.02]],"ex6":[[114,62,3.142,0.0],[113.8,62.0,3.144,0.064],[113.6,62.0,3.156,0.192],[113.4,61.99,3.179,0.32],[113.2,61.98,3.213,0.448],[113.0,61.96,3.26,0.576],[112.8,61.93,3.3,0.448],[112.61,61.89,3.334,0.448],[112.41,61.85,3.377,0.512],[112.22,61.8,3.411,0.384],[112.03,61.74,3.451,0.512],[111.84,61.67,3.498,0.512],[111.65,61.59,3.532,0.384],[111.47,61.51,3.555,0.256],[111.29,61.43,3.583,0.384],[111.11,61.34,3.617,0.384],[110.94,61.24,3.64,0.256],[110.76,61.15,3.652,0.128],[110.59,61.05,3.67,0.256],[110.42,60.94,3.698,0.384],[110.25,60.83,3.738,0.512],[110.09,60.72,3.79,0.6],[109.93,60.59,3.832,0.472],[109.78,60.46,3.862,0.344],[109.63,60.32,3.882,0.216],[109.49,60.19,3.891,0.088],[109.34,60.05,3.891,-0.04],[109.19,59.92,3.88,-0.168],[109.04,59.78,3.865,-0.232],[108.89,59.65,3.838,-0.36],[108.73,59.53,3.812,-0.296],[108.58,59.41,3.796,-0.168],[108.42,59.28,3.791,-0.04],[108.26,59.16,3.795,0.088],[108.1,59.04,3.81,0.216],[107.95,58.91,3.834,0.344],[107.8,58.78,3.868,0.408],[107.65,58.65,3.893,0.28],[107.5,58.51,3.907,0.152],[107.36,58.37,3.916,0.088],[107.22,58.23,3.93,0.216],[107.08,58.08,3.942,0.152],[106.94,57.94,3.947,0.024],[106.8,57.8,3.941,-0.104],[106.66,57.66,3.925,-0.232],[106.52,57.52,3.915,-0.104],[106.38,57.38,3.914,0.024],[106.23,57.23,3.921,0.088],[106.09,57.09,3.923,0.024],[105.95,56.95,3.927,0.088],[105.81,56.81,3.927,-0.04],[105.67,56.67,3.926,-0.04],[105.52,56.53,3.923,-0.04],[105.38,56.39,3.925,0.024],[105.24,56.25,3.924,0.024],[105.1,56.11,3.923,0.024],[104.96,55.97,3.923,-0.04],[104.81,55.83,3.912,-0.168],[104.67,55.69,3.892,-0.296],[104.52,55.55,3.871,-0.296],[104.37,55.42,3.839,-0.424],[104.21,55.3,3.813,-0.296],[104.05,55.18,3.797,-0.168],[103.89,55.06,3.781,-0.232],[103.73,54.94,3.755,-0.36],[103.56,54.83,3.723,-0.36],[103.39,54.72,3.686,-0.488],[103.22,54.62,3.648,-0.488],[103.04,54.53,3.598,-0.6],[102.86,54.45,3.555,-0.472],[102.67,54.38,3.522,-0.408],[102.49,54.31,3.48,-0.536],[102.3,54.25,3.43,-0.536],[102.1,54.2,3.385,-0.536],[101.91,54.16,3.336,-0.536],[101.71,54.13,3.283,-0.6],[101.51,54.11,3.23,-0.6],[101.31,54.1,3.178,-0.6],[101.11,54.1,3.125,-0.6],[100.91,54.11,3.072,-0.6],[100.71,54.13,3.02,-0.6],[100.51,54.16,2.967,-0.6],[100.32,54.2,2.915,-0.6],[100.13,54.26,2.862,-0.6],[99.94,54.32,2.809,-0.6],[99.75,54.39,2.757,-0.6],[99.57,54.48,2.704,-0.6],[99.39,54.57,2.651,-0.6],[99.22,54.67,2.599,-0.6],[99.05,54.78,2.546,-0.6],[98.89,54.9,2.494,-0.6],[98.73,55.02,2.441,-0.6],[98.59,55.16,2.388,-0.6],[98.45,55.3,2.336,-0.6],[98.31,55.45,2.283,-0.6],[98.19,55.61,2.23,-0.6],[98.07,55.77,2.181,-0.536],[97.96,55.94,2.145,-0.408],[97.86,56.11,2.115,-0.408],[97.76,56.28,2.084,-0.408],[97.67,56.46,2.042,-0.536],[97.58,56.64,2.006,-0.408],[97.5,56.82,1.981,-0.28],[97.42,57.01,1.966,-0.152],[97.34,57.19,1.962,-0.024],[97.27,57.38,1.968,0.104],[97.19,57.56,1.973,0.04],[97.11,57.74,1.974,-0.024],[97.03,57.93,1.972,-0.024],[96.95,58.11,1.977,0.104],[96.87,58.29,1.993,0.232],[96.79,58.47,2.019,0.36],[96.7,58.65,2.04,0.232],[96.61,58.83,2.051,0.104],[96.51,59.01,2.054,0.04],[96.42,59.19,2.064,0.168],[96.32,59.36,2.08,0.168],[96.22,59.53,2.085,0.04],[96.13,59.71,2.081,-0.088],[96.03,59.88,2.077,-0.024],[95.93,60.06,2.077,0.04],[95.84,60.23,2.076,-0.024],[95.74,60.41,2.076,-0.024],[95.64,60.58,2.067,-0.152],[95.55,60.76,2.063,-0.024],[95.45,60.94,2.068,0.104],[95.36,61.11,2.079,0.104],[95.26,61.28,2.079,-0.024],[95.16,61.46,2.07,-0.152],[95.07,61.64,2.05,-0.28],[94.98,61.82,2.036,-0.152],[94.89,61.99,2.029,-0.088],[94.8,62.17,2.025,-0.024],[94.71,62.35,2.028,0.04],[94.63,62.53,2.026,-0.024],[94.54,62.71,2.027,-0.024],[94.45,62.89,2.023,-0.024],[94.36,63.07,2.026,0.04],[94.28,63.25,2.026,-0.024],[94.19,63.43,2.017,-0.152],[94.1,63.61,2.003,-0.152],[94.02,63.8,1.998,-0.024],[93.94,63.98,2.004,0.104],[93.85,64.16,2.019,0.232],[93.76,64.34,2.03,0.104],[93.67,64.52,2.031,-0.024],[93.59,64.7,2.021,-0.152],[93.5,64.88,2.007,-0.152],[93.42,65.06,2.003,-0.024],[93.33,65.24,2.006,0.04],[93.25,65.42,2.009,0.04],[93.16,65.6,2.014,0.104],[93.08,65.78,2.03,0.232],[92.98,65.96,2.056,0.36],[92.89,66.14,2.088,0.36],[92.78,66.31,2.109,0.232],[92.68,66.48,2.119,0.104],[92.58,66.65,2.13,0.104],[92.47,66.82,2.131,-0.024],[92.36,66.99,2.126,-0.024],[92.26,67.16,2.127,0.04],[92.15,67.33,2.137,0.168],[92.04,67.49,2.158,0.296],[91.93,67.66,2.184,0.296],[91.81,67.82,2.2,0.168],[91.69,67.98,2.221,0.296],[91.56,68.14,2.253,0.424],[91.43,68.29,2.294,0.488],[91.3,68.43,2.338,0.488],[91.15,68.57,2.369,0.36],[91.01,68.71,2.39,0.232],[90.86,68.84,2.417,0.36],[90.71,68.97,2.454,0.488],[90.55,69.09,2.504,0.6],[90.38,69.21,2.547,0.472],[90.21,69.31,2.596,0.6],[90.04,69.41,2.645,0.536],[89.86,69.5,2.694,0.536],[89.68,69.58,2.734,0.472],[89.49,69.65,2.783,0.6],[89.3,69.72,2.832,0.6],[89.11,69.77,2.884,0.6],[88.91,69.81,2.937,0.6],[88.72,69.85,2.99,0.6],[88.52,69.87,3.042,0.6],[88.32,69.88,3.095,0.6],[88.12,69.88,3.148,0.6],[87.92,69.87,3.2,0.6],[87.72,69.85,3.253,0.6],[87.52,69.82,3.305,0.6],[87.33,69.78,3.358,0.6],[87.13,69.73,3.411,0.6],[86.94,69.67,3.463,0.6],[86.75,69.6,3.516,0.6],[86.57,69.52,3.569,0.6],[86.39,69.43,3.621,0.6],[86.22,69.33,3.674,0.6],[86.05,69.22,3.726,0.6],[85.89,69.11,3.779,0.6],[85.73,68.98,3.832,0.6],[85.58,68.85,3.874,0.472],[85.44,68.71,3.905,0.344],[85.29,68.57,3.924,0.216],[85.15,68.43,3.933,0.088],[85.01,68.29,3.938,0.088],[84.87,68.14,3.937,-0.04],[84.73,68.0,3.927,-0.168],[84.59,67.86,3.921,-0.04],[84.45,67.72,3.925,0.088],[84.31,67.58,3.94,0.216],[84.17,67.43,3.959,0.216],[84.03,67.28,3.971,0.152],[83.9,67.14,3.978,0.088],[83.77,66.99,3.977,-0.04],[83.63,66.84,3.976,-0.04],[83.5,66.69,3.966,-0.168],[83.36,66.55,3.945,-0.296],[83.22,66.41,3.919,-0.296],[83.07,66.27,3.903,-0.168],[82.93,66.13,3.898,-0.04],[82.78,65.99,3.902,0.088],[82.64,65.85,3.916,0.216],[82.5,65.71,3.936,0.216],[82.36,65.57,3.948,0.152],[82.22,65.42,3.952,0.024],[82.08,65.28,3.946,-0.104],[81.94,65.14,3.931,-0.232],[81.8,65.0,3.92,-0.104],[81.66,64.85,3.92,0.024],[81.52,64.71,3.924,0.024],[81.37,64.57,3.923,0.024],[81.23,64.43,3.933,0.152],[81.09,64.29,3.947,0.152],[80.96,64.14,3.951,0.024],[80.82,64.0,3.946,-0.104],[80.68,63.85,3.93,-0.232],[80.53,63.72,3.904,-0.36],[80.39,63.58,3.872,-0.36],[80.23,63.45,3.84,-0.424],[80.08,63.33,3.806,-0.424],[79.92,63.21,3.768,-0.424],[79.75,63.09,3.736,-0.424],[79.58,62.99,3.692,-0.552],[79.41,62.89,3.639,-0.6],[79.23,62.8,3.587,-0.6],[79.05,62.72,3.534,-0.6],[78.86,62.65,3.481,-0.6],[78.67,62.59,3.429,-0.6],[78.47,62.55,3.376,-0.6],[78.28,62.51,3.323,-0.6],[78.08,62.48,3.271,-0.6],[77.88,62.46,3.228,-0.472],[77.68,62.45,3.198,-0.344],[77.48,62.44,3.178,-0.216],[77.28,62.43,3.169,-0.088],[77.08,62.43,3.17,0.04],[76.88,62.42,3.18,0.168],[76.68,62.41,3.201,0.296],[76.48,62.39,3.227,0.296],[76.28,62.37,3.243,0.168],[76.08,62.35,3.249,0.04],[75.88,62.33,3.244,-0.088],[75.69,62.31,3.23,-0.216],[75.49,62.3,3.216,-0.152],[75.29,62.28,3.211,-0.024],[75.09,62.27,3.217,0.104],[74.89,62.25,3.227,0.104],[74.69,62.24,3.228,-0.024],[74.49,62.22,3.226,-0.024],[74.29,62.2,3.227,0.04],[74.09,62.19,3.227,0.04],[73.89,62.17,3.225,-0.024],[73.69,62.15,3.226,-0.024],[73.49,62.13,3.227,0.04],[73.29,62.12,3.232,0.04],[73.09,62.1,3.238,0.04],[72.89,62.08,3.233,-0.088],[72.7,62.06,3.219,-0.216],[72.5,62.05,3.194,-0.344],[72.3,62.05,3.161,-0.408],[72.1,62.05,3.136,-0.28],[72.0,62.05,3.128,-0.216]],"docIn":[[46.5,8,0.0,0.0],[46.26,8.0,-0.012,0.192],[46.02,8.01,-0.043,0.384],[45.78,8.03,-0.095,0.576],[45.54,8.06,-0.161,0.62],[45.31,8.11,-0.226,0.62],[45.08,8.17,-0.292,0.62],[44.85,8.25,-0.358,0.62],[44.63,8.35,-0.424,0.62],[44.41,8.45,-0.49,0.62],[44.21,8.58,-0.556,0.62],[44.01,8.71,-0.622,0.62],[43.82,8.86,-0.688,0.62],[43.64,9.02,-0.754,0.62],[43.48,9.19,-0.82,0.62],[43.32,9.38,-0.885,0.62],[43.18,9.57,-0.951,0.62],[43.05,9.77,-1.017,0.62],[42.93,9.98,-1.083,0.62],[42.83,10.2,-1.149,0.62],[42.74,10.42,-1.215,0.62],[42.66,10.65,-1.281,0.62],[42.6,10.88,-1.347,0.62],[42.56,11.12,-1.413,0.62],[42.53,11.35,-1.47,0.492],[42.52,11.59,-1.505,0.3],[42.5,11.83,-1.526,0.236],[42.5,12.07,-1.548,0.3],[42.49,12.31,-1.57,0.172],[42.5,12.55,-1.582,0.108],[42.5,12.79,-1.58,-0.084],[42.5,13.03,-1.569,-0.148],[42.49,13.27,-1.542,-0.34],[42.48,13.51,-1.496,-0.532],[42.45,13.75,-1.441,-0.468],[42.42,13.99,-1.408,-0.276],[42.38,14.22,-1.394,-0.084],[42.33,14.46,-1.399,0.108],[42.3,14.7,-1.421,0.3],[42.27,14.94,-1.461,0.428],[42.24,15.17,-1.489,0.236],[42.23,15.41,-1.499,0.044],[42.21,15.65,-1.497,-0.02],[42.19,15.89,-1.498,-0.02],[42.17,16.13,-1.498,-0.02],[42.16,16.37,-1.498,-0.02],[42.14,16.61,-1.498,-0.02],[42.12,16.85,-1.5,0.044],[42.11,17.09,-1.516,0.236],[42.1,17.33,-1.547,0.3],[42.1,17.57,-1.563,0.108],[42.1,17.81,-1.573,0.044]],"docOut":[[42.1,17.81,-1.573,0.0],[42.1,17.54,-1.56,0.192],[42.11,17.27,-1.528,0.32],[42.12,17.0,-1.507,0.128],[42.14,16.73,-1.503,0.0],[42.16,16.46,-1.501,0.0],[42.18,16.19,-1.487,0.192],[42.21,15.92,-1.467,0.128],[42.24,15.65,-1.46,0.064],[42.27,15.39,-1.454,0.128],[42.3,15.12,-1.426,0.32],[42.35,14.85,-1.376,0.512],[42.41,14.59,-1.308,0.556],[42.49,14.33,-1.26,0.364],[42.58,14.08,-1.235,0.172],[42.67,13.82,-1.231,-0.02],[42.76,13.57,-1.246,-0.212],[42.84,13.31,-1.283,-0.404],[42.91,13.05,-1.327,-0.34],[42.97,12.79,-1.35,-0.148],[43.03,12.52,-1.352,0.044],[43.09,12.26,-1.334,0.236],[43.16,12.0,-1.294,0.428],[43.24,11.74,-1.229,0.62],[43.34,11.49,-1.155,0.62],[43.47,11.25,-1.081,0.62],[43.6,11.02,-1.007,0.62],[43.76,10.8,-0.933,0.62],[43.93,10.59,-0.877,0.428],[44.11,10.38,-0.845,0.236],[44.29,10.18,-0.827,0.172],[44.47,9.99,-0.802,0.3],[44.67,9.8,-0.754,0.492],[44.87,9.62,-0.683,0.62],[45.09,9.46,-0.609,0.62],[45.32,9.32,-0.535,0.62],[45.56,9.2,-0.47,0.492],[45.8,9.08,-0.414,0.428],[46.05,8.98,-0.382,0.236],[46.3,8.88,-0.371,0.044],[46.55,8.78,-0.366,0.108],[46.81,8.69,-0.362,-0.02],[47.06,8.59,-0.377,-0.212],[47.31,8.49,-0.386,-0.02],[47.56,8.39,-0.375,0.172],[47.81,8.29,-0.342,0.364],[48.07,8.21,-0.287,0.556],[48.33,8.15,-0.231,0.428],[48.6,8.09,-0.194,0.364],[48.86,8.05,-0.138,0.556],[49.13,8.02,-0.082,0.428],[49.4,8.01,-0.037,0.364],[49.67,8.0,-0.012,0.172],[49.94,8.0,-0.001,0.044],[50.21,8.0,-0.001,-0.02],[50.48,8.0,-0.001,-0.02],[50.75,8.0,-0.0,-0.02],[51.02,8.0,-0.0,-0.02]],"ngIn":[[96.6,8,0.0,0.0],[96.39,8.0,-0.005,0.128],[96.18,8.0,-0.026,0.32],[95.97,8.02,-0.065,0.512],[95.76,8.04,-0.115,0.512],[95.55,8.07,-0.161,0.576],[95.35,8.11,-0.211,0.492],[95.14,8.16,-0.264,0.556],[94.94,8.22,-0.301,0.364],[94.74,8.28,-0.328,0.364],[94.55,8.36,-0.371,0.556],[94.35,8.44,-0.408,0.364],[94.16,8.53,-0.447,0.492],[93.98,8.62,-0.5,0.556],[93.8,8.73,-0.548,0.556],[93.62,8.85,-0.603,0.62],[93.45,8.97,-0.653,0.492],[93.29,9.1,-0.684,0.3],[93.13,9.24,-0.698,0.108],[92.97,9.37,-0.697,-0.084],[92.8,9.51,-0.679,-0.276],[92.64,9.63,-0.645,-0.468],[92.47,9.76,-0.61,-0.34],[92.29,9.87,-0.593,-0.148],[92.12,9.99,-0.575,-0.276],[91.94,10.1,-0.552,-0.212],[91.76,10.21,-0.545,-0.02],[91.58,10.32,-0.533,-0.212],[91.4,10.42,-0.505,-0.404],[91.21,10.52,-0.457,-0.596],[91.02,10.6,-0.416,-0.404],[90.83,10.68,-0.379,-0.404],[90.63,10.76,-0.332,-0.596],[90.43,10.82,-0.277,-0.556],[90.22,10.87,-0.238,-0.428],[90.02,10.91,-0.196,-0.492],[89.81,10.95,-0.141,-0.62],[89.6,10.97,-0.084,-0.62],[89.39,10.98,-0.028,-0.62],[89.32,10.98,-0.009,-0.62]],"ngOut":[[89.32,10.98,-0.009,0.0],[89.59,10.97,-0.022,-0.192],[89.86,10.96,-0.057,-0.384],[90.13,10.94,-0.115,-0.576],[90.4,10.89,-0.18,-0.492],[90.66,10.84,-0.23,-0.492],[90.92,10.76,-0.301,-0.62],[91.17,10.67,-0.357,-0.428],[91.43,10.57,-0.389,-0.236],[91.67,10.47,-0.401,-0.044],[91.92,10.36,-0.392,0.148],[92.17,10.27,-0.362,0.34],[92.43,10.18,-0.321,0.34],[92.69,10.1,-0.298,0.148],[92.95,10.02,-0.296,-0.044],[93.2,9.94,-0.314,-0.236],[93.46,9.85,-0.354,-0.428],[93.71,9.74,-0.412,-0.556],[93.95,9.63,-0.46,-0.364],[94.19,9.5,-0.485,-0.172],[94.43,9.38,-0.49,0.02],[94.67,9.25,-0.481,0.148],[94.91,9.13,-0.451,0.34],[95.16,9.02,-0.417,0.34],[95.4,8.91,-0.385,0.276],[95.66,8.82,-0.343,0.404],[95.91,8.73,-0.314,0.212],[96.17,8.65,-0.289,0.212],[96.43,8.58,-0.255,0.34],[96.69,8.52,-0.223,0.276],[96.96,8.46,-0.194,0.276],[97.22,8.42,-0.171,0.148],[97.49,8.37,-0.169,-0.044],[97.76,8.32,-0.183,-0.108],[98.02,8.27,-0.183,0.02],[98.29,8.23,-0.181,0.02],[98.55,8.18,-0.176,0.084],[98.82,8.13,-0.154,0.276],[99.09,8.1,-0.109,0.468],[99.36,8.08,-0.051,0.468],[99.63,8.08,-0.001,0.468]]};
+const DEMO_TRAJ = {"ex4":[[96,118,0,0],[96.2,118,0,0],[96.4,118,0,0],[96.6,118,0,0],[96.8,118,0,0],[97,118,-0.007,-0.128],[97.2,118,-0.025,-0.256],[97.4,117.99,-0.053,-0.384],[97.6,117.97,-0.087,-0.384],[97.8,117.95,-0.11,-0.256],[98,117.92,-0.123,-0.128],[98.19,117.9,-0.125,0],[98.39,117.88,-0.118,0.128],[98.59,117.86,-0.1,0.256],[98.79,117.84,-0.075,0.32],[98.99,117.83,-0.057,0.192],[99.19,117.82,-0.05,0.064],[99.39,117.81,-0.052,-0.064],[99.59,117.8,-0.064,-0.192],[99.79,117.78,-0.082,-0.192],[99.99,117.76,-0.089,-0.064],[100.19,117.74,-0.094,-0.064],[100.39,117.72,-0.099,-0.064],[100.59,117.7,-0.104,-0.064],[100.78,117.68,-0.102,0.064],[100.98,117.66,-0.089,0.192],[101.18,117.65,-0.067,0.32],[101.38,117.64,-0.044,0.256],[101.58,117.63,-0.031,0.128],[101.78,117.63,-0.029,0],[101.98,117.62,-0.036,-0.128],[102.18,117.61,-0.054,-0.256],[102.38,117.59,-0.082,-0.384],[102.58,117.57,-0.122,-0.512],[102.78,117.54,-0.156,-0.384],[102.98,117.51,-0.179,-0.256],[103.17,117.47,-0.191,-0.128],[103.37,117.43,-0.194,0],[103.56,117.39,-0.186,0.128],[103.76,117.36,-0.169,0.256],[103.96,117.33,-0.141,0.384],[104.16,117.31,-0.101,0.512],[104.36,117.3,-0.054,0.512],[104.56,117.29,-0.02,0.384],[104.76,117.29,0.003,0.256],[104.96,117.29,0.015,0.128],[105.16,117.3,0.018,0],[105.36,117.3,0.01,-0.128],[105.56,117.3,0.003,-0.064],[105.76,117.3,0.001,-0.064],[105.96,117.3,0.001,0],[106.16,117.3,-0.007,-0.128],[106.36,117.3,-0.024,-0.256],[106.56,117.29,-0.053,-0.384],[106.76,117.27,-0.093,-0.512],[106.95,117.24,-0.139,-0.512],[107.15,117.21,-0.18,-0.512],[107.35,117.17,-0.226,-0.512],[107.54,117.12,-0.26,-0.384],[107.73,117.06,-0.3,-0.512],[107.92,117,-0.347,-0.512],[108.11,116.92,-0.381,-0.384],[108.29,116.84,-0.415,-0.448],[108.47,116.76,-0.443,-0.32],[108.65,116.67,-0.466,-0.32],[108.83,116.58,-0.5,-0.448],[109,116.47,-0.547,-0.576],[109.17,116.36,-0.602,-0.62],[109.33,116.24,-0.656,-0.62],[109.48,116.11,-0.711,-0.62],[109.63,115.98,-0.766,-0.62],[109.77,115.83,-0.821,-0.62],[109.89,115.68,-0.876,-0.62],[110.02,115.52,-0.931,-0.62],[110.13,115.36,-0.986,-0.62],[110.23,115.19,-1.041,-0.62],[110.33,115.01,-1.096,-0.62],[110.41,114.83,-1.151,-0.62],[110.48,114.64,-1.206,-0.62],[110.55,114.45,-1.261,-0.62],[110.6,114.26,-1.315,-0.62],[110.64,114.06,-1.37,-0.62],[110.68,113.87,-1.425,-0.62],[110.7,113.67,-1.47,-0.492],[110.71,113.47,-1.502,-0.364],[110.72,113.27,-1.523,-0.236],[110.73,113.07,-1.534,-0.108],[110.74,112.87,-1.535,0.02],[110.75,112.67,-1.526,0.148],[110.76,112.47,-1.507,0.276],[110.78,112.27,-1.477,0.404],[110.8,112.07,-1.441,0.468],[110.83,111.88,-1.392,0.596],[110.88,111.68,-1.35,0.468],[110.92,111.48,-1.32,0.34],[110.98,111.29,-1.29,0.404],[111.04,111.1,-1.248,0.532],[111.11,110.92,-1.199,0.532],[111.19,110.73,-1.15,0.596],[111.28,110.55,-1.098,0.596],[111.38,110.38,-1.043,0.62],[111.48,110.21,-0.988,0.62],[111.6,110.05,-0.933,0.62],[111.72,109.89,-0.879,0.62],[111.86,109.74,-0.824,0.62],[112,109.6,-0.769,0.62],[112.15,109.47,-0.714,0.62],[112.31,109.34,-0.659,0.62],[112.47,109.23,-0.604,0.62],[112.64,109.12,-0.549,0.62],[112.81,109.03,-0.494,0.62],[112.99,108.94,-0.439,0.62],[113.18,108.86,-0.384,0.62],[113.37,108.79,-0.329,0.62],[113.56,108.74,-0.274,0.62],[113.75,108.69,-0.22,0.62],[113.95,108.65,-0.165,0.62],[114.15,108.63,-0.11,0.62],[114.35,108.61,-0.058,0.556],[114.55,108.61,-0.02,0.428],[114.75,108.61,0.006,0.3],[114.95,108.61,0.022,0.172],[115.15,108.62,0.043,0.3],[115.35,108.63,0.076,0.428],[115.55,108.66,0.12,0.556],[115.74,108.69,0.158,0.428],[115.94,108.72,0.185,0.3],[116.14,108.76,0.201,0.172],[116.33,108.8,0.207,0.044],[116.53,108.84,0.203,-0.084],[116.72,108.88,0.189,-0.212],[116.92,108.92,0.169,-0.212],[117.12,108.95,0.16,-0.084],[117.31,108.98,0.161,0.044],[117.51,109.01,0.172,0.172],[117.71,109.05,0.178,0.044],[117.91,109.08,0.177,-0.02],[118.1,109.12,0.168,-0.148],[118.3,109.15,0.148,-0.276],[118.5,109.17,0.118,-0.404],[118.7,109.19,0.076,-0.532],[118.9,109.2,0.04,-0.404],[119.1,109.2,0.016,-0.276],[119.3,109.2,0.002,-0.148],[119.5,109.2,-0.002,-0.02],[119.7,109.2,-0.001,-0.02],[119.9,109.2,0,-0.02],[120.1,109.2,0.001,0.044],[120.3,109.2,-0.001,-0.02],[120.5,109.2,0,-0.02],[120.7,109.2,0.001,0.044],[120.9,109.2,-0.001,-0.02],[121.1,109.2,0,-0.02],[121.3,109.2,-0.001,-0.02],[121.5,109.2,0,-0.02],[121.7,109.2,0.001,0.044],[121.9,109.2,-0.001,-0.02],[122.1,109.2,0,-0.02],[122.3,109.2,0.001,0.044],[122.5,109.2,-0.001,-0.02],[122.7,109.2,0,-0.02],[122.9,109.2,-0.001,-0.02],[123.1,109.2,0,-0.02],[123.3,109.2,0.001,0.044],[123.5,109.2,-0.001,-0.02],[123.7,109.2,0,-0.02],[123.9,109.2,0.001,0.044],[124.1,109.2,-0.001,-0.02]],"ex6":[[114,62,3.142,0],[113.8,62,3.144,0.064],[113.6,62,3.156,0.192],[113.4,61.99,3.179,0.32],[113.2,61.98,3.213,0.448],[113,61.96,3.26,0.576],[112.8,61.93,3.3,0.448],[112.61,61.89,3.334,0.448],[112.41,61.85,3.377,0.512],[112.22,61.8,3.411,0.384],[112.03,61.74,3.451,0.512],[111.84,61.67,3.498,0.512],[111.65,61.59,3.532,0.384],[111.47,61.51,3.555,0.256],[111.29,61.43,3.583,0.384],[111.11,61.34,3.617,0.384],[110.94,61.24,3.64,0.256],[110.76,61.15,3.652,0.128],[110.59,61.05,3.67,0.256],[110.42,60.94,3.698,0.384],[110.25,60.83,3.738,0.512],[110.09,60.72,3.79,0.6],[109.93,60.59,3.832,0.472],[109.78,60.46,3.862,0.344],[109.63,60.32,3.882,0.216],[109.49,60.19,3.891,0.088],[109.34,60.05,3.891,-0.04],[109.19,59.92,3.88,-0.168],[109.04,59.78,3.865,-0.232],[108.89,59.65,3.838,-0.36],[108.73,59.53,3.812,-0.296],[108.58,59.41,3.796,-0.168],[108.42,59.28,3.791,-0.04],[108.26,59.16,3.795,0.088],[108.1,59.04,3.81,0.216],[107.95,58.91,3.834,0.344],[107.8,58.78,3.868,0.408],[107.65,58.65,3.893,0.28],[107.5,58.51,3.907,0.152],[107.36,58.37,3.916,0.088],[107.22,58.23,3.93,0.216],[107.08,58.08,3.942,0.152],[106.94,57.94,3.947,0.024],[106.8,57.8,3.941,-0.104],[106.66,57.66,3.925,-0.232],[106.52,57.52,3.915,-0.104],[106.38,57.38,3.914,0.024],[106.23,57.23,3.921,0.088],[106.09,57.09,3.923,0.024],[105.95,56.95,3.927,0.088],[105.81,56.81,3.927,-0.04],[105.67,56.67,3.926,-0.04],[105.52,56.53,3.923,-0.04],[105.38,56.39,3.925,0.024],[105.24,56.25,3.924,0.024],[105.1,56.11,3.923,0.024],[104.96,55.97,3.923,-0.04],[104.81,55.83,3.912,-0.168],[104.67,55.69,3.892,-0.296],[104.52,55.55,3.871,-0.296],[104.37,55.42,3.839,-0.424],[104.21,55.3,3.813,-0.296],[104.05,55.18,3.797,-0.168],[103.89,55.06,3.781,-0.232],[103.73,54.94,3.755,-0.36],[103.56,54.83,3.723,-0.36],[103.39,54.72,3.686,-0.488],[103.22,54.62,3.648,-0.488],[103.04,54.53,3.598,-0.6],[102.86,54.45,3.555,-0.472],[102.67,54.38,3.522,-0.408],[102.49,54.31,3.48,-0.536],[102.3,54.25,3.43,-0.536],[102.1,54.2,3.385,-0.536],[101.91,54.16,3.336,-0.536],[101.71,54.13,3.283,-0.6],[101.51,54.11,3.23,-0.6],[101.31,54.1,3.178,-0.6],[101.11,54.1,3.125,-0.6],[100.91,54.11,3.072,-0.6],[100.71,54.13,3.02,-0.6],[100.51,54.16,2.967,-0.6],[100.32,54.2,2.915,-0.6],[100.13,54.26,2.862,-0.6],[99.94,54.32,2.809,-0.6],[99.75,54.39,2.757,-0.6],[99.57,54.48,2.704,-0.6],[99.39,54.57,2.651,-0.6],[99.22,54.67,2.599,-0.6],[99.05,54.78,2.546,-0.6],[98.89,54.9,2.494,-0.6],[98.73,55.02,2.441,-0.6],[98.59,55.16,2.388,-0.6],[98.45,55.3,2.336,-0.6],[98.31,55.45,2.283,-0.6],[98.19,55.61,2.23,-0.6],[98.07,55.77,2.181,-0.536],[97.96,55.94,2.145,-0.408],[97.86,56.11,2.115,-0.408],[97.76,56.28,2.084,-0.408],[97.67,56.46,2.042,-0.536],[97.58,56.64,2.006,-0.408],[97.5,56.82,1.981,-0.28],[97.42,57.01,1.966,-0.152],[97.34,57.19,1.962,-0.024],[97.27,57.38,1.968,0.104],[97.19,57.56,1.973,0.04],[97.11,57.74,1.974,-0.024],[97.03,57.93,1.972,-0.024],[96.95,58.11,1.977,0.104],[96.87,58.29,1.993,0.232],[96.79,58.47,2.019,0.36],[96.7,58.65,2.04,0.232],[96.61,58.83,2.051,0.104],[96.51,59.01,2.054,0.04],[96.42,59.19,2.064,0.168],[96.32,59.36,2.08,0.168],[96.22,59.53,2.085,0.04],[96.13,59.71,2.081,-0.088],[96.03,59.88,2.077,-0.024],[95.93,60.06,2.077,0.04],[95.84,60.23,2.076,-0.024],[95.74,60.41,2.076,-0.024],[95.64,60.58,2.067,-0.152],[95.55,60.76,2.063,-0.024],[95.45,60.94,2.068,0.104],[95.36,61.11,2.079,0.104],[95.26,61.28,2.079,-0.024],[95.16,61.46,2.07,-0.152],[95.07,61.64,2.05,-0.28],[94.98,61.82,2.036,-0.152],[94.89,61.99,2.029,-0.088],[94.8,62.17,2.025,-0.024],[94.71,62.35,2.028,0.04],[94.63,62.53,2.026,-0.024],[94.54,62.71,2.027,-0.024],[94.45,62.89,2.023,-0.024],[94.36,63.07,2.026,0.04],[94.28,63.25,2.026,-0.024],[94.19,63.43,2.017,-0.152],[94.1,63.61,2.003,-0.152],[94.02,63.8,1.998,-0.024],[93.94,63.98,2.004,0.104],[93.85,64.16,2.019,0.232],[93.76,64.34,2.03,0.104],[93.67,64.52,2.031,-0.024],[93.59,64.7,2.021,-0.152],[93.5,64.88,2.007,-0.152],[93.42,65.06,2.003,-0.024],[93.33,65.24,2.006,0.04],[93.25,65.42,2.009,0.04],[93.16,65.6,2.014,0.104],[93.08,65.78,2.03,0.232],[92.98,65.96,2.056,0.36],[92.89,66.14,2.088,0.36],[92.78,66.31,2.109,0.232],[92.68,66.48,2.119,0.104],[92.58,66.65,2.13,0.104],[92.47,66.82,2.131,-0.024],[92.36,66.99,2.126,-0.024],[92.26,67.16,2.127,0.04],[92.15,67.33,2.137,0.168],[92.04,67.49,2.158,0.296],[91.93,67.66,2.184,0.296],[91.81,67.82,2.2,0.168],[91.69,67.98,2.221,0.296],[91.56,68.14,2.253,0.424],[91.43,68.29,2.294,0.488],[91.3,68.43,2.338,0.488],[91.15,68.57,2.369,0.36],[91.01,68.71,2.39,0.232],[90.86,68.84,2.417,0.36],[90.71,68.97,2.454,0.488],[90.55,69.09,2.504,0.6],[90.38,69.21,2.547,0.472],[90.21,69.31,2.596,0.6],[90.04,69.41,2.645,0.536],[89.86,69.5,2.694,0.536],[89.68,69.58,2.734,0.472],[89.49,69.65,2.783,0.6],[89.3,69.72,2.832,0.6],[89.11,69.77,2.884,0.6],[88.91,69.81,2.937,0.6],[88.72,69.85,2.99,0.6],[88.52,69.87,3.042,0.6],[88.32,69.88,3.095,0.6],[88.12,69.88,3.148,0.6],[87.92,69.87,3.2,0.6],[87.72,69.85,3.253,0.6],[87.52,69.82,3.305,0.6],[87.33,69.78,3.358,0.6],[87.13,69.73,3.411,0.6],[86.94,69.67,3.463,0.6],[86.75,69.6,3.516,0.6],[86.57,69.52,3.569,0.6],[86.39,69.43,3.621,0.6],[86.22,69.33,3.674,0.6],[86.05,69.22,3.726,0.6],[85.89,69.11,3.779,0.6],[85.73,68.98,3.832,0.6],[85.58,68.85,3.874,0.472],[85.44,68.71,3.905,0.344],[85.29,68.57,3.924,0.216],[85.15,68.43,3.933,0.088],[85.01,68.29,3.938,0.088],[84.87,68.14,3.937,-0.04],[84.73,68,3.927,-0.168],[84.59,67.86,3.921,-0.04],[84.45,67.72,3.925,0.088],[84.31,67.58,3.94,0.216],[84.17,67.43,3.959,0.216],[84.03,67.28,3.971,0.152],[83.9,67.14,3.978,0.088],[83.77,66.99,3.977,-0.04],[83.63,66.84,3.976,-0.04],[83.5,66.69,3.966,-0.168],[83.36,66.55,3.945,-0.296],[83.22,66.41,3.919,-0.296],[83.07,66.27,3.903,-0.168],[82.93,66.13,3.898,-0.04],[82.78,65.99,3.902,0.088],[82.64,65.85,3.916,0.216],[82.5,65.71,3.936,0.216],[82.36,65.57,3.948,0.152],[82.22,65.42,3.952,0.024],[82.08,65.28,3.946,-0.104],[81.94,65.14,3.931,-0.232],[81.8,65,3.92,-0.104],[81.66,64.85,3.92,0.024],[81.52,64.71,3.924,0.024],[81.37,64.57,3.923,0.024],[81.23,64.43,3.933,0.152],[81.09,64.29,3.947,0.152],[80.96,64.14,3.951,0.024],[80.82,64,3.946,-0.104],[80.68,63.85,3.93,-0.232],[80.53,63.72,3.904,-0.36],[80.39,63.58,3.872,-0.36],[80.23,63.45,3.84,-0.424],[80.08,63.33,3.806,-0.424],[79.92,63.21,3.768,-0.424],[79.75,63.09,3.736,-0.424],[79.58,62.99,3.692,-0.552],[79.41,62.89,3.639,-0.6],[79.23,62.8,3.587,-0.6],[79.05,62.72,3.534,-0.6],[78.86,62.65,3.481,-0.6],[78.67,62.59,3.429,-0.6],[78.47,62.55,3.376,-0.6],[78.28,62.51,3.323,-0.6],[78.08,62.48,3.271,-0.6],[77.88,62.46,3.228,-0.472],[77.68,62.45,3.198,-0.344],[77.48,62.44,3.178,-0.216],[77.28,62.43,3.169,-0.088],[77.08,62.43,3.17,0.04],[76.88,62.42,3.18,0.168],[76.68,62.41,3.201,0.296],[76.48,62.39,3.227,0.296],[76.28,62.37,3.243,0.168],[76.08,62.35,3.249,0.04],[75.88,62.33,3.244,-0.088],[75.69,62.31,3.23,-0.216],[75.49,62.3,3.216,-0.152],[75.29,62.28,3.211,-0.024],[75.09,62.27,3.217,0.104],[74.89,62.25,3.227,0.104],[74.69,62.24,3.228,-0.024],[74.49,62.22,3.226,-0.024],[74.29,62.2,3.227,0.04],[74.09,62.19,3.227,0.04],[73.89,62.17,3.225,-0.024],[73.69,62.15,3.226,-0.024],[73.49,62.13,3.227,0.04],[73.29,62.12,3.232,0.04],[73.09,62.1,3.238,0.04],[72.89,62.08,3.233,-0.088],[72.7,62.06,3.219,-0.216],[72.5,62.05,3.194,-0.344],[72.3,62.05,3.161,-0.408],[72.1,62.05,3.136,-0.28],[72,62.05,3.128,-0.216]],"docIn":[[46.5,13.5,0,0],[46.26,13.5,-0.012,0.192],[46.02,13.51,-0.043,0.384],[45.78,13.53,-0.095,0.576],[45.54,13.56,-0.161,0.62],[45.31,13.61,-0.226,0.62],[45.08,13.67,-0.292,0.62],[44.85,13.75,-0.358,0.62],[44.63,13.85,-0.424,0.62],[44.41,13.95,-0.49,0.62],[44.21,14.08,-0.556,0.62],[44.01,14.21,-0.622,0.62],[43.82,14.36,-0.688,0.62],[43.64,14.52,-0.754,0.62],[43.48,14.69,-0.82,0.62],[43.32,14.88,-0.885,0.62],[43.18,15.07,-0.951,0.62],[43.05,15.27,-1.017,0.62],[42.93,15.48,-1.083,0.62],[42.83,15.7,-1.149,0.62],[42.74,15.92,-1.215,0.62],[42.66,16.15,-1.281,0.62],[42.6,16.38,-1.347,0.62],[42.56,16.62,-1.413,0.62],[42.53,16.85,-1.47,0.492],[42.52,17.09,-1.505,0.3],[42.5,17.33,-1.526,0.236],[42.5,17.57,-1.548,0.3],[42.49,17.81,-1.57,0.172],[42.5,18.05,-1.582,0.108],[42.5,18.29,-1.58,-0.084],[42.5,18.53,-1.569,-0.148],[42.49,18.77,-1.542,-0.34],[42.48,19.01,-1.496,-0.532],[42.45,19.25,-1.441,-0.468],[42.42,19.49,-1.408,-0.276],[42.38,19.72,-1.394,-0.084],[42.33,19.96,-1.399,0.108],[42.3,20.2,-1.421,0.3],[42.27,20.44,-1.461,0.428],[42.24,20.67,-1.489,0.236],[42.23,20.91,-1.499,0.044],[42.21,21.15,-1.497,-0.02],[42.19,21.39,-1.498,-0.02],[42.17,21.63,-1.498,-0.02],[42.16,21.87,-1.498,-0.02],[42.14,22.11,-1.498,-0.02],[42.12,22.35,-1.5,0.044],[42.11,22.59,-1.516,0.236],[42.1,22.83,-1.547,0.3],[42.1,23.07,-1.563,0.108],[42.1,23.31,-1.573,0.044]],"docOut":[[42.1,23.31,-1.573,0],[42.1,23.04,-1.56,0.192],[42.11,22.77,-1.528,0.32],[42.12,22.5,-1.507,0.128],[42.14,22.23,-1.503,0],[42.16,21.96,-1.501,0],[42.18,21.69,-1.487,0.192],[42.21,21.42,-1.467,0.128],[42.24,21.15,-1.46,0.064],[42.27,20.89,-1.454,0.128],[42.3,20.62,-1.426,0.32],[42.35,20.35,-1.376,0.512],[42.41,20.09,-1.308,0.556],[42.49,19.83,-1.26,0.364],[42.58,19.58,-1.235,0.172],[42.67,19.32,-1.231,-0.02],[42.76,19.07,-1.246,-0.212],[42.84,18.81,-1.283,-0.404],[42.91,18.55,-1.327,-0.34],[42.97,18.29,-1.35,-0.148],[43.03,18.02,-1.352,0.044],[43.09,17.76,-1.334,0.236],[43.16,17.5,-1.294,0.428],[43.24,17.24,-1.229,0.62],[43.34,16.99,-1.155,0.62],[43.47,16.75,-1.081,0.62],[43.6,16.52,-1.007,0.62],[43.76,16.3,-0.933,0.62],[43.93,16.09,-0.877,0.428],[44.11,15.88,-0.845,0.236],[44.29,15.68,-0.827,0.172],[44.47,15.49,-0.802,0.3],[44.67,15.3,-0.754,0.492],[44.87,15.12,-0.683,0.62],[45.09,14.96,-0.609,0.62],[45.32,14.82,-0.535,0.62],[45.56,14.7,-0.47,0.492],[45.8,14.58,-0.414,0.428],[46.05,14.48,-0.382,0.236],[46.3,14.38,-0.371,0.044],[46.55,14.28,-0.366,0.108],[46.81,14.19,-0.362,-0.02],[47.06,14.09,-0.377,-0.212],[47.31,13.99,-0.386,-0.02],[47.56,13.89,-0.375,0.172],[47.81,13.79,-0.342,0.364],[48.07,13.71,-0.287,0.556],[48.33,13.65,-0.231,0.428],[48.6,13.59,-0.194,0.364],[48.86,13.55,-0.138,0.556],[49.13,13.52,-0.082,0.428],[49.4,13.51,-0.037,0.364],[49.67,13.5,-0.012,0.172],[49.94,13.5,-0.001,0.044],[50.21,13.5,-0.001,-0.02],[50.48,13.5,-0.001,-0.02],[50.75,13.5,0,-0.02],[51.02,13.5,0,-0.02]],"ngIn":[[101.6,8,0,0],[101.39,8,-0.005,0.128],[101.18,8,-0.026,0.32],[100.97,8.02,-0.065,0.512],[100.76,8.04,-0.115,0.512],[100.55,8.07,-0.161,0.576],[100.35,8.11,-0.211,0.492],[100.14,8.16,-0.264,0.556],[99.94,8.22,-0.301,0.364],[99.74,8.28,-0.328,0.364],[99.55,8.36,-0.371,0.556],[99.35,8.44,-0.408,0.364],[99.16,8.53,-0.447,0.492],[98.98,8.62,-0.5,0.556],[98.8,8.73,-0.548,0.556],[98.62,8.85,-0.603,0.62],[98.45,8.97,-0.653,0.492],[98.29,9.1,-0.684,0.3],[98.13,9.24,-0.698,0.108],[97.97,9.37,-0.697,-0.084],[97.8,9.51,-0.679,-0.276],[97.64,9.63,-0.645,-0.468],[97.47,9.76,-0.61,-0.34],[97.29,9.87,-0.593,-0.148],[97.12,9.99,-0.575,-0.276],[96.94,10.1,-0.552,-0.212],[96.76,10.21,-0.545,-0.02],[96.58,10.32,-0.533,-0.212],[96.4,10.42,-0.505,-0.404],[96.21,10.52,-0.457,-0.596],[96.02,10.6,-0.416,-0.404],[95.83,10.68,-0.379,-0.404],[95.63,10.76,-0.332,-0.596],[95.43,10.82,-0.277,-0.556],[95.22,10.87,-0.238,-0.428],[95.02,10.91,-0.196,-0.492],[94.81,10.95,-0.141,-0.62],[94.6,10.97,-0.084,-0.62],[94.39,10.98,-0.028,-0.62],[94.32,10.98,-0.009,-0.62]],"ngOut":[[94.32,10.98,-0.009,0],[94.59,10.97,-0.022,-0.192],[94.86,10.96,-0.057,-0.384],[95.13,10.94,-0.115,-0.576],[95.4,10.89,-0.18,-0.492],[95.66,10.84,-0.23,-0.492],[95.92,10.76,-0.301,-0.62],[96.17,10.67,-0.357,-0.428],[96.43,10.57,-0.389,-0.236],[96.67,10.47,-0.401,-0.044],[96.92,10.36,-0.392,0.148],[97.17,10.27,-0.362,0.34],[97.43,10.18,-0.321,0.34],[97.69,10.1,-0.298,0.148],[97.95,10.02,-0.296,-0.044],[98.2,9.94,-0.314,-0.236],[98.46,9.85,-0.354,-0.428],[98.71,9.74,-0.412,-0.556],[98.95,9.63,-0.46,-0.364],[99.19,9.5,-0.485,-0.172],[99.43,9.38,-0.49,0.02],[99.67,9.25,-0.481,0.148],[99.91,9.13,-0.451,0.34],[100.16,9.02,-0.417,0.34],[100.4,8.91,-0.385,0.276],[100.66,8.82,-0.343,0.404],[100.91,8.73,-0.314,0.212],[101.17,8.65,-0.289,0.212],[101.43,8.58,-0.255,0.34],[101.69,8.52,-0.223,0.276],[101.96,8.46,-0.194,0.276],[102.22,8.42,-0.171,0.148],[102.49,8.37,-0.169,-0.044],[102.76,8.32,-0.183,-0.108],[103.02,8.27,-0.183,0.02],[103.29,8.23,-0.181,0.02],[103.55,8.18,-0.176,0.084],[103.82,8.13,-0.154,0.276],[104.09,8.1,-0.109,0.468],[104.36,8.08,-0.051,0.468],[104.63,8.08,-0.001,0.468]]};
 function buildAutoPath() {
   const route = autoRoute();
   const between = (from, to) => route.slice(nearestIdx(route, from), nearestIdx(route, to) + 1);
@@ -2505,12 +2561,12 @@ function autoScript(P, auto) {
   drive('Tình huống nguy hiểm: còi hú, phanh dừng ngay', stopBefore(53, 62), 2.4, { stop: true, fn: (d) => { d.hazard = true; d.hazardText = 'Còi hú: tình huống nguy hiểm'; sound('siren'); render(); } });
   act('Bật đèn khẩn cấp trong 5 giây', (d) => { d.hazardOn = true; }, 3.6);
   act('Hết còi, nghe tiếng tút: tắt đèn khẩn cấp rồi đi tiếp', (d) => { sound('tut'); d.hazardOn = false; d.hazard = false; render(); }, 1.2);
-  drive('Đi quá khu ghép dọc số 2 rồi dừng', m[1], 1.8, { stop: true });
+  drive('Rẽ phải vào khu ghép xe dọc, qua vạch vàng, đi quá chuồng số 2 rồi dừng', m[1], 1.8, { stop: true });
   act(manual ? 'Đạp côn, vào số lùi R' : 'Chuyển cần số sang R', (d) => { d.gear = 'R'; if (manual) d.clutch = 1; });
   drive('Lùi vào chuồng ghép dọc, đánh lái hết về phía chuồng', m[2] - 1, 0.9, { stop: true });
   act('Cả xe trong chuồng: dừng, chờ tiếng tút', (d) => { sound('tut'); }, 1.6);
   act(manual ? 'Vào số 1' : 'Chuyển cần số sang D', (d) => { d.gear = manual ? '1' : 'D'; });
-  drive('Tiến ra khỏi khu, trả lái về đường', m[3], 1.2);
+  drive('Tiến ra, qua vạch kết thúc bài, nhập về làn phải đường chính', m[3], 1.2);
   drive('Đi quá khu ghép ngang số 2 rồi dừng', m[4], 1.8, { stop: true });
   act(manual ? 'Vào số lùi R' : 'Chuyển cần số sang R', (d) => { d.gear = 'R'; });
   drive('Lùi chéo vào chuồng ghép ngang, đánh lái phải rồi trả trái', m[5] - 1, 0.8, { stop: true });
@@ -2566,8 +2622,8 @@ function autopilotStep(d, dt) {
   if (!auto) d.clutch = d.v < 0.9 && st.stop && remain < 2 ? 1 : d.v < 1.5 ? 0.4 : 0;
   d.pedalGas = d.v < target - 0.2 ? 0.35 : 0; d.pedalBrake = st.stop && remain < 3 ? 0.5 : 0;
   d.rpm = Math.round(800 + d.v * 3.6 * (RATIO[d.gear] ?? 60) * 0.6);
-  const next = EXERCISES[d.ex]; const start = next && EX_START[next.no];
-  if (start && Math.hypot(d.car[0] - start[0], d.car[1] - start[1]) < 4 && d.ex < 11) { d.ex += 1; speak('enter', { no: next.no }); render(); }
+  const next = EXERCISES[d.ex]; frontStep(d);
+  if (next && lineHit(d, next.no) && d.ex < 11) { d.ex += 1; speak('enter', { no: next.no }); render(); }
   if (d.idx >= st.to - 0.01) { d.step += 1; d.stepT = 0; d.v = st.stop ? 0 : d.v; if (d.step >= d.steps.length) { d.autoDone = true; render(); } }
 }
 function tick(now) {
@@ -2589,10 +2645,11 @@ function tick(now) {
   if (d.tutorial) tutorialStep(d);
   else {
     const next = EXERCISES[d.ex];
-    const start = next && EX_START[next.no];
-    if (!d.exercise && start && Math.hypot(d.car[0] - start[0], d.car[1] - start[1]) < 4) { d.ex += 1; d.exStart = d.t; Object.assign(d, { stopDone: false, stopPos: null, parked: false, still: 0, exDone: false }); d.toast = null; d.toast = `${VOICE.next.replace('{name}', VOICE.names[next.no])}`; d.info = true; render(); speak('enter', { no: next.no }); }
+    frontStep(d);
+    if (!d.exercise && next && !lineHit(d, next.no) && Object.keys(YELLOW).some((no) => +no > next.no && lineHit(d, +no))) penalize(d, 'Không đúng trình tự bài', null, 0);
+    if (!d.exercise && next && lineHit(d, next.no)) { d.ex += 1; d.exStart = d.t; Object.assign(d, { stopDone: false, stopPos: null, parked: false, still: 0, exDone: false }); d.toast = null; d.toast = `${VOICE.next.replace('{name}', VOICE.names[next.no])}`; d.info = true; render(); speak('enter', { no: next.no }); }
     scorePlay(d, dt, auto, p);
-    if (d.exercise && !d.over && EXERCISES[d.ex] && Math.hypot(d.car[0] - EX_START[d.ex + 1][0], d.car[1] - EX_START[d.ex + 1][1]) < 4) finishPlay(d);
+    if (d.exercise && !d.over && EXERCISES[d.ex] && lineHit(d, d.ex + 1)) finishPlay(d);
     if (d.suspended && !document.getElementById('dlg').open) render();
   }
   draw3d();

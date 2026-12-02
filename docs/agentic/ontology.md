@@ -70,7 +70,11 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Sân sát hạch | `course.json`, `Course` | Hình học của sân (mét): làn, bó vỉa, vùng và vạch của từng bài, vị trí tình huống nguy hiểm, xe sát hạch. |
 | Chuồng, Chuồng thi | `Exercise.bays`, `Exercise.examBay` | Một ô đỗ của bài ghép xe; chuồng thi là ô có cảm biến được chấm. |
 | Nơi đỗ | `Exercise.bays` | Các chuồng của bài 7, 8, bên phải làn theo chiều xe chạy; chuồng thi là `examBay`. |
-| Khu ghép xe | `Exercise.zone` | Vùng của bài ghép xe (chuồng và khoảng sân trước chuồng, hay cả hốc ghép ngang) để xét *cả thân xe trong khu ghép*. |
+| Khu ghép xe | `Exercise.zone` | Vùng của bài ghép xe (khu ghép dọc cùng các chuồng của nó, hay cả hốc ghép ngang) để xét *cả thân xe trong khu ghép*. |
+| Khu ghép dọc | `Exercise.backup` (bài 7) | Làn cụt có bó vỉa, tách khỏi đường chính, các chuồng ghép dọc mở ra bên phải; xe rẽ vào qua vạch vàng, ra qua vạch kết thúc bài. |
+| Vạch vàng | `Exercise.lines.start` | Vạch vàng ngang đường ở chỗ vào bài 2 tới 10; mũi xe qua vạch là vào bài. Theo sân TP.HCM, không có trong QCVN. |
+| Đường hai làn | `Lane.laneCount` | Đường nối các bài: hai làn cùng chiều, vạch phân làn đứt nét; xe thi đi làn phải. |
+| Đường chính | `Course.branches` | Đoạn đường hai làn không nằm trên tuyến thi, như đoạn chạy ngoài khu ghép dọc; đi theo nó là bỏ bài. |
 | Góc cua | `CORNERS`, `Course.lanes` | Cung nối các bài; Thông tư 108 đòi xi nhan khi rẽ ở đây. |
 | Giới hạn thời gian của bài | `limitSeconds` | 2 phút ở bài 4, 6, 7, 8, 10 (đếm trong vùng bài), 20 giây ở bài 1 và 5, 30 giây ở bài 3. |
 | Vạch cuối ngã tư | `Exercise.lines.exit` (bài 5) | Vạch phía bên kia ngã tư; bài 5 tính 20 và 30 giây từ đèn xanh tới lúc mũi xe qua vạch này. |

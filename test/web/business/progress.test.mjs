@@ -12,7 +12,7 @@ const QUESTIONS = [
   { id: 2, chapter: 1, options: ['a', 'b', 'c'], answer: 2, critical: false },
   { id: 3, chapter: 1, options: ['a', 'b'], answer: 1, critical: false },
 ];
-const MODULE = { id: 'm', rules: [CURRENT, NEXT], questions: QUESTIONS };
+const MODULE = { id: 'm', rules: [CURRENT, NEXT], chapters: [{ id: 1, name: 'Một', short: '1' }], questions: QUESTIONS };
 
 function setup(entries) {
   const clock = { t: NOW };
@@ -127,12 +127,31 @@ test('starting again while time is left discards the old exam without a history 
   assert.equal(progress.history(MODULE).length, 0);
 });
 
-test('clearHistory and theme', () => {
-  const { progress } = setup();
+test('practise records drill answers in the bank only, and weak reads exams and drills together', () => {
+  const { progress, backend, clock } = setup({ 'lms:m:drill': '"x"', 'lms:m:history': JSON.stringify([{ at: 1, exam: { rule: 'gone', ids: [1], criticalIds: [], answers: {} } }]) });
+  assert.deepEqual(progress.weak(MODULE).questions, []);
   progress.start(MODULE);
   progress.submit(MODULE);
+  assert.deepEqual(progress.weak(MODULE).questions.map((row) => row.question.id).sort(), [1, 2, 3]);
+  assert.equal(progress.practise(MODULE, 9, 1), null);
+  assert.equal(progress.practise(MODULE, 2, 0), null);
+  assert.equal(progress.practise(MODULE, 2, 4), null);
+  clock.t += 1;
+  assert.deepEqual(progress.practise(MODULE, 2, 1), { right: false });
+  clock.t += 1;
+  assert.deepEqual(progress.practise(MODULE, 2, 2), { right: true });
+  assert.deepEqual(stored(backend, 'drill'), [{ id: 2, chosen: 1, at: NOW + 1 }, { id: 2, chosen: 2, at: NOW + 2 }]);
+  assert.equal(progress.weak(MODULE).questions.find((row) => row.question.id === 2).seen, 3);
+});
+
+test('clearHistory, which also drops drills, and theme', () => {
+  const { progress, backend } = setup();
+  progress.start(MODULE);
+  progress.submit(MODULE);
+  progress.practise(MODULE, 1, 1);
   progress.clearHistory(MODULE);
   assert.deepEqual(progress.history(MODULE), []);
+  assert.equal(backend.getItem('lms:m:drill'), null);
   assert.equal(progress.theme(), null);
   assert.equal(progress.theme('light'), 'light');
   assert.equal(progress.theme(), 'light');

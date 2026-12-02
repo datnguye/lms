@@ -88,6 +88,10 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .option input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--accent-fill); flex: none; }
 .option.chosen { border-color: var(--accent); background: var(--sel); }
 .option.right { border-color: var(--ok); }
+button.option.drill { width: 100%; text-align: left; font: inherit; color: inherit; min-height: 44px; }
+.rate { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.rate-bar { width: 80px; height: 8px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line-strong); overflow: hidden; }
+.rate-bar i { display: block; height: 100%; background: var(--bad); }
 .option.wrong { border-color: var(--bad); }
 .option .key { font-weight: 800; min-width: 1.2em; }
 .option .verdict { margin-left: auto; font-weight: 700; font-size: .85rem; white-space: nowrap; }
@@ -331,6 +335,9 @@ const SCENARIOS = [
   ['study', 'Ôn tập theo chương'],
   ['study-critical', 'Ôn câu điểm liệt'],
   ['share', 'Chia sẻ ảnh kết quả'],
+  ['weak', 'Câu hay sai'],
+  ['weak-drilled', 'Câu hay sai: vừa luyện lại'],
+  ['weak-empty', 'Câu hay sai: chưa thi lần nào'],
 ];
 const ICON = {
   camera: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
@@ -406,6 +413,14 @@ function fakeHistory(m) {
   ];
 }
 
+function fakeWeak(m) {
+  const ids = drawExam(m, m.rules[0], seeded(11)).ids.filter((id) => !qById(m, id).critical).slice(0, 6).concat(m.questions.find((q) => q.critical).id);
+  const counts = [[3, 3], [3, 4], [2, 2], [2, 3], [2, 5], [1, 1], [1, 2]];
+  const rows = ids.map((id, i) => { const q = qById(m, id); return { q, wrong: counts[i][0], seen: counts[i][1], last: i === 2 ? null : (q.answer % q.options.length) + 1 }; });
+  const chapters = m.chapters.map((c, i) => ({ c, seen: [96, 18, 22, 140, 51, 80][i] ?? 30, wrong: [9, 4, 2, 31, 6, 15][i] ?? 3 }));
+  return { rows, chapters, critical: { seen: 60, wrong: 3 }, mastered: 4 };
+}
+
 function scenario(name) {
   const m = MODULES[0];
   S.ads = name.startsWith('ads') || name === 'privacy'; S.consent = name === 'ads-module' || name === 'ads-study' ? 'standard' : null; S.scenario = name; S.today = name === 'module-after-change' ? '2027-03-02' : '2026-12-01'; S.pick = {}; S.exam = null; S.history = []; S.study = { reveal: new Set(), onlyWrong: false };
@@ -417,10 +432,14 @@ function scenario(name) {
     exam: `#/m/${m.id}/exam`, 'exam-image': `#/m/${m.id}/exam`, 'exam-time-low': `#/m/${m.id}/exam`, 'exam-confirm': `#/m/${m.id}/exam`,
     'result-pass': `#/m/${m.id}/result`, 'result-fail-score': `#/m/${m.id}/result`, 'result-fail-critical': `#/m/${m.id}/result`,
     'ads-consent': '#/', 'ads-module': `#/m/${m.id}`, 'ads-study': `#/m/${m.id}/study/${m.chapters[0].id}`, privacy: '#/privacy',
+    weak: `#/m/${m.id}/weak`, 'weak-drilled': `#/m/${m.id}/weak`, 'weak-empty': `#/m/${m.id}/weak`,
     review: `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
   };
   S.route = routes[name];
-  if (!['module-empty', 'catalog', 'ads-consent', 'privacy'].includes(name)) S.history = fakeHistory(m);
+  if (!['module-empty', 'catalog', 'ads-consent', 'privacy', 'weak-empty'].includes(name)) S.history = fakeHistory(m);
+  S.weak = fakeWeak(m);
+  S.drill = {};
+  if (name === 'weak-drilled') { const [a, b] = S.weak.rows; S.drill[a.q.id] = { chosen: a.q.answer, streak: 2 }; S.drill[b.q.id] = { chosen: (b.q.answer % b.q.options.length) + 1, streak: 0 }; }
   if (name.startsWith('exam')) {
     S.exam = exam;
     exam.ids.slice(0, 11).forEach((id, i) => { if (i !== 4) exam.answers[id] = qById(m, id).answer; });
@@ -527,6 +546,8 @@ function moduleView(m) {
       <section class="panel" aria-labelledby="h-hist"><h2 id="h-hist">Lịch sử thi</h2>${history}</section>
     </div>
     ${guideHtml(m, rule)}
+    <section class="panel weak-card" style="margin-top:16px" aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>
+      ${S.history.length ? `<p><b>${S.weak.rows.length} câu</b> bạn hay sai · ${S.weak.mastered} câu đã thuộc. Một câu thuộc khi 2 lần trả lời gần nhất đều đúng.</p><div class="row"><a class="btn primary" href="#/m/${m.id}/weak">Luyện câu hay sai</a></div>` : '<p class="muted">Phân tích câu hay sai có sau bài thi đầu tiên.</p>'}</section>
     <section class="panel" style="margin-top:16px" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>
       <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Số câu</th><th class="num hide-sm">Trong đề</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${m.chapters.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${m.questions.filter((q) => q.chapter === c.id).length}</td><td class="num hide-sm">${rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—'}</td><td><a href="#/m/${m.id}/study/${c.id}" aria-label="Ôn ${esc(c.name)}">Ôn tập</a></td></tr>`).join('')}
@@ -610,6 +631,7 @@ function resultView(m) {
       ${wrong.length ? `<div class="table-wrap"><table><thead><tr><th class="num">Câu</th><th>Nội dung</th><th class="num">Bạn chọn</th><th class="num">Đáp án</th></tr></thead><tbody>${wrong.map((x) => `
         <tr><td class="num"><a class="wrong-link" href="#/m/${m.id}/review" data-review="${e.ids.indexOf(x.q.id)}">${e.ids.indexOf(x.q.id) + 1}</a></td><td>${e.criticalIds.includes(x.q.id) ? '<span class="tag crit">⚠ Điểm liệt</span> ' : ''}${esc(x.q.text.slice(0, 110))}${x.q.text.length > 110 ? '…' : ''}</td><td class="num">${x.chosen ?? '—'}</td><td class="num">${x.q.answer}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="muted">Không sai câu nào.</p>'}
+      ${wrong.length ? `<div class="row" style="margin-top:12px"><a class="btn" href="#/m/${m.id}/weak">Ôn lại các câu sai</a></div>` : ''}
     </section></div>`;
 }
 
@@ -645,6 +667,28 @@ function reviewMove(step) {
   render(); document.getElementById(step < 0 ? 'rv-prev' : 'rv-next')?.focus();
 }
 
+function weakView(m) {
+  if (!S.history.length) return `<h1>Câu hay sai · ${esc(m.short)}</h1><div class="empty">Chưa có bài thi nào. Phân tích câu hay sai có sau bài thi đầu tiên. <a href="#/m/${m.id}">Về module</a></div>`;
+  const { rows, chapters, critical } = S.weak;
+  const rate = (t) => (t.seen ? Math.round((t.wrong / t.seen) * 100) : null);
+  const bar = (t) => (t.seen ? `<span class="rate"><span class="rate-bar" aria-hidden="true"><i style="width:${rate(t)}%"></i></span>${rate(t)}%</span>` : '—');
+  const line = (name, t, href, label) => `<tr><td>${name}</td><td class="num">${t.seen || '—'}</td><td class="num">${t.seen ? t.wrong : '—'}</td><td>${bar(t)}</td><td><a href="${href}" aria-label="${label}">Ôn tập</a></td></tr>`;
+  return `<h1>Câu hay sai · ${esc(m.short)}</h1>
+    <p class="muted">Từ ${S.history.length} bài thi đã lưu trên trình duyệt này và các lần luyện ở đây. Một câu <b>thuộc</b> khi 2 lần trả lời gần nhất đều đúng.</p>
+    <section class="panel" aria-labelledby="h-chap"><h2 id="h-chap">Sai theo chương</h2>
+      <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Làm</th><th class="num">Sai</th><th>Tỉ lệ sai</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
+      ${chapters.map(({ c, ...t }) => line(esc(c.short), t, `#/m/${m.id}/study/${c.id}`, `Ôn ${esc(c.name)}`)).join('')}${line('<span class="tag crit">⚠ Câu điểm liệt</span>', critical, `#/m/${m.id}/study/critical`, 'Ôn câu điểm liệt')}
+      </tbody></table></div></section>
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-weaklist"><div class="row"><h2 id="h-weaklist" style="margin:0">Câu hay sai (${rows.length})</h2><button id="drill-reset" style="margin-left:auto">Làm lại từ đầu</button></div>
+      <p class="muted" style="margin:6px 0 12px">Bấm một đáp án để luyện lại; đáp án đúng hiện ngay.</p>
+      ${rows.length ? `<ol class="study-list weak-list">${rows.map(({ q, wrong, seen, last }) => {
+        const done = S.drill[q.id];
+        const verdict = done ? (done.chosen === q.answer ? (done.streak >= 2 ? '<span class="tag ok">✓ Đã thuộc</span>' : '<span class="tag ok">✓ Đúng</span>') : `<span class="tag bad">✕ Sai, đáp án đúng là ${q.answer}</span>`) : '';
+        return `<li><div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span><span class="tag bad">Sai ${wrong}/${seen} lần</span>${q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="muted">${last ? `Lần trước bạn chọn ${last}` : 'Lần trước bạn bỏ trống'}</span>${verdict}</div>
+          ${questionHtml(m, q, '')}${done ? optionsHtml(m, q, done.chosen, 'review') : `<fieldset class="options"><legend class="sr-only">Luyện lại câu ${q.id}</legend>${q.options.map((o, i) => `<button class="option drill" data-drill="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(o)}</span></button>`).join('')}</fieldset>`}</li>`;
+      }).join('')}</ol>` : '<p>✓ Bạn đã thuộc mọi câu từng sai.</p>'}</section>`;
+}
+
 function studyView(m, key) {
   const critical = key === 'critical';
   const chapter = m.chapters.find((c) => String(c.id) === key);
@@ -670,7 +714,7 @@ function render() {
   else {
     const m = mod(parts[1]);
     if (!m) body = `<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>`;
-    else body = { undefined: moduleView, exam: examView, result: resultView, review: reviewView, study: (mm) => studyView(mm, parts[3]) }[parts[2]]?.(m) ?? moduleView(m);
+    else body = { undefined: moduleView, exam: examView, result: resultView, review: reviewView, weak: weakView, study: (mm) => studyView(mm, parts[3]) }[parts[2]]?.(m) ?? moduleView(m);
   }
   document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) || (parts[2] === 'review' && S.exam?.submitted) ? 'exam-page' : ''}">${consentBar()}${body}</main>`;
   if (S.scenario === 'share' && !document.getElementById('dlg').open) openShare(MODULES[0]);
@@ -802,6 +846,8 @@ document.addEventListener('click', (ev) => {
   else if (t.id === 'rv-prev') reviewMove(-1);
   else if (t.id === 'rv-next') reviewMove(1);
   else if (t.id === 'only-wrong') { S.study.onlyWrong = !S.study.onlyWrong; render(); document.getElementById('only-wrong').focus(); }
+  else if (t.dataset.drill) { const q = qById(m, Number(t.dataset.drill)); const chosen = Number(t.dataset.n); const prev = S.drill[q.id]; S.drill[q.id] = { chosen, streak: chosen === q.answer ? (prev?.streak ?? 0) + 1 : 0 }; custom(); render(); document.querySelector(`#qt-${q.id}`)?.closest('li')?.querySelector('.tag')?.scrollIntoView({ block: 'nearest' }); announce(chosen === q.answer ? 'Đúng' : `Sai, đáp án đúng là ${q.answer}`); }
+  else if (t.id === 'drill-reset') { S.drill = {}; custom(); render(); document.getElementById('drill-reset').focus(); }
   else if (t.dataset.reveal) { const id = Number(t.dataset.reveal); S.study.reveal.has(id) ? S.study.reveal.delete(id) : S.study.reveal.add(id); render(); document.querySelector(`[data-reveal="${id}"]`).focus(); }
   else if (t.id === 'reveal-all') { const key = S.route.split('/').pop(); S.study.reveal = S.study.reveal.size ? new Set() : new Set(mod(S.route.split('/')[2]).questions.filter((q) => (key === 'critical' ? q.critical : String(q.chapter) === key)).map((q) => q.id)); render(); document.getElementById('reveal-all').focus(); }
   else if (t.id === 'clear-history') {

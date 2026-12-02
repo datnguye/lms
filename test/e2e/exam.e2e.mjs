@@ -384,18 +384,23 @@ test('with ads configured, nothing from Google loads before a choice and the bar
   assert.deepEqual(page.errors, []);
 });
 
-test('standard ads load non-personalized, one slot per page visit, none on the exam', async () => {
+test('standard ads load non-personalized, only on content pages, one slot per page visit, none on the exam', async () => {
   const page = await adsPage();
   await page.click('[data-consent="standard"]');
-  await page.waitForSelector('.ad-slot ins[data-ad-slot="111"]');
   assert.equal(await page.isVisible('.consent-bar'), false);
+  assert.equal(await page.locator('.ad-slot').count(), 0, 'the catalog is navigation, no ad there');
+  await page.click('a.btn.primary');
+  await page.waitForSelector('.ad-slot ins[data-ad-slot="222"]');
+  assert.ok(await page.isVisible('.guide'), 'the module page carries the exam guide');
   assert.equal(await page.evaluate(() => window.adsbygoogle.requestNonPersonalizedAds), 1);
   assert.equal(page.google.length, 1);
   const pushes = await page.evaluate(() => window.adsbygoogle.length);
   await page.click('#theme');
   assert.equal(await page.evaluate(() => window.adsbygoogle.length), pushes, 'a re-render must not request again');
-  await page.click('a.btn.primary');
-  await page.waitForSelector('.ad-slot ins[data-ad-slot="222"]');
+  await page.evaluate(() => { location.hash = '#/m/b/study/99'; });
+  await page.waitForSelector('.empty');
+  assert.equal(await page.locator('.ad-slot').count(), 0, 'no ad on an empty state');
+  await page.evaluate(() => { location.hash = '#/m/b'; });
   await page.click('#start-exam');
   await page.waitForSelector('.q-text');
   assert.equal(await page.locator('.ad-slot').count(), 0);
@@ -406,6 +411,7 @@ test('standard ads load non-personalized, one slot per page visit, none on the e
 test('refusing after accepting reloads the page and leaves no Google script', async () => {
   const page = await adsPage();
   await page.click('[data-consent="personalized"]');
+  await page.click('a.btn.primary');
   await page.waitForSelector('.ad-slot');
   assert.equal(await page.evaluate(() => window.adsbygoogle.requestNonPersonalizedAds), 0);
   await page.click('#ads-settings');

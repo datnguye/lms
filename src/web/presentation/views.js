@@ -91,6 +91,20 @@ function historyHtml(ctx, m) {
       <div class="row" style="margin-top:12px"><button id="clear-history">Xóa lịch sử</button></div>`;
 }
 
+/** A short guide to the theory exam, written from the module's own rule so it stays true when the rule changes. */
+function guideHtml(m, rule) {
+  const critical = m.questions.filter((q) => q.critical).length;
+  const parts = rule.draw ? rule.draw.map((d) => (d.from === 'critical' ? `${d.count} câu điểm liệt` : `${d.count} câu ${esc(m.chapters.find((c) => c.id === d.chapter)?.short ?? '')}`)) : [];
+  return `<section class="panel guide" style="margin-top:16px" aria-labelledby="h-guide"><h2 id="h-guide">Cách thi lý thuyết ${esc(m.short)}</h2>
+    <p>Đề gồm <b>${rule.questions} câu</b> rút ngẫu nhiên từ bộ ${m.questions.length} câu hỏi chính thức${parts.length ? ` (${parts.join(', ')})` : ''}, làm trong <b>${rule.minutes} phút</b> trên máy tính ở trung tâm sát hạch. Đúng từ <b>${rule.passMark} câu</b> trở lên là đạt${rule.criticalFails ? `; sai bất kỳ câu điểm liệt nào là trượt, dù đủ điểm` : ''}.</p>
+    <ul>
+      <li><b>Ôn theo chương trước, thi thử sau.</b> Mỗi chương trong bảng dưới mở toàn bộ câu kèm đáp án; đọc hết một lượt rồi mới làm đề, để đề thi thử đo đúng chỗ còn yếu.</li>
+      ${critical && rule.criticalFails ? `<li><b>Học thuộc ${critical} câu điểm liệt.</b> Phần lớn là các hành vi bị nghiêm cấm (đua xe trái phép, lái xe khi có nồng độ cồn, giao xe cho người không đủ điều kiện…); một câu sai là hỏng cả bài.</li>` : ''}
+      <li><b>Xem lại câu sai sau mỗi đề.</b> Mở bài trong <b>Lịch sử thi</b>, lọc <b>Chỉ câu sai</b>, đọc lại đáp án đúng; câu sai nhiều lần là câu cần ôn kỹ nhất.</li>
+      <li><b>Canh giờ.</b> Trung bình khoảng ${Math.round((rule.minutes * 60) / rule.questions)} giây mỗi câu; câu chưa chắc thì đánh dấu ⚑, làm hết đề rồi quay lại.</li>
+    </ul></section>`;
+}
+
 export function moduleView(ctx, m) {
   const { progress } = ctx;
   const today = progress.today();
@@ -117,6 +131,7 @@ export function moduleView(ctx, m) {
         <div class="row">${start}</div></section>
       <section class="panel" aria-labelledby="h-hist"><h2 id="h-hist">Lịch sử thi</h2>${historyHtml(ctx, m)}</section>
     </div>
+    ${guideHtml(m, rule)}
     <section class="panel" style="margin-top:16px" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>
       <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Số câu</th><th class="num hide-sm">Trong đề</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${m.chapters.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${m.questions.filter((q) => q.chapter === c.id).length}</td><td class="num hide-sm">${rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—'}</td><td><a href="#/m/${m.id}/study/${c.id}" aria-label="Ôn ${esc(c.name)}">Ôn tập</a></td></tr>`).join('')}

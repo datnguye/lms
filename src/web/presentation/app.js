@@ -93,7 +93,8 @@ function render() {
   else if (page === 'study') body = studyView(ctx, m, arg);
   else body = moduleView(ctx, m);
   const fitted = m && ((page === 'exam' && progress.running(m)) || (onReview() && progress.attempt(m, arg)));
-  const kind = pageOf();
+  const empty = top === 'm' && (!m || (page === 'study' && !studyQuestions(m, arg).length));
+  const kind = empty ? 'empty' : pageOf();
   const bar = showConsentBar(kind, ctx.catalog.ads, consent.choice(), ui.adSettings) ? consentBar() : '';
   $('app').innerHTML = `${header(ctx, m)}<main id="main" tabindex="-1" class="${fitted ? 'exam-page' : ''}">${bar}${body}</main>`;
   syncTail(kind);

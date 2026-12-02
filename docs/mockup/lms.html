@@ -270,6 +270,9 @@ button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit
   .exam-page:has(.exam-bar #submit) .q-actions button { padding: 0; justify-content: center; min-width: 44px; }
   .exam-page .q-body .q-img { max-height: calc(20vh * var(--fit)); }
 }
+.intro ul, .guide ul { margin: 8px 0 0; padding-left: 20px; }
+.intro li, .guide li { margin: 6px 0; }
+.guide p { margin: 0; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
@@ -311,8 +314,8 @@ const IMG = (m, file) => `${window.LMS_DATA_BASE}${m.id}/images/${file}`;
 const SCENARIOS = [
   ['catalog', 'Danh mục'],
   ['ads-consent', 'Quảng cáo: thanh hỏi ý'],
-  ['ads-catalog', 'Quảng cáo: danh mục (thông thường)'],
-  ['ads-result', 'Quảng cáo: trang kết quả'],
+  ['ads-module', 'Quảng cáo: trang module'],
+  ['ads-study', 'Quảng cáo: ôn tập'],
   ['privacy', 'Quyền riêng tư'],
   ['module', 'Module, có lịch sử'],
   ['module-empty', 'Module, chưa thi lần nào'],
@@ -405,7 +408,7 @@ function fakeHistory(m) {
 
 function scenario(name) {
   const m = MODULES[0];
-  S.ads = name.startsWith('ads') || name === 'privacy'; S.consent = name === 'ads-catalog' || name === 'ads-result' ? 'standard' : null; S.scenario = name; S.today = name === 'module-after-change' ? '2027-03-02' : '2026-12-01'; S.pick = {}; S.exam = null; S.history = []; S.study = { reveal: new Set(), onlyWrong: false };
+  S.ads = name.startsWith('ads') || name === 'privacy'; S.consent = name === 'ads-module' || name === 'ads-study' ? 'standard' : null; S.scenario = name; S.today = name === 'module-after-change' ? '2027-03-02' : '2026-12-01'; S.pick = {}; S.exam = null; S.history = []; S.study = { reveal: new Set(), onlyWrong: false };
   if (!m) { S.route = '#/'; return; }
   const exam = drawExam(m, m.rules[0], seeded(7));
   const imageAt = exam.ids.findIndex((id) => qById(m, id).image);
@@ -413,11 +416,11 @@ function scenario(name) {
     catalog: '#/', module: `#/m/${m.id}`, 'module-empty': `#/m/${m.id}`, 'module-after-change': `#/m/${m.id}`,
     exam: `#/m/${m.id}/exam`, 'exam-image': `#/m/${m.id}/exam`, 'exam-time-low': `#/m/${m.id}/exam`, 'exam-confirm': `#/m/${m.id}/exam`,
     'result-pass': `#/m/${m.id}/result`, 'result-fail-score': `#/m/${m.id}/result`, 'result-fail-critical': `#/m/${m.id}/result`,
-    'ads-consent': '#/', 'ads-catalog': '#/', 'ads-result': `#/m/${m.id}/result`, privacy: '#/privacy',
+    'ads-consent': '#/', 'ads-module': `#/m/${m.id}`, 'ads-study': `#/m/${m.id}/study/${m.chapters[0].id}`, privacy: '#/privacy',
     review: `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
   };
   S.route = routes[name];
-  if (!['module-empty', 'catalog', 'ads-consent', 'ads-catalog', 'privacy'].includes(name)) S.history = fakeHistory(m);
+  if (!['module-empty', 'catalog', 'ads-consent', 'privacy'].includes(name)) S.history = fakeHistory(m);
   if (name.startsWith('exam')) {
     S.exam = exam;
     exam.ids.slice(0, 11).forEach((id, i) => { if (i !== 4) exam.answers[id] = qById(m, id).answer; });
@@ -425,7 +428,7 @@ function scenario(name) {
     exam.current = name === 'exam-image' ? Math.max(imageAt, 0) : 11;
     if (name === 'exam-time-low') exam.secondsLeft = 45;
   }
-  if (name.startsWith('result') || name === 'review' || name === 'ads-result') {
+  if (name.startsWith('result') || name === 'review') {
     S.exam = exam;
     fillAnswers(m, exam, name === 'result-fail-score' ? 5 : 2, name === 'result-fail-critical');
     exam.submitted = true;
@@ -481,8 +484,21 @@ function catalogView() {
         <div class="row"><a class="btn primary" href="#/m/${m.id}">Lý thuyết</a><button disabled aria-describedby="sim-note-${m.id}">Sa hình</button><span id="sim-note-${m.id}" class="muted">Mô phỏng sa hình: sắp có</span></div>
       </div>
     </section>`).join('')}</div>
-    ${adSlot()}
     <footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0) · <a href="#/privacy">Quyền riêng tư</a>${S.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''}</footer>`;
+}
+
+/** A short guide to the theory exam, written from the module's own rule so it stays true when the rule changes. */
+function guideHtml(m, rule) {
+  const critical = m.questions.filter((q) => q.critical).length;
+  const parts = rule.draw ? rule.draw.map((d) => (d.from === 'critical' ? `${d.count} câu điểm liệt` : `${d.count} câu ${esc(m.chapters.find((c) => c.id === d.chapter)?.short ?? '')}`)) : [];
+  return `<section class="panel guide" style="margin-top:16px" aria-labelledby="h-guide"><h2 id="h-guide">Cách thi lý thuyết ${esc(m.short)}</h2>
+    <p>Đề gồm <b>${rule.questions} câu</b> rút ngẫu nhiên từ bộ ${m.questions.length} câu hỏi chính thức${parts.length ? ` (${parts.join(', ')})` : ''}, làm trong <b>${rule.minutes} phút</b> trên máy tính ở trung tâm sát hạch. Đúng từ <b>${rule.passMark} câu</b> trở lên là đạt${rule.criticalFails ? `; sai bất kỳ câu điểm liệt nào là trượt, dù đủ điểm` : ''}.</p>
+    <ul>
+      <li><b>Ôn theo chương trước, thi thử sau.</b> Mỗi chương trong bảng dưới mở toàn bộ câu kèm đáp án; đọc hết một lượt rồi mới làm đề, để đề thi thử đo đúng chỗ còn yếu.</li>
+      ${critical && rule.criticalFails ? `<li><b>Học thuộc ${critical} câu điểm liệt.</b> Phần lớn là các hành vi bị nghiêm cấm (đua xe trái phép, lái xe khi có nồng độ cồn, giao xe cho người không đủ điều kiện…); một câu sai là hỏng cả bài.</li>` : ''}
+      <li><b>Xem lại câu sai sau mỗi đề.</b> Mở bài trong <b>Lịch sử thi</b>, lọc <b>Chỉ câu sai</b>, đọc lại đáp án đúng; câu sai nhiều lần là câu cần ôn kỹ nhất.</li>
+      <li><b>Canh giờ.</b> Trung bình khoảng ${Math.round((rule.minutes * 60) / rule.questions)} giây mỗi câu; câu chưa chắc thì đánh dấu ⚑, làm hết đề rồi quay lại.</li>
+    </ul></section>`;
 }
 
 function moduleView(m) {
@@ -510,6 +526,7 @@ function moduleView(m) {
         ${rule.draw ? `<button class="primary" id="start-exam">Thi đề mới${rule.effective > S.today ? ' theo luật mới' : ''}</button>` : `<button class="primary" disabled aria-describedby="no-draw">Thi đề mới</button><p id="no-draw" class="muted" style="margin-top:8px">Cơ quan chưa công bố cấu trúc đề theo ${esc(rule.name)}. Ôn tập vẫn dùng được.</p>`}</section>
       <section class="panel" aria-labelledby="h-hist"><h2 id="h-hist">Lịch sử thi</h2>${history}</section>
     </div>
+    ${guideHtml(m, rule)}
     <section class="panel" style="margin-top:16px" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>
       <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Số câu</th><th class="num hide-sm">Trong đề</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${m.chapters.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${m.questions.filter((q) => q.chapter === c.id).length}</td><td class="num hide-sm">${rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—'}</td><td><a href="#/m/${m.id}/study/${c.id}" aria-label="Ôn ${esc(c.name)}">Ôn tập</a></td></tr>`).join('')}
@@ -593,7 +610,7 @@ function resultView(m) {
       ${wrong.length ? `<div class="table-wrap"><table><thead><tr><th class="num">Câu</th><th>Nội dung</th><th class="num">Bạn chọn</th><th class="num">Đáp án</th></tr></thead><tbody>${wrong.map((x) => `
         <tr><td class="num"><a class="wrong-link" href="#/m/${m.id}/review" data-review="${e.ids.indexOf(x.q.id)}">${e.ids.indexOf(x.q.id) + 1}</a></td><td>${e.criticalIds.includes(x.q.id) ? '<span class="tag crit">⚠ Điểm liệt</span> ' : ''}${esc(x.q.text.slice(0, 110))}${x.q.text.length > 110 ? '…' : ''}</td><td class="num">${x.chosen ?? '—'}</td><td class="num">${x.q.answer}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="muted">Không sai câu nào.</p>'}
-    </section>${adSlot()}</div>`;
+    </section></div>`;
 }
 
 function reviewView(m) {

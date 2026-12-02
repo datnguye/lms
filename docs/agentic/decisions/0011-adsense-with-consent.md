@@ -23,6 +23,8 @@ Có thu nhập mà người học vẫn kiểm soát được. Đổi lại: th�
 
 - *Auto ads* phải luôn tắt trong tài khoản AdSense: script đã tải vẫn ở trong SPA khi người học sang trang thi, và Auto ads sẽ tự đặt quảng cáo ở đó, trái quyết định này. Code không chặn được điều đó.
 
+- Lần duyệt đầu (12/2026) AdSense báo *Google-served ads on screens without publisher-content*. Sửa: ô quảng cáo chỉ còn ở trang module (thêm phần **Cách thi lý thuyết**) và ôn tập; bỏ ở danh mục và trang kết quả (chủ yếu điều hướng), không bao giờ ở trạng thái trống hay lỗi; `index.html` có sẵn đoạn giới thiệu cho máy quét không chạy JavaScript. Sau đó chủ trang gửi yêu cầu duyệt lại trong AdSense.
+
 ## Xem lại khi
 
 AdSense từ chối vì nội dung chép lại, có lưu lượng đáng kể từ EEA, hoặc luật sư kết luận khác về nghĩa vụ đồng ý.

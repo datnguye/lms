@@ -2,7 +2,8 @@
 
 export const CHOICES = ['personalized', 'standard', 'none'];
 const KEY = 'lms:consent';
-const SLOT_PAGES = ['catalog', 'module', 'result', 'study'];
+/** Only pages whose main content is the site's own text (exam guide, question bank); AdSense refuses ads on navigation or score screens. */
+const SLOT_PAGES = ['module', 'study'];
 const FOCUS_PAGES = ['exam', 'review'];
 
 export function createConsent({ storage, now }) {

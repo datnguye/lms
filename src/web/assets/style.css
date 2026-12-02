@@ -279,6 +279,8 @@ button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit
 .c-label { font: 700 3.2px Montserrat, sans-serif; fill: var(--paint); }
 .course-wrap { position: relative; }
 .ex-pin { position: absolute; transform: translate(-50%, -50%); width: 30px; height: 30px; min-height: 30px; padding: 0; justify-content: center; border-radius: 50%; background: var(--panel); border: 2px solid var(--accent); color: var(--text); font-weight: 800; font-size: .85rem; }
+.ex-pin::after { content: ''; position: absolute; inset: -8px; }
+#sim-demo, #demo-tools button, #demo-tools .btn { min-height: 44px; }
 .ex-pin.focus { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 .course-note { font-size: .85rem; margin: 10px 0 0; }
 .haz-key { color: var(--hazard); }
@@ -378,7 +380,8 @@ main.drive-page { flex: 1; min-height: 0; max-width: none; width: 100%; display:
 .pf { position: relative; flex: 1; min-width: 0; height: 64px; border: 1px solid rgb(241 232 220 / .35); border-radius: 6px; display: flex; align-items: flex-end; justify-content: center; }
 .pf i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; border-radius: 0 0 5px 5px; background: rgb(241 232 220 / .25); }
 .pf b { position: relative; font-size: .68rem; padding: 2px 0; white-space: nowrap; letter-spacing: -.02em; }
-.pf.on { border-color: #f1e8dc; } .pf.clutch.on i { background: #4cc3e8; } .pf.brake.on i { background: #e0453a; } .pf.gas.on i { background: #5fbf6a; }
+.pf.on { border-color: #f1e8dc; } .pf.on i { min-height: 18px; } .pf.clutch.on i { background: #4cc3e8; } .pf.brake.on i { background: #b3261e; } .pf.gas.on i { background: #5fbf6a; }
+.pf.clutch.on b, .pf.gas.on b { color: #111; }
 .pf-row { display: flex; gap: 6px; align-items: center; justify-content: center; width: 100%; }
 .pf-gear { font-size: 1.2rem; font-weight: 800; min-width: 30px; text-align: center; border: 1px solid rgb(241 232 220 / .5); border-radius: 6px; }
 .pf-hb { display: inline-flex; gap: 3px; align-items: center; font-size: .7rem; opacity: .45; } .pf-hb.on { opacity: 1; color: #f0b43c; }
@@ -448,7 +451,10 @@ main.drive-page { flex: 1; min-height: 0; max-width: none; width: 100%; display:
   .drive-page .gaps { white-space: normal; text-align: center; border-radius: 10px; font-size: .75rem; }
   .drive-page .tutorial { top: 52px; width: min(320px, 40vw); max-height: calc(100% - 58px); background: rgb(29 25 23 / .9); color: #f1e8dc; --muted: #b9aa9a; --text: #f1e8dc; --panel-2: #28211e; --line: #3b322d; }
   .drive-page .gaps { top: 52px; bottom: auto; }
-  .drive-page .ck-mirror.rear { top: 20%; }
+  .drive-page .ck-mirror.rear { top: 20%; left: var(--mid); }
+  .drive-page .ck-mirror.side { width: 14%; bottom: 24%; }
+  .drive-page .ck-mirror.side.right { right: calc(var(--side) + 6px); }
+  .drive-page .stage:has(.gaps) .toast { top: 96px; }
 }
 @media (orientation: landscape) and (max-width: 760px), (orientation: landscape) and (max-height: 340px) { .drive-page .minimap, .drive-page .hz-light { display: none; } }
 @media (orientation: portrait) and (max-width: 900px), (orientation: portrait) and (pointer: coarse) {
@@ -458,8 +464,8 @@ main.drive-page { flex: 1; min-height: 0; max-width: none; width: 100%; display:
   .drive-page .no3d { top: auto; bottom: 6px; left: 136px; right: 6px; }
   .drive-page .gaps { bottom: auto; top: calc(56px + 42% + 8px); font-size: .75rem; white-space: normal; text-align: center; border-radius: 10px; width: calc(100% - 16px); max-width: none; }
   .drive-page .stage:has(.gaps) .wheel-float { bottom: 6px; }
-  .drive-page .toast { top: auto; bottom: 160px; }
-  .drive-page .hazard-alert { top: calc(56px + 42%); padding-top: 8px; }
+  .drive-page .toast, .drive-page .stage:has(.cockpit) .toast { top: auto; bottom: 160px; }
+  .drive-page .hazard-alert { top: auto; bottom: 8px; left: 136px; right: 6px; padding: 0; }
   .drive-page .hz-light { display: none; }
   .drive-page .ck-mirror.rear { top: auto; bottom: 46%; width: 40%; }
   .drive-page .ck-mirror.side { bottom: 30%; }

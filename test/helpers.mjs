@@ -71,3 +71,10 @@ export function realSimModule() {
   const module = readData('b', 'module.json');
   return { ...module, id: 'b', questions: readData('b', 'questions.json'), course: readData('b', module.simulator.course) };
 }
+
+const readFixture = (name) => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'fixtures', name), 'utf8'));
+
+/** A small module with a simulator, built fresh on every call, so the unit tests never need lms-data: the sample course's geometry and rules (trimmed) with a short auto-driven run that uses every kind of step. */
+export function fixtureSimModule() {
+  return { ...readFixture('sim-module.json'), id: 'fx', questions: [{ id: 1, chapter: 1, text: 'a', options: ['x', 'y'], answer: 1, critical: false, image: null }], course: readFixture('sim-course.json') };
+}

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { advance, buildPath, buildPlan, fillRule, guideCard, limitText, poseAt, startRun, turnsText, wheelDeg } from '../../../src/web/business/autopilot.js';
-import { corners, createRoad, crossedLine, inRect, tubeGap, wheelGaps } from '../../../src/web/business/course.js';
-import { realSimModule } from '../../helpers.mjs';
+import { corners, createRoad, crossedLine, inRect, lightPhase, tubeGap, wheelGaps } from '../../../src/web/business/course.js';
+import { fixtureSimModule, realSimModule } from '../../helpers.mjs';
 
 const SIM = realSimModule();
 const sim = { skip: !SIM };
@@ -20,6 +20,87 @@ function runToEnd(plan, options) {
   }
   return { run, events };
 }
+
+const FX = fixtureSimModule();
+const [FX12, FX108] = FX.simulator.rules;
+const fxRuns = Object.fromEntries(['manual', 'automatic'].map((gearbox) => [gearbox, runToEnd(buildPlan(FX.course, gearbox, FX12))]));
+
+for (const gearbox of ['manual', 'automatic']) {
+  test(`fixture, ${gearbox}: the run announces then enters every exercise in order, waits for the green light, and ends`, () => {
+    const { run, events } = fxRuns[gearbox];
+    const order = FX.course.order.slice(1);
+    assert.ok(run.done);
+    assert.deepEqual(events.filter((e) => e.type === 'enter').map((e) => e.no), order);
+    assert.deepEqual(events.filter((e) => e.type === 'announce').map((e) => e.no), order);
+    assert.deepEqual(events.filter((e) => e.type === 'enter' && e.yellow).map((e) => e.no), order.filter((no) => FX.course.exercises[no - 1].yellow));
+    const green = events.find((e) => e.type === 'step' && e.step.green);
+    const after = events.find((e) => e.type === 'step' && e.index === green.index + 1);
+    assert.equal(lightPhase(FX.course, after.run.t), 'green');
+    assert.equal(events.filter((e) => e.type === 'step').length, buildPlan(FX.course, gearbox, FX12).steps.length);
+    assert.equal(events.at(-1).type, 'done');
+  });
+}
+
+test('fixture: the gearbox picks the steps, the automatic overrides and the first gear; texts take the rule numbers', () => {
+  const manual = buildPlan(FX.course, 'manual', FX12);
+  const automatic = buildPlan(FX.course, 'automatic', FX108);
+  assert.equal(manual.steps.length, automatic.steps.length);
+  assert.deepEqual([manual.steps[1].text, automatic.steps[1].text], ['Vào số 1', 'Cần số D']);
+  assert.deepEqual([manual.steps[1].set.gear, automatic.steps[1].set.gear], ['1', 'D']);
+  assert.ok(manual.steps.some((s) => s.set?.clutchPulse) && !automatic.steps.some((s) => s.set?.clutchPulse));
+  assert.deepEqual([startRun(manual).gear, startRun(automatic).gear], ['N', 'P']);
+  assert.equal(manual.steps[5].text, 'Dừng dưới 50 cm');
+  assert.equal(automatic.steps.find((s) => s.green).text, 'Chờ đèn xanh dưới 100 cm');
+  assert.equal(manual.steps.find((s) => s.set?.clutchPulse).text, 'Lên số 2, quá 24 km/h');
+  assert.equal(manual.steps.at(-2).to, manual.path.poses.length - 1);
+  assert.equal(manual.steps[10].to, manual.path.marks[2] - 1);
+});
+
+test('fixture: a gear change holds the clutch down for its clutchPulse, then lets it up', () => {
+  const plan = buildPlan(FX.course, 'manual', FX12);
+  const change = plan.steps.findIndex((s) => s.set?.clutchPulse);
+  let run = startRun(plan);
+  while (run.step < change) run = advance(plan, run, 0.05).run;
+  const clutch = [];
+  for (let i = 0; i < 40; i += 1) {
+    run = advance(plan, run, 0.05).run;
+    clutch.push(run.clutch);
+  }
+  assert.ok(clutch.slice(0, 9).every((c) => c === 1), clutch.join());
+  assert.ok(clutch.slice(12).every((c) => c < 1), clutch.join());
+});
+
+test('fixture: a step begins once even when frames bring no time (first frame, resume)', () => {
+  const plan = buildPlan(FX.course, 'manual', FX12);
+  const first = advance(plan, startRun(plan), 0);
+  assert.equal(first.events.length, 1);
+  assert.deepEqual(advance(plan, first.run, 0).events, []);
+});
+
+test('fixture: an act step waits for the examiner voice, at most 8 s past its time', () => {
+  const plan = buildPlan(FX.course, 'manual', FX12);
+  let run = startRun(plan);
+  for (let i = 0; i < 100; i += 1) run = advance(plan, run, 0.05, { voiceBusy: true }).run;
+  assert.equal(run.step, 0);
+  for (let i = 0; i < 70; i += 1) run = advance(plan, run, 0.05, { voiceBusy: true }).run;
+  assert.equal(run.step, 1);
+  assert.equal(run.belt, true);
+});
+
+test('fixture: a finished run does not move', () => {
+  const plan = buildPlan(FX.course, 'manual', FX12);
+  const { run } = fxRuns.manual;
+  assert.deepEqual(advance(plan, run, 1), { run, events: [] });
+});
+
+test('fixture: the guide card fills the rule numbers and the time limit', () => {
+  const card = guideCard(FX.course, FX108, 5);
+  assert.equal(card.limit, '20 giây');
+  assert.match(card.steps[0], /không quá 100 cm/);
+  assert.equal(guideCard(FX.course, FX12, 7).limit, '2 phút');
+  assert.equal(guideCard(FX.course, FX12, 2).limit, null);
+  assert.equal(guideCard(FX.course, FX12, 2).faults.length, 2);
+});
 
 const runs = SIM ? Object.fromEntries(['manual', 'automatic'].map((gearbox) => [gearbox, runToEnd(buildPlan(SIM.course, gearbox, TT12))])) : {};
 

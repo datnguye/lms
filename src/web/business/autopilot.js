@@ -93,7 +93,7 @@ export function poseAt(path, f) {
 export function startRun(plan) {
   const first = poseAt(plan.path, 0);
   return {
-    step: 0, stepT: 0, t: 0, idx: 0, v: 0, steer: 0, at: 0, announced: [], done: false,
+    step: 0, begun: -1, stepT: 0, t: 0, idx: 0, v: 0, steer: 0, at: 0, announced: [], done: false,
     pose: first, kmh: 0, front: corners(plan.course.car, first).axle, gear: plan.gearbox === 'automatic' ? 'P' : 'N',
     rpm: 0, clutch: 0, pedalGas: 0, pedalBrake: 0, belt: false, engine: false, handbrake: true, left: false, right: false, hazard: false, hazardOn: false,
   };
@@ -122,7 +122,7 @@ function drive(plan, run, step, dt, events) {
     pedalGas: v < target - 0.2 ? 0.35 : 0,
     pedalBrake: step.stop && remain < 3 ? 0.5 : 0,
     rpm: Math.round(800 + v * 3.6 * course.car.ratios[run.gear] * 0.6),
-    ...(gearbox === 'manual' ? { clutch: v < 0.9 && step.stop && remain < 2 ? 1 : v < 1.5 ? 0.4 : 0 } : {}),
+    ...(gearbox === 'manual' ? { clutch: run.stepT < (step.set?.clutchPulse ?? 0) || (v < 0.9 && step.stop && remain < 2) ? 1 : v < 1.5 ? 0.4 : 0 } : {}),
   };
   const coming = exerciseOf(course, course.order[run.at + 1]);
   if (coming) {
@@ -145,15 +145,16 @@ function drive(plan, run, step, dt, events) {
 /**
  * One tick of `dt` seconds. Returns the new run and its events: `step` (a step begins: show its text, play its `sound`/`say`),
  * `announce` (16 m before an exercise's start line: read *Bài thi tiếp theo…*, switch the guide card), `enter` (front axle crossed the start line), `done`.
- * An act step waits `wait` seconds and for the voice (`voiceBusy`, at most 8 s more), or for the green light.
+ * An act step waits `wait` seconds and for the voice (`voiceBusy`, at most 8 s more), or for the green light. A step begins once, even over 0 s ticks.
+ * While a step sets `clutchPulse`, the clutch is held down that many seconds from its start (a gear change).
  */
 export function advance(plan, run, dt, { voiceBusy = false } = {}) {
   const step = plan.steps[run.step];
   if (!step) return { run, events: [] };
   const events = [];
   let next = { ...run, t: run.t + dt, stepT: run.stepT + dt };
-  if (run.stepT === 0) {
-    next = { ...next, ...step.set };
+  if (run.begun !== run.step) {
+    next = { ...next, ...step.set, begun: run.step };
     events.push({ type: 'step', index: run.step, step });
   }
   if (step.to === undefined) {

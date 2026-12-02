@@ -46,12 +46,13 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Sai theo chương | `chapters` | Bảng lần làm, lần sai, tỉ lệ sai của mỗi chương và câu điểm liệt, từ lịch sử thi và lần luyện. |
 | Sa hình | `Module.simulator`, `#/m/<id>/sim` | Sân sát hạch dựng lại 3D, các bài và bảng lỗi, và lần thi tự động để xem; người học không lái trên trang. |
 | Sơ đồ sân | `courseMap`, `courseSvg()` (`presentation/course-map.js`), `services.sim.roads()`, `.ex-pin` | Hình 2D toàn sân, số bài trên sơ đồ, chiều đi. |
-| Xem thi sa hình tự động | `autopilot`, `Course.autopilot`, `services.sim.plan()` / `start()` / `advance()`, `startDrive()` / `playDrive()` / `driveClock()` (`business/drive.js`), `driveView()` (`presentation/drive-page.js`), `createView()` (`presentation/drive-3d.js`), `#sim-demo`, `#/m/<id>/sim/drive` | Xe tự thi trọn 11 bài với từng thao tác giải thích và thẻ hướng dẫn từng bài; người học chỉ xem. |
+| Xem thi sa hình tự động | `autopilot`, `Course.autopilot`, `services.sim.plan()`, `startRun()` / `advance()` (`business/autopilot.js`), `startDrive()` / `playDrive()` / `driveClock()` (`business/drive.js`), `driveView()` (`presentation/drive-page.js`), `createView()` (`presentation/drive-3d.js`), `#sim-demo`, `#/m/<id>/sim/drive` | Xe tự thi trọn 11 bài với từng thao tác giải thích và thẻ hướng dẫn từng bài; người học chỉ xem. |
 | Luyện cảm biến thực tế | (dòng nhắc trên trang Sa hình) | Lời khuyên tập lái trên xe gắn cảm biến thật ở sân tập; trang không thay giờ tập đó. |
 | Thẻ hướng dẫn bài | `guideCard()`, `services.sim.guide()`, `Exercise.guide` (cách làm, trong `course.json`) | Thẻ trong khung thi tự động: tên bài, giới hạn thời gian, ba bước cách làm và lỗi hay gặp của bài sắp làm hoặc đang làm. |
 | Điểm chuẩn | `step.mark`, `#mark-2d` | Chỗ người lái căn để đánh lái hay dừng (vạch vàng, mép vệt, góc vuông, vạch cuối chuồng); hiện bằng cọc vàng nhấp nháy trên sân 3D. |
 | Bàn đạp nổi | `pedalPanel()` | Ba cột Côn, Phanh, Ga cùng số và đèn phanh tay dưới vô lăng nổi, sáng khi đang đạp. |
 | Bước mẫu | `Course.autopilot.steps`, `buildPlan()` | Một thao tác của lần thi tự động kèm câu giải thích. |
+| Giờ của bài | `step.clock` (`start`, `stop`), `enteredAt`, `driveClock().exerciseLeft` | Thời gian còn của bài có giới hạn (*bài còn 0:20*), tính từ lúc vào bài hay từ bước `start` (bài 3 từ lúc dừng trên dốc, bài 5 từ lúc đèn xanh). |
 | Âm thanh máy chấm | `createSound()` (`presentation/sound.js`), `createVoiceQueue()` (`business/voice-queue.js`), phím `M` | Khẩu lệnh, chuông, tiếng tút và còi hú như máy chấm thật. |
 | Giọng đọc thu sẵn, Danh mục tệp khẩu lệnh | `voice/<mục>.mp3`, `voiceCatalogue()`, `services.sim.voice()` | Tệp MP3 cho từng câu (tổng hợp bằng Piper, giọng vi_VN vais1000): welcome, start, next-2…11, fault-<khóa câu>, pass, fail. |
 | Khóa câu | `voice.clips`, `voice.single` | Tên một câu lỗi máy đọc; nhiều lỗi có thể dùng chung một khóa câu. |
@@ -80,7 +81,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Giới hạn thời gian của bài | `limitSeconds` | 2 phút ở bài 4, 6, 7, 8, 10 (đếm trong vùng bài), 20 giây ở bài 1 và 5, 30 giây ở bài 3. |
 | Vạch cuối ngã tư | `Exercise.lines.exit` (bài 5) | Vạch phía bên kia ngã tư; bài 5 tính 20 và 30 giây từ đèn xanh tới lúc mũi xe qua vạch này. |
 | Đèn khẩn cấp | `hazardOn` | Nút bật tín hiệu nguy hiểm trên xe (văn bản gọi *tín hiệu nguy hiểm*). |
-| Đèn trên xe | `redBeacon`, `yellowBeacon` | Đèn vàng và đỏ trên nóc xe, nhấp nháy khi có tình huống nguy hiểm. |
+| Đèn trên xe | `parts.red`, `parts.yellow` (`presentation/drive-3d.js`) | Đèn vàng và đỏ trên nóc xe, nhấp nháy khi có tình huống nguy hiểm. |
 | Lỗi chung riêng của Thông tư 108 | `SimRuleSet.extra` | Xi nhan khi rẽ, chuyển làn ngoài khu vực bài; dừng xe sai chỗ ngoài khu vực bài. |
 | Khoảng lùi | `Exercise.backup` | Khoảng `Ed` để quay đầu xe khi ghép dọc. |
 | Biển báo | `Course.signs` (`{ no, kind, x, y }`) | Biển theo bài đặt bên phải đường, theo QCVN 15:2026 2.1.15.x. |

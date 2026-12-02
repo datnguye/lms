@@ -35,8 +35,12 @@ function seeded(seed) {
 const stdMat = (color, roughness = 0.9, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 const inRect = ([x, y], [a, b, c, e], pad = 0) => x >= a - pad && x <= c + pad && y >= b - pad && y <= e + pad;
 
+/** The view, or null when the browser gives no WebGL 2 context now (the page then draws 2D). */
 function createView({ course, roads, height, side }) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  const surface = document.createElement('canvas');
+  const context = surface.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
+  if (!context) return null;
+  const renderer = new THREE.WebGLRenderer({ canvas: surface, context });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -751,6 +755,7 @@ function createView({ course, roads, height, side }) {
       line.visible = Boolean(paths);
       if (!paths) return;
       line.geometry.setFromPoints(paths[i].map(([gx, gy]) => new THREE.Vector3(gx, height(gx, gy) + 0.06, gy)));
+      line.geometry.computeBoundingSphere();
       line.computeLineDistances();
     });
     renderer.setScissorTest(false);

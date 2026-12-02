@@ -557,12 +557,27 @@ test('the module page leads to Sa hình, and the Sa hình page carries one ad', 
   assert.deepEqual(page.errors, []);
 });
 
+test('a module without sa hình says so with a way back, and the module page sums up sa hình', async () => {
+  const page = await freshPage();
+  await page.evaluate(() => { location.hash = '#/m/a1/sim'; });
+  await page.waitForSelector('.empty');
+  assert.match(await page.textContent('.empty'), /Module này chưa có sa hình\./);
+  assert.equal(await page.getAttribute('.empty a', 'href'), '#/m/a1');
+  assert.equal(await page.locator('.ad-slot').count(), 0);
+  await page.evaluate(() => { location.hash = '#/m/b'; });
+  await page.waitForSelector('#h-simblock');
+  assert.match(await page.textContent('#h-simblock ~ p'), /^11 bài · 18 phút · đạt từ 80\/100$/);
+  assert.deepEqual(page.errors, []);
+});
+
 const NO_WEBGL2 = 'const getContext = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === "webgl2" ? null : getContext.call(this, kind, ...rest); };';
 
 /** Open Xem thi sa hình tự động on a fake clock; `hidden` skips drawing the stage while time runs fast. */
-async function openDrive({ viewport = { width: 1280, height: 800 }, webgl2 = true } = {}) {
+const RENDERER_REFUSED = 'let probes = 0; const getContext = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === "webgl2" && probes++ > 0 ? null : getContext.call(this, kind, ...rest); };';
+
+async function openDrive({ viewport = { width: 1280, height: 800 }, webgl2 = true, init = webgl2 ? null : NO_WEBGL2 } = {}) {
   const context = await browser.newContext({ viewport });
-  if (!webgl2) await context.addInitScript(NO_WEBGL2);
+  if (init) await context.addInitScript(init);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -635,6 +650,7 @@ test('without WebGL 2 the drive is shown from above in 2D, and it runs to the fi
   const page = await openDrive({ viewport: { width: 390, height: 844 }, webgl2: false });
   assert.match(await page.textContent('.no3d'), /Trình duyệt này không vẽ được 3D; đang dùng hình từ trên xuống\./);
   assert.ok(await page.isHidden('.cams'));
+  assert.equal(await page.locator('.demo-hint').count(), 0);
   assert.equal(await page.locator('#stage-view svg.course #car-2d').count(), 1);
   await page.keyboard.press('m');
   await page.click('#demo-speed');
@@ -651,4 +667,48 @@ test('without WebGL 2 the drive is shown from above in 2D, and it runs to the fi
   await page.evaluate(() => { location.hash = '#/m/b/sim'; });
   await page.waitForSelector('#h-course');
   assert.deepEqual(page.errors, []);
+});
+
+test('the drive opens with focus on Tạm dừng and pauses itself when the window loses focus or the page is hidden', async () => {
+  const page = await openDrive({ webgl2: false });
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'drive-pause');
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  assert.ok(await page.isVisible('dialog #dlg-resume'));
+  await page.click('#dlg-resume');
+  await page.clock.runFor(100);
+  assert.ok(!(await page.isVisible('dialog')));
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  assert.ok(await page.isVisible('dialog #dlg-resume'));
+  assert.match(await page.textContent('#dlg-title'), /Tạm dừng/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('the hazard shows the siren banner, then the tút line, as words on the course and in aria-live', async () => {
+  const page = await openDrive({ webgl2: false });
+  await page.keyboard.press('m');
+  await page.click('#demo-speed');
+  await page.run(100000);
+  for (let i = 0; i < 20 && !(await page.textContent('#drive-hazard')); i += 1) await page.clock.runFor(500);
+  assert.match(await page.textContent('#drive-hazard'), /Còi hú: tình huống nguy hiểm.*Phanh dừng · bật đèn khẩn cấp/);
+  assert.equal(await page.getAttribute('#drive-hazard', 'role'), 'alert');
+  for (let i = 0; i < 150 && (await page.textContent('#drive-hazard')); i += 1) await page.clock.runFor(100);
+  assert.match(await page.textContent('#live'), /Tút · Tắt đèn khẩn cấp rồi đi tiếp/);
+  assert.match(await page.textContent('#drive-toast'), /Tút · Tắt đèn khẩn cấp rồi đi tiếp/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('when the renderer gets no WebGL 2 context, or loses it, the drive goes on in 2D', async () => {
+  const refused = await openDrive({ init: RENDERER_REFUSED });
+  await refused.waitForSelector('#stage-view svg.course #car-2d');
+  assert.ok(await refused.isHidden('.cams'));
+  const lost = await openDrive();
+  await lost.waitForSelector('#stage-view canvas');
+  await lost.evaluate(() => document.querySelector('#stage-view canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+  await lost.waitForSelector('#stage-view svg.course #car-2d');
+  assert.match(await lost.textContent('.no3d'), /không vẽ được 3D/);
+  assert.deepEqual(refused.errors, []);
+  assert.deepEqual(lost.errors.filter((e) => !/GPU stall|GL Driver/.test(e)), []);
 });

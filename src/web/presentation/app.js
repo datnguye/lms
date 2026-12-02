@@ -4,14 +4,12 @@ import { ruleById } from '../business/progress.js';
 import { createServices } from '../business/services.js';
 import { mmss } from './format.js';
 import { sharePicture, shareSummary } from './share.js';
-import { driveClick, driveKey, driveView, leaveDrive, mountDrive } from './drive-page.js';
+import { driveClick, driveKey, driveView, leaveDrive, mountDrive, sound } from './drive-page.js';
 import { TONES, clipLabel, simView } from './sim-page.js';
-import { createSound } from './sound.js';
 import { catalogView, clearDialog, consentBar, examView, flagLabel, header, leaveDialog, moduleView, navGrid, privacyView, resultView, reviewIndexes, reviewView, siteFooter, studyQuestions, studyView, submitDialog, weakView, zoomDialog } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent, sim } = services;
-const sound = createSound({ rate: () => VOICE_RATE });
 const ui = { simFocus: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {} };
 const ctx = { ui, progress, sim, imageUrl: services.imageUrl, catalog: { base: '', modules: [], refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
@@ -22,7 +20,6 @@ const mod = (id) => ctx.catalog.modules.find((m) => m.id === id);
 const currentModule = () => mod(route()[1]);
 const onReview = () => route()[2] === 'h' && route()[4] === 'review';
 const attemptHref = (m, exam) => `#/m/${m.id}/h/${exam.startedAt}`;
-const VOICE_RATE = 1.1;
 const ADS_SCRIPT = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
 
 /** The page kind of the current route, as the business layer names it. */
@@ -174,7 +171,7 @@ function playClip(m, id) {
   if (tone) { sound.play(id); announce(tone.label); return; }
   const clip = sim.voice(ctx.catalog.base, m).find((c) => c.id === id);
   sound.say(clip);
-  announce(`${clipLabel(id)}: ${clip.text}`);
+  announce(`${clipLabel(clip)}: ${clip.text}`);
 }
 
 function go(hash, focusId = 'main') {
@@ -385,7 +382,11 @@ ui.theme = progress.theme() ?? (matchMedia('(prefers-color-scheme: light)').matc
 document.addEventListener('click', onClick);
 document.addEventListener('change', onChange);
 document.addEventListener('keydown', onKey);
-window.addEventListener('hashchange', () => { leavePage(); render(); });
+window.addEventListener('hashchange', () => {
+  leavePage();
+  render();
+  if (pageOf() === 'drive') $('drive-pause')?.focus();
+});
 window.addEventListener('resize', fitQuestion);
 window.addEventListener('beforeunload', (event) => { if (runningHere()) event.preventDefault(); });
 ctx.catalog = await services.loadCatalog();

@@ -63,6 +63,7 @@ function faultProblems(where, faults) {
     if (!EVERY.includes(fault.every)) problems.push(`${where}: lỗi ${fault.id} có every ${fault.every} không hợp lệ`);
     if (!(fault.points === null || fault.points > 0)) problems.push(`${where}: lỗi ${fault.id} có points phải lớn hơn 0 hoặc null`);
     if (fault.limit && !LIMIT_KEYS.some((key) => typeof fault.limit[key] === 'number')) problems.push(`${where}: lỗi ${fault.id} có limit không hợp lệ`);
+    if (!Array.isArray(fault.exempt) || !fault.exempt.every((no) => NOS.includes(no))) problems.push(`${where}: lỗi ${fault.id} có exempt phải là danh sách số bài 1–11`);
   }
   return problems;
 }
@@ -174,8 +175,25 @@ export function courseProblems(course) {
   return problems;
 }
 
+const isTable = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** What the page reads only while driving, so the other checks never touch it: checked here so a broken course is refused on loading. */
+function shapeProblems(simulator, course) {
+  const { autopilot, car, exercises } = course;
+  const problems = [];
+  if (!Array.isArray(autopilot?.steps) || !Array.isArray(autopilot.segments) || !isTable(autopilot.trajectories)) problems.push('sân: autopilot cần steps và segments là danh sách, trajectories là bảng');
+  if (!isTable(car.ratios)) problems.push('sân: car.ratios phải là bảng hệ số theo số');
+  if (!exercises.some((e) => Array.isArray(e.cycle))) problems.push('sân: cần một bài có cycle (pha đèn)');
+  for (const rule of simulator.rules) {
+    if (!isTable(rule.automatic)) problems.push(`bộ luật sa hình ${rule.id}: automatic phải là bảng`);
+  }
+  return problems;
+}
+
 function simulatorProblems(module, course) {
   if (!module.simulator) return [];
+  const shape = shapeProblems(module.simulator, course);
+  if (shape.length) return shape;
   return [...simRuleProblems(module.simulator.rules, module.rules), ...voiceProblems(module.simulator), ...courseProblems(course)];
 }
 
@@ -184,12 +202,22 @@ export function moduleProblems(module, questions, imageNames, course = null) {
   return [...questionProblems(module, questions, imageNames), ...ruleProblems(module.rules, questions), ...simulatorProblems(module, course)];
 }
 
+/** A module whose data has the wrong shape somewhere the checks read is refused, not the whole catalog. */
+function checked({ module, questions, course }) {
+  try {
+    return moduleProblems(module, questions, null, course);
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    return [`dữ liệu sai cấu trúc: ${error.message}`];
+  }
+}
+
 /** Split a fetched dataset into usable modules (by `order`) and refused ones with their reasons. */
 export function buildCatalog(dataset) {
   const modules = [];
   const refused = [];
   for (const entry of dataset.entries) {
-    const problems = entry.error ? [entry.error] : moduleProblems(entry.module, entry.questions, null, entry.course);
+    const problems = entry.error ? [entry.error] : checked(entry);
     if (problems.length) refused.push({ id: entry.id, problems });
     else modules.push({ ...entry.module, id: entry.id, questions: entry.questions, course: entry.course ?? null });
   }

@@ -13,13 +13,14 @@ export const TONES = [
 const maps = new Map();
 const decimal = (v) => String(v).replace('.', ',');
 
-export const clipLabel = (id) => CLIP_LABEL[id] ?? (id.startsWith('next-') ? `Vào bài ${id.slice(5)}` : 'Lỗi');
+/** The row label of a voice clip: *Vào bài 5*, *Lỗi: Bánh xe đè vạch* (from the clip's own words). */
+export const clipLabel = ({ id, text }) => CLIP_LABEL[id] ?? (id.startsWith('next-') ? `Vào bài ${id.slice(5)}` : `Lỗi: ${text.replace(/\.$/, '')}`);
 
 /** *−5*, *−5 mỗi 5 giây*, *Đình chỉ*, with the exercises a general fault skips. */
 export function pointsText(fault) {
   if (fault.points === null) return 'Đình chỉ';
   const every = fault.every === 'once' ? '' : ` mỗi ${limitText(Number.parseInt(fault.every, 10))}`;
-  return `−${fault.points}${every}${fault.exempt.length ? ` (không tính ở bài ${fault.exempt.join(', ')})` : ''}`;
+  return `−${esc(fault.points)}${every}${fault.exempt.length ? ` (không tính ở bài ${esc(fault.exempt.join(', '))})` : ''}`;
 }
 
 const faultTable = (faults) => `<table class="fault-table"><tbody>${faults.map((f) => `<tr><td>${esc(f.text)}</td><td class="num${f.points === null ? ' stop' : ''}">${pointsText(f)}</td></tr>`).join('')}</tbody></table>`;
@@ -28,7 +29,7 @@ const faultTable = (faults) => `<table class="fault-table"><tbody>${faults.map((
 function upcomingNotice(m, rule, today) {
   return upcomingRuleSets(m.simulator.rules, today).filter((up) => up.effective > rule.effective).map((up) => {
     const added = up.extra.length - rule.extra.length;
-    const tolerance = Object.entries(up.stopTolerance).filter(([id, mm]) => mm !== (rule.stopTolerance[id] ?? rule.stopTolerance.default)).map(([id, mm]) => `${id === 'default' ? '' : `${up.exercises.find((e) => e.id === id).short.toLowerCase()} `}dừng cách vạch tới ${mm} mm`);
+    const tolerance = Object.entries(up.stopTolerance).filter(([id, mm]) => mm !== (rule.stopTolerance[id] ?? rule.stopTolerance.default)).map(([id, mm]) => `${id === 'default' ? '' : `${esc(up.exercises.find((e) => e.id === id).short.toLowerCase())} `}dừng cách vạch tới ${esc(mm)} mm`);
     const amber = up.amber === rule.amber ? [] : [up.amber === 'stopUnlessPastLine' ? 'đèn vàng mà chưa tới vạch dừng thì phải dừng' : 'đèn vàng được đi'];
     const parts = [...(added > 0 ? [`thêm ${added} lỗi chung`] : []), ...tolerance, ...amber];
     return `<p class="notice" role="note">${ICON.clock}Từ <b>${fmtDate(up.effective)}</b> sa hình đổi${parts.length ? `: ${parts.join(', ')} (${esc(up.name)})` : ` theo ${esc(up.name)}`}.</p>`;
@@ -61,7 +62,7 @@ function exerciseList(ctx, rule, automatic) {
 }
 
 function voiceList(ctx, m) {
-  const clips = [...ctx.sim.voice(ctx.catalog.base, m).map((c) => ({ ...c, label: clipLabel(c.id) })), ...TONES];
+  const clips = [...ctx.sim.voice(ctx.catalog.base, m).map((c) => ({ ...c, label: clipLabel(c) })), ...TONES];
   return `<ol class="voice-list">${clips.map((c) => `<li><button class="play" data-play="${c.id}" aria-label="Nghe: ${esc(c.label)}">${ICON.play}</button><span><b>${esc(c.label)}</b><br><span class="muted">${esc(c.text)}</span></span></li>`).join('')}</ol>`;
 }
 
@@ -75,7 +76,7 @@ export function simView(ctx, m) {
     ${upcomingNotice(m, rule, ctx.progress.today())}
     <div class="sim-grid">
       <section class="panel" aria-labelledby="h-course"><h2 id="h-course">Sơ đồ sân</h2>${courseMap(ctx, m, rule)}</section>
-      <section class="panel" aria-labelledby="h-drive"><h2 id="h-drive">Xem thi tự động</h2>
+      <section class="panel" aria-labelledby="h-drive"><h2 id="h-drive">Xem thi sa hình tự động</h2>
         <fieldset class="gearbox"><legend>Hộp số</legend>${radio('manual', 'Số sàn')}${radio('automatic', 'Số tự động')}</fieldset>
         <div class="row" style="margin-top:14px"><a class="btn primary" id="sim-demo" href="#/m/${m.id}/sim/drive">${ICON.play}Xem thi sa hình tự động</a></div>
         <p class="muted" style="font-size:.88rem;margin:6px 0 0">Xe tự thi trọn ${rule.exercises.length} bài, chỉ rõ từng thao tác và cách làm từng bài.</p>

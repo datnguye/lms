@@ -4,7 +4,7 @@ import { ICON, esc, mmss } from './format.js';
 import { pointsText } from './sim-page.js';
 import { createSound } from './sound.js';
 
-/** Thi sa hình tự động `#/m/<id>/sim/drive`: the instrument strip, the stage (3D through drive-3d.js, else 2D from above), the step panel, sound, pause. */
+/** Thi sa hình tự động `#/m/<id>/sim/drive`: the instrument strip, the stage (3D through drive-3d.js, else 2D from above), the step panel, sound, pause. `sound` is the one Âm thanh máy chấm of the app. */
 
 const CAMS = [['chase', 'Sau xe'], ['cabin', 'Trong xe'], ['top', 'Trên cao']];
 const THREE_MODULE = new URL('./drive-3d.js', import.meta.url).href;
@@ -13,7 +13,7 @@ const RPM_RED = 4000;
 const RPM_MAX = 6000;
 const WHEEL_SVG = '<svg class="ck-wheel" viewBox="-100 -100 200 200" aria-hidden="true"><g class="rot"><circle r="86" fill="none" stroke="#1c1715" stroke-width="20"/><path d="M-80 -33 A86 86 0 0 1 80 -33" fill="none" stroke="#4a413b" stroke-width="3" stroke-linecap="round"/><circle r="86" fill="none" stroke="#4a413b" stroke-width="1.2" stroke-dasharray="3 5" opacity=".9"/><circle r="95.5" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.5"/><path d="M-28 6 C-50 4 -70 0 -82 -4 L-80 22 C-62 22 -44 28 -30 34 Z M28 6 C50 4 70 0 82 -4 L80 22 C62 22 44 28 30 34 Z M-16 34 L16 34 L12 80 L-12 80 Z" fill="#231d1a" stroke="#060505" stroke-width="1"/><circle r="34" fill="#2a2420" stroke="#060505" stroke-width="1.5"/><ellipse rx="13" ry="9" fill="none" stroke="#9aa0a6" stroke-width="2.4"/><circle cx="-56" cy="12" r="4" fill="#3b322d"/><circle cx="56" cy="12" r="4" fill="#3b322d"/><rect x="-5" y="-97" width="10" height="16" rx="2" fill="#e8553f"/></g></svg>';
 
-const sound = createSound({ rate: () => (drive?.state.speed === 2 ? 1.5 : 1.1) });
+export const sound = createSound({ rate: () => (drive?.state.speed === 2 ? 1.5 : 1.1) });
 let drive = null;
 let cam = 'chase';
 let three = null;
@@ -52,10 +52,7 @@ function load3d() {
   const script = document.createElement('script');
   script.type = 'module';
   script.src = THREE_MODULE;
-  script.onerror = () => {
-    threeFailed = true;
-    if (drive) refresh();
-  };
+  script.onerror = fall2d;
   document.head.append(script);
 }
 
@@ -160,7 +157,7 @@ function panelParts() {
   return {
     title: `Thi sa hình tự động · Bước ${Math.min((state.step ?? 0) + 1, total)}/${total}`,
     body: `${state.heard ? `<p class="heard">${ICON.sound}<span>${esc(state.heard)}</span></p>` : ''}<p class="tut-now">${esc(caption)}</p>${guideHtml(state.guide)}`,
-    tools: `<button id="demo-speed" aria-pressed="${state.speed === 2}">Tốc độ ×${state.speed}</button><span class="muted demo-hint">Đổi góc nhìn bằng nút trên cùng</span>`,
+    tools: `<button id="demo-speed" aria-pressed="${state.speed === 2}">Tốc độ ×${state.speed}</button>${uses3d() ? '<span class="muted demo-hint">Đổi góc nhìn bằng nút trên cùng</span>' : ''}`,
   };
 }
 
@@ -196,10 +193,11 @@ export function driveView(ctx, m) {
   return driveBody();
 }
 
-function patchPanel() {
+function patchPanel(stepChanged) {
   const panel = panelParts();
   $('demo-h').textContent = panel.title;
   $('demo-body').innerHTML = panel.body;
+  if (stepChanged) $('demo-body').closest('.tutorial').scrollTop = 0;
   const focused = document.activeElement?.id;
   if (drive.shown.done !== drive.state.run.done) $('demo-tools').innerHTML = panel.tools;
   if (focused && !$(focused)) $('demo-tools').querySelector('button')?.focus();
@@ -241,7 +239,8 @@ function patchHud() {
     drive.shown.left = left;
   }
   setText('hud-ex-time', exerciseLeft === null ? '' : `bài còn ${mmss(exerciseLeft)}`);
-  const fast = run.kmh > rule.speedLimit;
+  const exempt = rule.general.find((f) => f.limit?.kmh)?.exempt ?? [];
+  const fast = run.kmh > rule.speedLimit && !exempt.includes(no);
   setText('hud-speed', `${fast ? '⚠ ' : ''}${Math.round(run.kmh)}`);
   $('hud-speed-cell').classList.toggle('low', fast);
   setText('hud-gear', run.gear);
@@ -327,6 +326,11 @@ export function mountDrive() {
   } else {
     const { m, ctx } = drive;
     view ??= three.createView({ course: m.course, roads: ctx.sim.roads(m, 0.5), height: (x, y) => ctx.sim.height(m, x, y), side: (x, y) => ctx.sim.side(m, x, y) });
+    if (!view) {
+      fall2d();
+      return;
+    }
+    view.canvas.addEventListener('webglcontextlost', fall2d, { once: true });
     host.setAttribute('role', 'img');
     host.replaceChildren(view.canvas);
   }
@@ -334,6 +338,20 @@ export function mountDrive() {
   patchAlerts();
   if (!drive.raf) drive.raf = requestAnimationFrame(frame);
   if (isTouch() && !drive.wake) keepAwake();
+}
+
+/** No WebGL 2 context for the renderer, or the context was lost: the 2D course from above for the rest of the page load. */
+function fall2d() {
+  threeFailed = true;
+  dropView();
+  if (drive) refresh();
+}
+
+/** Free the renderer and its WebGL context; losing the context on purpose is not a fault. */
+function dropView() {
+  view?.canvas.removeEventListener('webglcontextlost', fall2d);
+  view?.dispose();
+  view = null;
 }
 
 function keepAwake() {
@@ -350,10 +368,12 @@ function frame(now) {
   drive.raf = requestAnimationFrame(frame);
   const dt = tickSeconds(now - (drive.last || now));
   drive.last = now;
-  if (!drive.paused && !$('dlg').open && !drive.state.run.done) tick(dt);
-  if ($('stage-view')) {
+  const still = drive.paused || $('dlg').open || drive.state.run.done;
+  if (!still) tick(dt);
+  if ($('stage-view') && !(still && drive.shown.drawn)) {
     patchHud();
     patchStage();
+    drive.shown.drawn = true;
   }
 }
 
@@ -367,7 +387,7 @@ function tick(dt) {
     if (cue.play) sound.play(cue.play);
   }
   if (!$('stage-view')) return;
-  if (state.step !== before.step || state.heard !== before.heard || state.guide !== before.guide || state.run.done !== before.run.done) patchPanel();
+  if (state.step !== before.step || state.heard !== before.heard || state.guide !== before.guide || state.run.done !== before.run.done) patchPanel(state.step !== before.step);
   if (state.toast !== before.toast || state.run.hazard !== before.run.hazard) patchAlerts();
 }
 
@@ -444,8 +464,7 @@ export function leaveDrive() {
   drive.wake?.release();
   drive = null;
   sound.stop();
-  view?.dispose();
-  view = null;
+  dropView();
 }
 
 document.addEventListener('visibilitychange', () => {

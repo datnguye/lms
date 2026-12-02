@@ -74,7 +74,7 @@ function exerciseSvg(e, first) {
   const white = [...(lines.stop ?? []), lines.finish, lines.exit].filter(Boolean).map((l) => segment(l, 'var(--paint)', 0.2)).join('');
   const tracks = (lines.track ?? []).map((l) => segment(l, 'var(--paint)', 0.08)).join('');
   const crosswalk = (e.crosswalk ?? []).map((r) => rect(r, 'fill="var(--paint)"')).join('');
-  const lights = (e.lights ?? []).map(({ at }) => `<circle cx="${at[0]}" cy="${at[1]}" r=".7" fill="var(--light-red)"/>`).join('');
+  const lights = (e.lights ?? []).map(({ at }) => `<circle cx="${n(at[0])}" cy="${n(at[1])}" r=".7" fill="var(--light-red)"/>`).join('');
   const rails = e.rails ? `${rect(e.deck, 'fill="var(--rail-bed)"')}${e.rails.map((l) => segment(l, 'var(--rail)', 0.12)).join('')}` : '';
   return `${e.slope ? slopeSvg(e.slope) : ''}${start}${white}${tracks}${crosswalk}${lights}${rails}`;
 }
@@ -84,9 +84,9 @@ export function courseSvg(course, roads, label) {
   const [W, H] = course.size;
   const half = course.lanes.width / 2;
   const parking = course.exercises.filter((e) => e.bays).map(parkingSvg);
-  const trees = course.scenery.trees.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="var(--tree)"/>`).join('');
-  const buildings = course.scenery.buildings.map(({ at, size }) => `<rect x="${n(at[0] - size[0] / 2)}" y="${n(at[1] - size[1] / 2)}" width="${size[0]}" height="${size[1]}" rx="1.5" fill="var(--building)"/>`).join('');
-  const texts = course.texts.map(({ text, at, size, deg }) => `<text x="${at[0]}" y="${at[1]}" font-size="${size}" font-weight="800" fill="var(--paint)" text-anchor="middle" dominant-baseline="middle" transform="rotate(${deg} ${at[0]} ${at[1]})">${esc(text)}</text>`).join('');
+  const trees = course.scenery.trees.map(([x, y]) => `<circle cx="${n(x)}" cy="${n(y)}" r="2.6" fill="var(--tree)"/>`).join('');
+  const buildings = course.scenery.buildings.map(({ at, size }) => `<rect x="${n(at[0] - size[0] / 2)}" y="${n(at[1] - size[1] / 2)}" width="${n(size[0])}" height="${n(size[1])}" rx="1.5" fill="var(--building)"/>`).join('');
+  const texts = course.texts.map(({ text, at, size, deg }) => `<text x="${n(at[0])}" y="${n(at[1])}" font-size="${n(size)}" font-weight="800" fill="var(--paint)" text-anchor="middle" dominant-baseline="middle" transform="rotate(${n(deg)} ${n(at[0])} ${n(at[1])})">${esc(text)}</text>`).join('');
   return `<svg class="course" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">
     <rect width="${W}" height="${H}" fill="var(--grass)"/>${trees}${buildings}
     ${roadsSvg(roads, half)}

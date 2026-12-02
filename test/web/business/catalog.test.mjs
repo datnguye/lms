@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { buildCatalog, courseProblems, moduleProblems, voiceCatalogue } from '../../../src/web/business/catalog.js';
-import { DATA, dataIds, readData, realSimModule } from '../../helpers.mjs';
+import { DATA, dataIds, fixtureSimModule, readData, realSimModule } from '../../helpers.mjs';
 
 const RULE = { id: 'r1', effective: '2025-06-01', questions: 2, minutes: 20, passMark: 2, criticalFails: true, draw: [{ from: 'critical', count: 1 }, { chapter: 1, count: 1 }] };
 const MODULE = { order: 1, name: 'M', chapters: [{ id: 1, name: 'C1' }], rules: [RULE] };
@@ -63,7 +63,7 @@ for (const id of dataIds) {
 const SIM = realSimModule();
 const sim = { skip: !SIM };
 const simProblems = (change) => {
-  const module = structuredClone(SIM);
+  const module = fixtureSimModule();
   change(module, module.simulator, module.simulator.rules[0], module.course, (no) => module.course.exercises.find((e) => e.no === no));
   return moduleProblems(module, module.questions, null, module.course);
 };
@@ -82,7 +82,16 @@ for (const [name, change, fragment] of [
   ['a fault without text', (m, s, r) => { fault(r, 1).text = ''; }, 'thiếu text'],
   ['an unknown every', (m, s, r) => { r.general[0].every = '7s'; }, 'every 7s'],
   ['zero points', (m, s, r) => { fault(r, 1).points = 0; }, 'points'],
-  ['a limit with no known unit', (m, s, r) => { fault(r, 3, 4).limit = { cm: 50 }; }, 'limit'],
+  ['a limit with no known unit', (m, s, r) => { fault(r, 3, 0).limit = { cm: 50 }; }, 'limit'],
+  ['no speed limit', (m, s, r) => { r.speedLimit = 0; }, 'speedLimit'],
+  ['an exempt that is not a list of exercises', (m, s, r) => { r.general[0].exempt = ['<b>']; }, 'exempt'],
+  ['an exempt exercise 12', (m, s, r) => { fault(r, 1).exempt = [12]; }, 'exempt'],
+  ['automatic that is not a table', (m, s, r) => { r.automatic = null; }, 'automatic phải là bảng'],
+  ['an autopilot without steps', (m, s, r, c) => { c.autopilot.steps = {}; }, 'autopilot cần steps'],
+  ['no autopilot', (m, s, r, c) => { delete c.autopilot; }, 'autopilot cần steps'],
+  ['trajectories that are a list', (m, s, r, c) => { c.autopilot.trajectories = []; }, 'autopilot cần steps'],
+  ['a car without ratios', (m, s, r, c) => { delete c.car.ratios; }, 'car.ratios'],
+  ['no traffic light cycle', (m, s, r, c, e) => { delete e(5).cycle; }, 'cycle'],
   ['a missing name the examiner reads', (m, s) => { delete s.voice.names[7]; }, 'voice.names thiếu bài 7'],
   ['a voice fault that is not a fault', (m, s) => { s.voice.faults.ghost = 'line'; }, 'lỗi ghost'],
   ['a voice fault with an unknown clip', (m, s) => { s.voice.faults.line = 'ghost'; }, 'khóa câu ghost'],
@@ -116,11 +125,29 @@ for (const [name, change, fragment] of [
   ['the last gear sign too far', (m, s, r, c) => { c.signs.find((x) => x.kind === 'gearEnd').x = 50; }, 'ba biển đổi số'],
   ['no gear-end sign', (m, s, r, c) => { c.signs = c.signs.filter((x) => x.kind !== 'gearEnd'); }, 'ba biển đổi số'],
 ]) {
-  test(`simulator and course checks: ${name}`, sim, () => {
+  test(`simulator and course checks: ${name}`, () => {
     const found = simProblems(change);
     assert.ok(found.some((p) => p.includes(fragment)), found.join('\n'));
   });
 }
+
+test('the fixture module is well-formed', () => {
+  const module = fixtureSimModule();
+  assert.deepEqual(moduleProblems(module, module.questions, null, module.course), []);
+});
+
+test('a module whose data has the wrong shape is refused with the reason, the others stay', () => {
+  const broken = fixtureSimModule();
+  broken.simulator.rules[0].exercises = null;
+  const { modules, refused } = buildCatalog({ entries: [{ id: 'broken', module: broken, questions: broken.questions, course: broken.course }, { id: 'a', module: MODULE, questions: QUESTIONS }] });
+  assert.deepEqual(modules.map((m) => m.id), ['a']);
+  assert.match(refused[0].problems[0], /^dữ liệu sai cấu trúc: /);
+});
+
+test('buildCatalog rethrows what is not a shape error', () => {
+  const module = { ...MODULE, get rules() { throw new RangeError('boom'); } };
+  assert.throws(() => buildCatalog({ entries: [{ id: 'x', module, questions: QUESTIONS }] }), RangeError);
+});
 
 test('courseProblems accepts the real course and the voice catalogue lists every line once', sim, () => {
   assert.deepEqual(courseProblems(SIM.course), []);
@@ -144,8 +171,17 @@ test('buildCatalog sorts usable modules and refuses broken or unreadable ones wi
   assert.deepEqual(refused[1].problems, ['x/module.json: HTTP 404']);
 });
 
-test('buildCatalog keeps the course of a module with a simulator', sim, () => {
-  const { modules, refused } = buildCatalog({ entries: [{ id: 'b', module: SIM, questions: SIM.questions, course: SIM.course }] });
+test('buildCatalog keeps the course of a module with a simulator', () => {
+  const module = fixtureSimModule();
+  const { modules, refused } = buildCatalog({ entries: [{ id: 'fx', module, questions: module.questions, course: module.course }] });
   assert.deepEqual(refused, []);
-  assert.equal(modules[0].course, SIM.course);
+  assert.equal(modules[0].course, module.course);
+});
+
+test('the voice catalogue lists every line once, the welcome with the car number', () => {
+  const module = fixtureSimModule();
+  const clips = voiceCatalogue(module.simulator, module.course.car);
+  assert.equal(new Set(clips.map((clip) => clip.id)).size, clips.length);
+  assert.deepEqual([clips[0].id, clips.at(-1).id], ['welcome', 'fail']);
+  assert.match(clips[0].text, /^Xe số 17,/);
 });

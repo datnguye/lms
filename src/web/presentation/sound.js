@@ -22,6 +22,7 @@ function playFile(clip, done, rate) {
 export function createSound({ rate }) {
   let context = null;
   let muted = false;
+  let sirenEnd = 0;
   const live = new Set();
   const queue = createVoiceQueue((clip, done) => playFile(clip, done, rate()));
   const tone = (freq, at, length, gain = 0.16, type = 'sine') => {
@@ -50,6 +51,7 @@ export function createSound({ rate }) {
     },
   };
   const stop = () => {
+    sirenEnd = 0;
     queue.clear();
     live.forEach((osc) => osc.stop());
     live.clear();
@@ -57,11 +59,13 @@ export function createSound({ rate }) {
   return {
     /** Queue a voice line; `next-*` cuts in. */
     say(clip) { if (!muted) queue.say(clip); },
-    /** `chime`, `tut` or `siren`. */
+    /** `chime`, `tut` or `siren`; a tút waits for the siren to end. */
     play(kind) {
       if (muted) return;
       context ??= new AudioContext();
-      TONES[kind](context.currentTime);
+      const at = kind === 'tut' ? Math.max(context.currentTime, sirenEnd) : context.currentTime;
+      if (kind === 'siren') sirenEnd = at + SIREN_SECONDS;
+      TONES[kind](at);
     },
     stop,
     mute(on) {

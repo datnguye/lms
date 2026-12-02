@@ -91,9 +91,10 @@ export function createProgress({ storage, now, random }) {
     choices,
     selectedRule,
     pick(module, ruleId) { storage.set(key(module, 'pick'), ruleId); },
+    /** A saved attempt by its start time, with its submit time `at`; null when missing or no longer valid. */
     attempt(module, startedAt) {
       const entry = history(module).find((h) => String(h.startedAt) === String(startedAt));
-      return isValidAttempt(module, entry?.exam) ? entry.exam : null;
+      return isValidAttempt(module, entry?.exam) ? { ...entry.exam, at: entry.at } : null;
     },
     start(module) {
       if (guard(module) === 'running') storage.drop(key(module, 'exam'));

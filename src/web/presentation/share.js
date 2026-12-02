@@ -1,6 +1,6 @@
-import { resultReason, score } from '../business/exam.js';
+import { resultReason, score, timeTaken } from '../business/exam.js';
 import { ruleById } from '../business/progress.js';
-import { ICON, esc, fmtDateTime } from './format.js';
+import { ICON, esc, fmtDateTime, mmss } from './format.js';
 import { goatLine, goatSvg } from './views.js';
 
 const FILE = 'ket-qua-on-thi-bang-lai.png';
@@ -10,7 +10,7 @@ const LOGO = 'assets/brand/goat-licence.svg';
 export function shareSummary(m, exam, site) {
   const rule = ruleById(m, exam.rule);
   const result = score(rule, m.questions, exam);
-  return { title: `Lý thuyết · ${m.short}`, passed: result.passed, score: `${result.correct}/${exam.ids.length} câu đúng`, rule: rule.name, reason: resultReason(rule, exam, result), goat: goatLine(result, exam.startedAt), site, when: fmtDateTime(exam.startedAt) };
+  return { title: `Lý thuyết · ${m.short}`, passed: result.passed, score: `${result.correct}/${exam.ids.length} câu đúng`, rule: rule.name, reason: resultReason(rule, exam, result), goat: goatLine(result, exam.startedAt), site, when: `${fmtDateTime(exam.startedAt)} · Làm trong ${mmss(timeTaken(rule, exam.startedAt, exam.at))}` };
 }
 
 function wrapLines(g, text, width) {

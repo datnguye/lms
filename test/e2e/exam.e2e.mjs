@@ -102,10 +102,11 @@ test('a reload resumes the exam and the timer submits when time runs out', async
   assert.match(await page.textContent('#main'), /Đã trả lời 1\/30/);
   await setExam(page, { startedAt: Date.now() - 21 * 60 * 1000 });
   await page.waitForSelector('#h-verdict', { timeout: 10000 });
-  assert.match(await page.textContent('#main'), /KHÔNG ĐẠT/);
+  assert.match(await page.textContent('#main'), /KHÔNG ĐẠT[\s\S]*Làm trong 20:00/);
   await page.click('a[href$="#/m/b"]');
   await page.waitForSelector('#h-hist');
-  assert.match(await page.textContent('#main'), /✕ Không đạt.*(Dưới 27 câu đúng|Sai câu điểm liệt)/);
+  assert.match(await page.textContent('#main'), /20:00✕ Không đạt.*(Dưới 27 câu đúng|Sai câu điểm liệt)/);
+  assert.ok(await page.$eval('#h-weak', (weak) => Boolean(weak.compareDocumentPosition(document.querySelector('#h-guide')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Câu hay sai comes before the guide');
 });
 
 for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
@@ -203,7 +204,8 @@ test('the result can be shared as a 1080x1080 picture with the site address', as
   assert.equal(await page.evaluate(() => globalThis.drawnImages), 2, 'the goat and the logo are drawn');
   assert.match(drawn, /Lý thuyết · Hạng B[\s\S]*ĐẠT[\s\S]*30\/30 câu đúng[\s\S]*Thông tư 12\/2025\/TT-BCA[\s\S]*Đúng 30\/30 câu và không sai câu điểm liệt\.[\s\S]*Ôn thi bằng lái \| thibanglai\.datnguye\.me/);
   assert.doesNotMatch(drawn, /http|www\./);
-  assert.match(drawn, /\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/);
+  assert.match(drawn, /\d{2}\/\d{2}\/\d{4} \d{2}:\d{2} · Làm trong 00:\d{2}/);
+  assert.match(await page.textContent('#main'), /30\/30 câu đúng\s*Làm trong 00:\d{2}/);
   for (const id of exam.ids) assert.ok(!drawn.includes(QUESTIONS[id - 1].text.slice(0, 30)), `question ${id} is on the picture`);
   assert.equal(await page.locator('#share-native').count(), 0);
   assert.match(await page.textContent('dialog[open]'), /Trình duyệt này không chia sẻ ảnh thẳng được/);

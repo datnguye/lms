@@ -32,7 +32,7 @@ for (const [before, after, narrower] of [
   test(`isNarrower(${before} → ${after}) is ${narrower}`, () => assert.equal(isNarrower(before, after), narrower));
 }
 
-for (const [page, slot] of [['catalog', '11'], ['module', '22'], ['result', '33'], ['study', '44'], ['exam', null], ['review', null], ['privacy', null], ['missing', null]]) {
+for (const [page, slot] of [['catalog', null], ['module', '22'], ['result', null], ['study', '44'], ['exam', null], ['review', null], ['privacy', null], ['empty', null], ['missing', null]]) {
   test(`adSlot(${page})`, () => {
     assert.equal(adSlot(page, ADS, 'standard'), slot);
     assert.equal(adSlot(page, ADS, 'none'), null);
@@ -55,8 +55,8 @@ for (const [ads, enabled] of [[ADS, true], [{ client: 'c' }, true], [{ client: '
 }
 
 test('ads without slots or without a client never yield a slot and never throw', () => {
-  assert.equal(adSlot('catalog', { client: 'c' }, 'standard'), null);
-  assert.equal(adSlot('catalog', { slots: { catalog: '1' } }, 'standard'), null);
+  assert.equal(adSlot('module', { client: 'c' }, 'standard'), null);
+  assert.equal(adSlot('module', { slots: { module: '1' } }, 'standard'), null);
 });
 
 for (const [page, choice, reopened, shown] of [['catalog', 'standard', true, true], ['exam', 'standard', true, false], ['catalog', 'standard', false, false]]) {

@@ -40,6 +40,10 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Xem lại bài | `#/m/<id>/h/<startedAt>/review` | Từng câu của đề đã nộp với đáp án chọn và đáp án đúng. |
 | Ôn tập | `#/m/<id>/study/<chapter>` | Đọc câu hỏi theo chương hoặc theo câu điểm liệt, hiện đáp án khi muốn. |
 | Lịch sử thi | `lms:<id>:history` | Các lần thi đã nộp của module trên trình duyệt này, mới nhất trước. |
+| Câu hay sai | `weakReport()`, `#/m/<id>/weak` | Câu người học từng sai (chọn sai hoặc bỏ trống) trong thi thử mà chưa thuộc, xếp theo số lần sai. |
+| Thuộc | `mastered` | Một câu có 2 lần trả lời gần nhất (thi hay luyện) đều đúng; rời khỏi **Câu hay sai**. |
+| Luyện lại | `practise()`, `lms:<id>:drill` | Bấm đáp án cho một câu ở **Câu hay sai**; lần trả lời được lưu và tính vào **Thuộc**. |
+| Sai theo chương | `chapters` | Bảng lần làm, lần sai, tỉ lệ sai của mỗi chương và câu điểm liệt, từ lịch sử thi và lần luyện. |
 | Sa hình | `Module.simulator`, `#/m/<id>/sim` | Sân sát hạch dựng lại 3D, các bài và bảng lỗi, và lần thi tự động để xem; người học không lái trên trang. |
 | Sơ đồ sân | `courseMap` | Hình 2D toàn sân, số bài trên sơ đồ, chiều đi. |
 | Xem thi sa hình tự động | `autopilot`, `#sim-demo`, `#/m/<id>/sim/drive` | Xe tự thi trọn 11 bài với từng thao tác giải thích và thẻ hướng dẫn từng bài; người học chỉ xem. |

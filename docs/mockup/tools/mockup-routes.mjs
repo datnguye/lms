@@ -2,8 +2,8 @@
 export const VIEWS = [
   ['catalog', 'catalog', '', []],
   ['ads-consent', 'ads-consent', '', []],
-  ['ads-catalog', 'ads-catalog', '', []],
-  ['ads-result', 'ads-result', '', []],
+  ['ads-module', 'ads-module', '', []],
+  ['ads-study', 'ads-study', '', []],
   ['privacy', 'privacy', '', []],
   ['module', 'module', '', []],
   ['module-empty', 'module-empty', '', []],
@@ -35,13 +35,26 @@ export const VIEWS = [
   ['drive-2d', 'drive-2d', '', []],
   ['share-pass', 'result-pass', '', ['#share-result']],
   ['share-critical', 'result-fail-critical', '', ['#share-result']],
+  ['weak', 'weak', '', []],
+  ['weak-drilled', 'weak-drilled', '', []],
+  ['weak-empty', 'weak-empty', '', []],
 ];
 
 export const JOURNEYS = [
+  ['weak-questions', 'result-fail-score', '', [
+    ['review wrong ones', 'a[href$="/weak"]'],
+    ['chapter table', '#h-chap', 'see'],
+    ['drill an answer', 'button.option.drill'],
+    ['verdict shows', '.weak-list .option.right', 'see'],
+    ['start over', '#drill-reset'],
+  ]],
   ['ads-consent', 'ads-consent', '', [
     ['no ad before choosing', 'absent:.ad-slot'],
     ['choose standard', '[data-consent="standard"]'],
+    ['no ad on the catalog', 'absent:.ad-slot'],
+    ['enter module', 'a.btn.primary'],
     ['ad appears', '.ad-slot', 'see'],
+    ['back to catalog', 'a.brand'],
     ['open settings', '#ads-settings'],
     ['refuse', '[data-consent="none"]'],
     ['ad gone', 'absent:.ad-slot'],

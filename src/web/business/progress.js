@@ -1,4 +1,5 @@
 import { drawExam, failReason, score, secondsLeft as left, selectableRuleSets } from './exam.js';
+import { weakReport } from './weak.js';
 
 /** The local calendar date of `ms` as YYYY-MM-DD. */
 export function localDate(ms) {
@@ -26,6 +27,11 @@ export function createProgress({ storage, now, random }) {
 
   function history(module) {
     const saved = storage.get(key(module, 'history'), []);
+    return Array.isArray(saved) ? saved : [];
+  }
+
+  function drills(module) {
+    const saved = storage.get(key(module, 'drill'), []);
     return Array.isArray(saved) ? saved : [];
   }
 
@@ -119,7 +125,15 @@ export function createProgress({ storage, now, random }) {
         return saved && guard(module) === 'expired' ? [{ module, exam: saved }] : [];
       });
     },
-    clearHistory(module) { storage.drop(key(module, 'history')); },
+    clearHistory(module) { storage.drop(key(module, 'history')); storage.drop(key(module, 'drill')); },
+    weak(module) { return weakReport(module, history(module).filter((entry) => isValidAttempt(module, entry.exam)), drills(module)); },
+    /** Record one drill answer on the Câu hay sai page; null when the question or choice is not in the bank. */
+    practise(module, questionId, choice) {
+      const question = module.questions[questionId - 1];
+      if (!question || choice < 1 || choice > question.options.length) return null;
+      storage.set(key(module, 'drill'), [...drills(module), { id: questionId, chosen: choice, at: now() }]);
+      return { right: choice === question.answer };
+    },
     theme(value) {
       if (value) storage.set('lms:theme', value);
       return storage.get('lms:theme', null);

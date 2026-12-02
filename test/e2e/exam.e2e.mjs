@@ -6,7 +6,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
-const PORT = '4399';
+const PORT = process.env.E2E_PORT ?? '4399';
 const URL = `http://127.0.0.1:${PORT}/`;
 const DATA = path.resolve(ROOT, process.env.LMS_DATA ?? '../lms-data');
 const QUESTIONS = JSON.parse(fs.readFileSync(path.join(DATA, 'b/questions.json'), 'utf8'));
@@ -323,8 +323,13 @@ test('answering and flagging update in place without rebuilding the question', a
     answered: document.getElementById('answered').textContent,
     cell: document.querySelector(`[data-goto="${i}"]`).className,
     flag: document.getElementById('flag').getAttribute('aria-pressed'),
+    flagLabel: document.querySelector('#flag .lbl')?.textContent.trim(),
+    flagBox: ['prev', 'flag', 'next'].map((id) => document.getElementById(id).getBoundingClientRect()).map((r) => [r.left, r.right, r.width]),
     theme: document.getElementById('theme').textContent.trim(),
   }), withImage);
+  const [prevBox, flagBox, nextBox] = state.flagBox;
+  assert.equal(state.flagLabel, 'Bỏ đánh dấu');
+  assert.ok(flagBox[2] <= 48 && flagBox[0] >= prevBox[1] && flagBox[1] <= nextBox[0], `flag button stays icon-only between the arrows: ${JSON.stringify(state.flagBox)}`);
   assert.equal(state.marker, 'same');
   assert.equal(state.chosen[0], true);
   assert.ok(state.chosen.slice(1).every((c) => !c));
@@ -379,18 +384,23 @@ test('with ads configured, nothing from Google loads before a choice and the bar
   assert.deepEqual(page.errors, []);
 });
 
-test('standard ads load non-personalized, one slot per page visit, none on the exam', async () => {
+test('standard ads load non-personalized, only on content pages, one slot per page visit, none on the exam', async () => {
   const page = await adsPage();
   await page.click('[data-consent="standard"]');
-  await page.waitForSelector('.ad-slot ins[data-ad-slot="111"]');
   assert.equal(await page.isVisible('.consent-bar'), false);
+  assert.equal(await page.locator('.ad-slot').count(), 0, 'the catalog is navigation, no ad there');
+  await page.click('a.btn.primary');
+  await page.waitForSelector('.ad-slot ins[data-ad-slot="222"]');
+  assert.ok(await page.isVisible('.guide'), 'the module page carries the exam guide');
   assert.equal(await page.evaluate(() => window.adsbygoogle.requestNonPersonalizedAds), 1);
   assert.equal(page.google.length, 1);
   const pushes = await page.evaluate(() => window.adsbygoogle.length);
   await page.click('#theme');
   assert.equal(await page.evaluate(() => window.adsbygoogle.length), pushes, 'a re-render must not request again');
-  await page.click('a.btn.primary');
-  await page.waitForSelector('.ad-slot ins[data-ad-slot="222"]');
+  await page.evaluate(() => { location.hash = '#/m/b/study/99'; });
+  await page.waitForSelector('.empty');
+  assert.equal(await page.locator('.ad-slot').count(), 0, 'no ad on an empty state');
+  await page.evaluate(() => { location.hash = '#/m/b'; });
   await page.click('#start-exam');
   await page.waitForSelector('.q-text');
   assert.equal(await page.locator('.ad-slot').count(), 0);
@@ -401,6 +411,7 @@ test('standard ads load non-personalized, one slot per page visit, none on the e
 test('refusing after accepting reloads the page and leaves no Google script', async () => {
   const page = await adsPage();
   await page.click('[data-consent="personalized"]');
+  await page.click('a.btn.primary');
   await page.waitForSelector('.ad-slot');
   assert.equal(await page.evaluate(() => window.adsbygoogle.requestNonPersonalizedAds), 0);
   await page.click('#ads-settings');
@@ -437,5 +448,35 @@ test('re-rendering a page with an ad never reloads the ad', async () => {
   assert.equal(page.frames.length, loads, 'the ad iframe loaded again without navigation');
   assert.equal(await page.evaluate(() => document.querySelector('#tail-ad iframe')?.dataset.marker), 'same');
   assert.equal(await page.getAttribute('#tail-ad ins', 'data-ad-slot'), '444');
+  assert.deepEqual(page.errors, []);
+});
+
+test('weak questions gather misses across exams, drill them until mastered, and summarise chapters', async () => {
+  const page = await freshPage({ viewport: { width: 390, height: 844 } });
+  await page.click('a.btn.primary');
+  await page.waitForSelector('#h-weak');
+  assert.match(await page.textContent('#h-weak + *'), /có sau bài thi đầu tiên/);
+  await page.click('#start-exam');
+  await page.waitForSelector('.q-text');
+  const exam = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY);
+  const [miss] = exam.ids.filter((id) => !exam.criticalIds.includes(id));
+  await setExam(page, { answers: { ...rightAnswers(exam, [miss]), [miss]: wrongAnswer(miss) } });
+  await submit(page);
+  await page.click('a[href$="/weak"]');
+  await page.waitForSelector('#h-weaklist');
+  assert.match(await page.textContent('#h-weaklist'), /Câu hay sai \(1\)/);
+  assert.match(await page.textContent('.weak-list'), new RegExp(`Câu ${miss}[\\s\\S]*Sai 1/1 lần[\\s\\S]*Lần trước bạn chọn ${wrongAnswer(miss)}`));
+  assert.ok(await page.locator('#h-chap ~ .table-wrap .rate').count() >= 1);
+  const right = QUESTIONS[miss - 1].answer;
+  await page.click(`[data-drill="${miss}"][data-n="${right}"]`);
+  assert.match(await page.textContent('.weak-list'), /✓ Đúng/);
+  await page.click('#drill-reset');
+  await page.click(`[data-drill="${miss}"][data-n="${right}"]`);
+  assert.match(await page.textContent('.weak-list'), /✓ Đã thuộc/);
+  await page.reload();
+  await page.waitForSelector('#h-weaklist');
+  assert.match(await page.textContent('#main'), /Bạn đã thuộc mọi câu từng sai/);
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  assert.ok(scrollWidth <= 390, `page ${scrollWidth}px wide`);
   assert.deepEqual(page.errors, []);
 });

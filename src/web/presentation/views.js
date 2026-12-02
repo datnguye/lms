@@ -1,5 +1,6 @@
 import { currentRuleSet, failReason, resultReason, score, upcomingRuleSets } from '../business/exam.js';
 import { isValidAttempt, ruleById } from '../business/progress.js';
+import { MASTERY_STREAK } from '../business/weak.js';
 import { ICON, esc, fmtDate, fmtDateTime, mmss } from './format.js';
 
 const critCount = (rule) => rule.draw?.find((d) => d.from === 'critical')?.count ?? 0;
@@ -91,6 +92,20 @@ function historyHtml(ctx, m) {
       <div class="row" style="margin-top:12px"><button id="clear-history">Xóa lịch sử</button></div>`;
 }
 
+/** A short guide to the theory exam, written from the module's own rule so it stays true when the rule changes. */
+function guideHtml(m, rule) {
+  const critical = m.questions.filter((q) => q.critical).length;
+  const parts = rule.draw ? rule.draw.map((d) => (d.from === 'critical' ? `${d.count} câu điểm liệt` : `${d.count} câu ${esc(m.chapters.find((c) => c.id === d.chapter)?.short ?? '')}`)) : [];
+  return `<section class="panel guide" style="margin-top:16px" aria-labelledby="h-guide"><h2 id="h-guide">Cách thi lý thuyết ${esc(m.short)}</h2>
+    <p>Đề gồm <b>${rule.questions} câu</b> rút ngẫu nhiên từ bộ ${m.questions.length} câu hỏi chính thức${parts.length ? ` (${parts.join(', ')})` : ''}, làm trong <b>${rule.minutes} phút</b> trên máy tính ở trung tâm sát hạch. Đúng từ <b>${rule.passMark} câu</b> trở lên là đạt${rule.criticalFails ? `; sai bất kỳ câu điểm liệt nào là trượt, dù đủ điểm` : ''}.</p>
+    <ul>
+      <li><b>Ôn theo chương trước, thi thử sau.</b> Mỗi chương trong bảng dưới mở toàn bộ câu kèm đáp án; đọc hết một lượt rồi mới làm đề, để đề thi thử đo đúng chỗ còn yếu.</li>
+      ${critical && rule.criticalFails ? `<li><b>Học thuộc ${critical} câu điểm liệt.</b> Phần lớn là các hành vi bị nghiêm cấm (đua xe trái phép, lái xe khi có nồng độ cồn, giao xe cho người không đủ điều kiện…); một câu sai là hỏng cả bài.</li>` : ''}
+      <li><b>Xem lại câu sai sau mỗi đề.</b> Mở bài trong <b>Lịch sử thi</b>, lọc <b>Chỉ câu sai</b>, đọc lại đáp án đúng; câu sai nhiều lần là câu cần ôn kỹ nhất.</li>
+      <li><b>Canh giờ.</b> Trung bình khoảng ${Math.round((rule.minutes * 60) / rule.questions)} giây mỗi câu; câu chưa chắc thì đánh dấu ⚑, làm hết đề rồi quay lại.</li>
+    </ul></section>`;
+}
+
 export function moduleView(ctx, m) {
   const { progress } = ctx;
   const today = progress.today();
@@ -117,11 +132,20 @@ export function moduleView(ctx, m) {
         <div class="row">${start}</div></section>
       <section class="panel" aria-labelledby="h-hist"><h2 id="h-hist">Lịch sử thi</h2>${historyHtml(ctx, m)}</section>
     </div>
+    ${guideHtml(m, rule)}
+    <section class="panel weak-card" style="margin-top:16px" aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>${weakCard(ctx, m)}</section>
     <section class="panel" style="margin-top:16px" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>
       <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Số câu</th><th class="num hide-sm">Trong đề</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${m.chapters.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${m.questions.filter((q) => q.chapter === c.id).length}</td><td class="num hide-sm">${rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—'}</td><td><a href="#/m/${m.id}/study/${c.id}" aria-label="Ôn ${esc(c.name)}">Ôn tập</a></td></tr>`).join('')}
       <tr><td><span class="tag crit">⚠ Câu điểm liệt</span></td><td class="num">${m.questions.filter((q) => q.critical).length}</td><td class="num hide-sm">${rule.draw ? critCount(rule) : '—'}</td><td><a href="#/m/${m.id}/study/critical" aria-label="Ôn câu điểm liệt">Ôn tập</a></td></tr>
       </tbody></table></div></section>`;
+}
+
+function weakCard(ctx, m) {
+  if (!ctx.progress.history(m).length) return '<p class="muted">Phân tích câu hay sai có sau bài thi đầu tiên.</p>';
+  const report = ctx.progress.weak(m);
+  if (!report.questions.length) return '<p>✓ Bạn đã thuộc mọi câu từng sai.</p>';
+  return `<p><b>${report.questions.length} câu</b> bạn hay sai · ${report.mastered} câu đã thuộc. Một câu thuộc khi ${MASTERY_STREAK} lần trả lời gần nhất đều đúng.</p><div class="row"><a class="btn primary" href="#/m/${m.id}/weak">Luyện câu hay sai</a></div>`;
 }
 
 function optionsHtml(q, chosen, mode) {
@@ -141,6 +165,9 @@ function questionHtml(ctx, m, q, label) {
   const url = q.image && ctx.imageUrl(ctx.catalog.base, m.id, q.image);
   return `${label ? `<div class="q-num">${label}</div>` : ''}<p class="q-text" id="qt-${q.id}" tabindex="-1">${esc(q.text)}</p>${url ? `<button class="q-img-btn" data-zoom aria-label="Phóng to hình câu ${q.id}"><img class="q-img" srcset="${url} 2x" src="${url}" alt="Hình minh họa cho câu ${q.id}"><span class="zoom-hint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg></span></button>` : ''}`;
 }
+
+/** The flag button's content; the words hide on phones, where the button is icon-only. */
+export const flagLabel = (flagged) => (flagged ? '⚑<span class="lbl"> Bỏ đánh dấu</span>' : '⚐<span class="lbl"> Đánh dấu</span>');
 
 export function navGrid(m, exam, mode) {
   return `<ol class="nav-grid">${exam.ids.map((id, i) => {
@@ -173,7 +200,7 @@ export function examView(ctx, m) {
         <p class="muted hint">Phím tắt: <span class="kbd">1</span>–<span class="kbd">4</span> chọn đáp án, <span class="kbd">←</span> <span class="kbd">→</span> chuyển câu, <span class="kbd">F</span> đánh dấu.</p>${MORE_BELOW}</div>
         <div class="q-actions">
           <button id="prev" ${exam.current === 0 ? 'disabled' : ''}>←<span class="lbl"> Câu trước</span></button>
-          <button id="flag" aria-pressed="${exam.flagged.includes(q.id)}">${exam.flagged.includes(q.id) ? '⚑<span class="lbl"> Bỏ đánh dấu</span>' : '⚐<span class="lbl"> Đánh dấu</span>'}</button>
+          <button id="flag" aria-pressed="${exam.flagged.includes(q.id)}">${flagLabel(exam.flagged.includes(q.id))}</button>
           <span class="grow"></span>
           <button id="next" class="${last ? '' : 'primary'}" ${last ? 'disabled' : ''}><span class="lbl">Câu sau </span>→</button>
         </div>
@@ -207,6 +234,7 @@ export function resultView(ctx, m, key) {
         return `<tr><td class="num"><a class="wrong-link" href="${attemptHref(m, exam)}/review" data-review="${n}" aria-label="Xem lại câu ${n + 1}">${n + 1}</a></td><td>${row.critical ? '<span class="tag crit">⚠ Điểm liệt</span> ' : ''}${esc(row.question.text)}</td><td class="num">${esc(row.chosen ?? '—')}</td><td class="num">${row.question.answer}</td></tr>`;
       }).join('')}</tbody></table></div>`
       : '<p class="muted">Không sai câu nào.</p>'}
+      ${wrong.length ? `<div class="row" style="margin-top:12px"><a class="btn" href="#/m/${m.id}/weak">Ôn lại các câu sai</a></div>` : ''}
     </section></div>`;
 }
 
@@ -243,6 +271,38 @@ export function reviewView(ctx, m, key) {
         <div class="legend"><span>✓ đúng</span><span>✕ sai</span></div>
       </aside>
     </div>`;
+}
+
+const missRate = (t) => Math.round((t.wrong / t.seen) * 100);
+function chapterRow(name, tally, href, label) {
+  const rate = tally.seen ? `<span class="rate"><span class="rate-bar" aria-hidden="true"><i style="width:${missRate(tally)}%"></i></span>${missRate(tally)}%</span>` : '—';
+  return `<tr><td>${name}</td><td class="num">${tally.seen || '—'}</td><td class="num">${tally.seen ? tally.wrong : '—'}</td><td>${rate}</td><td><a href="${href}" aria-label="${label}">Ôn tập</a></td></tr>`;
+}
+
+function drillVerdict(q, done) {
+  if (!done) return '';
+  if (done.chosen !== q.answer) return `<span class="tag bad">✕ Sai, đáp án đúng là ${q.answer}</span>`;
+  return done.mastered ? '<span class="tag ok">✓ Đã thuộc</span>' : '<span class="tag ok">✓ Đúng</span>';
+}
+
+export function weakView(ctx, m) {
+  const title = `<h1>Câu hay sai · ${esc(m.short)}</h1>`;
+  const attempts = ctx.progress.history(m).length;
+  if (!attempts) return `${title}<div class="empty">Chưa có bài thi nào. Phân tích câu hay sai có sau bài thi đầu tiên. <a href="#/m/${m.id}">Về module</a></div>`;
+  const report = ctx.progress.weak(m);
+  const byId = new Map(report.missed.map((row) => [row.question.id, row]));
+  const rows = ctx.ui.weakIds.map((id) => byId.get(id)).filter(Boolean);
+  return `${title}<p class="muted">Từ ${attempts} bài thi đã lưu trên trình duyệt này và các lần luyện ở đây. Một câu <b>thuộc</b> khi ${MASTERY_STREAK} lần trả lời gần nhất đều đúng.</p>
+    <section class="panel" aria-labelledby="h-chap"><h2 id="h-chap">Sai theo chương</h2>
+      <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Làm</th><th class="num">Sai</th><th>Tỉ lệ sai</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
+      ${report.chapters.map((c) => chapterRow(esc(c.short), c, `#/m/${m.id}/study/${c.id}`, `Ôn ${esc(c.name)}`)).join('')}${chapterRow('<span class="tag crit">⚠ Câu điểm liệt</span>', report.critical, `#/m/${m.id}/study/critical`, 'Ôn câu điểm liệt')}
+      </tbody></table></div></section>
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-weaklist"><div class="row"><h2 id="h-weaklist" style="margin:0">Câu hay sai (${rows.length})</h2>${rows.length ? '<button id="drill-reset" style="margin-left:auto">Làm lại từ đầu</button>' : ''}</div>
+      ${rows.length ? `<p class="muted" style="margin:6px 0 12px">Bấm một đáp án để luyện lại; đáp án đúng hiện ngay.</p><ol class="study-list weak-list">${rows.map(({ question: q, wrong, seen, lastChosen }) => {
+        const done = ctx.ui.drill[q.id];
+        return `<li><div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span><span class="tag bad">Sai ${wrong}/${seen} lần</span>${q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="muted">${lastChosen ? `Lần trước bạn chọn ${lastChosen}` : 'Lần trước bạn bỏ trống'}</span>${drillVerdict(q, done)}</div>
+          ${questionHtml(ctx, m, q, '')}${done ? optionsHtml(q, done.chosen, 'review') : `<fieldset class="options"><legend class="sr-only">Luyện lại câu ${q.id}</legend>${q.options.map((text, i) => `<button class="option drill" data-drill="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(text)}</span></button>`).join('')}</fieldset>`}</li>`;
+      }).join('')}</ol>` : '<p>✓ Bạn đã thuộc mọi câu từng sai.</p>'}</section>`;
 }
 
 export function studyQuestions(m, key) {

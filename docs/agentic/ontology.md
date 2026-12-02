@@ -72,7 +72,9 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Nơi đỗ | `Exercise.bays` | Các chuồng của bài 7, 8, bên phải làn theo chiều xe chạy; chuồng thi là `examBay`. |
 | Khu ghép xe | `Exercise.zone` | Vùng của bài ghép xe (khu ghép dọc cùng các chuồng của nó, hay cả hốc ghép ngang) để xét *cả thân xe trong khu ghép*. |
 | Khu ghép dọc | `Exercise.backup` (bài 7) | Làn cụt có bó vỉa, tách khỏi đường chính, các chuồng ghép dọc mở ra bên phải; xe rẽ vào qua vạch vàng, ra qua vạch kết thúc bài. |
-| Vạch vàng | `Exercise.lines.start` | Vạch vàng ngang đường ở chỗ vào bài 2 tới 10; mũi xe qua vạch là vào bài. Theo sân TP.HCM, không có trong QCVN. |
+| Vạch vàng | `Exercise.lines.start` | Vạch vàng ngang đường ở chỗ vào bài (2, 3, 5 tới 9); bánh trước qua vạch là vào bài, có tiếng *tính tong*. Theo các sân miền Nam, không có trong QCVN. |
+| Vạch vàng trong chuồng | `Exercise.lines.park` | Vạch vàng ngang trong chuồng ghép; bánh sau lùi qua vạch, xe song song và cả thân trong chuồng thì có tiếng tút. |
+| Ống hơi | `Exercise.tubes` | Ống cao su đen sát mép trong chuồng và hốc ghép, là ranh giới bị chấm; cán ống hơi là *Đè vạch*. |
 | Đường hai làn | `Lane.laneCount` | Đường nối các bài: hai làn cùng chiều, vạch phân làn đứt nét; xe thi đi làn phải. |
 | Đường chính | `Course.branches` | Đoạn đường hai làn không nằm trên tuyến thi, như đoạn chạy ngoài khu ghép dọc; đi theo nó là bỏ bài. |
 | Góc cua | `CORNERS`, `Course.lanes` | Cung nối các bài; Thông tư 108 đòi xi nhan khi rẽ ở đây. |

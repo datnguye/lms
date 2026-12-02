@@ -835,11 +835,13 @@ function buildCourse() {
   });
   scene.add(box(4.4, 0.01, 4.4, 0x4a4542, 135, 0.012, 62));
   const kerb = (x1, y1, x2, y2) => { const len = Math.hypot(x2 - x1, y2 - y1); const n = Math.max(1, Math.round(len / 1.5)); for (let i = 0; i < n; i++) { const t0 = i / n; const t1 = (i + 1) / n; const cx = x1 + (x2 - x1) * (t0 + t1) / 2; const cy = y1 + (y2 - y1) * (t0 + t1) / 2; scene.add(box(Math.abs(x2 - x1) / n || 0.3, 0.15, Math.abs(y2 - y1) / n || 0.3, i % 2 ? 0xf2f2ee : 0xd2211e, cx, 0.075, cy)); } };
+  const strip = (x1, y1, x2, y2, color, h) => box(Math.max(0.1, Math.abs(x2 - x1)), h, Math.max(0.1, Math.abs(y2 - y1)), color, (x1 + x2) / 2, groundZ((x1 + x2) / 2, (y1 + y2) / 2) + h / 2 + 0.02, (y1 + y2) / 2);
+  const bayMarks = ([p, q, r, t], tube, beep) => { scene.add(strip(p, q, p, t, 0xf0c419, 0.02), strip(r, q, r, t, 0xf0c419, 0.02), strip(p, t, r, t, 0xf0c419, 0.02), strip(...beep, 0xf0c419, 0.02)); const [a, b, c, e] = tube; scene.add(strip(a + 0.05, b + 0.8, a + 0.05, e - 0.05, 0x161616, 0.08), strip(c - 0.05, b + 0.8, c - 0.05, e - 0.05, 0x161616, 0.08), strip(a + 0.05, e - 0.05, c - 0.05, e - 0.05, 0x161616, 0.08)); };
   const [ba, bb, bc, be] = DOC_BOX; let edge = ba;
   scene.add(box(bc - ba, 0.01, be - bb, 0x4a4542, (ba + bc) / 2, 0.008, (bb + be) / 2), paint(0.2, be - bb, 58, (bb + be) / 2));
   kerb(ba, bb - 0.2, bc - 2, bb - 0.2); kerb(ba - 0.2, 15.4, ba - 0.2, be); kerb(bc + 0.2, 15.4, bc + 0.2, be);
   DOC_BAYS.forEach(([p, q, r, t]) => {
-    scene.add(box(r - p, 0.01, t - q, 0x4a4542, (p + r) / 2, 0.009, (q + t) / 2), paint(0.1, t - q, p, (q + t) / 2), paint(0.1, t - q, r, (q + t) / 2), paint(r - p, 0.1, (p + r) / 2, t));
+    scene.add(box(r - p, 0.01, t - q, 0x4a4542, (p + r) / 2, 0.009, (q + t) / 2)); bayMarks([p, q, r, t], [p, q, r, t], BEEP_LINES[7]([p, q, r, t]));
     kerb(edge, be + 0.2, p - 0.2, be + 0.2); edge = r + 0.2; kerb(p - 0.2, be, p - 0.2, t + 0.2); kerb(r + 0.2, be, r + 0.2, t + 0.2); kerb(p - 0.2, t + 0.2, r + 0.2, t + 0.2);
   });
   kerb(edge, be + 0.2, bc + 0.2, be + 0.2);
@@ -847,8 +849,8 @@ function buildCourse() {
   NGANG_CX.forEach((x, i) => {
     const [a, b, c, e] = NGANG_POCKETS[i]; const [p, q, r, t] = NGANG_BAYS[i];
     scene.add(box(c - a, 0.01, e - b, 0x4a4542, x, 0.008, (b + e) / 2));
-    scene.add(paint(0.1, t - q, p, (q + t) / 2), paint(0.1, t - q, r, (q + t) / 2), paint(r - p, 0.1, x, t));
-    kerb(a, b, a, e); kerb(c, b, c, e); kerb(a, e, c, e);
+    bayMarks([p, q, r, t], [a, b, c, e], BEEP_LINES[8]([p, q, r, t]));
+    kerb(a - 0.2, b, a - 0.2, e + 0.2); kerb(c + 0.2, b, c + 0.2, e + 0.2); kerb(a - 0.2, e + 0.2, c + 0.2, e + 0.2);
   });
   scene.add(roadText('7', DOC_CX[1], 19, 1, 90), roadText('8', NGANG_CX[1], 11.2, 0.9, 0));
   for (let i = 0; i < 4; i++) scene.add(paint(3, 0.5, 41, 116.5 + i * 1.0));
@@ -1014,7 +1016,11 @@ const EXERCISES = [
 const BYPASS = 'M12 19.5 V14 A6 6 0 0 1 18 8 H72';
 const LANE = 3.9;
 const LANES = [[[160, 100], [160, 70], 8, 8], [[74, 62], [12, 19.5], 8, 0], [[72, 8], [135, 52], 0, 8], [[135, 72], [26, 95], 8, 8]];
-const YELLOW = { 2: [31, 116.05, 31, 119.95], 3: [45, 116.05, 45, 119.95], 4: [90, 116.05, 90, 119.95], 5: [152, 60.05, 152, 63.95], 6: [120, 60.05, 120, 63.95], 7: [19, 11.4, 19, 20.8], 8: [73, 2.15, 73, 9.95], 9: [116, 2.15, 116, 9.95], 10: [128, 93.05, 128, 100.85] };
+const START_LINES = { 2: [34.5, 116.05, 34.5, 119.95], 3: [54.5, 116.05, 54.5, 119.95], 4: [90, 116.05, 90, 119.95], 5: [145.5, 60.05, 145.5, 63.95], 6: [120, 60.05, 120, 63.95], 7: [19, 11.4, 19, 20.8], 8: [73, 2.15, 73, 9.95], 9: [116.5, 2.15, 116.5, 9.95], 10: [128, 93.05, 128, 100.85] };
+const YELLOW = Object.fromEntries(Object.entries(START_LINES).filter(([no]) => no !== '4' && no !== '10'));
+const BEEP_LINES = { 7: (b) => [b[0], b[3] - 1.8, b[2], b[3] - 1.8], 8: (b) => [b[0] + 1.9, b[1], b[0] + 1.9, b[3]] };
+const TUBES = [...DOC_BAYS, ...NGANG_POCKETS];
+const tubeTouch = (w) => TUBES.some(([a, b, c, e]) => inRect(w, [a - 0.3, b + 0.8, c + 0.3, e + 0.3]) && !inRect(w, [a + 0.1, b - 0.6, c - 0.1, e - 0.1]));
 const HAZARDS = [[160, 88, 154.15, 88, 161.95, 88], [50, 62, 50, 60.05, 50, 67.85], [12, 35, 6.05, 35, 13.95, 35]];
 const SIM_RULES = {
   'tt12-2025': { name: 'Thông tư 12/2025/TT-BCA', minutes: 18, crossTol: 500, general: [
@@ -1084,6 +1090,7 @@ function signGlyph(x, y, kind) {
   if (kind === 'crossbuck') return `<path d="M${x - 1.2} ${y - 1.2} l2.4 2.4 M${x + 1.2} ${y - 1.2} l-2.4 2.4" stroke="#d8231a" stroke-width=".6"/>`;
   return `<path d="M${x} ${y - 1.4} l1.4 2.5 h-2.8z" fill="#f6c90e" stroke="#d8231a" stroke-width=".35"/>`;
 }
+const bay2d = (b, no) => { const [x1, y1, x2, y2] = BEEP_LINES[no](b); return `<path d="M${b[0]} ${b[1]} V${b[3]} H${b[2]} V${b[1]} M${x1} ${y1} L${x2} ${y2}" fill="none" stroke="#f0c419" stroke-width=".12"/>`; };
 let ROAD_SVG = null;
 function roadSvg() {
   if (ROAD_SVG) return ROAD_SVG;
@@ -1107,8 +1114,8 @@ function courseSvg({ view, car, faults = [], label }) {
   const sleepers = Array.from({ length: 8 }, (_, i) => `<rect x="${124.1 + i * 0.5}" y="2.4" width=".3" height="7.3" fill="var(--rail-bed)"/>`).join('');
   const trees = TREES.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="var(--tree)"/>`).join('');
   const [ba, bb, bc, be] = DOC_BOX;
-  const stations = `<rect x="${ba}" y="${bb}" width="${bc - ba}" height="${be - bb}" fill="var(--asphalt)" stroke="#c8302a" stroke-width=".3"/>` + DOC_BAYS.map(([p, q, r, t], i) => `<rect x="${p}" y="${q - 0.2}" width="${r - p}" height="${t - q + 0.2}" fill="var(--asphalt)" stroke="#c8302a" stroke-width=".3"/><path d="M${p} ${q} V${t} H${r} V${q}" fill="none" stroke="var(--paint)" stroke-width=".12"/>${i === 1 ? `<rect x="${p + 0.15}" y="${q + 0.15}" width="${r - p - 0.3}" height="${t - q - 0.3}" fill="none" stroke="var(--hazard)" stroke-width=".3"/>` : ''}`).join('') + `<rect x="${ba}" y="${bb + 0.2}" width="${bc - ba}" height="${be - bb + 0.5}" fill="var(--asphalt)"/><rect x="57.9" y="${bb}" width=".2" height="${be - bb}" fill="var(--paint)"/>`
-    + NGANG_CX.map((x, i) => { const [a, b, c, e] = NGANG_POCKETS[i]; const [p, q, r, t] = NGANG_BAYS[i]; return `<path d="M${a} ${b} V${e} H${c} V${b}" fill="var(--asphalt)" stroke="#c8302a" stroke-width=".3"/><path d="M${p} ${q} V${t} H${r} V${q}" fill="none" stroke="var(--paint)" stroke-width=".12"/>${i === 1 ? `<rect x="${p + 0.15}" y="${q + 0.15}" width="${r - p - 0.3}" height="${t - q - 0.3}" fill="none" stroke="var(--hazard)" stroke-width=".3"/>` : ''}`; }).join('');
+  const stations = `<rect x="${ba}" y="${bb}" width="${bc - ba}" height="${be - bb}" fill="var(--asphalt)" stroke="#c8302a" stroke-width=".3"/>` + DOC_BAYS.map(([p, q, r, t], i) => `<rect x="${p}" y="${q - 0.2}" width="${r - p}" height="${t - q + 0.2}" fill="var(--asphalt)" stroke="#c8302a" stroke-width=".3"/>${bay2d([p, q, r, t], 7)}${i === 1 ? `<rect x="${p + 0.15}" y="${q + 0.15}" width="${r - p - 0.3}" height="${t - q - 0.3}" fill="none" stroke="var(--hazard)" stroke-width=".3"/>` : ''}`).join('') + `<rect x="${ba}" y="${bb + 0.2}" width="${bc - ba}" height="${be - bb + 0.5}" fill="var(--asphalt)"/><rect x="57.9" y="${bb}" width=".2" height="${be - bb}" fill="var(--paint)"/>`
+    + NGANG_CX.map((x, i) => { const [a, b, c, e] = NGANG_POCKETS[i]; const [p, q, r, t] = NGANG_BAYS[i]; return `<path d="M${a} ${b} V${e} H${c} V${b}" fill="var(--asphalt)" stroke="#c8302a" stroke-width=".3"/>${bay2d([p, q, r, t], 8)}${i === 1 ? `<rect x="${p + 0.15}" y="${q + 0.15}" width="${r - p - 0.3}" height="${t - q - 0.3}" fill="none" stroke="var(--hazard)" stroke-width=".3"/>` : ''}`; }).join('');
   const dot = car && !view ? `<g><circle cx="${car[0]}" cy="${car[1]}" r="6" fill="var(--car)" stroke="var(--paint)" stroke-width="2"/><path d="M${car[0]} ${car[1]} l${Math.cos(car[2] * Math.PI / 180) * 11} ${Math.sin(car[2] * Math.PI / 180) * 11}" stroke="var(--paint)" stroke-width="2.4"/></g>` : '';
   const carSvg = car && view ? `<g transform="translate(${car[0]} ${car[1]}) rotate(${car[2]})" class="car"><rect x="-2.2" y="-.85" width="4.4" height="1.7" rx=".45" fill="var(--car)"/><rect x=".55" y="-.7" width=".9" height="1.4" rx=".2" fill="var(--glass)"/><rect x="-1.75" y="-.7" width=".7" height="1.4" rx=".2" fill="var(--glass)"/>${[[1.3, -.75], [1.3, .75], [-1.3, -.75], [-1.3, .75]].map(([x, y]) => `<rect x="${x - 0.33}" y="${y - 0.12}" width=".66" height=".24" rx=".08" fill="var(--tyre)"/>`).join('')}<path d="M1.9 -.5 2.2 0 1.9 .5" fill="none" stroke="var(--paint)" stroke-width=".12"/></g>` : '';
   return `<svg class="course" viewBox="${vb}" preserveAspectRatio="xMidYMid ${view ? 'slice' : 'meet'}" role="img" aria-label="${esc(label ?? 'Sơ đồ sân sát hạch mẫu')}">
@@ -2112,7 +2119,7 @@ function speak(key, vars = {}) {
   if (key === 'hazard') { sound('siren'); announce('Tình huống nguy hiểm: còi hú'); return; }
   say(VOICE[key], false, key);
 }
-const EX_START = { 1: [22, 118, 0], 2: [31, 118, 0], 3: [45, 118, 0], 4: [90, 118, 0], 5: [152, 62, 180], 6: [120, 62, 180], 7: [19, 13.5, 0], 8: [73, 8, 0], 9: [116, 8, 0], 10: [128, 95, 180], 11: [12, 99, 90] };
+const EX_START = { 1: [22, 118, 0], 2: [31, 118, 0], 3: [45, 118, 0], 4: [90, 118, 0], 5: [152, 62, 180], 6: [120, 62, 180], 7: [19, 13.5, 0], 8: [73, 8, 0], 9: [111, 8, 0], 10: [128, 95, 180], 11: [12, 99, 90] };
 const KEYS = new Set();
 let lastTick = 0;
 function newDrive(m, exercise) {
@@ -2217,8 +2224,8 @@ const BAYS = { 7: DOC_BAYS[1], 8: NGANG_BAYS[1] };
 const OPEN_AREAS = [DOC_BOX, ...[...DOC_BAYS, ...NGANG_POCKETS].map(([a, b, c, e]) => [a, b - 0.5, c, e]), [131, 58, 139, 66]];
 const LANE_FREE = [[70, 0, 129, 14], [60, 88, 129, 102]];
 const crossedLine = (a, b, [x1, y1, x2, y2]) => { const d = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return d(a, b, [x1, y1]) * d(a, b, [x2, y2]) <= 0 && d([x1, y1], [x2, y2], a) * d([x1, y1], [x2, y2], b) < 0; };
-function frontStep(d) { const f = corners(d).front; d.lastFront = d.curFront ?? f; d.curFront = f; }
-function lineHit(d, no) { return YELLOW[no] ? crossedLine(d.lastFront, d.curFront, YELLOW[no]) : Math.hypot(d.car[0] - EX_START[no][0], d.car[1] - EX_START[no][1]) < 4; }
+function frontStep(d) { const f = corners(d).axle; d.lastFront = d.curFront ?? f; d.curFront = f; }
+function lineHit(d, no) { return START_LINES[no] ? crossedLine(d.lastFront, d.curFront, START_LINES[no]) : Math.hypot(d.car[0] - EX_START[no][0], d.car[1] - EX_START[no][1]) < 4; }
 const RATIO = { 1: 190, 2: 105, 3: 68, 4: 50, 5: 40, R: 190 };
 const LIMIT2 = { 4: 120, 6: 120, 7: 120, 8: 120, 10: 120 };
 const EX_END = {
@@ -2277,7 +2284,7 @@ const inRect = ([x, y], [a, b, c, e]) => x >= a && x <= c && y >= b && y <= e;
 function corners(d) {
   const a = (d.car[2] * Math.PI) / 180; const f = [Math.cos(a), Math.sin(a)]; const r = [-Math.sin(a), Math.cos(a)];
   const at = (lx, ly) => [d.car[0] + f[0] * lx + r[0] * ly, d.car[1] + f[1] * lx + r[1] * ly];
-  return { front: at(2.2, 0), wheels: [at(1.3, -0.75), at(1.3, 0.75), at(-1.3, -0.75), at(-1.3, 0.75)], box: [at(2.2, -0.85), at(2.2, 0.85), at(-2.2, -0.85), at(-2.2, 0.85)], f };
+  return { front: at(2.2, 0), axle: at(1.3, 0), rearAxle: at(-1.3, 0), wheels: [at(1.3, -0.75), at(1.3, 0.75), at(-1.3, -0.75), at(-1.3, 0.75)], box: [at(2.2, -0.85), at(2.2, 0.85), at(-2.2, -0.85), at(-2.2, 0.85)], f };
 }
 function penalize(d, text, points, no = d.ex) {
   if (d.over) return;
@@ -2296,7 +2303,7 @@ function finishPlay(d, reason) {
 }
 function kerbHit(d) {
   const c = corners(d);
-  return c.wheels.some((w) => !OPEN_AREAS.some((r) => inRect(w, r)) && !(w[0] < 22 && w[1] > 100) && roadOut(...w) > 1.9);
+  return c.wheels.some((w) => !OPEN_AREAS.some((r) => inRect(w, r)) && !tubeTouch(w) && !(w[0] < 22 && w[1] > 100) && roadOut(...w) > 1.9);
 }
 function every(d, key, seconds, dt, active, fn) {
   d.timers ??= {};
@@ -2356,7 +2363,7 @@ function scorePlay(d, dt, auto, p) {
   if (d.rpm > 4000) every(d, 'rpm', 999, dt, true, () => penalize(d, 'Vòng tua trên 4000 vòng/phút', 5, 0)); else every(d, 'rpm', 999, dt, false);
   every(d, 'speed', 3, dt, k > 24 && no !== 10, () => penalize(d, 'Quá 24 km/h', 1, 0));
   const free = (w) => OPEN_AREAS.some((r) => inRect(w, r)) || (no <= 1 && w[0] < 22 && w[1] > 100);
-  const dists = c.wheels.map((w) => (free(w) ? 0 : roadOut(...w)));
+  const dists = c.wheels.map((w) => (tubeTouch(w) ? 1.85 : free(w) ? 0 : roadOut(...w)));
 
   every(d, 'line', 5, dt, dists.some((x) => x > 1.8), () => penalize(d, d.timers.line ? 'Bánh xe còn đè vạch' : 'Đè vạch', 5));
   if (no === 1 && !d.crossedStart && c.front[0] >= 27) {
@@ -2410,7 +2417,9 @@ function scorePlay(d, dt, auto, p) {
     const zone = no === 7 ? [DOC_BOX, ...DOC_BAYS] : NGANG_POCKETS;
     const inZone = !inside && c.box.every((w) => zone.some((r) => inRect(w, [r[0] - 0.05, r[1] - 0.05, r[2] + 0.05, r[3] + 0.05]))) && (no !== 7 || c.box.some((w) => DOC_BAYS.some((b) => inRect(w, b))));
     if (wrongBay || inZone) d.wrongPos = true;
-    if (inside && k === 0) { d.parkStill = (d.parkStill ?? 0) + dt; if (d.parkStill > 1) { d.parked = true; cue('tut', `Bài ${no} · Đã vào nơi đỗ`); } } else d.parkStill = 0;
+    const [bx1, by1, bx2, by2] = BEEP_LINES[no](BAYS[no]); const h = (d.car[2] * Math.PI) / 180;
+    const parallel = Math.abs(no === 7 ? Math.cos(h) : Math.sin(h)) < 0.07; const past = no === 7 ? c.rearAxle[1] >= by1 : c.rearAxle[0] <= bx1;
+    if (inside && parallel && past) { d.parked = true; cue('tut', `Bài ${no} · Bánh sau qua vạch vàng, đã vào nơi đỗ`); }
     if (no === 7 ? EX_END[7](d, c) : d.car[0] > BAYS[no][2] + 14) { if (d.wrongPos) { d.parked = true; penalize(d, 'Cả xe trong khu ghép xe nhưng không có tín hiệu kết thúc', 5); } else { penalize(d, 'Hết bài mà còn một phần thân xe ngoài khu ghép xe', null); return; } }
   }
   if (no === 10 && !auto) {
@@ -2646,8 +2655,8 @@ function tick(now) {
   else {
     const next = EXERCISES[d.ex];
     frontStep(d);
-    if (!d.exercise && next && !lineHit(d, next.no) && Object.keys(YELLOW).some((no) => +no > next.no && lineHit(d, +no))) penalize(d, 'Không đúng trình tự bài', null, 0);
-    if (!d.exercise && next && lineHit(d, next.no)) { d.ex += 1; d.exStart = d.t; Object.assign(d, { stopDone: false, stopPos: null, parked: false, still: 0, exDone: false }); d.toast = null; d.toast = `${VOICE.next.replace('{name}', VOICE.names[next.no])}`; d.info = true; render(); speak('enter', { no: next.no }); }
+    if (!d.exercise && next && !lineHit(d, next.no) && Object.keys(START_LINES).some((no) => +no > next.no && lineHit(d, +no))) penalize(d, 'Không đúng trình tự bài', null, 0);
+    if (!d.exercise && next && lineHit(d, next.no)) { d.ex += 1; if (YELLOW[next.no]) sound('chime'); d.exStart = d.t; Object.assign(d, { stopDone: false, stopPos: null, parked: false, still: 0, exDone: false }); d.toast = null; d.toast = `${VOICE.next.replace('{name}', VOICE.names[next.no])}`; d.info = true; render(); speak('enter', { no: next.no }); }
     scorePlay(d, dt, auto, p);
     if (d.exercise && !d.over && EXERCISES[d.ex] && lineHit(d, d.ex + 1)) finishPlay(d);
     if (d.suspended && !document.getElementById('dlg').open) render();

@@ -3,12 +3,14 @@ import { advance, startRun } from './autopilot.js';
 
 const MAX_TICK = 0.05;
 const TOAST_SECONDS = 4;
+/** Còi hú lasts this many real seconds, at ×1 and at ×2. */
+export const SIREN_SECONDS = 5;
 
 /** Seconds since the last frame, clamped to [0, 0.05] so a stalled or reordered frame never jumps the car. */
 export const tickSeconds = (ms) => Math.max(0, Math.min(MAX_TICK, ms / 1000));
 
 export function startDrive(plan) {
-  return { run: startRun(plan), speed: 1, step: null, heard: null, guide: plan.course.order[0], toast: null, toastUntil: 0, enteredAt: null, hold: false };
+  return { run: startRun(plan), speed: 1, step: null, heard: null, guide: plan.course.order[0], toast: null, toastUntil: 0, enteredAt: null, hold: false, sirenLeft: 0 };
 }
 
 const exerciseAt = (plan, run) => plan.course.exercises.find((e) => e.no === plan.course.order[run.at]);
@@ -24,14 +26,16 @@ function soundText(plan, run, step, hazardEnded) {
 }
 
 /**
- * One frame of `dt` seconds at the drive's speed. `lines` maps a voice clip id to its words.
+ * One frame of `dt` real seconds at the drive's speed. `lines` maps a voice clip id to its words.
  * Cues for the page: `{ live }` to read out (the step, every line heard and every sound's words, once per frame), `{ say }` a voice clip id, `{ play }` chime, tút or siren.
+ * While the siren sounds (`sirenLeft`, real seconds) an act step waits for it, so the tút and the end of the hazard come after it.
  * The exercise clock starts on entering an exercise, or at a step with `clock: "start"`; a step with `clock: "stop"` stops it, and an exercise entered during that step waits for a `start` step.
  */
 export function playDrive(plan, state, dt, { voiceBusy, lines }) {
   const before = state.run;
-  const { run, events } = advance(plan, before, dt * state.speed, { voiceBusy });
-  const next = { ...state, run };
+  const sirenLeft = Math.max(0, state.sirenLeft - dt);
+  const { run, events } = advance(plan, before, dt * state.speed, { voiceBusy, sirenOn: sirenLeft > 0 });
+  const next = { ...state, run, sirenLeft };
   const cues = [];
   const live = [];
   const read = (text) => {
@@ -56,6 +60,7 @@ export function playDrive(plan, state, dt, { voiceBusy, lines }) {
       if (step.say) hear(step.say);
       if (step.sound) {
         cues.push({ play: step.sound });
+        if (step.sound === 'siren') next.sirenLeft = SIREN_SECONDS;
         const text = soundText(plan, run, step, before.hazard && !run.hazard);
         if (text) toast(text);
       }

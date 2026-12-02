@@ -605,9 +605,13 @@ const NO_WEBGL2 = 'const getContext = HTMLCanvasElement.prototype.getContext; HT
 /** Open Xem thi sa hình tự động on a fake clock; `hidden` skips drawing the stage while time runs fast. */
 const RENDERER_REFUSED = 'let probes = 0; const getContext = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === "webgl2" && probes++ > 0 ? null : getContext.call(this, kind, ...rest); };';
 
-async function openDrive({ viewport = { width: 1280, height: 800 }, webgl2 = true, init = webgl2 ? null : NO_WEBGL2 } = {}) {
+async function openDrive({ viewport = { width: 1280, height: 800 }, webgl2 = true, init = webgl2 ? null : NO_WEBGL2, drive3d = null } = {}) {
   const context = await browser.newContext({ viewport });
   if (init) await context.addInitScript(init);
+  if (drive3d) await context.route('**/drive-3d.js', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: drive3d(await response.text()) });
+  });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -627,10 +631,18 @@ async function openDrive({ viewport = { width: 1280, height: 800 }, webgl2 = tru
 
 const guideNo = (page) => page.textContent('.ex-guide .ex-no');
 
+/** Mark the 2D view, let `ms` pass, and say whether nothing redrew it. */
+async function stillAfter(page, ms) {
+  await page.evaluate(() => document.querySelector('#stage-view svg.course').setAttribute('viewBox', '0 0 1 1'));
+  await page.clock.runFor(ms);
+  return page.evaluate(() => document.querySelector('#stage-view svg.course').getAttribute('viewBox') === '0 0 1 1');
+}
+
 test('Xem thi sa hình tự động runs step by step in 3D, switches the guide card on each announcement, and offers only views, sound, speed and pause', async () => {
   const page = await openDrive();
   await page.waitForSelector('#stage-view canvas');
   assert.equal(await page.getAttribute('#stage-view', 'role'), 'img');
+  assert.ok(await page.isVisible('.minimap'), 'the minimap shows behind the car');
   assert.match(await page.textContent('.hud'), /Điểm\s*100[\s\S]*Bài 1\/11/);
   assert.equal(await page.locator('#main input, #main select, #main [data-sig], #main .pedal').count(), 0, 'nothing on the page drives the car');
   await page.keyboard.press('m');
@@ -659,11 +671,13 @@ test('Xem thi sa hình tự động runs step by step in 3D, switches the guide 
   assert.notEqual(await page.textContent('#hud-time'), paused);
   await page.click('[data-cam="cabin"]');
   assert.ok(await page.isVisible('.cockpit #m-rear'));
+  assert.ok(await page.isHidden('.minimap'), 'no minimap in the cabin');
   assert.equal(await page.getAttribute('[data-cam="cabin"]', 'aria-pressed'), 'true');
   await page.keyboard.press('c');
   assert.match(await page.textContent('#live'), /Góc nhìn Trên cao/);
   await page.clock.runFor(100);
   assert.match(await page.textContent('#gaps'), /Bánh trái tới vạch: .* · Bánh phải tới vạch: /);
+  assert.ok(await page.isHidden('.minimap'), 'no minimap from above');
   await page.keyboard.press('c');
   assert.ok(await page.isVisible('.wheel-float .pedals-float'));
   await page.keyboard.press('m');
@@ -682,12 +696,14 @@ test('without WebGL 2 the drive is shown from above in 2D, and it runs to the fi
   assert.ok(await page.isHidden('.cams'));
   assert.equal(await page.locator('.demo-hint').count(), 0);
   assert.equal(await page.locator('#stage-view svg.course #car-2d').count(), 1);
+  assert.ok(await page.isHidden('.minimap'), 'no minimap on a portrait phone');
   await page.keyboard.press('m');
   await page.click('#demo-speed');
   await page.run(270000);
   assert.match(await page.textContent('.tutorial'), /✓ Xe đã thi trọn 11 bài\./);
   assert.match(await page.textContent('#live'), /✓ Xe đã thi trọn 11 bài\./);
   assert.match(await page.textContent('.hud'), /Bài 11\/11/);
+  assert.equal(await stillAfter(page, 2000), true, 'a finished drive is not redrawn');
   await page.click('#demo-again');
   assert.match(await page.textContent('#demo-h'), /Bước 1\//);
   await page.click('#drive-pause');
@@ -702,9 +718,12 @@ test('without WebGL 2 the drive is shown from above in 2D, and it runs to the fi
 test('the drive opens with focus on Tạm dừng and pauses itself when the window loses focus or the page is hidden', async () => {
   const page = await openDrive({ webgl2: false });
   assert.equal(await page.evaluate(() => document.activeElement.id), 'drive-pause');
+  assert.ok(await page.isVisible('.minimap'), 'the 2D view keeps the minimap');
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   assert.ok(await page.isVisible('dialog #dlg-resume'));
+  assert.equal(await stillAfter(page, 2000), true, 'a paused drive is not redrawn');
   await page.click('#dlg-resume');
+  assert.equal(await stillAfter(page, 2000), false, 'a running drive is redrawn');
   await page.clock.runFor(100);
   assert.ok(!(await page.isVisible('dialog')));
   await page.evaluate(() => {
@@ -716,14 +735,17 @@ test('the drive opens with focus on Tạm dừng and pauses itself when the wind
   assert.deepEqual(page.errors, []);
 });
 
-test('the hazard shows the siren banner, then the tút line, as words on the course and in aria-live', async () => {
+test('the hazard shows the siren banner, then the tút line, as words on the course and in aria-live; reduced motion keeps its lights still', async () => {
   const page = await openDrive({ webgl2: false });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.keyboard.press('m');
   await page.click('#demo-speed');
   await page.run(100000);
   for (let i = 0; i < 20 && !(await page.textContent('#drive-hazard')); i += 1) await page.clock.runFor(500);
   assert.match(await page.textContent('#drive-hazard'), /Còi hú: tình huống nguy hiểm.*Phanh dừng · bật đèn khẩn cấp/);
   assert.equal(await page.getAttribute('#drive-hazard', 'role'), 'alert');
+  const animations = await page.evaluate(() => [...document.querySelectorAll('.hz-light, .lamps li.blink')].map((el) => getComputedStyle(el).animationName));
+  assert.ok(animations.length && animations.every((name) => name === 'none'), animations.join());
   for (let i = 0; i < 150 && (await page.textContent('#drive-hazard')); i += 1) await page.clock.runFor(100);
   assert.match(await page.textContent('#live'), /Tút · Tắt đèn khẩn cấp rồi đi tiếp/);
   assert.match(await page.textContent('#drive-toast'), /Tút · Tắt đèn khẩn cấp rồi đi tiếp/);
@@ -741,4 +763,35 @@ test('when the renderer gets no WebGL 2 context, or loses it, the drive goes on 
   assert.match(await lost.textContent('.no3d'), /không vẽ được 3D/);
   assert.deepEqual(refused.errors, []);
   assert.deepEqual(lost.errors.filter((e) => !/GPU stall|GL Driver/.test(e)), []);
+});
+
+test('when drive-3d.js throws while running, or createView throws, the drive goes on in 2D and the error is reported', async () => {
+  const broken = await openDrive({ drive3d: () => 'throw new Error("stub module");' });
+  await broken.waitForSelector('#stage-view svg.course #car-2d');
+  assert.ok(await broken.isHidden('.cams'));
+  const throwing = await openDrive({ drive3d: (text) => text.replace('function createView({ course, roads, height, side }) {', '$& throw new Error("stub createView");') });
+  await throwing.waitForSelector('#stage-view svg.course #car-2d');
+  assert.match(await throwing.textContent('.no3d'), /không vẽ được 3D/);
+  assert.ok(broken.errors.some((e) => /stub module/.test(e)) && throwing.errors.some((e) => /stub createView/.test(e)));
+});
+
+const FAKE_AUDIO = `window.audioLog = { made: 0, resumed: 0, sirens: [] };
+class FakeParam { setValueAtTime() {} linearRampToValueAtTime() {} }
+class FakeNode { constructor() { this.frequency = new FakeParam(); this.gain = new FakeParam(); } connect(node) { return node; } start(at) { this.from = at; } stop(at) { if (this.type === 'sawtooth' && this.to === undefined) { this.to = at; window.audioLog.sirens.push(at - this.from); } } }
+window.Audio = class { play() { setTimeout(() => this.onended(), 1000); return Promise.resolve(); } pause() {} };
+window.AudioContext = class { constructor() { window.audioLog.made += 1; this.state = 'suspended'; this.currentTime = 0; this.destination = {}; } resume() { window.audioLog.resumed += 1; this.state = 'running'; return Promise.resolve(); } createOscillator() { return new FakeNode(); } createGain() { return new FakeNode(); } };`;
+
+test('the click that opens the drive unlocks the sound, and Xem tiếp after a pause in the siren plays the rest of it', async () => {
+  const page = await openDrive({ webgl2: false, init: `${NO_WEBGL2}${FAKE_AUDIO}` });
+  assert.deepEqual(await page.evaluate(() => [window.audioLog.made, window.audioLog.resumed]), [1, 1]);
+  await page.click('#demo-speed');
+  await page.run(100000);
+  for (let i = 0; i < 40 && !(await page.textContent('#drive-hazard')); i += 1) await page.clock.runFor(250);
+  await page.keyboard.press('Escape');
+  assert.ok(await page.isVisible('dialog #dlg-resume'));
+  await page.click('#dlg-resume');
+  for (let i = 0; i < 20 && (await page.evaluate(() => window.audioLog.sirens.length)) < 2; i += 1) await page.clock.runFor(50);
+  const [whole, rest] = await page.evaluate(() => window.audioLog.sirens);
+  assert.ok(Math.abs(whole - 5.02) < 1e-6 && rest > 3 && rest < whole, `${whole} ${rest}`);
+  assert.deepEqual(page.errors, []);
 });

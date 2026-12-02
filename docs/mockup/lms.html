@@ -523,6 +523,7 @@ html.driving { overscroll-behavior: none; }
 @media (pointer: coarse) and (orientation: portrait), (max-width: 900px) and (orientation: portrait) {
   main.drive-page { display: flex; flex-direction: column; height: 100dvh; }
   .drive-page .toast { z-index: 4; top: 112px; }
+  .drive-page .ck-mirror.rear { display: none; }
   .drive-page .hazard-alert { padding-top: 112px !important; }
   .drive-page .stage:has(.hazard-alert) .minimap, .drive-page .hz-light { display: none; }
   .drive-page .lamps { align-self: flex-start; align-items: flex-start; }
@@ -1226,7 +1227,7 @@ function simView(m) {
           <label class="chip-radio"><input type="radio" name="gearbox" value="automatic" ${gb === 'automatic' ? 'checked' : ''}> Số tự động</label>
         </fieldset>
         <div class="row" style="margin-top:14px"><button class="primary" id="sim-demo">${ICON.play}Xem thi sa hình tự động</button></div><p class="muted" style="font-size:.88rem;margin:6px 0 0">Xe tự thi trọn 11 bài, chỉ rõ từng thao tác và cách làm từng bài.</p>
-        <p class="notice" role="note" style="margin-top:12px">${ICON.info}Trang này giúp bạn biết trước bài thi, vạch vàng, cảm biến và cách làm từng bài. Tay lái thì phải luyện trên xe thật: tập ở sân có xe gắn cảm biến (xe chip) như lúc thi.</p>
+        <p class="notice" role="note" style="margin-top:12px">${ICON.info}Trang này giúp bạn biết trước bài thi, vạch vàng, cảm biến và cách làm từng bài, không thay giờ tập lái. Hãy tập trên xe gắn cảm biến thật (xe chip) ở sân tập để quen tiếng tính tong, tiếng tút và cảm giác căn vạch.</p>
       </section>
     </div>
     <section class="panel" style="margin-top:16px" aria-labelledby="h-ex"><h2 id="h-ex">Các bài sát hạch</h2>${simRuleBlock(m)}</section>
@@ -1287,10 +1288,10 @@ function driveView(m) {
     <div class="stage-view" id="stage-view" tabindex="-1"></div>
     ${(S.cam ?? 'chase') === 'cabin' && !S.no3d ? cockpitHtml(d, auto) : `<div class="wheel-float" aria-hidden="true">${WHEEL_SVG}<span id="wf-turns">${turnsText(d.steer ?? 0)}</span>${pedalPanel(d, auto)}</div>`}
     ${(S.cam ?? 'chase') === 'top' && !S.no3d ? `<p class="gaps" id="gaps" aria-live="off">${gapText(d)}</p><p class="guide-key"><span class="gk f">━</span> đường bánh trước <span class="gk r">┅</span> đường bánh sau (theo góc lái)</p>` : ''}
-    <div class="stage-tools"><button id="drive-pause" class="icon-btn" aria-label="Tạm dừng (Esc)" title="Tạm dừng (Esc)">${ICON.pause}</button><button data-sig="sound" class="icon-btn hide-touch" aria-pressed="${S.sound !== false}" aria-label="Âm thanh máy chấm (M)" title="Âm thanh máy chấm (M)">${S.sound !== false ? ICON.sound : ICON.mute}</button><div class="cams" role="group" aria-label="Góc nhìn (C)">${CAMS.map(([k, l]) => `<button class="tool-btn" data-cam="${k}" aria-pressed="${(S.cam ?? 'chase') === k}">${l}</button>`).join('')}</div></div>
+    <div class="stage-tools"><button id="drive-pause" class="icon-btn" aria-label="Tạm dừng (Esc)" title="Tạm dừng (Esc)">${ICON.pause}</button><button data-sig="sound" class="icon-btn" aria-pressed="${S.sound !== false}" aria-label="Âm thanh máy chấm (M)" title="Âm thanh máy chấm (M)">${S.sound !== false ? ICON.sound : ICON.mute}</button><div class="cams" role="group" aria-label="Góc nhìn (C)">${CAMS.map(([k, l]) => `<button class="tool-btn" data-cam="${k}" aria-pressed="${(S.cam ?? 'chase') === k}">${l}</button>`).join('')}</div></div>
     <div class="minimap" aria-hidden="true">${courseSvg({ car: [d.car[0], d.car[1], d.car[2]] })}</div>
     ${d.toast ? `<p class="toast ${d.info ? 'info' : ''}" aria-hidden="true">${d.info ? ICON.info : ''}${esc(d.toast)}</p>` : ''}
-    ${d.hazard ? `<div class="hazard-alert" role="alert"><span class="hz-light" aria-hidden="true"></span><b>${esc(d.hazardText ?? 'Còi hú: tình huống nguy hiểm')}</b><span>Phanh dừng · bật đèn khẩn cấp (${isTouch() ? '⚠' : 'H'}) · nghe tiếng tút thì tắt rồi đi tiếp</span></div>` : ''}
+    ${d.hazard ? `<div class="hazard-alert" role="alert"><span class="hz-light" aria-hidden="true"></span><b>${esc(d.hazardText ?? 'Còi hú: tình huống nguy hiểm')}</b><span>Phanh dừng · bật đèn khẩn cấp · nghe tiếng tút thì tắt rồi đi tiếp</span></div>` : ''}
     ${d.autopilot ? `<section class="tutorial demo" aria-labelledby="demo-h"><h2 id="demo-h">Thi sa hình tự động${d.autoDone ? '' : ` · Bước ${Math.min(d.step + 1, d.steps.length)}/${d.steps.length}`}</h2>${d.autoDone ? '<p class="tut-now">✓ Xe đã thi trọn 11 bài.</p><p class="muted">Giờ hãy tập trên xe gắn cảm biến thật ở sân tập để quen tiếng tính tong, tiếng tút và cảm giác căn vạch.</p><div class="row"><button id="demo-again">Xem lại</button><a class="btn primary" href="#/m/' + m.id + '/sim">Về sa hình</a></div>' : `${d.heard ? `<p class="heard">${ICON.sound}<span>${esc(d.heard)}</span></p>` : ''}<p class="tut-now" aria-live="off">${esc(d.caption ?? '')}</p>${exGuide(m, d.guideEx ?? d.ex)}<div class="row"><button id="demo-speed" aria-pressed="${(S.autoSpeed ?? 1) === 2}">${(S.autoSpeed ?? 1) === 2 ? 'Tốc độ ×2' : 'Tốc độ ×1'}</button><span class="muted" style="font-size:.8rem">Đổi góc nhìn bằng nút trên cùng</span></div>`}</section>` : ''}
   </div>`;
 }
@@ -1598,7 +1599,7 @@ function catalogView() {
           <span class="tag crit">⚠ ${m.questions.filter((q) => q.critical).length} câu điểm liệt</span>
         </div>
         ${upcomingNotice(m)}
-        <div class="row"><a class="btn primary" href="#/m/${m.id}">Lý thuyết</a>${hasSim(m) ? `<a class="btn" href="#/m/${m.id}/sim">Sa hình</a>` : `<button disabled aria-describedby="sim-note-${m.id}">Sa hình</button><span id="sim-note-${m.id}" class="muted">Mô phỏng sa hình: sắp có</span>`}</div>
+        <div class="row"><a class="btn primary" href="#/m/${m.id}">Lý thuyết</a>${hasSim(m) ? `<a class="btn" href="#/m/${m.id}/sim">Sa hình</a>` : `<button disabled aria-describedby="sim-note-${m.id}">Sa hình</button><span id="sim-note-${m.id}" class="muted">Sa hình: sắp có</span>`}</div>
       </div>
     </section>`).join('')}</div>
     <footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0) · <a href="#/privacy">Quyền riêng tư</a>${S.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''}</footer>`;
@@ -2255,7 +2256,7 @@ function autoScript(P, auto) {
   drive('Bật xi nhan phải, rẽ ra đường dọc', stopBefore(135, 27), 1.6, { fn: (d) => { d.right = true; } });
   drive(`Tắt xi nhan; bánh sau vừa qua vạch vàng: ${clutchIn}phanh dừng trước đường sắt`, stopBefore(135, 33.5), 1.6, { stop: true, fn: (d) => { d.right = false; }, mark: [135, 32.5] });
   act('Dừng đúng vạch, nhìn hai phía; nghe tút rồi đi qua đường sắt', () => { sound('tut'); }, 1.4);
-  drive('Qua ngã tư lần hai: dừng trước vạch khi đèn đỏ', stopBefore(135, 52.5), 2.2, { stop: true });
+  drive('Qua ngã tư lần hai: dừng chờ đèn trước vạch', stopBefore(135, 52.5), 2.2, { stop: true });
   act('Chờ đèn xanh', () => {}, 0);
   drive('Đèn xanh: đi thẳng, tới đoạn thay đổi số', stopBefore(113, 95), 2.4);
   if (manual) {

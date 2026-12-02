@@ -310,6 +310,7 @@ function onClick(event) {
   if (row) { highlight(Number(row.dataset.no)); return; }
   const t = event.target.closest('button, a');
   if (!t) return;
+  if (t.id === 'sim-demo') sound.unlock();
   if (pageOf() === 'drive' && driveClick(t)) return;
   if (t.tagName === 'A' && runningHere() && t.getAttribute('href')?.startsWith('#') && !t.closest('dialog')) {
     event.preventDefault();

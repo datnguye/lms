@@ -465,10 +465,10 @@ main.drive-page { flex: 1; min-height: 0; max-width: none; width: 100%; display:
   .drive-page .no3d { top: auto; bottom: 6px; left: 136px; right: 6px; }
   .drive-page .gaps { bottom: auto; top: calc(56px + 42% + 8px); font-size: .75rem; white-space: normal; text-align: center; border-radius: 10px; width: calc(100% - 16px); max-width: none; }
   .drive-page .stage:has(.gaps) .wheel-float { bottom: 6px; }
-  .drive-page .toast, .drive-page .stage:has(.cockpit) .toast { top: auto; bottom: 160px; }
+  .drive-page .toast, .drive-page .stage:has(.cockpit) .toast { top: auto; bottom: 180px; }
   .drive-page .hazard-alert { top: auto; bottom: 8px; left: 136px; right: 6px; padding: 0; }
   .drive-page .hz-light { display: none; }
-  .drive-page .ck-mirror.rear { top: auto; bottom: 46%; width: 40%; }
+  .drive-page .ck-mirror.rear { display: none; }
   .drive-page .ck-mirror.side { bottom: 30%; }
   .drive-page .minimap { display: none; }
 }

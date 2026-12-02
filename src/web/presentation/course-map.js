@@ -4,23 +4,25 @@ const KERB = '#c8302a';
 const YELLOW = '#f0c419';
 const ARROW_EVERY = 30;
 const GEAR_SIGNS = ['gearUp', 'gearDown', 'gearEnd'];
+const ROAD_TEXT_WIDTH = 3.8;
+const GLYPH_WIDTH = 0.72;
 const n = (v) => Number(v.toFixed(2));
-const segment = ([x1, y1, x2, y2], colour, width) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${colour}" stroke-width="${width}"/>`;
-const rect = ([a, b, c, e], attrs) => `<rect x="${a}" y="${b}" width="${n(c - a)}" height="${n(e - b)}" ${attrs}/>`;
+const segment = ([x1, y1, x2, y2], colour, width) => `<path d="M${n(x1)} ${n(y1)} L${n(x2)} ${n(y2)}" stroke="${colour}" stroke-width="${width}"/>`;
+const rect = ([a, b, c, e], attrs) => `<rect x="${n(a)}" y="${n(b)}" width="${n(c - a)}" height="${n(e - b)}" ${attrs}/>`;
 
 /** One sign glyph centred on (x, y): red octagon stop, warning triangle, blue round mandatory, blue square P, red crossbuck, small blue plate. */
 export function signGlyph(x, y, kind) {
   if (kind === 'stop') return `<path d="${Array.from({ length: 8 }, (_, i) => { const a = Math.PI / 8 + (i * Math.PI) / 4; return `${i ? 'L' : 'M'}${n(x + Math.cos(a) * 1.3)} ${n(y + Math.sin(a) * 1.3)}`; }).join(' ')}Z" fill="#d8231a" stroke="#fff" stroke-width=".25"/>`;
-  if (kind === 'straight') return `<circle cx="${x}" cy="${y}" r="1.3" fill="#1f5fb0" stroke="#fff" stroke-width=".25"/><path d="M${x} ${n(y + 0.8)} v-1.5 m-.6 .6 l.6 -.6 .6 .6" stroke="#fff" stroke-width=".3" fill="none"/>`;
-  if (kind === 'parking') return `<rect x="${n(x - 1.2)}" y="${n(y - 1.2)}" width="2.4" height="2.4" fill="#1f5fb0" stroke="#fff" stroke-width=".25"/><text x="${x}" y="${n(y + 0.8)}" font-size="2" font-weight="900" fill="#fff" text-anchor="middle">P</text>`;
+  if (kind === 'straight') return `<circle cx="${n(x)}" cy="${n(y)}" r="1.3" fill="#1f5fb0" stroke="#fff" stroke-width=".25"/><path d="M${n(x)} ${n(y + 0.8)} v-1.5 m-.6 .6 l.6 -.6 .6 .6" stroke="#fff" stroke-width=".3" fill="none"/>`;
+  if (kind === 'parking') return `<rect x="${n(x - 1.2)}" y="${n(y - 1.2)}" width="2.4" height="2.4" fill="#1f5fb0" stroke="#fff" stroke-width=".25"/><text x="${n(x)}" y="${n(y + 0.8)}" font-size="2" font-weight="900" fill="#fff" text-anchor="middle">P</text>`;
   if (kind === 'railCross') return `<path d="M${n(x - 1.2)} ${n(y - 1.2)} l2.4 2.4 M${n(x + 1.2)} ${n(y - 1.2)} l-2.4 2.4" stroke="#d8231a" stroke-width=".6"/>`;
   if (GEAR_SIGNS.includes(kind)) return `<rect x="${n(x - 0.6)}" y="${n(y - 0.6)}" width="1.2" height="1.2" fill="var(--sign)"/>`;
-  return `<path d="M${x} ${n(y - 1.4)} l1.4 2.5 h-2.8z" fill="#f6c90e" stroke="#d8231a" stroke-width=".35"/>`;
+  return `<path d="M${n(x)} ${n(y - 1.4)} l1.4 2.5 h-2.8z" fill="#f6c90e" stroke="#d8231a" stroke-width=".35"/>`;
 }
 
 /** The legend's sign kinds, one per glyph shape, with their words. */
 export const SIGN_LEGEND = [['stop', 'Dừng lại'], ['pedestrian', 'cảnh báo'], ['straight', 'hiệu lệnh'], ['parking', 'Nơi đỗ xe'], ['railCross', 'đường sắt']];
-export const hazardGlyph = (x, y) => `<path d="M${x} ${n(y - 1.6)} l1.6 1.6 -1.6 1.6 -1.6 -1.6z" fill="var(--hazard)" stroke="#111" stroke-width=".3"/>`;
+export const hazardGlyph = (x, y) => `<path d="M${n(x)} ${n(y - 1.6)} l1.6 1.6 -1.6 1.6 -1.6 -1.6z" fill="var(--hazard)" stroke="#111" stroke-width=".3"/>`;
 
 function roadsSvg(roads, half) {
   const shapes = roads.map(({ pts, ext }) => {
@@ -56,7 +58,7 @@ function arrowsSvg(route) {
 
 function parkingSvg(e) {
   const kerbs = [e.backup, ...(e.pockets ?? []), ...e.bays].filter(Boolean).map((r) => rect(r, `fill="var(--asphalt)" stroke="${KERB}" stroke-width=".3"`)).join('');
-  return { kerbs, lines: e.bays.map((bay, i) => `<path d="M${bay[0]} ${bay[1]} V${bay[3]} H${bay[2]} V${bay[1]}" fill="none" stroke="${YELLOW}" stroke-width=".12"/>${segment(e.lines.park[i], YELLOW, 0.12)}${i === e.examBay ? rect([bay[0] + 0.15, bay[1] + 0.15, bay[2] - 0.15, bay[3] - 0.15], 'fill="none" stroke="var(--hazard)" stroke-width=".3"') : ''}`).join('') };
+  return { kerbs, lines: e.bays.map((bay, i) => `<path d="M${n(bay[0])} ${n(bay[1])} V${n(bay[3])} H${n(bay[2])} V${n(bay[1])}" fill="none" stroke="${YELLOW}" stroke-width=".12"/>${segment(e.lines.park[i], YELLOW, 0.12)}${i === e.examBay ? rect([bay[0] + 0.15, bay[1] + 0.15, bay[2] - 0.15, bay[3] - 0.15], 'fill="none" stroke="var(--hazard)" stroke-width=".3"') : ''}`).join('') };
 }
 
 function slopeSvg({ foot, dir, up, top, down, grade, width }) {
@@ -86,7 +88,7 @@ export function courseSvg(course, roads, label) {
   const parking = course.exercises.filter((e) => e.bays).map(parkingSvg);
   const trees = course.scenery.trees.map(([x, y]) => `<circle cx="${n(x)}" cy="${n(y)}" r="2.6" fill="var(--tree)"/>`).join('');
   const buildings = course.scenery.buildings.map(({ at, size }) => `<rect x="${n(at[0] - size[0] / 2)}" y="${n(at[1] - size[1] / 2)}" width="${n(size[0])}" height="${n(size[1])}" rx="1.5" fill="var(--building)"/>`).join('');
-  const texts = course.texts.map(({ text, at, size, deg }) => `<text x="${n(at[0])}" y="${n(at[1])}" font-size="${n(size)}" font-weight="800" fill="var(--paint)" text-anchor="middle" dominant-baseline="middle" transform="rotate(${n(deg)} ${n(at[0])} ${n(at[1])})">${esc(text)}</text>`).join('');
+  const texts = course.texts.map(({ text, at, size, deg }) => `<text x="${n(at[0])}" y="${n(at[1])}" font-size="${n(Math.min(size, (size * ROAD_TEXT_WIDTH) / (text.length * GLYPH_WIDTH)))}" font-weight="800" fill="var(--paint)" text-anchor="middle" dominant-baseline="middle" transform="rotate(${n(-deg)} ${n(at[0])} ${n(at[1])})">${esc(text)}</text>`).join('');
   return `<svg class="course" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">
     <rect width="${W}" height="${H}" fill="var(--grass)"/>${trees}${buildings}
     ${roadsSvg(roads, half)}

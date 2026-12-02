@@ -77,6 +77,8 @@ function simRuleProblems(rules, theoryRules) {
     if (!(rule.minutes > 0)) problems.push(`${where}: minutes phải lớn hơn 0`);
     if (!(rule.passMark >= 1 && rule.passMark <= rule.start)) problems.push(`${where}: passMark phải từ 1 đến ${rule.start}`);
     if (!(rule.speedLimit > 0 && rule.stopTolerance.default > 0)) problems.push(`${where}: speedLimit và stopTolerance.default phải lớn hơn 0`);
+    const unknown = Object.keys(rule.stopTolerance).filter((id) => id !== 'default' && !rule.exercises.some((e) => e.id === id));
+    if (unknown.length) problems.push(`${where}: stopTolerance có khóa ${unknown.join(', ')}, phải là default hoặc id một bài`);
     if (!AMBER.includes(rule.amber)) problems.push(`${where}: amber phải là go hoặc stopUnlessPastLine`);
     if (rule.exercises.map((e) => e.no).join() !== NOS.join()) problems.push(`${where}: cần 11 bài, no từ 1 tới 11`);
     problems.push(...faultProblems(`${where}, lỗi chung`, [...rule.general, ...rule.extra]));
@@ -182,6 +184,10 @@ function shapeProblems(simulator, course) {
   const { autopilot, car, exercises } = course;
   const problems = [];
   if (!Array.isArray(autopilot?.steps) || !Array.isArray(autopilot.segments) || !isTable(autopilot.trajectories)) problems.push('sân: autopilot cần steps và segments là danh sách, trajectories là bảng');
+  else autopilot.steps.forEach((step, i) => {
+    const ok = step.to === undefined ? step.green === true || typeof step.wait === 'number' : step.speed > 0;
+    if (!ok) problems.push(`sân: bước ${i + 1} của autopilot cần speed lớn hơn 0 (bước có to) hoặc wait là số hay green (bước đứng)`);
+  });
   if (!isTable(car.ratios)) problems.push('sân: car.ratios phải là bảng hệ số theo số');
   if (!exercises.some((e) => Array.isArray(e.cycle))) problems.push('sân: cần một bài có cycle (pha đèn)');
   for (const rule of simulator.rules) {

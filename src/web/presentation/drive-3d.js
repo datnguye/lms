@@ -221,7 +221,7 @@ function createView({ course, roads, height, side }) {
       g.font = '900 96px Montserrat, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(text, 256, 68);
+      g.fillText(text, 256, 68, 496);
     });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size * 4, size), new THREE.MeshBasicMaterial({ map: texture, transparent: true }));
     mesh.rotation.x = -Math.PI / 2;
@@ -664,7 +664,7 @@ function createView({ course, roads, height, side }) {
     renderer.setScissorTest(true);
     for (const [id, pos, look, fov, hideCar] of spots) {
       const el = document.getElementById(id);
-      if (!el) continue;
+      if (!el?.offsetWidth) continue;
       const b = el.getBoundingClientRect();
       const vx = b.left - box2d.left;
       const vy = box2d.bottom - b.bottom;

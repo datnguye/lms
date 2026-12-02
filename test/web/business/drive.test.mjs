@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildPlan } from '../../../src/web/business/autopilot.js';
-import { driveClock, playDrive, startDrive, tickSeconds } from '../../../src/web/business/drive.js';
+import { SIREN_SECONDS, driveClock, playDrive, startDrive, tickSeconds } from '../../../src/web/business/drive.js';
 import { fixtureSimModule, realSimModule } from '../../helpers.mjs';
 
 const SIM = realSimModule();
@@ -69,6 +69,21 @@ test('fixture: the exercise clock runs from entering or from a start step, stops
   assert.equal(clock(at('Kéo phanh tay')).exerciseLeft, 30);
   assert.ok(states.every((s) => clock(s).exerciseLeft !== 0));
 });
+
+const QUICK_STOP = structuredClone(FX);
+QUICK_STOP.course.autopilot.steps.find((step) => step.sound === 'siren').to.frac = 0.01;
+
+for (const speed of [1, 2]) {
+  test(`fixture ×${speed}: the hazard ends (tút, lights off, toast, drive off) only after the 5 s siren, however quick the stop`, () => {
+    const { states } = playAll('manual', speed, QUICK_STOP);
+    const sirenAt = states.findIndex((s) => s.sirenLeft === SIREN_SECONDS);
+    const offAt = states.findIndex((s, i) => i > sirenAt && !s.run.hazard);
+    assert.ok(sirenAt >= 0 && states[sirenAt].run.hazard);
+    assert.ok((offAt - sirenAt) * 0.05 >= SIREN_SECONDS - 1e-9, `${(offAt - sirenAt) * 0.05} s`);
+    assert.equal(states[offAt].toast, 'Tút · Tắt đèn khẩn cấp rồi đi tiếp');
+    assert.equal(states[offAt].sirenLeft, 0);
+  });
+}
 
 for (const [ms, seconds] of [[16, 0.016], [-30, 0], [400, 0.05], [0, 0]]) {
   test(`tickSeconds(${ms}) is ${seconds}`, () => assert.equal(tickSeconds(ms), seconds));

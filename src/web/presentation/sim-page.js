@@ -63,7 +63,7 @@ function exerciseList(ctx, rule, automatic) {
 
 function voiceList(ctx, m) {
   const clips = [...ctx.sim.voice(ctx.catalog.base, m).map((c) => ({ ...c, label: clipLabel(c) })), ...TONES];
-  return `<ol class="voice-list">${clips.map((c) => `<li><button class="play" data-play="${c.id}" aria-label="Nghe: ${esc(c.label)}">${ICON.play}</button><span><b>${esc(c.label)}</b><br><span class="muted">${esc(c.text)}</span></span></li>`).join('')}</ol>`;
+  return `<ol class="voice-list">${clips.map((c) => `<li><button class="play" data-play="${esc(c.id)}" aria-label="Nghe: ${esc(c.label)}">${ICON.play}</button><span><b>${esc(c.label)}</b><br><span class="muted">${esc(c.text)}</span></span></li>`).join('')}</ol>`;
 }
 
 /** Sa hình `#/m/<id>/sim`: course map, the gearbox and the auto-driven exam, exercises with their faults, the examiner's lines. */

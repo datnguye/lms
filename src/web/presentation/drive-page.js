@@ -8,6 +8,7 @@ import { createSound } from './sound.js';
 
 const CAMS = [['chase', 'Sau xe'], ['cabin', 'Trong xe'], ['top', 'Trên cao']];
 const THREE_MODULE = new URL('./drive-3d.js', import.meta.url).href;
+const THREE_FILES = [THREE_MODULE, new URL('../vendor/three/', import.meta.url).href];
 const VIEW_2D = [36, 22];
 const RPM_RED = 4000;
 const RPM_MAX = 6000;
@@ -46,9 +47,12 @@ export function register3d(api) {
   if (drive) mountDrive();
 }
 
-/** Only this page needs three.js: load drive-3d.js (static imports inside) with a module script the first time. */
+/** Only this page needs three.js: load drive-3d.js (static imports inside) with a module script the first time; failing to fetch or to run it means 2D. */
 function load3d() {
   if (document.querySelector(`script[src="${THREE_MODULE}"]`)) return;
+  window.addEventListener('error', (event) => {
+    if (!three && THREE_FILES.some((url) => event.filename?.startsWith(url))) fall2d();
+  });
   const script = document.createElement('script');
   script.type = 'module';
   script.src = THREE_MODULE;
@@ -325,7 +329,12 @@ export function mountDrive() {
     host.innerHTML = '<p class="no3d" role="status">Đang dựng sân 3D…</p>';
   } else {
     const { m, ctx } = drive;
-    view ??= three.createView({ course: m.course, roads: ctx.sim.roads(m, 0.5), height: (x, y) => ctx.sim.height(m, x, y), side: (x, y) => ctx.sim.side(m, x, y) });
+    try {
+      view ??= three.createView({ course: m.course, roads: ctx.sim.roads(m, 0.5), height: (x, y) => ctx.sim.height(m, x, y), side: (x, y) => ctx.sim.side(m, x, y) });
+    } catch (error) {
+      fall2d();
+      throw error;
+    }
     if (!view) {
       fall2d();
       return;
@@ -473,8 +482,10 @@ document.addEventListener('visibilitychange', () => {
   else if (isTouch()) keepAwake();
 });
 window.addEventListener('blur', pause);
+for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, () => drive && sound.unlock());
 $('dlg').addEventListener('close', () => {
   if (!drive?.paused) return;
   drive.paused = false;
   drive.last = 0;
+  if (drive.state.sirenLeft > 0) sound.play('siren', drive.state.sirenLeft);
 });

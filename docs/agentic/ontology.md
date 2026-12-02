@@ -9,7 +9,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | LMS | — | Sản phẩm: nền tảng học tự host, mỗi môn là một module. |
 | Ôn thi bằng lái | — | Tên trang người học thấy (logo, tiêu đề tab) cho bản phát hành luyện thi bằng lái. |
 | Danh mục | `catalog`, `#/` | Mọi module hợp lệ, theo `order`. |
-| Module | `Module`, `modules/<id>/` | Một môn học: bộ câu hỏi, luật thi, hình, và có thể một mô phỏng. |
+| Module | `Module`, `modules/<id>/` | Một môn học: bộ câu hỏi, luật thi, hình, và có thể phần sa hình. |
 | Hạng B | `b` | Module đầu tiên: thi sát hạch bằng lái xe hạng B; phần lý thuyết dùng chung cho xe số sàn và số tự động. |
 | Hạng A1 (xe máy) | `a1` | Thi sát hạch bằng lái xe máy hạng A1 (≤125 cm³); bộ 250 câu và cấu trúc đề dùng chung cho hạng A, chỉ khác điểm đạt tới 28/02/2027. |
 | Chương | `Chapter` | Một nhóm câu hỏi trong bộ, theo cách bộ chính thức chia. |
@@ -48,7 +48,8 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Sai theo chương | `chapters` | Bảng lần làm, lần sai, tỉ lệ sai của mỗi chương và câu điểm liệt, từ lịch sử thi và lần luyện. |
 | Sa hình | `Module.simulator`, `#/m/<id>/sim` | Sân sát hạch dựng lại 3D, các bài và bảng lỗi, và lần thi tự động để xem; người học không lái trên trang. |
 | Sơ đồ sân | `courseMap`, `courseSvg()` (`presentation/course-map.js`), `services.sim.roads()`, `.ex-pin` | Hình 2D toàn sân, số bài trên sơ đồ, chiều đi. |
-| Xem thi sa hình tự động | `autopilot`, `Course.autopilot`, `services.sim.plan()`, `startRun()` / `advance()` (`business/autopilot.js`), `startDrive()` / `playDrive()` / `driveClock()` (`business/drive.js`), `driveView()` (`presentation/drive-page.js`), `createView()` (`presentation/drive-3d.js`), `#sim-demo`, `#/m/<id>/sim/drive` | Xe tự thi trọn 11 bài với từng thao tác giải thích và thẻ hướng dẫn từng bài; người học chỉ xem. |
+| Xem thi sa hình tự động | `autopilot`, `Course.autopilot`, `services.sim.plan()`, `startRun()` / `advance()` (`business/autopilot.js`), `#sim-demo` | Nút trên trang Sa hình và lần thi tự động nó mở: xe tự thi trọn 11 bài với từng thao tác giải thích và thẻ hướng dẫn từng bài; người học chỉ xem. |
+| Thi sa hình tự động | `#/m/<id>/sim/drive`, `startDrive()` / `playDrive()` / `driveClock()` (`business/drive.js`), `driveView()` (`presentation/drive-page.js`), `createView()` (`presentation/drive-3d.js`) | Trang chiếm trọn cửa sổ nơi xe tự thi: đồng hồ thiết bị, sân 3D (hoặc 2D), khung bước mẫu. |
 | Luyện cảm biến thực tế | (dòng nhắc trên trang Sa hình) | Lời khuyên tập lái trên xe gắn cảm biến thật ở sân tập; trang không thay giờ tập đó. |
 | Thẻ hướng dẫn bài | `guideCard()`, `services.sim.guide()`, `Exercise.guide` (cách làm, trong `course.json`) | Thẻ trong khung thi tự động: tên bài, giới hạn thời gian, ba bước cách làm và lỗi hay gặp của bài sắp làm hoặc đang làm. |
 | Điểm chuẩn | `step.mark`, `#mark-2d` | Chỗ người lái căn để đánh lái hay dừng (vạch vàng, mép vệt, góc vuông, vạch cuối chuồng); hiện bằng cọc vàng nhấp nháy trên sân 3D. |
@@ -59,9 +60,9 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Giọng đọc thu sẵn, Danh mục tệp khẩu lệnh | `voice/<mục>.mp3`, `voiceCatalogue()`, `services.sim.voice()` | Tệp MP3 cho từng câu (tổng hợp bằng Piper, giọng vi_VN vais1000): welcome, start, next-2…11, fault-<khóa câu>, pass, fail. |
 | Khóa câu | `voice.clips`, `voice.single` | Tên một câu lỗi máy đọc; nhiều lỗi có thể dùng chung một khóa câu. |
 | Khẩu lệnh | `simulator.voice` | Câu máy chấm đọc: chào, *Bắt đầu thi.*, *Bài thi tiếp theo, bài thi …*, tên lỗi, kết quả. |
-| Chuông | `chime` | Hai nốt *tính tong*: 5 m sau vạch xuất phát, biển tăng số bài 10. |
+| Chuông | `chime` | Hai nốt *tính tong*: bánh trước qua vạch vàng vào bài, 5 m sau vạch xuất phát, biển tăng số bài 10. |
 | Tiếng tút | `tut` | Dừng hay ghép xe được chấp nhận; hết tình huống nguy hiểm. |
-| Còi hú | `siren` | Báo tình huống nguy hiểm; trang cho kêu 5 giây. |
+| Còi hú | `siren`, `SIREN_SECONDS`, `DriveState.sirenLeft` | Báo tình huống nguy hiểm; trang cho kêu 5 giây thật; bước sau chờ còi dứt. |
 | Khẩu lệnh máy chấm (danh sách) | `voiceList()`, `[data-play]` | Mục trên trang Sa hình để nghe thử mọi câu và tiếng của máy. |
 | Vô lăng | `steer`, `turnsText(car, steer)`, `wheelDeg(car, steer)` | Số vòng đã đánh lái (tối đa 1,5 vòng mỗi bên), hiện ở ô đồng hồ, vô lăng buồng lái (Trong xe) và vô lăng nổi (Sau xe, Trên cao). |
 | Côn | `clutch` (0–1) | Bàn đạp côn số sàn có độ sâu; **Nửa côn** là vùng xe bắt đầu bò. |
@@ -114,7 +115,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Máy vừa đọc | `DriveState.heard`, `.heard` | Dòng chữ nghiêng có biểu tượng loa trên câu giải thích: câu máy chấm đọc gần nhất. |
 | Dòng chữ trên sân | `DriveState.toast`, `#drive-toast` | Chữ của mỗi tiếng (tút, tính tong, *Bài thi tiếp theo…*) hiện 4 giây trên sân. |
 | Xem lại | `#demo-again` | Chạy lại lần thi tự động từ đầu, sau khi xe đã thi trọn 11 bài. |
-| Quảng cáo | `config.ads`, `adSlotsFor(route, ads)` | Ô quảng cáo Google AdSense có nhãn *Quảng cáo*, chỉ ở trang module, ôn tập, trang Sa hình. |
+| Quảng cáo | `config.ads`, `adSlot(page, ads, choice)`, `SLOT_PAGES` | Ô quảng cáo Google AdSense có nhãn *Quảng cáo*, chỉ ở trang module, ôn tập, trang Sa hình. |
 | Thanh hỏi ý quảng cáo | `consentBar()` | Dải ngay dưới đầu trang hỏi người học chọn trước khi có quảng cáo; không hiện ở trang thi, xem lại bài, Thi sa hình tự động. |
 | Đồng ý quảng cáo phù hợp với tôi | `lms:consent` = `{ choice: "personalized", at }` | Cho phép quảng cáo cá nhân hóa. |
 | Chỉ quảng cáo thông thường | `lms:consent` = `{ choice: "standard", at }` | Quảng cáo không cá nhân hóa. |

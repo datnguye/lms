@@ -145,10 +145,10 @@ function drive(plan, run, step, dt, events) {
 /**
  * One tick of `dt` seconds. Returns the new run and its events: `step` (a step begins: show its text, play its `sound`/`say`),
  * `announce` (16 m before an exercise's start line: read *Bài thi tiếp theo…*, switch the guide card), `enter` (front axle crossed the start line), `done`.
- * An act step waits `wait` seconds and for the voice (`voiceBusy`, at most 8 s more), or for the green light. A step begins once, even over 0 s ticks.
+ * An act step waits `wait` seconds, for the siren (`sirenOn`) and for the voice (`voiceBusy`, at most 8 s more), or for the green light. A step begins once, even over 0 s ticks.
  * While a step sets `clutchPulse`, the clutch is held down that many seconds from its start (a gear change).
  */
-export function advance(plan, run, dt, { voiceBusy = false } = {}) {
+export function advance(plan, run, dt, { voiceBusy = false, sirenOn = false } = {}) {
   const step = plan.steps[run.step];
   if (!step) return { run, events: [] };
   const events = [];
@@ -159,7 +159,7 @@ export function advance(plan, run, dt, { voiceBusy = false } = {}) {
   }
   if (step.to === undefined) {
     const green = step.green && lightPhase(plan.course, next.t) === 'green';
-    const waited = !step.green && next.stepT >= step.wait && (!voiceBusy || next.stepT > step.wait + VOICE_GRACE);
+    const waited = !step.green && !sirenOn && next.stepT >= step.wait && (!voiceBusy || next.stepT > step.wait + VOICE_GRACE);
     next = { ...next, v: 0, kmh: 0 };
     if (green || waited) next = { ...nextStep(next, true), pedalGas: 0 };
   } else next = drive(plan, next, step, dt, events);

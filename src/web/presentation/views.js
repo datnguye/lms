@@ -77,7 +77,7 @@ export function catalogView(ctx) {
           <span class="tag crit">⚠ ${m.questions.filter((q) => q.critical).length} câu điểm liệt</span>
         </div>
         ${upcomingNotice(ctx, m)}
-        <div class="row"><a class="btn primary" href="#/m/${m.id}">Lý thuyết</a>${m.simulator ? `<a class="btn" href="#/m/${m.id}/sim">Sa hình</a>` : `<button disabled aria-describedby="sim-note-${m.id}">Sa hình</button><span id="sim-note-${m.id}" class="muted">Mô phỏng sa hình: sắp có</span>`}</div>
+        <div class="row"><a class="btn primary" href="#/m/${m.id}">Lý thuyết</a>${m.simulator ? `<a class="btn" href="#/m/${m.id}/sim">Sa hình</a>` : `<button disabled aria-describedby="sim-note-${m.id}">Sa hình</button><span id="sim-note-${m.id}" class="muted">Sa hình: sắp có</span>`}</div>
       </div>
     </section>`;
   }).join('')}${refusedHtml}</div>`;

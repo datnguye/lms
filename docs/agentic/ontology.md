@@ -40,12 +40,12 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Xem lại bài | `#/m/<id>/h/<startedAt>/review` | Từng câu của đề đã nộp với đáp án chọn và đáp án đúng. |
 | Ôn tập | `#/m/<id>/study/<chapter>` | Đọc câu hỏi theo chương hoặc theo câu điểm liệt, hiện đáp án khi muốn. |
 | Lịch sử thi | `lms:<id>:history` | Các lần thi đã nộp của module trên trình duyệt này, mới nhất trước. |
-| Sa hình | `Module.simulator`, `#/m/<id>/sim` | Lái xe 3D trên một sân sát hạch dựng lại, chấm và đọc khẩu lệnh như thiết bị chấm tự động. |
+| Sa hình | `Module.simulator`, `#/m/<id>/sim` | Sân sát hạch dựng lại 3D, các bài và bảng lỗi, và lần thi tự động để xem; người học không lái trên trang. |
 | Sơ đồ sân | `courseMap` | Hình 2D toàn sân, số bài trên sơ đồ, chiều đi. |
-| Vòng mẫu tự động | `autopilot`, `#sim-demo` | Xe tự lái trọn 11 bài với từng thao tác giải thích; không chấm. |
-| Thẻ hướng dẫn bài | `EX_GUIDE`, `exGuide()` | Thẻ trong khung vòng mẫu: tên bài, giới hạn thời gian, ba bước cách làm và lỗi hay gặp của bài xe đang làm. |
-| Bước mẫu | `autoScript()` | Một thao tác của vòng mẫu kèm câu giải thích. |
-| Vòng hướng dẫn phím | `mode: "tutorial"`, `#sim-tutorial` | 13–14 bước (theo hộp số) tập phím trên đoạn thẳng, không chấm. |
+| Xem thi sa hình tự động | `autopilot`, `#sim-demo`, `#/m/<id>/sim/drive` | Xe tự thi trọn 11 bài với từng thao tác giải thích và thẻ hướng dẫn từng bài; người học chỉ xem. |
+| Luyện cảm biến thực tế | (dòng nhắc trên trang Sa hình) | Lời khuyên tập lái trên xe gắn cảm biến thật ở sân tập; trang không thay giờ tập đó. |
+| Thẻ hướng dẫn bài | `EX_GUIDE`, `exGuide()` | Thẻ trong khung thi tự động: tên bài, giới hạn thời gian, ba bước cách làm và lỗi hay gặp của bài xe đang làm. |
+| Bước mẫu | `autoScript()` | Một thao tác của lần thi tự động kèm câu giải thích. |
 | Âm thanh máy chấm | `createSound()` (`presentation/sound.js`), phím `M` | Khẩu lệnh, chuông, tiếng tút và còi hú như máy chấm thật. |
 | Giọng đọc thu sẵn, Danh mục tệp khẩu lệnh | `voice/<mục>.mp3` | Tệp giọng người thật cho từng câu: welcome, start, next-2…11, fault-<khóa câu>, pass, fail. |
 | Khóa câu | `voice.clips` | Tên một câu lỗi máy đọc; nhiều lỗi có thể dùng chung một khóa câu. |
@@ -53,21 +53,11 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Chuông | `chime` | Hai nốt *tính tong*: 5 m sau vạch xuất phát, biển tăng số bài 10. |
 | Tiếng tút | `tut` | Dừng hay ghép xe được chấp nhận; hết tình huống nguy hiểm. |
 | Còi hú | `siren` | Báo tình huống nguy hiểm; trang cho kêu 5 giây. |
-| Làm lại hướng dẫn | `#tut-again` | Bắt đầu lại vòng hướng dẫn phím từ bước 1. |
-| Trợ lực lái | `selfCentre()` | Vô lăng nhẹ tay và tự trả về giữa khi buông lúc xe chạy. |
-| Giữ côn | `clutchLock`, `#clutch-lock` | Khóa côn ở độ sâu đang đạp trên màn hình chạm. |
 | Khẩu lệnh máy chấm (danh sách) | `voiceClips()` | Mục trên trang Sa hình để nghe thử mọi câu và tiếng của máy. |
-| Cách lái bằng tay | `keysDialog()` trên màn hình chạm | Hướng dẫn điều khiển chạm thay cho bảng phím. |
 | Vô lăng | `steer`, `turnsText()` | Số vòng đã đánh lái (tối đa 1,5 vòng mỗi bên), hiện ở ô đồng hồ, vô lăng buồng lái (Trong xe) và vô lăng nổi (Sau xe, Trên cao). |
 | Côn | `clutch` (0–1) | Bàn đạp côn số sàn có độ sâu; **Nửa côn** là vùng xe bắt đầu bò. |
 | Nửa côn | `clutch` ≈ 0,2–0,75 | Vùng côn bắt dần, nhả qua đó từ từ thì xe bò không chết máy. |
-| Lái trên điện thoại | `.tc`, `touchControls()` | Bố cục trang Lái cho màn hình cảm ứng: toàn màn hình, ưu tiên màn hình ngang. |
-| Vô lăng chạm | `#tc-wheel` | Vô lăng xoay bằng ngón tay, ±1,5 vòng; buông thì xe đứng giữ nguyên, xe chạy tự trả về giữa. |
-| Bàn đạp: Côn, Phanh, Ga | `.tc-pedal`, `data-pedal` (`clutch`, `brake`, `gas`) | Bàn đạp chạm có độ sâu. |
-| Cần số chạm | `.tc-gate` | Cổng chữ H (số sàn) hoặc P R N D (số tự động). |
-| Xoay ngang điện thoại để lái | `.rotate-hint` | Gợi ý khi vào trang Lái ở màn hình dọc. |
-| Toàn màn hình | `#go-full` | Mở trang Lái toàn màn hình và khóa xoay ngang khi được. |
-| Bó vỉa | `kerbHit()` | Mép đường cao, là vật cản; va nhanh là *Lên vỉa hè*. |
+| Bó vỉa | `Course.kerbs` | Mép đường cao sơn đỏ trắng; bánh xe vượt qua là *Lên vỉa hè* (đình chỉ). |
 | Sân sát hạch | `course.json`, `Course` | Hình học của sân (mét): làn, bó vỉa, vùng và vạch của từng bài, vị trí tình huống nguy hiểm, xe sát hạch. |
 | Chuồng, Chuồng thi | `Exercise.bays`, `Exercise.examBay` | Một ô đỗ của bài ghép xe; chuồng thi là ô có cảm biến được chấm. |
 | Nơi đỗ | `Exercise.bays` | Các chuồng của bài 7, 8, bên phải làn theo chiều xe chạy; chuồng thi là `examBay`. |
@@ -81,7 +71,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Góc cua | `CORNERS`, `Course.lanes` | Cung nối các bài; Thông tư 108 đòi xi nhan khi rẽ ở đây. |
 | Giới hạn thời gian của bài | `limitSeconds` | 2 phút ở bài 4, 6, 7, 8, 10 (đếm trong vùng bài), 20 giây ở bài 1 và 5, 30 giây ở bài 3. |
 | Vạch cuối ngã tư | `Exercise.lines.exit` (bài 5) | Vạch phía bên kia ngã tư; bài 5 tính 20 và 30 giây từ đèn xanh tới lúc mũi xe qua vạch này. |
-| Đèn khẩn cấp | `hazardOn`, `[data-sig="hazard"]`, phím `H` | Nút bật tín hiệu nguy hiểm trên xe (văn bản gọi *tín hiệu nguy hiểm*). |
+| Đèn khẩn cấp | `hazardOn` | Nút bật tín hiệu nguy hiểm trên xe (văn bản gọi *tín hiệu nguy hiểm*). |
 | Đèn trên xe | `redBeacon`, `yellowBeacon` | Đèn vàng và đỏ trên nóc xe, nhấp nháy khi có tình huống nguy hiểm. |
 | Lỗi chung riêng của Thông tư 108 | `SimRuleSet.extra` | Xi nhan khi rẽ, chuyển làn ngoài khu vực bài; dừng xe sai chỗ ngoài khu vực bài. |
 | Khoảng lùi | `Exercise.backup` | Khoảng `Ed` để quay đầu xe khi ghép dọc. |
@@ -92,39 +82,26 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Bài sát hạch | `Exercise` | Một trong 11 bài hạng B, theo số thứ tự chính thức (`no`). |
 | Lỗi | `Fault` (`id`, `text`, `points`, `every`, `limit`, `exempt`) | Điều thiết bị chấm (định nghĩa trong bộ luật): bao nhiêu điểm bị trừ, mỗi lần hay mỗi khoảng thời gian, hoặc đình chỉ. |
 | Lỗi chung | `SimRuleSet.general` | Lỗi chấm ở mọi nơi trên sân: chết máy, vòng tua, quá tốc độ, quá thời gian, lên vỉa hè, không đúng trình tự bài, tình huống nguy hiểm (và từ Thông tư 108: xi nhan, dừng sai vị trí). |
-| Lỗi trong lần lái | `Penalty` (`exercise`, `fault`, `points`, `atMs`, `x`, `y`) | Một lần mắc một lỗi: bài nào, lỗi nào, trừ bao nhiêu, lúc nào, ở đâu trên sân. |
 | Trừ điểm | `Fault.points` | Số điểm lỗi lấy đi khỏi điểm còn lại. |
-| Đình chỉ | `Fault.points === null` | Lỗi dừng lần lái ngay và không đạt (văn bản: *đình chỉ sát hạch*). |
+| Đình chỉ | `Fault.points === null` | Lỗi dừng bài thi ngay và không đạt (văn bản: *đình chỉ sát hạch*). |
 | Không chấm | `SimRuleSet.automatic` | Bài chạy qua mà không chấm, với lý do; hiện có bài 10 với xe số tự động. |
 | Tình huống nguy hiểm | `Course.hazards`, `hazard` | Còi hú và đèn trên xe bật ngẫu nhiên ngoài vùng các bài: phanh dừng trong 3 giây, bật đèn khẩn cấp trong 5 giây, nghe tút thì tắt rồi mới đi tiếp. |
-| Hộp số | `gearbox`, `lms:<id>:gearbox` | **Số sàn** (`manual`: côn, 1–5, N, R) hoặc **Số tự động** (`automatic`: P, R, N, D); chọn trước mỗi lần lái. |
-| Thi sa hình | `mode: "exam"` | Lái liên hoàn 11 bài trong thời gian của bộ luật, có một tình huống nguy hiểm. |
-| Luyện từng bài | `mode: "exercise"` | Lái một bài, xe đặt ngay trước bài; chỉ chấm bài đó và lỗi chung. |
-| Lái | `#/m/<id>/sim/drive` | Trang đang lái: sân, xe, đồng hồ thiết bị, lỗi. |
+| Hộp số | `gearbox`, `lms:<id>:gearbox` | **Số sàn** (`manual`: côn, 1–5, N, R) hoặc **Số tự động** (`automatic`: P, R, N, D); chọn cho lần thi tự động. |
 | Đồng hồ thiết bị | `hud` | Điểm còn lại, bài đang làm, thời gian, tốc độ, số, vô lăng, côn, vòng tua, đèn báo. |
 | Đường bánh trước, Đường bánh sau | `guidePath()` | Đường bốn bánh sẽ đi trong 7 m tới theo góc lái, ở góc nhìn Trên cao. |
 | Khoảng cách tới vạch | `gapText()` | Dòng ở góc nhìn Trên cao: bánh trái, bánh phải tới vạch (cm), mũi xe tới vạch dừng (m). |
-| Góc nhìn | `camera` (`chase`, `cabin`, `top`) | Camera của trang Lái: **Sau xe**, **Trong xe**, **Trên cao**. |
-| Sơ đồ nhỏ | `minimap` | Toàn sân thu nhỏ ở góc trang lái, chấm vị trí xe. |
-| Lần lái | `drives[i]`, `#/m/<id>/sim/h/<startedAt>` | Một lần lái xe trên sân, từ **Bắt đầu** tới khi kết thúc: chế độ, bài, hộp số, bộ luật, các lỗi, điểm, lý do. |
-| Kết quả sa hình | `DriveResult` | Đạt hay không đạt, điểm còn lại, lý do, lỗi theo bài. |
-| Không hoàn thành | `DriveResult.reason === "unfinished"` | Lần lái bị bỏ, rời trang hay tải lại trước vạch kết thúc. |
-| Lịch sử sa hình | `lms:<id>:drives` | Các lần lái của module trên trình duyệt này, mới nhất trước. |
-| Quảng cáo | `config.ads`, `adSlotsFor(route, ads)` | Ô quảng cáo Google AdSense có nhãn *Quảng cáo*, chỉ ở danh mục, trang module, kết quả, ôn tập, trang Sa hình, kết quả sa hình. |
-| Thanh hỏi ý quảng cáo | `consentBar()` | Dải ngay dưới đầu trang hỏi người học chọn trước khi có quảng cáo; không hiện ở trang thi, xem lại bài, Lái. |
+| Góc nhìn | `camera` (`chase`, `cabin`, `top`) | Camera của trang Thi sa hình tự động: **Sau xe**, **Trong xe**, **Trên cao**. |
+| Sơ đồ nhỏ | `minimap` | Toàn sân thu nhỏ ở góc trang thi tự động, chấm vị trí xe. |
+| Quảng cáo | `config.ads`, `adSlotsFor(route, ads)` | Ô quảng cáo Google AdSense có nhãn *Quảng cáo*, chỉ ở danh mục, trang module, kết quả, ôn tập, trang Sa hình. |
+| Thanh hỏi ý quảng cáo | `consentBar()` | Dải ngay dưới đầu trang hỏi người học chọn trước khi có quảng cáo; không hiện ở trang thi, xem lại bài, Thi sa hình tự động. |
 | Đồng ý quảng cáo phù hợp với tôi | `lms:consent` = `{ choice: "personalized", at }` | Cho phép quảng cáo cá nhân hóa. |
 | Chỉ quảng cáo thông thường | `lms:consent` = `{ choice: "standard", at }` | Quảng cáo không cá nhân hóa. |
 | Không hiện quảng cáo | `lms:consent` = `{ choice: "none", at }` | Không tải gì của Google (đổi sang lựa chọn này thì tải lại trang). |
 | Cài đặt quảng cáo | `button#ads-settings` | Mở lại thanh hỏi ý để đổi lựa chọn. |
 | Quyền riêng tư | `#/privacy` | Trang nói rõ dữ liệu nào ở đâu và ai nhận. |
-| Đăng xuất | `signOut()` | Kết thúc phiên trên trình duyệt này. |
 | Vào sa hình | `a[href$="/sim"]` | Nút ở trang module mở trang Sa hình. |
-| Luyện bài này | `#sim-exercise` | Bắt đầu một lần lái **Luyện từng bài** với bài đang chọn. |
-| Bắt đầu | `#drive-go` | Phát tín hiệu xuất phát; đồng hồ chạy. |
-| Tạm dừng | `pause` | Dừng đồng hồ và xe; **Lái tiếp** hoặc **Bỏ lần lái này**. |
-| Có tạm dừng | `DriveResult.paused` | Ghi trên kết quả lần **Thi sa hình** đã tạm dừng, vì thi thật không có tạm dừng. |
-| Lái lại | `#sim-again` | Bắt đầu lần lái mới cùng chế độ, cùng bài. |
-| Chia sẻ ảnh kết quả | `shareCard()`, `#share-result`; **Tải ảnh** `#share-download`; **Chia sẻ ảnh** `#share-native` | Ảnh vuông kết quả thi lý thuyết hoặc lần lái sa hình (in địa chỉ trang, không câu hỏi) để tải về hay chia sẻ qua bảng chia sẻ của máy. |
+| Tạm dừng | `pause` | Dừng lần thi tự động; **Xem tiếp** hoặc **Về sa hình**. |
+| Chia sẻ ảnh kết quả | `shareCard()`, `#share-result`; **Tải ảnh** `#share-download`; **Chia sẻ ảnh** `#share-native` | Ảnh vuông kết quả thi lý thuyết (in địa chỉ trang, không câu hỏi) để tải về hay chia sẻ qua bảng chia sẻ của máy. |
 | Kịch bản mockup | `?scenario=` | Trạng thái dựng sẵn của mockup để xem và chụp màn hình. |
 
 ## Thuật ngữ đã bỏ

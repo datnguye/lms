@@ -181,6 +181,7 @@ main.exam-page { flex: 1; min-height: 0; width: 100%; display: flex; flex-direct
 .zoom-hint svg { width: 16px; height: 16px; }
 dialog.zoom { max-width: 96vw; width: auto; padding: 12px; }
 .zoom-img { display: block; width: min(calc(96vw - 24px), 1400px); max-height: calc(92dvh - 90px); object-fit: contain; margin: 0 auto 10px; border-radius: 8px; background: #fff; }
+@media (max-width: 520px) { dialog.zoom { max-width: 100vw; padding: 4px; } .zoom-img { width: calc(100vw - 12px); border-radius: 4px; } }
 .loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 60vh; color: var(--muted); --logo-bg: var(--bg); }
 .loading svg { width: 88px; height: 88px; color: var(--accent); stroke: currentColor; }
 .loading .hop { animation: hop .5s ease-in-out infinite alternate; }

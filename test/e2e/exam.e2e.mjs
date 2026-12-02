@@ -302,6 +302,7 @@ test('a question image opens larger in a dialog and closes with Escape', async (
   await page.click(`[data-goto="${withImage}"]`);
   await page.click('[data-zoom]');
   await page.waitForSelector('dialog[open] .zoom-img');
+  await page.waitForFunction(() => ['.q-img', '.zoom-img'].every((s) => { const img = document.querySelector(s); return img.complete && img.naturalWidth > 0; }));
   const [small, large] = await page.evaluate(() => [document.querySelector('.q-img').getBoundingClientRect().width, document.querySelector('.zoom-img').getBoundingClientRect().width]);
   assert.ok(large > small, `zoomed ${large} is not larger than ${small}`);
   await page.keyboard.press('Escape');

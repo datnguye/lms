@@ -1,6 +1,6 @@
 # 0012. Vẽ sa hình 3D bằng three.js vendor, ba góc nhìn
 
-- Trạng thái: Đề xuất
+- Trạng thái: Chấp nhận
 - Ngày: 2026-12-01
 
 ## Bối cảnh

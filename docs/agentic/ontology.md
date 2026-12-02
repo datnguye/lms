@@ -46,37 +46,37 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Sai theo chương | `chapters` | Bảng lần làm, lần sai, tỉ lệ sai của mỗi chương và câu điểm liệt, từ lịch sử thi và lần luyện. |
 | Sa hình | `Module.simulator`, `#/m/<id>/sim` | Sân sát hạch dựng lại 3D, các bài và bảng lỗi, và lần thi tự động để xem; người học không lái trên trang. |
 | Sơ đồ sân | `courseMap` | Hình 2D toàn sân, số bài trên sơ đồ, chiều đi. |
-| Xem thi sa hình tự động | `autopilot`, `#sim-demo`, `#/m/<id>/sim/drive` | Xe tự thi trọn 11 bài với từng thao tác giải thích và thẻ hướng dẫn từng bài; người học chỉ xem. |
+| Xem thi sa hình tự động | `autopilot`, `Course.autopilot`, `services.sim.plan()` / `start()` / `advance()`, `#sim-demo`, `#/m/<id>/sim/drive` | Xe tự thi trọn 11 bài với từng thao tác giải thích và thẻ hướng dẫn từng bài; người học chỉ xem. |
 | Luyện cảm biến thực tế | (dòng nhắc trên trang Sa hình) | Lời khuyên tập lái trên xe gắn cảm biến thật ở sân tập; trang không thay giờ tập đó. |
-| Thẻ hướng dẫn bài | `EX_GUIDE`, `exGuide()` | Thẻ trong khung thi tự động: tên bài, giới hạn thời gian, ba bước cách làm và lỗi hay gặp của bài sắp làm hoặc đang làm. |
+| Thẻ hướng dẫn bài | `guideCard()`, `services.sim.guide()`, `Exercise.guide` (cách làm, trong `course.json`) | Thẻ trong khung thi tự động: tên bài, giới hạn thời gian, ba bước cách làm và lỗi hay gặp của bài sắp làm hoặc đang làm. |
 | Điểm chuẩn | `step.mark` | Chỗ người lái căn để đánh lái hay dừng (vạch vàng, mép vệt, góc vuông, vạch cuối chuồng); hiện bằng cọc vàng nhấp nháy trên sân 3D. |
 | Bàn đạp nổi | `pedalPanel()` | Ba cột Côn, Phanh, Ga cùng số và đèn phanh tay dưới vô lăng nổi, sáng khi đang đạp. |
-| Bước mẫu | `autoScript()` | Một thao tác của lần thi tự động kèm câu giải thích. |
+| Bước mẫu | `Course.autopilot.steps`, `buildPlan()` | Một thao tác của lần thi tự động kèm câu giải thích. |
 | Âm thanh máy chấm | `createSound()` (`presentation/sound.js`), phím `M` | Khẩu lệnh, chuông, tiếng tút và còi hú như máy chấm thật. |
-| Giọng đọc thu sẵn, Danh mục tệp khẩu lệnh | `voice/<mục>.mp3` | Tệp MP3 cho từng câu (tổng hợp bằng Piper, giọng vi_VN vais1000): welcome, start, next-2…11, fault-<khóa câu>, pass, fail. |
-| Khóa câu | `voice.clips` | Tên một câu lỗi máy đọc; nhiều lỗi có thể dùng chung một khóa câu. |
+| Giọng đọc thu sẵn, Danh mục tệp khẩu lệnh | `voice/<mục>.mp3`, `voiceCatalogue()`, `services.sim.voice()` | Tệp MP3 cho từng câu (tổng hợp bằng Piper, giọng vi_VN vais1000): welcome, start, next-2…11, fault-<khóa câu>, pass, fail. |
+| Khóa câu | `voice.clips`, `voice.single` | Tên một câu lỗi máy đọc; nhiều lỗi có thể dùng chung một khóa câu. |
 | Khẩu lệnh | `simulator.voice` | Câu máy chấm đọc: chào, *Bắt đầu thi.*, *Bài thi tiếp theo, bài thi …*, tên lỗi, kết quả. |
 | Chuông | `chime` | Hai nốt *tính tong*: 5 m sau vạch xuất phát, biển tăng số bài 10. |
 | Tiếng tút | `tut` | Dừng hay ghép xe được chấp nhận; hết tình huống nguy hiểm. |
 | Còi hú | `siren` | Báo tình huống nguy hiểm; trang cho kêu 5 giây. |
 | Khẩu lệnh máy chấm (danh sách) | `voiceClips()` | Mục trên trang Sa hình để nghe thử mọi câu và tiếng của máy. |
-| Vô lăng | `steer`, `turnsText()` | Số vòng đã đánh lái (tối đa 1,5 vòng mỗi bên), hiện ở ô đồng hồ, vô lăng buồng lái (Trong xe) và vô lăng nổi (Sau xe, Trên cao). |
+| Vô lăng | `steer`, `turnsText(car, steer)`, `wheelDeg(car, steer)` | Số vòng đã đánh lái (tối đa 1,5 vòng mỗi bên), hiện ở ô đồng hồ, vô lăng buồng lái (Trong xe) và vô lăng nổi (Sau xe, Trên cao). |
 | Côn | `clutch` (0–1) | Bàn đạp côn số sàn có độ sâu; **Nửa côn** là vùng xe bắt đầu bò. |
 | Nửa côn | `clutch` ≈ 0,2–0,75 | Vùng côn bắt dần, nhả qua đó từ từ thì xe bò không chết máy. |
-| Bó vỉa | `Course.kerbs` | Mép đường cao sơn đỏ trắng; bánh xe vượt qua là *Lên vỉa hè* (đình chỉ). |
-| Sân sát hạch | `course.json`, `Course` | Hình học của sân (mét): làn, bó vỉa, vùng và vạch của từng bài, vị trí tình huống nguy hiểm, xe sát hạch. |
+| Bó vỉa | (ngay ngoài vạch giới hạn của `Course.route` và quanh `Exercise.bays`, `Exercise.pockets`) | Mép đường cao sơn đỏ trắng; bánh xe vượt qua là *Lên vỉa hè* (đình chỉ). |
+| Sân sát hạch | `course.json`, `Course`, `business/course.js` | Hình học của sân (mét): làn, bó vỉa, vùng và vạch của từng bài, vị trí tình huống nguy hiểm, xe sát hạch. |
 | Chuồng, Chuồng thi | `Exercise.bays`, `Exercise.examBay` | Một ô đỗ của bài ghép xe; chuồng thi là ô có cảm biến được chấm. |
 | Nơi đỗ | `Exercise.bays` | Các chuồng của bài 7, 8, bên phải làn theo chiều xe chạy; chuồng thi là `examBay`. |
 | Khu ghép xe | `Exercise.zone` | Vùng của bài ghép xe (khu ghép dọc cùng các chuồng của nó, hay cả hốc ghép ngang) để xét *cả thân xe trong khu ghép*. |
 | Khu ghép dọc | `Exercise.backup` (bài 7) | Khu đầu tiên trên đường gom: khoảng sân rộng có bó vỉa, các chuồng ghép dọc mở ra bên phải; xe vào qua vạch vàng, ra qua vạch kết thúc bài. |
-| Khu ghép ngang | `Exercise.zone` (bài 8) | Khu thứ hai trên đường gom, các hốc ghép ngang bên phải làn; xe vào qua vạch vàng. |
-| Đường gom | `Course.lanes` (đoạn bài 7–8) | Đường một làn tách khỏi đường chính bằng dải cỏ, chạy sát chuồng, chứa khu ghép dọc và khu ghép ngang. |
-| Vạch vàng | `Exercise.lines.start` | Vạch vàng ngang đường ở chỗ vào bài (2, 3, 5 tới 9); bánh trước qua vạch là vào bài, có tiếng *tính tong*. Theo các sân miền Nam, không có trong QCVN. |
+| Khu ghép ngang | `Exercise.pockets` (bài 8) | Khu thứ hai trên đường gom, các hốc ghép ngang bên phải làn; xe vào qua vạch vàng. |
+| Đường gom | `Course.route` (đoạn bài 7–8) | Đường một làn tách khỏi đường chính bằng dải cỏ, chạy sát chuồng, chứa khu ghép dọc và khu ghép ngang. |
+| Vạch vàng | `Exercise.lines.start`, `Exercise.yellow` | Vạch vàng ngang đường ở chỗ vào bài (2, 3, 5 tới 9); bánh trước qua vạch là vào bài, có tiếng *tính tong*. Theo các sân miền Nam, không có trong QCVN. |
 | Vạch vàng trong chuồng | `Exercise.lines.park` | Vạch vàng ngang trong chuồng ghép; bánh sau lùi qua vạch, xe song song và cả thân trong chuồng thì có tiếng tút. |
 | Ống hơi | `Exercise.tubes` | Ống cao su đen sát mép trong chuồng và hốc ghép, là ranh giới bị chấm; cán ống hơi là *Đè vạch*. |
-| Đường hai làn | `Lane.laneCount` | Đường nối các bài: hai làn cùng chiều, vạch phân làn đứt nét; xe thi đi làn phải. |
+| Đường hai làn | `Course.lanes.twoLane` | Đường nối các bài: hai làn cùng chiều, vạch phân làn đứt nét; xe thi đi làn phải. |
 | Đường chính | `Course.branches` | Đoạn đường hai làn không nằm trên tuyến thi, như đoạn chạy ngoài đường gom; đi theo nó là bỏ bài. |
-| Góc cua | `CORNERS`, `Course.lanes` | Cung nối các bài; Thông tư 108 đòi xi nhan khi rẽ ở đây. |
+| Góc cua | cung trong `Course.route`, `autopilot.fillet` | Cung nối các bài; Thông tư 108 đòi xi nhan khi rẽ ở đây. |
 | Giới hạn thời gian của bài | `limitSeconds` | 2 phút ở bài 4, 6, 7, 8, 10 (đếm trong vùng bài), 20 giây ở bài 1 và 5, 30 giây ở bài 3. |
 | Vạch cuối ngã tư | `Exercise.lines.exit` (bài 5) | Vạch phía bên kia ngã tư; bài 5 tính 20 và 30 giây từ đèn xanh tới lúc mũi xe qua vạch này. |
 | Đèn khẩn cấp | `hazardOn` | Nút bật tín hiệu nguy hiểm trên xe (văn bản gọi *tín hiệu nguy hiểm*). |
@@ -84,6 +84,13 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Lỗi chung riêng của Thông tư 108 | `SimRuleSet.extra` | Xi nhan khi rẽ, chuyển làn ngoài khu vực bài; dừng xe sai chỗ ngoài khu vực bài. |
 | Khoảng lùi | `Exercise.backup` | Khoảng `Ed` để quay đầu xe khi ghép dọc. |
 | Biển báo | `Course.signs` (`{ no, kind, x, y }`) | Biển theo bài đặt bên phải đường, theo QCVN 15:2026 2.1.15.x. |
+| Tim đường | `Course.route` | Đường giữa làn phải của tuyến thi, một path SVG khép thành vòng theo chiều đi. |
+| Vùng mở | `Course.open` | Khu ghép dọc, chuồng, hốc ghép ngang, lòng ngã tư: nơi bánh xe không có vạch giới hạn để đo. |
+| Vạch vào bài | `Exercise.lines.start` | Vạch ngang đường ở đầu bài; bánh trước qua là vào bài. Sơn vàng ở bài 2, 3, 5 tới 9; vạch cảm biến ẩn ở bài 4, 10. |
+| Vạch dừng | `Exercise.lines.stop` | Vạch trắng 0,2 m mà mũi xe phải dừng trước, cách không quá khoảng dừng của bộ luật. |
+| Vệt bánh xe | `Exercise.lines.track` | Hai vạch dọc bên phải làn ở bài 4; bánh trước và bánh sau bên phải lăn giữa chúng. |
+| Đường đi của lần thi tự động | `buildPath()`, `Course.autopilot.segments` | Các tư thế xe cách nhau 0,2 m: theo tim đường, đường thẳng, hoặc quỹ đạo tìm trước. |
+| Quỹ đạo tìm trước | `Course.autopilot.trajectories` | Tư thế và góc lái tìm trước trên mô hình xe cho các đoạn khó (bài 4, 6, vào và ra chuồng thi). |
 | Sân mẫu | `Course.note` | Sân dựng theo công thức QCVN 15:2026, không phải sơ đồ của một trung tâm cụ thể. |
 | Xe sát hạch | `Course.car` | Kích thước xe mà sân được tính theo: dài, rộng, chiều dài cơ sở, vết bánh, lốp, bán kính quay vòng, và số xe (`number`) sơn trên capo và đọc trong câu chào. |
 | Bộ luật sa hình | `SimRuleSet`, `Module.simulator.rules[]` | Thời gian, điểm khởi đầu, điểm đạt, giới hạn tốc độ, bài và lỗi theo một văn bản, có ngày hiệu lực; cùng `id` với bộ luật thi cùng văn bản. |
@@ -94,10 +101,10 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Đình chỉ | `Fault.points === null` | Lỗi dừng bài thi ngay và không đạt (văn bản: *đình chỉ sát hạch*). |
 | Không chấm | `SimRuleSet.automatic` | Bài chạy qua mà không chấm, với lý do; hiện có bài 10 với xe số tự động. |
 | Tình huống nguy hiểm | `Course.hazards`, `hazard` | Còi hú và đèn trên xe bật ngẫu nhiên ngoài vùng các bài: phanh dừng trong 3 giây, bật đèn khẩn cấp trong 5 giây, nghe tút thì tắt rồi mới đi tiếp. |
-| Hộp số | `gearbox`, `lms:<id>:gearbox` | **Số sàn** (`manual`: côn, 1–5, N, R) hoặc **Số tự động** (`automatic`: P, R, N, D); chọn cho lần thi tự động. |
+| Hộp số | `gearbox`, `progress.gearbox()`, `lms:<id>:gearbox` | **Số sàn** (`manual`: côn, 1–5, N, R) hoặc **Số tự động** (`automatic`: P, R, N, D); chọn cho lần thi tự động. |
 | Đồng hồ thiết bị | `hud` | Điểm còn lại, bài đang làm, thời gian, tốc độ, số, vô lăng, côn, vòng tua, đèn báo. |
 | Đường bánh trước, Đường bánh sau | `guidePath()` | Đường bốn bánh sẽ đi trong 7 m tới theo góc lái, ở góc nhìn Trên cao. |
-| Khoảng cách tới vạch | `gapText()` | Dòng ở góc nhìn Trên cao: bánh trái, bánh phải tới vạch (cm), mũi xe tới vạch dừng (m). |
+| Khoảng cách tới vạch | `gapText()`, `wheelGaps()`, `services.sim.gaps()` | Dòng ở góc nhìn Trên cao: bánh trái, bánh phải tới vạch (cm), mũi xe tới vạch dừng (m). |
 | Góc nhìn | `camera` (`chase`, `cabin`, `top`) | Camera của trang Thi sa hình tự động: **Sau xe**, **Trong xe**, **Trên cao**. |
 | Sơ đồ nhỏ | `minimap` | Toàn sân thu nhỏ ở góc trang thi tự động, chấm vị trí xe. |
 | Quảng cáo | `config.ads`, `adSlotsFor(route, ads)` | Ô quảng cáo Google AdSense có nhãn *Quảng cáo*, chỉ ở danh mục, trang module, kết quả, ôn tập, trang Sa hình. |

@@ -156,3 +156,13 @@ test('clearHistory, which also drops drills, and theme', () => {
   assert.equal(progress.theme('light'), 'light');
   assert.equal(progress.theme(), 'light');
 });
+
+test('the gearbox is manual until chosen, remembered per module, and a stored oddity reads as manual', () => {
+  const { progress, backend } = setup();
+  assert.equal(progress.gearbox(MODULE), 'manual');
+  assert.equal(progress.gearbox(MODULE, 'automatic'), 'automatic');
+  assert.equal(stored(backend, 'gearbox'), 'automatic');
+  assert.equal(progress.gearbox(MODULE), 'automatic');
+  backend.setItem('lms:m:gearbox', '"cvt"');
+  assert.equal(progress.gearbox(MODULE), 'manual');
+});

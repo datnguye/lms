@@ -59,3 +59,15 @@ export function fakeFetch(table) {
     return { ok: true, status: 200, json: async () => (typeof body === 'string' ? JSON.parse(body) : body) };
   };
 }
+
+/** The lms-data checkout (LMS_DATA, default ../lms-data beside this repo): its path, module ids, and JSON files. */
+export const DATA = path.resolve(import.meta.dirname, '..', process.env.LMS_DATA ?? '../lms-data');
+export const readData = (...parts) => JSON.parse(fs.readFileSync(path.join(DATA, ...parts), 'utf8'));
+export const dataIds = fs.existsSync(path.join(DATA, 'index.json')) ? readData('index.json') : [];
+
+/** The real module `b` with its course, as the catalog builds it; null without an lms-data checkout. */
+export function realSimModule() {
+  if (!dataIds.includes('b')) return null;
+  const module = readData('b', 'module.json');
+  return { ...module, id: 'b', questions: readData('b', 'questions.json'), course: readData('b', module.simulator.course) };
+}

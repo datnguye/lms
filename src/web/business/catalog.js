@@ -1,6 +1,15 @@
 /** Check one module's data against the spec; every problem is a Vietnamese sentence for the page, an empty list means well-formed. */
+import { samplePath } from './course.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const EVERY = ['once', '3s', '5s', '120s'];
+const LIMIT_KEYS = ['seconds', 'mm', 'rpm', 'm', 'kmh'];
+const AMBER = ['go', 'stopUnlessPastLine'];
+const SIGN_KINDS = ['stop', 'pedestrian', 'slopeUp', 'slopeDown', 'straight', 'junction', 'signals', 'parking', 'railNoBarrier', 'railCross', 'gearUp', 'gearDown', 'gearEnd'];
+const REQUIRED_SIGNS = { 2: ['stop', 'pedestrian'], 3: ['stop', 'slopeUp', 'slopeDown'], 5: ['straight', 'junction', 'signals'], 7: ['parking'], 8: ['parking'], 9: ['railNoBarrier', 'railCross', 'stop'], 10: ['gearUp', 'gearDown', 'gearEnd'] };
+const HAZARDS_BY_TYPE = { 1: 5, 2: 3 };
+const TOLERANCE = 0.05;
+const NOS = Array.from({ length: 11 }, (_, i) => i + 1);
 
 function questionProblems(module, questions, imageNames) {
   const chapters = new Set(module.chapters.map((c) => c.id));
@@ -40,9 +49,139 @@ function ruleProblems(rules, questions) {
   return problems;
 }
 
-/** `imageNames` is null in the browser, which cannot list a folder; the tests pass the real list. */
-export function moduleProblems(module, questions, imageNames) {
-  return [...questionProblems(module, questions, imageNames), ...ruleProblems(module.rules, questions)];
+const near = (actual, expected) => Math.abs(actual - expected) <= expected * TOLERANCE;
+const metres = (value) => value.toFixed(2).replace('.', ',');
+const sides = ([x1, y1, x2, y2]) => [Math.abs(x2 - x1), Math.abs(y2 - y1)].sort((a, b) => a - b);
+const centre = ([x1, y1, x2, y2]) => [(x1 + x2) / 2, (y1 + y2) / 2];
+const along = (point, [x1, y1, x2, y2]) => ((point[0] - x1) * (x2 - x1) + (point[1] - y1) * (y2 - y1)) / Math.hypot(x2 - x1, y2 - y1);
+const offset = (point, [x1, y1, x2, y2]) => Math.abs((point[0] - x1) * (y2 - y1) - (point[1] - y1) * (x2 - x1)) / Math.hypot(x2 - x1, y2 - y1);
+
+function faultProblems(where, faults) {
+  const problems = new Set(faults.map((f) => f.id)).size === faults.length ? [] : [`${where}: id lỗi phải duy nhất`];
+  for (const fault of faults) {
+    if (!fault.text) problems.push(`${where}: lỗi ${fault.id} thiếu text`);
+    if (!EVERY.includes(fault.every)) problems.push(`${where}: lỗi ${fault.id} có every ${fault.every} không hợp lệ`);
+    if (!(fault.points === null || fault.points > 0)) problems.push(`${where}: lỗi ${fault.id} có points phải lớn hơn 0 hoặc null`);
+    if (fault.limit && !LIMIT_KEYS.some((key) => typeof fault.limit[key] === 'number')) problems.push(`${where}: lỗi ${fault.id} có limit không hợp lệ`);
+  }
+  return problems;
+}
+
+function simRuleProblems(rules, theoryRules) {
+  if (!rules.length) return ['sa hình: không có bộ luật sa hình nào'];
+  return rules.flatMap((rule, i) => {
+    const where = `bộ luật sa hình ${rule.id}`;
+    const problems = theoryRules.some((r) => r.id === rule.id && r.effective === rule.effective) ? [] : [`${where}: phải cùng id và effective với một bộ luật thi`];
+    if (i && rule.effective <= rules[i - 1].effective) problems.push(`${where}: effective phải tăng dần`);
+    if (!(rule.minutes > 0)) problems.push(`${where}: minutes phải lớn hơn 0`);
+    if (!(rule.passMark >= 1 && rule.passMark <= rule.start)) problems.push(`${where}: passMark phải từ 1 đến ${rule.start}`);
+    if (!(rule.speedLimit > 0 && rule.stopTolerance.default > 0)) problems.push(`${where}: speedLimit và stopTolerance.default phải lớn hơn 0`);
+    if (!AMBER.includes(rule.amber)) problems.push(`${where}: amber phải là go hoặc stopUnlessPastLine`);
+    if (rule.exercises.map((e) => e.no).join() !== NOS.join()) problems.push(`${where}: cần 11 bài, no từ 1 tới 11`);
+    problems.push(...faultProblems(`${where}, lỗi chung`, [...rule.general, ...rule.extra]));
+    rule.exercises.forEach((e) => problems.push(...faultProblems(`${where}, bài ${e.no}`, e.faults)));
+    return problems;
+  });
+}
+
+function voiceProblems({ voice, rules }) {
+  const problems = NOS.slice(1).filter((no) => !voice.names[no]).map((no) => `sa hình: voice.names thiếu bài ${no}`);
+  const ids = new Set(rules.flatMap((r) => [...r.general, ...r.extra, ...r.exercises.flatMap((e) => e.faults)]).map((f) => f.id));
+  for (const [id, clip] of Object.entries(voice.faults)) {
+    if (!ids.has(id)) problems.push(`sa hình: voice.faults có lỗi ${id}, lỗi này không có trong bộ luật`);
+    if (!voice.clips[clip]) problems.push(`sa hình: voice.faults ghép lỗi ${id} với khóa câu ${clip}, khóa này không có trong voice.clips`);
+  }
+  if (!voice.welcome.includes('{number}')) problems.push('sa hình: voice.welcome phải có {number}');
+  return problems;
+}
+
+/** The voice catalogue: one file `voice/<id>.mp3` per line the examiner reads, derived from the keys of `simulator.voice`. */
+export function voiceCatalogue({ voice }, car) {
+  return [
+    { id: 'welcome', text: voice.welcome.replace('{number}', car.number) },
+    { id: 'start', text: voice.start },
+    ...Object.entries(voice.names).map(([no, name]) => ({ id: `next-${no}`, text: voice.next.replace('{name}', name) })),
+    ...Object.entries(voice.clips).map(([key, text]) => ({ id: `fault-${key}`, text })),
+    { id: 'pass', text: voice.pass },
+    { id: 'fail', text: voice.fail },
+  ];
+}
+
+function sizeProblems(e, { car, lanes }) {
+  const where = `sân, bài ${e.no}`;
+  const problems = [];
+  const expect = (label, actual, expected) => {
+    if (!near(actual, expected)) problems.push(`${where}: ${label} ${metres(actual)} m, QCVN 15:2026 cần ${metres(expected)} m`);
+  };
+  for (const line of e.lines.track ?? []) expect('vệt bánh xe dài', sides(line)[1], car.length);
+  if (e.lines.track) expect('vệt bánh xe rộng (giữa hai vạch)', offset(centre(e.lines.track[1]), e.lines.track[0]) - lanes.line, car.tyre + 0.2);
+  if (e.corners) {
+    expect('đường vòng vuông góc dài', Math.hypot(e.corners[1][0] - e.corners[0][0], e.corners[1][1] - e.corners[0][1]), 2 * car.length);
+    expect('đường vòng vuông góc rộng', lanes.width - lanes.line, 2.2 * car.width);
+  }
+  for (const bay of e.backup ? e.bays : []) {
+    expect('chuồng ghép dọc rộng', sides(bay)[0], car.width + 0.6);
+    expect('chuồng ghép dọc dài', sides(bay)[1], car.length + 1);
+  }
+  if (e.backup && sides(e.backup)[0] < 1.2 * car.length * (1 - TOLERANCE)) problems.push(`${where}: khoảng lùi sâu ${metres(sides(e.backup)[0])} m, cần từ ${metres(1.2 * car.length)} m`);
+  for (const bay of e.pockets ? e.bays : []) {
+    expect('chuồng ghép ngang sâu', sides(bay)[0], 1.25 * car.width);
+    expect('chuồng ghép ngang dài', sides(bay)[1], 1.5 * car.length);
+  }
+  if (e.bays && !e.bays[e.examBay]) problems.push(`${where}: examBay ${e.examBay} không có trong bays`);
+  return problems;
+}
+
+function placeProblems(e, course) {
+  const where = `sân, bài ${e.no}`;
+  const problems = [];
+  if (e.slope) {
+    const { foot, dir, up, grade } = e.slope;
+    const stop = centre(e.lines.stop[0]);
+    if (!near(up, 15) || !near(grade, 0.1)) problems.push(`${where}: dốc phải dài 15 m, độ dốc 10%`);
+    if ((stop[0] - foot[0]) * dir[0] + (stop[1] - foot[1]) * dir[1] < 6) problems.push(`${where}: vạch dừng phải cách chân dốc từ 6 m`);
+  }
+  if (e.rails && Math.min(...e.rails.map((rail) => offset(centre(e.lines.stop[0]), rail))) < 5) problems.push(`${where}: vạch dừng phải cách ray ngoài từ 5 m`);
+  if (e.straight) {
+    const [x1, y1, x2, y2] = e.straight;
+    const at = (kind) => {
+      const sign = course.signs.find((s) => s.no === e.no && s.kind === kind) ?? {};
+      return along([sign.x, sign.y], e.straight);
+    };
+    if (Math.hypot(x2 - x1, y2 - y1) < 100) problems.push(`${where}: đoạn thay đổi số phải thẳng từ 100 m`);
+    if (at('gearUp') < 20 * (1 - TOLERANCE) || !near(at('gearDown') - at('gearUp'), 25) || !near(at('gearEnd') - at('gearDown'), 25)) problems.push(`${where}: ba biển đổi số phải cách đầu đoạn 20 m, rồi 25 m, rồi 25 m`);
+  }
+  return problems;
+}
+
+/** Check a course.json against the spec and QCVN 15:2026 (5% tolerance) for the course's own car. */
+export function courseProblems(course) {
+  const problems = [];
+  const nos = course.exercises.map((e) => e.no);
+  if (nos.join() !== NOS.join()) problems.push('sân: cần 11 bài, no từ 1 tới 11');
+  if ([...course.order].sort((a, b) => a - b).join() !== NOS.join() || course.order[0] !== 1 || course.order.at(-1) !== 11) problems.push('sân: order phải là hoán vị của 1–11, bắt đầu bằng 1, kết thúc bằng 11');
+  const route = samplePath(course.route, 1);
+  if (Math.hypot(route[0][0] - route.at(-1)[0], route[0][1] - route.at(-1)[1]) > 0.01) problems.push('sân: tuyến phải liền một vòng');
+  if (course.lanes.width - course.lanes.line < 3.5) problems.push('sân: làn phải rộng từ 3,5 m');
+  if (course.hazards.length !== HAZARDS_BY_TYPE[course.type]) problems.push(`sân loại ${course.type} cần ${HAZARDS_BY_TYPE[course.type]} vị trí tình huống nguy hiểm, có ${course.hazards.length}`);
+  for (const sign of course.signs) {
+    if (!NOS.includes(sign.no) || !SIGN_KINDS.includes(sign.kind)) problems.push(`sân: biển ${sign.kind} của bài ${sign.no} không hợp lệ`);
+  }
+  for (const [no, kinds] of Object.entries(REQUIRED_SIGNS)) {
+    for (const kind of kinds.filter((k) => !course.signs.some((s) => s.no === Number(no) && s.kind === k))) problems.push(`sân: bài ${no} thiếu biển ${kind}`);
+  }
+  for (const e of course.exercises) problems.push(...sizeProblems(e, course), ...placeProblems(e, course));
+  return problems;
+}
+
+function simulatorProblems(module, course) {
+  if (!module.simulator) return [];
+  return [...simRuleProblems(module.simulator.rules, module.rules), ...voiceProblems(module.simulator), ...courseProblems(course)];
+}
+
+/** `imageNames` is null in the browser, which cannot list a folder; the tests pass the real list. `course` is the module's course.json when it has a simulator. */
+export function moduleProblems(module, questions, imageNames, course = null) {
+  return [...questionProblems(module, questions, imageNames), ...ruleProblems(module.rules, questions), ...simulatorProblems(module, course)];
 }
 
 /** Split a fetched dataset into usable modules (by `order`) and refused ones with their reasons. */
@@ -50,9 +189,9 @@ export function buildCatalog(dataset) {
   const modules = [];
   const refused = [];
   for (const entry of dataset.entries) {
-    const problems = entry.error ? [entry.error] : moduleProblems(entry.module, entry.questions, null);
+    const problems = entry.error ? [entry.error] : moduleProblems(entry.module, entry.questions, null, entry.course);
     if (problems.length) refused.push({ id: entry.id, problems });
-    else modules.push({ ...entry.module, id: entry.id, questions: entry.questions });
+    else modules.push({ ...entry.module, id: entry.id, questions: entry.questions, course: entry.course ?? null });
   }
   return { modules: modules.sort((a, b) => a.order - b.order), refused };
 }

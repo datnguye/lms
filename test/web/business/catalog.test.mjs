@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { buildCatalog, moduleProblems } from '../../../src/web/business/catalog.js';
+import { buildCatalog, courseProblems, moduleProblems, voiceCatalogue } from '../../../src/web/business/catalog.js';
+import { DATA, dataIds, readData, realSimModule } from '../../helpers.mjs';
 
-const ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const RULE = { id: 'r1', effective: '2025-06-01', questions: 2, minutes: 20, passMark: 2, criticalFails: true, draw: [{ from: 'critical', count: 1 }, { chapter: 1, count: 1 }] };
 const MODULE = { order: 1, name: 'M', chapters: [{ id: 1, name: 'C1' }], rules: [RULE] };
 const QUESTIONS = [
@@ -51,16 +51,83 @@ test('the browser skips the image check when it cannot list images', () => {
   assert.deepEqual(moduleProblems(MODULE, QUESTIONS, null), []);
 });
 
-const DATA = path.resolve(ROOT, process.env.LMS_DATA ?? '../lms-data');
-const read = (...parts) => JSON.parse(fs.readFileSync(path.join(DATA, ...parts), 'utf8'));
-const ids = fs.existsSync(path.join(DATA, 'index.json')) ? read('index.json') : [];
-test('the lms-data checkout is present (set LMS_DATA or clone it beside this repo)', { skip: !process.env.CI && !ids.length }, () => assert.ok(ids.length));
-for (const id of ids) {
+test('the lms-data checkout is present (set LMS_DATA or clone it beside this repo)', { skip: !process.env.CI && !dataIds.length }, () => assert.ok(dataIds.length));
+for (const id of dataIds) {
   test(`lms-data/${id} is well-formed`, () => {
-    const images = fs.readdirSync(path.join(DATA, id, 'images'));
-    assert.deepEqual(moduleProblems(read(id, 'module.json'), read(id, 'questions.json'), images), []);
+    const module = readData(id, 'module.json');
+    const course = module.simulator ? readData(id, module.simulator.course) : null;
+    assert.deepEqual(moduleProblems(module, readData(id, 'questions.json'), fs.readdirSync(path.join(DATA, id, 'images')), course), []);
   });
 }
+
+const SIM = realSimModule();
+const sim = { skip: !SIM };
+const simProblems = (change) => {
+  const module = structuredClone(SIM);
+  change(module, module.simulator, module.simulator.rules[0], module.course, (no) => module.course.exercises.find((e) => e.no === no));
+  return moduleProblems(module, module.questions, null, module.course);
+};
+const fault = (rule, no, index = 0) => rule.exercises[no - 1].faults[index];
+
+for (const [name, change, fragment] of [
+  ['no simulator rule sets', (m, s) => { s.rules = []; }, 'không có bộ luật sa hình'],
+  ['a rule set with no theory twin', (m, s, r) => { r.effective = '2025-01-01'; }, 'cùng id và effective'],
+  ['rule sets out of order', (m, s) => { s.rules[1].effective = '2025-06-01'; m.rules[1].effective = '2025-06-01'; }, 'tăng dần'],
+  ['no minutes', (m, s, r) => { r.minutes = 0; }, 'minutes'],
+  ['pass mark above the start', (m, s, r) => { r.passMark = 101; }, 'passMark'],
+  ['no stop tolerance', (m, s, r) => { r.stopTolerance = {}; }, 'stopTolerance'],
+  ['unknown amber rule', (m, s, r) => { r.amber = 'maybe'; }, 'amber'],
+  ['ten exercises', (m, s, r) => { r.exercises.pop(); }, 'cần 11 bài'],
+  ['duplicate fault ids', (m, s, r) => { fault(r, 2, 1).id = fault(r, 2, 0).id; }, 'duy nhất'],
+  ['a fault without text', (m, s, r) => { fault(r, 1).text = ''; }, 'thiếu text'],
+  ['an unknown every', (m, s, r) => { r.general[0].every = '7s'; }, 'every 7s'],
+  ['zero points', (m, s, r) => { fault(r, 1).points = 0; }, 'points'],
+  ['a limit with no known unit', (m, s, r) => { fault(r, 3, 4).limit = { cm: 50 }; }, 'limit'],
+  ['a missing name the examiner reads', (m, s) => { delete s.voice.names[7]; }, 'voice.names thiếu bài 7'],
+  ['a voice fault that is not a fault', (m, s) => { s.voice.faults.ghost = 'line'; }, 'lỗi ghost'],
+  ['a voice fault with an unknown clip', (m, s) => { s.voice.faults.line = 'ghost'; }, 'khóa câu ghost'],
+  ['a welcome without the car number', (m, s) => { s.voice.welcome = 'Xin chào.'; }, '{number}'],
+  ['ten course exercises', (m, s, r, c) => { c.exercises.pop(); }, 'sân: cần 11 bài'],
+  ['an order that does not end with 11', (m, s, r, c) => { c.order.reverse(); }, 'hoán vị'],
+  ['an order that is not a permutation', (m, s, r, c) => { c.order[1] = 3; }, 'hoán vị'],
+  ['an open route', (m, s, r, c) => { c.route = 'M0 0 H10'; }, 'liền một vòng'],
+  ['a narrow lane', (m, s, r, c) => { c.lanes.width = 3.5; }, 'từ 3,5 m'],
+  ['two hazard places on a type 2 course', (m, s, r, c) => { c.hazards.pop(); }, 'cần 3 vị trí'],
+  ['an unknown sign kind', (m, s, r, c) => { c.signs[0].kind = 'moose'; }, 'biển moose'],
+  ['a sign for exercise 12', (m, s, r, c) => { c.signs[0].no = 12; }, 'bài 12'],
+  ['a missing required sign', (m, s, r, c) => { c.signs = c.signs.filter((x) => x.kind !== 'signals'); }, 'thiếu biển signals'],
+  ['a short wheel track', (m, s, r, c, e) => { e(4).lines.track[0][1] += 1; }, 'vệt bánh xe dài'],
+  ['a wide wheel track', (m, s, r, c, e) => { e(4).lines.track[1][0] += 0.1; e(4).lines.track[1][2] += 0.1; }, 'vệt bánh xe rộng'],
+  ['a short right-angle jog', (m, s, r, c, e) => { e(4).corners[1][0] += 1; }, 'vuông góc dài'],
+  ['a wide right-angle lane', (m, s, r, c) => { c.lanes.width = 4.5; }, 'vuông góc rộng'],
+  ['a narrow reverse bay', (m, s, r, c, e) => { e(7).bays[0][2] -= 0.5; }, 'ghép dọc rộng'],
+  ['a short reverse bay', (m, s, r, c, e) => { e(7).bays[0][3] -= 1; }, 'ghép dọc dài'],
+  ['a shallow backup area', (m, s, r, c, e) => { e(7).backup[1] = 18; }, 'khoảng lùi'],
+  ['a shallow parallel bay', (m, s, r, c, e) => { e(8).bays[0][3] -= 0.5; }, 'ghép ngang sâu'],
+  ['a short parallel bay', (m, s, r, c, e) => { e(8).bays[0][2] -= 1; }, 'ghép ngang dài'],
+  ['an exam bay that does not exist', (m, s, r, c, e) => { e(8).examBay = 5; }, 'examBay 5'],
+  ['a 12% slope', (m, s, r, c, e) => { e(3).slope.grade = 0.12; }, '10%'],
+  ['a short slope', (m, s, r, c, e) => { e(3).slope.up = 12; }, 'dài 15 m'],
+  ['a stop line near the foot of the slope', (m, s, r, c, e) => { e(3).slope.foot = [53, 118]; }, 'chân dốc'],
+  ['a stop line near the rails', (m, s, r, c, e) => { e(9).rails[0][1] = 40; e(9).rails[0][3] = 40; }, 'cách ray'],
+  ['a short gear-change straight', (m, s, r, c, e) => { e(10).straight[2] = 40; }, 'thẳng từ 100 m'],
+  ['a gear-up sign too early', (m, s, r, c) => { c.signs.find((x) => x.kind === 'gearUp').x = 113; }, 'ba biển đổi số'],
+  ['gear signs too far apart', (m, s, r, c) => { c.signs.find((x) => x.kind === 'gearDown').x = 80; }, 'ba biển đổi số'],
+  ['the last gear sign too far', (m, s, r, c) => { c.signs.find((x) => x.kind === 'gearEnd').x = 50; }, 'ba biển đổi số'],
+  ['no gear-end sign', (m, s, r, c) => { c.signs = c.signs.filter((x) => x.kind !== 'gearEnd'); }, 'ba biển đổi số'],
+]) {
+  test(`simulator and course checks: ${name}`, sim, () => {
+    const found = simProblems(change);
+    assert.ok(found.some((p) => p.includes(fragment)), found.join('\n'));
+  });
+}
+
+test('courseProblems accepts the real course and the voice catalogue lists every line once', sim, () => {
+  assert.deepEqual(courseProblems(SIM.course), []);
+  const ids = voiceCatalogue(SIM.simulator, SIM.course.car).map((clip) => clip.id);
+  assert.deepEqual(ids, ['welcome', 'start', ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((no) => `next-${no}`), 'fault-line', 'fault-stopShort', 'fault-timeout30', 'fault-speedChange', 'pass', 'fail']);
+  assert.match(voiceCatalogue(SIM.simulator, SIM.course.car)[0].text, /^Xe số 17,/);
+});
 
 test('buildCatalog sorts usable modules and refuses broken or unreadable ones with reasons', () => {
   const second = { ...MODULE, order: 2 };
@@ -72,6 +139,13 @@ test('buildCatalog sorts usable modules and refuses broken or unreadable ones wi
   ] });
   assert.deepEqual(modules.map((m) => m.id), ['a', 'b']);
   assert.equal(modules[0].questions, QUESTIONS);
+  assert.equal(modules[0].course, null);
   assert.deepEqual(refused.map((m) => m.id), ['broken', 'gone']);
   assert.deepEqual(refused[1].problems, ['x/module.json: HTTP 404']);
+});
+
+test('buildCatalog keeps the course of a module with a simulator', sim, () => {
+  const { modules, refused } = buildCatalog({ entries: [{ id: 'b', module: SIM, questions: SIM.questions, course: SIM.course }] });
+  assert.deepEqual(refused, []);
+  assert.equal(modules[0].course, SIM.course);
 });

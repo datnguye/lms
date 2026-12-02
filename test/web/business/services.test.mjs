@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createServices } from '../../../src/web/business/services.js';
-import { fakeFetch, memoryStorage } from '../../helpers.mjs';
+import { fakeFetch, memoryStorage, realSimModule } from '../../helpers.mjs';
 
 const RULE = { id: 'r', effective: '2025-06-01', questions: 1, minutes: 1, passMark: 1, criticalFails: false, draw: [{ chapter: 1, count: 1 }] };
 const services = (table) => createServices({ fetch: fakeFetch(table), storage: memoryStorage(), now: () => 0, random: () => 0 });
@@ -34,4 +34,35 @@ test('services expose progress and image URLs', () => {
   assert.equal(typeof s.progress.start, 'function');
   assert.equal(s.consent.choice(), null);
   assert.equal(s.imageUrl('d/', 'm', 'x.webp'), 'd/m/images/x.webp');
+});
+
+const SIM = realSimModule();
+
+test('sim shares Luyện theo with the theory exam and falls back to the simulator rule set in force', { skip: !SIM }, () => {
+  const s = createServices({ fetch: fakeFetch({}), storage: memoryStorage(), now: () => new Date(2026, 11, 2).getTime(), random: () => 0 });
+  assert.equal(s.sim.rule(SIM).id, 'tt12-2025');
+  const lone = { ...SIM, rules: [{ ...SIM.rules[0], id: 'other' }] };
+  assert.equal(s.sim.rule(lone).id, 'tt12-2025');
+  assert.equal(s.sim.gearbox(SIM), 'manual');
+});
+
+test('sim plans once per module, gearbox and rule set, and runs, poses, guides and measures through the course', { skip: !SIM }, () => {
+  const s = services({});
+  const plan = s.sim.plan(SIM, 'automatic', 'tt108-2026');
+  assert.equal(s.sim.plan(SIM, 'automatic', 'tt108-2026'), plan);
+  assert.notEqual(s.sim.plan(SIM, 'manual', 'tt108-2026'), plan);
+  const run = s.sim.start(plan);
+  assert.equal(s.sim.advance(plan, run, 0.05).events[0].type, 'step');
+  const pose = s.sim.poseAt(plan, 10);
+  assert.deepEqual(s.sim.corners(SIM, pose).front.map(Math.round), [Math.round(pose.x + 2.2), 118]);
+  assert.ok(s.sim.gaps(SIM, pose).right > 0);
+  assert.deepEqual(s.sim.gaps(SIM, pose), s.sim.gaps(SIM, pose));
+  assert.equal(s.sim.height(SIM, 65, 118), 1.5);
+  assert.equal(s.sim.light(SIM, 12), 'green');
+  assert.equal(s.sim.guide(SIM, 'tt108-2026', 5).limit, '20 giây');
+  assert.deepEqual(s.sim.turns(SIM, 0), { deg: 0, text: 'Thẳng' });
+  assert.equal(s.sim.samplePath('M0 0 H1', 1).length, 2);
+  const voice = s.sim.voice('d/', SIM);
+  assert.deepEqual(voice[0], { id: 'welcome', text: voice[0].text, url: 'd/b/voice/welcome.mp3' });
+  assert.equal(voice.length, 18);
 });

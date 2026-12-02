@@ -9,6 +9,8 @@ export function localDate(ms) {
 
 export const ruleById = (module, id) => module.rules.find((rule) => rule.id === id);
 
+const GEARBOXES = ['manual', 'automatic'];
+
 /** An exam or saved attempt still matches the module: its rule set exists and every question id is in the bank. */
 export function isValidAttempt(module, exam) {
   return Boolean(exam && ruleById(module, exam.rule) && Array.isArray(exam.ids) && exam.ids.every((id) => module.questions[id - 1])
@@ -133,6 +135,12 @@ export function createProgress({ storage, now, random }) {
       if (!question || choice < 1 || choice > question.options.length) return null;
       storage.set(key(module, 'drill'), [...drills(module), { id: questionId, chosen: choice, at: now() }]);
       return { right: choice === question.answer };
+    },
+    /** The gearbox for the auto-driven exam, remembered per module; `manual` until chosen. */
+    gearbox(module, value) {
+      if (value) storage.set(key(module, 'gearbox'), value);
+      const saved = storage.get(key(module, 'gearbox'), null);
+      return GEARBOXES.includes(saved) ? saved : 'manual';
     },
     theme(value) {
       if (value) storage.set('lms:theme', value);

@@ -11,7 +11,7 @@ test('load reads config, index and every module, keeping per-module failures', a
   const { base, ads, entries } = await createRepository(fakeFetch(table())).load();
   assert.equal(base, `${DATA}/`);
   assert.equal(ads, null);
-  assert.deepEqual(entries[0], { id: 'a', module: { order: 1 }, questions: [] });
+  assert.deepEqual(entries[0], { id: 'a', module: { order: 1 }, questions: [], course: null });
   assert.equal(entries[1].id, 'b');
   assert.match(entries[1].error, /JSON/);
   assert.deepEqual(entries[2], { id: 'c', error: `${DATA}/c/module.json: HTTP 404` });
@@ -41,8 +41,16 @@ test('an unexpected error is not swallowed', async () => {
   await assert.rejects(createRepository(fetch).load(), RangeError);
 });
 
-test('imageUrl and isReadError', () => {
+test('a module with a simulator also loads its course, and a missing course refuses the module', async () => {
+  const sim = { order: 1, simulator: { course: 'course.json' } };
+  const { entries } = await createRepository(fakeFetch(table({ [`${DATA}/a/module.json`]: sim, [`${DATA}/a/course.json`]: { type: 2 }, [`${DATA}/b/module.json`]: sim }))).load();
+  assert.deepEqual(entries[0].course, { type: 2 });
+  assert.deepEqual(entries[1], { id: 'b', error: `${DATA}/b/course.json: HTTP 404` });
+});
+
+test('imageUrl, voiceUrl and isReadError', () => {
   const repository = createRepository(fakeFetch({}));
   assert.equal(repository.imageUrl(`${DATA}/`, 'b', 'a b.webp'), `${DATA}/b/images/a%20b.webp`);
+  assert.equal(repository.voiceUrl(`${DATA}/`, 'b', 'next-2'), `${DATA}/b/voice/next-2.mp3`);
   assert.ok(repository.isReadError(new LoadError('x')) && repository.isReadError(new TypeError('x')) && !repository.isReadError(new RangeError('x')));
 });

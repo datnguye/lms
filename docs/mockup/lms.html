@@ -1098,10 +1098,7 @@ const SIM_SCENES = {
   'drive-portrait': { steer: -0.2, clutch: 0.5, car: [111.2, 113.6, -90, 6], ex: 4, score: 90, gear: '1', rpm: 1100, time: 16 * 60 + 22, exTime: 82, faults: [[2, 'Dừng chưa tới vạch', 5, '01:41']] },
   'drive-kerb': { steer: 0.3, car: [36, 119.3, 12, 0], ex: 2, score: 95, gear: '1', rpm: 800, time: 17 * 60, faults: [[1, 'Không bật xi nhan trái', 5, '00:12']], toast: 'Xe chạm bó vỉa · lùi ra rồi đi tiếp', info: true },
   'drive-kerb-out': { steer: 0.4, car: [36, 119.3, 14, 0], ex: 2, score: 90, gear: '2', rpm: 0, time: 17 * 60, faults: [[2, 'Đè vạch', 5, '00:48'], [0, 'Lên vỉa hè', null, '00:49']], suspended: 'Lên vỉa hè' },
-  'drive-tutorial-line': { steer: 0.3, car: [110, 96.2, 182, 5], ex: 10, score: 100, gear: '1', rpm: 900, time: 18 * 60, faults: [], tutorial: true, step: 8, toast: 'Bánh xe đè vạch · vòng hướng dẫn không trừ điểm' },
   'drive-demo': { car: [42, 23, -90, 2], ex: 7, score: 100, gear: 'R', rpm: 900, steer: 0.5, clutch: 0.4, time: 18 * 60, faults: [], autopilot: true, caption: 'Lùi vào chuồng ghép dọc, đánh lái hết về phía chuồng', steps: Array(48), step: 22, path: null },
-  'drive-tutorial': { car: [118, 95, 180, 8], ex: 10, score: 100, gear: '1', rpm: 1500, time: 18 * 60, faults: [], tutorial: true, step: 6 },
-  'drive-tutorial-done': { car: [70, 95, 180, 0], ex: 10, score: 100, gear: '1', rpm: 800, time: 18 * 60, faults: [], tutorial: true, step: 99, clutch: 1 },
   'drive-start': { car: [22, 118, 0, 0], ex: 1, score: 100, gear: 'N', rpm: 0, time: 18 * 60, faults: [], ready: true },
 };
 const EX_SHORT = { 1: 'Xuất phát', 2: 'Người đi bộ', 3: 'Dốc', 4: 'Vệt bánh, vuông góc', 5: 'Ngã tư', 6: 'Quanh co', 7: 'Ghép dọc', 8: 'Ghép ngang', 9: 'Đường sắt', 10: 'Đổi số', 11: 'Kết thúc' };
@@ -1208,8 +1205,7 @@ function simView(m) {
           <label class="chip-radio"><input type="radio" name="gearbox" value="manual" ${gb === 'manual' ? 'checked' : ''}> Số sàn</label>
           <label class="chip-radio"><input type="radio" name="gearbox" value="automatic" ${gb === 'automatic' ? 'checked' : ''}> Số tự động</label>
         </fieldset>
-        <div class="row" style="margin-top:14px"><button id="sim-tutorial">Vòng hướng dẫn phím</button><button id="sim-demo">${ICON.play}Vòng mẫu tự động</button></div><p class="muted" style="font-size:.88rem;margin:6px 0 0">Vòng mẫu: xe tự lái trọn 11 bài, chỉ rõ từng thao tác.</p>
-        <div class="row" style="margin-top:10px"><button class="primary" id="sim-exam">Thi sa hình</button></div>
+        <div class="row" style="margin-top:14px"><button class="primary" id="sim-demo">${ICON.play}Xem thi sa hình tự động</button></div><p class="muted" style="font-size:.88rem;margin:6px 0 0">Xe tự thi trọn 11 bài, chỉ rõ từng thao tác và cách làm từng bài.</p>
         <div class="row" style="margin-top:10px"><label for="ex-pick">Luyện từng bài</label><select id="ex-pick">${EXERCISES.map((e) => `<option value="${e.no}" ${(S.simFocus ?? 3) === e.no ? 'selected' : ''}>${e.no}. ${esc(e.name)}</option>`).join('')}</select><button id="sim-exercise">Luyện bài này</button></div>
         ${S.noViVoice || S.scenario === 'sim-novoice' ? '<p class="quota" role="note">Máy này chưa có giọng đọc tiếng Việt nên khẩu lệnh chỉ hiện bằng chữ. Cài giọng tiếng Việt (macOS: Linh; Windows: An; Android: Google Tiếng Việt; iPhone: Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói › Tiếng Việt) rồi mở lại trang.</p>' : ''}
         <p class="muted" style="margin:12px 0 0;font-size:.88rem">Bàn phím: <span class="kbd">↑</span> ga, <span class="kbd">↓</span> phanh, <span class="kbd">←</span> <span class="kbd">→</span> lái, <span class="kbd">?</span> mọi phím. Điện thoại: nút chạm trên màn hình.</p>
@@ -1256,9 +1252,9 @@ function driveView(m) {
   const timeLabel = d.exercise ? `Bài: ${mmss(d.exTime)}` : `${mmss(d.time)}`;
   return `<h1 class="sr-only">Lái · Sa hình ${esc(m.short)}</h1>
   <div class="hud" role="group" aria-label="Đồng hồ thiết bị">
-    ${d.tutorial ? '' : `<div class="hud-cell score ${low ? 'low' : ''}"><span class="hud-k">Điểm</span><b>${low ? '⚠ ' : ''}${d.score}</b></div>`}
-    <div class="hud-cell ex"><span class="hud-k">${d.autopilot ? `Vòng mẫu · Bài ${d.ex}/11` : d.tutorial ? 'Không chấm điểm' : d.exercise ? 'Luyện bài' : `Bài ${d.ex}/11`}</span><b class="ex-full">${d.tutorial ? 'Vòng hướng dẫn phím' : esc(ex.name)}</b><b class="ex-short">${d.tutorial ? 'Hướng dẫn' : esc(EX_SHORT[ex.no])}</b></div>
-    ${d.tutorial ? '' : `<div class="hud-cell"><span class="hud-k">${d.exercise ? 'Bài còn' : 'Còn'}</span><b class="timer-sm" role="timer" aria-label="Thời gian ${d.exercise ? 'bài' : 'còn lại'} ${timeLabel}">${ICON.clock}<span id="hud-time">${d.exercise ? mmss(d.exTime) : mmss(d.time)}</span></b>${d.exTime && !d.exercise ? `<span class="hud-sub">bài còn ${mmss(d.exTime)}</span>` : ''}</div>`}
+    ${`<div class="hud-cell score ${low ? 'low' : ''}"><span class="hud-k">Điểm</span><b>${low ? '⚠ ' : ''}${d.score}</b></div>`}
+    <div class="hud-cell ex"><span class="hud-k">${d.autopilot ? `Vòng mẫu · Bài ${d.ex}/11` : d.exercise ? 'Luyện bài' : `Bài ${d.ex}/11`}</span><b class="ex-full">${d.tutorial ? 'Vòng hướng dẫn phím' : esc(ex.name)}</b><b class="ex-short">${d.tutorial ? 'Hướng dẫn' : esc(EX_SHORT[ex.no])}</b></div>
+    ${`<div class="hud-cell"><span class="hud-k">${d.exercise ? 'Bài còn' : 'Còn'}</span><b class="timer-sm" role="timer" aria-label="Thời gian ${d.exercise ? 'bài' : 'còn lại'} ${timeLabel}">${ICON.clock}<span id="hud-time">${d.exercise ? mmss(d.exTime) : mmss(d.time)}</span></b>${d.exTime && !d.exercise ? `<span class="hud-sub">bài còn ${mmss(d.exTime)}</span>` : ''}</div>`}
     <div class="hud-cell ${fast ? 'low' : ''}"><span class="hud-k">Tốc độ</span><b><span id="hud-speed">${fast ? '⚠ ' : ''}${Math.round(d.car[3])}</span> km/h</b></div>
     <div class="hud-cell gearc"><span class="hud-k">Số</span><b class="gear" id="hud-gear">${d.gear}</b></div>
     <div class="hud-cell wheelc"><span class="hud-k">Vô lăng</span><span class="wheel-row"><svg class="mini-wheel" id="hud-wheel" viewBox="-12 -12 24 24" style="transform:rotate(${wheelDeg(d.steer ?? 0)}deg)" aria-hidden="true"><circle r="9.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M-9 1 -3 2 M9 1 3 2 M0 3 0 9" stroke="currentColor" stroke-width="2"/><rect x="-1.2" y="-11.5" width="2.4" height="3.4" fill="var(--bad)"/></svg><b id="hud-turns">${turnsText(d.steer ?? 0)}</b></span></div>
@@ -1280,8 +1276,7 @@ function driveView(m) {
     <div class="minimap" aria-hidden="true">${courseSvg({ car: [d.car[0], d.car[1], d.car[2]] })}</div>
     ${d.toast ? `<p class="toast ${d.info ? 'info' : ''}" aria-hidden="true">${d.info ? ICON.info : ''}${esc(d.toast)}</p>` : ''}
     ${d.hazard ? `<div class="hazard-alert" role="alert"><span class="hz-light" aria-hidden="true"></span><b>${esc(d.hazardText ?? 'Còi hú: tình huống nguy hiểm')}</b><span>Phanh dừng · bật đèn khẩn cấp (${isTouch() ? '⚠' : 'H'}) · nghe tiếng tút thì tắt rồi đi tiếp</span></div>` : ''}
-    ${d.autopilot ? `<section class="tutorial demo" aria-labelledby="demo-h"><h2 id="demo-h">Vòng mẫu tự động${d.autoDone ? '' : ` · Bước ${Math.min(d.step + 1, d.steps.length)}/${d.steps.length}`}</h2>${d.autoDone ? '<p class="tut-now">✓ Xe đã làm trọn 11 bài. Giờ tới lượt bạn.</p><div class="row"><button id="sim-tutorial">Vòng hướng dẫn phím</button><button class="primary" id="sim-exam">Thi sa hình</button><button id="demo-again">Xem lại vòng mẫu</button></div>' : `<p class="tut-now" aria-live="off">${esc(d.caption ?? '')}</p>${exGuide(m, d.ex)}<div class="row"><button id="demo-speed" aria-pressed="${(S.autoSpeed ?? 1) === 2}">${(S.autoSpeed ?? 1) === 2 ? 'Tốc độ ×2' : 'Tốc độ ×1'}</button><span class="muted" style="font-size:.8rem">Đổi góc nhìn bằng nút trên cùng</span></div>`}</section>` : ''}
-    ${d.tutorial ? (() => { const steps = tutSteps(); return `<section class="tutorial" aria-labelledby="tut-h"><h2 id="tut-h">Vòng hướng dẫn${d.step < steps.length ? ` · Bước ${d.step + 1}/${steps.length}` : ''}</h2>${d.step < steps.length ? `<p class="tut-now">${esc(tutText(steps[d.step]))}</p>` : '<p class="tut-now">✓ Xong! Bạn đã biết mọi phím.</p><div class="row"><button class="primary" id="sim-exam">Thi sa hình</button><button id="tut-again">Làm lại hướng dẫn</button></div>'}<details class="tut-all" ${innerWidth > 900 ? 'open' : ''}><summary>Mọi bước (${Math.min(d.step, steps.length)}/${steps.length} xong)</summary><ol class="tut-list">${steps.map((t, i) => `<li class="${i < d.step ? 'done' : i === d.step ? 'now' : ''}">${i < d.step ? '✓ ' : i === d.step ? ICON.right : '· '}${esc(tutText(t))}</li>`).join('')}</ol></details></section>`; })() : ''}
+    ${d.autopilot ? `<section class="tutorial demo" aria-labelledby="demo-h"><h2 id="demo-h">Thi sa hình tự động${d.autoDone ? '' : ` · Bước ${Math.min(d.step + 1, d.steps.length)}/${d.steps.length}`}</h2>${d.autoDone ? '<p class="tut-now">✓ Xe đã thi trọn 11 bài. Giờ tới lượt bạn luyện từng bài.</p><div class="row"><a class="btn primary" href="#/m/' + m.id + '/sim">Luyện từng bài</a><button id="demo-again">Xem lại</button></div>' : `<p class="tut-now" aria-live="off">${esc(d.caption ?? '')}</p>${exGuide(m, d.ex)}<div class="row"><button id="demo-speed" aria-pressed="${(S.autoSpeed ?? 1) === 2}">${(S.autoSpeed ?? 1) === 2 ? 'Tốc độ ×2' : 'Tốc độ ×1'}</button><span class="muted" style="font-size:.8rem">Đổi góc nhìn bằng nút trên cùng</span></div>`}</section>` : ''}
     ${d.ready ? `<div class="ready"><p><b>“Xin mời bạn đưa xe ra vạch xuất phát.”</b> ${isTouch() ? 'Chạm nút dây an toàn, nút máy, xi nhan trái và nút phanh tay' : 'Thắt dây (B), nổ máy (K), bật xi nhan trái (Q), nhả phanh tay (Space)'}, rồi bắt đầu.</p><button class="primary" id="drive-go">Bắt đầu</button></div>` : ''}
     <details class="fault-log" ${d.faults.length && innerWidth > 900 ? 'open' : ''}><summary>Lỗi trong lần lái (${d.faults.length})</summary>${d.faults.length ? `<ol>${d.faults.map(([no, t, p, at]) => `<li><span class="mono">${at}</span> ${no ? `Bài ${no}` : 'Lỗi chung'} · ${esc(t)} · <b>${fmtPts(p)}</b></li>`).join('')}</ol>` : '<p class="muted">Chưa có lỗi nào.</p>'}</details>
   </div>
@@ -1291,12 +1286,11 @@ function pedal(kind, label, depth) {
   return `<div class="tc-pedal ${kind}" data-pedal="${kind}" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(depth * 100)}" aria-valuetext="${label} ${Math.round(depth * 100)}%"><span class="tc-fill" style="height:${Math.round(depth * 100)}%"></span><b>${label}</b></div>`;
 }
 function touchControls(d, auto, gears) {
-  S.touchPortraitHint = matchMedia('(pointer: coarse) and (orientation: portrait)').matches && !d.tutorial && !d.autopilot && !d.suspended && !d.over && S.scenario !== 'drive-portrait';
+  S.touchPortraitHint = matchMedia('(pointer: coarse) and (orientation: portrait)').matches && !d.autopilot && !d.suspended && !d.over && S.scenario !== 'drive-portrait';
   const gate = auto ? ['P', 'R', 'N', 'D'] : ['R', '1', '3', '5', 'N', '2', '4'];
   const hint = S.touchPortraitHint && !S.portraitOK;
-  if (d.tutorial && d.step >= tutSteps().length) return '';
   return `<div class="tc ${auto ? 'auto' : 'manual'}" role="group" aria-label="Điều khiển chạm" ${hint || d.autopilot ? 'inert' : ''}>
-    ${d.tutorial && d.step >= tutSteps().length ? '' : ''}<div class="tc-left">
+    <div class="tc-left">
       <div class="tc-row"><button data-sig="left" aria-pressed="${!!d.left}" aria-label="Xi nhan trái">${ICON.left}</button><button data-sig="hazard" aria-pressed="${!!d.hazardOn}" aria-label="Đèn khẩn cấp">⚠</button><button data-sig="right" aria-pressed="${!!d.right}" aria-label="Xi nhan phải">${ICON.right}</button></div>
       <div class="tc-wheel" id="tc-wheel" role="slider" tabindex="0" aria-label="Vô lăng: kéo xoay" aria-valuemin="-540" aria-valuemax="540" aria-valuenow="${Math.round(wheelDeg(d.steer ?? 0))}" aria-valuetext="${turnsText(d.steer ?? 0)}">${WHEEL_SVG.replace('id="ck-wheel"', 'id="tc-wheel-svg"').replace('<g class="rot">', `<g class="rot" transform="rotate(${wheelDeg(d.steer ?? 0)})">`)}<span class="tc-turns" id="tc-turns">${turnsText(d.steer ?? 0)}</span></div>
     </div>
@@ -1441,12 +1435,9 @@ const SCENARIOS = [
   ['sim', 'Sa hình: sân và các bài'],
   ['sim-novoice', 'Sa hình: máy không có giọng tiếng Việt'],
   ['drive-demo', 'Lái: vòng mẫu tự động'],
-  ['drive-tutorial', 'Lái: vòng hướng dẫn phím'],
-  ['drive-tutorial-line', 'Lái: hướng dẫn, chạm vạch'],
   ['drive-kerb', 'Lái: chạm bó vỉa chậm'],
   ['drive-kerb-out', 'Lái: lên vỉa hè (đình chỉ)'],
   ['drive-portrait', 'Lái: điện thoại dọc (đã chọn lái dọc)'],
-  ['drive-tutorial-done', 'Lái: xong vòng hướng dẫn'],
   ['drive-start', 'Lái: ở vạch xuất phát'],
   ['drive-b4', 'Lái: bài 4, vừa đè vạch'],
   ['drive-hazard', 'Lái: tình huống nguy hiểm'],
@@ -1934,7 +1925,7 @@ document.addEventListener('click', (ev) => {
   if (zoom) { const img = zoom.querySelector('img'); const dlg = document.getElementById('dlg'); dlg.className = 'zoom'; dlg.innerHTML = `<h2 id="dlg-title" class="sr-only">${esc(img.alt)}</h2><img class="zoom-img" src="${esc(img.currentSrc || img.src)}" alt="${esc(img.alt)}"><div class="row" style="justify-content:flex-end"><button class="primary" id="dlg-close">Đóng</button></div>`; dlg.showModal(); document.getElementById('dlg-close').focus(); return; }
   if (ev.target.closest('#dlg-close')) { document.getElementById('dlg').close(); return; }
   const t = ev.target.closest('button, a'); if (!t) return;
-  if (t.tagName === 'A' && S.drive && !S.drive.ready && !S.drive.tutorial && !S.drive.autopilot && S.route.endsWith('/drive') && t.getAttribute('href')?.startsWith('#')) {
+  if (t.tagName === 'A' && S.drive && !S.drive.ready && !S.drive.autopilot && S.route.endsWith('/drive') && t.getAttribute('href')?.startsWith('#')) {
     ev.preventDefault(); S.drive.paused = true;
     dialog(`<h2 id="dlg-title">Rời lần lái?</h2><p>Lần lái kết thúc <b>Không hoàn thành</b>.</p><div class="row" style="justify-content:flex-end"><button class="primary" id="dlg-resume">Ở lại lái</button><button id="dlg-leave-drive" data-href="${esc(t.getAttribute('href'))}">Rời trang</button></div>`, 'dlg-resume'); return;
   }
@@ -2040,7 +2031,7 @@ document.addEventListener('pointerdown', (ev) => { if (wheelPointer(ev) || pedal
 document.getElementById('dlg').addEventListener('close', () => { if (S.drive) S.drive.paused = false; });
 window.addEventListener('blur', () => { if (S.drive && !S.drive.ready && S.scenario === 'custom' && S.route.endsWith('/drive') && !document.getElementById('dlg').open) pauseDialog(); });
 window.addEventListener('hashchange', () => { if (location.hash !== S.route) { S.route = location.hash || '#/'; render(); document.getElementById('main').focus(); } });
-window.addEventListener('beforeunload', (ev) => { if ((S.exam && !S.exam.submitted && S.scenario === 'custom') || (S.drive && !S.drive.ready && !S.drive.tutorial && !S.drive.over && S.scenario === 'custom')) ev.preventDefault(); });
+window.addEventListener('beforeunload', (ev) => { if ((S.exam && !S.exam.submitted && S.scenario === 'custom') || (S.drive && !S.drive.ready && !S.drive.over && S.scenario === 'custom')) ev.preventDefault(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S.drive && !S.drive.ready && !S.drive.over && S.scenario === 'custom' && S.route.endsWith('/drive') && !document.getElementById('dlg').open) pauseDialog(); } else if (S.drive && S.route.endsWith('/drive')) navigator.wakeLock?.request('screen').catch(() => {}); });
 setInterval(() => {
   const e = S.exam;
@@ -2114,15 +2105,13 @@ const EX_START = { 1: [22, 118, 0], 2: [31, 118, 0], 3: [45, 118, 0], 4: [90, 11
 const KEYS = new Set();
 let lastTick = 0;
 function newDrive(m, exercise) {
-  const no = exercise === 'tutorial' ? 10 : exercise ? (S.simFocus ?? 3) : 1;
-  const [x, y, h] = exercise === 'tutorial' ? [125, 95, 180] : EX_START[no];
+  const no = exercise ? (S.simFocus ?? 3) : 1;
+  const [x, y, h] = EX_START[no];
   const auto = gearbox(m) === 'automatic';
   S.drive = { car: [x, y, h, 0], v: 0, steer: 0, ex: no, score: 100, gear: auto ? 'P' : 'N', rpm: 0, time: 18 * 60, exTime: exercise ? 0 : undefined, exercise, faults: [], ready: true, belt: false, left: false, right: false, hazardOn: false, handbrake: true, engine: false };
-  if (exercise === 'tutorial') Object.assign(S.drive, { tutorial: true, exercise: false, step: 0, ready: false });
-  else setTimeout(() => speak('welcome'), 400);
+  setTimeout(() => speak('welcome'), 400);
 }
 function startDriveFlow(m, exercise) {
-  if (exercise === 'tutorial') { newDrive(m, 'tutorial'); custom(); go(`#/m/${m.id}/sim/drive`); announce(`Vòng hướng dẫn. Bước 1: ${tutText(tutSteps()[0])}`); return; }
   newDrive(m, exercise); custom(); go(`#/m/${m.id}/sim/drive`);
 }
 function dialog(html, focusId) {
@@ -2135,7 +2124,6 @@ function keysDialog() {
 }
 function pauseDialog() {
   if (S.drive?.autopilot) { S.drive.paused = true; dialog(`<h2 id="dlg-title">Tạm dừng vòng mẫu</h2><p>Vòng mẫu không chấm điểm.</p><div class="row" style="justify-content:flex-end"><button id="dlg-tut-exit">Về sa hình</button><button class="primary" id="dlg-resume">Xem tiếp</button></div>`, 'dlg-resume'); return; }
-  if (S.drive?.tutorial) { S.drive.paused = true; dialog(`<h2 id="dlg-title">Tạm dừng hướng dẫn</h2><p>Vòng hướng dẫn không chấm điểm.</p><div class="row" style="justify-content:flex-end"><button id="dlg-tut-exit">Về sa hình</button><button class="primary" id="dlg-resume">Học tiếp</button></div>`, 'dlg-resume'); return; }
   if (S.drive) { S.drive.paused = true; S.drive.wasPaused = true; }
   dialog(`<h2 id="dlg-title">Tạm dừng</h2><p>Đồng hồ và xe đang dừng. Thi thật không có tạm dừng, nên lần lái này sẽ ghi <b>Có tạm dừng</b>.</p><div class="row" style="justify-content:flex-end"><button id="dlg-abandon">Bỏ lần lái này</button><button class="primary" id="dlg-resume">Lái tiếp</button></div>`, 'dlg-resume');
 }
@@ -2152,9 +2140,8 @@ function simClick(t) {
   const m = mod(S.route.split('/')[2]) ?? MODULES[0];
   const d = S.drive;
   if (t.dataset.ex) { S.simFocus = Number(t.dataset.ex); custom(); render(); document.querySelector(`[data-ex="${t.dataset.ex}"]`).focus(); announce(`Bài ${t.dataset.ex}: ${EXERCISES[t.dataset.ex - 1].name}`); return true; }
-  if (t.id === 'sim-exam' || t.id === 'sim-again') { startDriveFlow(m, false); return true; }
+  if (t.id === 'sim-again') { startDriveFlow(m, true); return true; }
   if (t.id === 'sim-exercise') { startDriveFlow(m, true); return true; }
-  if (t.id === 'sim-tutorial' || t.id === 'tut-again') { startDriveFlow(m, 'tutorial'); return true; }
   if (t.id === 'sim-demo' || t.id === 'demo-again') { startAutopilot(m); return true; }
   if (t.id === 'demo-speed' && d) { S.autoSpeed = (S.autoSpeed ?? 1) === 1 ? 2 : 1; render(); document.getElementById('demo-speed')?.focus(); return true; }
   if (t.dataset.drive) { S.driveResult = t.dataset.drive === 'fail' ? RESULT_FAIL : RESULT_PASS; return false; }
@@ -2217,28 +2204,7 @@ const EX_END = {
   8: (d) => d.car[0] > BAYS[8][2] + 14,
   10: (d) => d.car[0] < 63 && Math.abs(d.car[1] - 95) < 3,
 };
-const TUTORIAL = [
-  [['Nhấn B để thắt dây an toàn', 'Chạm nút dây an toàn để thắt dây'], (d) => d.belt],
-  [['Nhấn K để nổ máy', 'Chạm nút máy để nổ máy'], (d) => d.engine],
-  [['Giữ Shift (đạp côn) rồi nhấn 1 để vào số 1', 'Chạm Giữ côn (hoặc chạm hai lần vào Côn), rồi chọn số 1 ở cần số'], (d) => d.gear === '1', 'manual'],
-  [['Nhấn D để vào số tiến', 'Chọn D ở ô số'], (d) => d.gear === 'D', 'automatic'],
-  [['Nhấn Space để nhả phanh tay', 'Chạm nút phanh tay để nhả phanh tay'], (d) => !d.handbrake],
-  [['Nhấn Q để bật xi nhan trái', 'Chạm nút xi nhan trái'], (d) => d.left],
-  [['Thả Shift: côn nhả từ từ, qua nửa côn là xe bò đi, chưa cần ga', 'Chạm Đang giữ để thả côn: côn nhả từ từ, qua nửa côn là xe bò đi, chưa cần ga'], (d) => d.car[3] >= 3, 'manual'],
-  [['Giữ ↑ (ga) cho xe chạy tới 10 km/h', 'Giữ Ga cho xe chạy tới 10 km/h'], (d) => d.car[3] >= 10, 'manual'],
-  [['Nhả phanh là xe bò; giữ ↑ (ga) cho xe chạy tới 10 km/h', 'Giữ Ga cho xe chạy tới 10 km/h'], (d) => d.car[3] >= 10, 'automatic'],
-  [['Giữ ← để đánh lái trái một vòng; nhìn ô Vô lăng', 'Đặt ngón lên vô lăng, xoay sang trái một vòng'], (d) => d.steer <= -STEER_MAX / WHEEL_TURNS + 0.02],
-  [['Giữ → để trả lái về Thẳng', 'Xoay vô lăng ngược lại cho tới Thẳng'], (d) => d.steerBack],
-  [['Giữ Shift rồi giữ ↓ (phanh) tới khi dừng, để không chết máy', 'Chạm Giữ côn rồi giữ Phanh tới khi dừng, để không chết máy'], (d) => d.car[3] === 0 && d.engine, 'manual'],
-  [['Giữ ↓ (phanh) tới khi xe dừng', 'Giữ Phanh tới khi xe dừng'], (d) => d.car[3] === 0 && d.engine, 'automatic'],
-  [['Nhấn E để bật xi nhan phải', 'Chạm nút xi nhan phải'], (d) => d.right],
-  [['Nhấn H để bật đèn khẩn cấp, rồi H lần nữa để tắt', 'Chạm ⚠ để bật đèn khẩn cấp, rồi chạm lần nữa để tắt'], (d) => d.hzToggled >= 2],
-  [['Nhấn C để đổi góc nhìn', 'Chạm Trên cao hoặc Trong xe để đổi góc nhìn'], (d) => d.camChanged],
-  [['Nhấn M để bật hoặc tắt tiếng máy chấm', 'Chạm nút loa để bật hoặc tắt tiếng máy chấm'], (d) => d.soundToggled],
-];
 const isTouch = () => matchMedia('(max-width: 900px), (pointer: coarse)').matches;
-const tutSteps = () => TUTORIAL.filter((t) => !t[2] || t[2] === gearbox(mod(S.route.split('/')[2]) ?? MODULES[0]));
-const tutText = (t) => t[0][isTouch() ? 1 : 0];
 let ROUTE_PTS = null;
 const elapsed = (d) => mmss(Math.max(0, Math.round((d.t ?? 0))));
 const CELL = 4;
@@ -2448,18 +2414,6 @@ function hazardCheck(d, dt) {
   if (d.hazardOn && d.car[3] > 3 && (d.hzEnd || d.hzStopped)) { d.hazard = false; d.hazardDone = true; penalize(d, 'Tình huống nguy hiểm: không tắt đèn khẩn cấp trước khi đi tiếp', 10, 0); }
   else if (d.hzEnd && !d.hazardOn) { d.hazard = false; d.hazardDone = true; render(); }
 }
-function tutorialLine(d) {
-  const c = corners(d); const on = c.wheels.some((w) => !OPEN_AREAS.some((r) => inRect(w, r)) && roadOut(...w) > 1.8);
-  if (on && !d.lineCue) { d.lineCue = true; d.toast = 'Bánh xe đè vạch · vòng hướng dẫn không trừ điểm'; d.info = false; announce(d.toast); say('Bánh xe đè vạch.', true, 'fault-line'); navigator.vibrate?.(90); render(); }
-  if (!on) d.lineCue = false;
-}
-function tutorialStep(d) {
-  tutorialLine(d);
-  if (d.lug && d.engine) { d.engine = false; d.rpm = 0; d.toast = 'Chết máy: dừng mà chưa đạp côn. Nhấn K để nổ máy lại'; d.info = false; announce(d.toast); render(); }
-  const steps = tutSteps(); const step = steps[d.step];
-  if (d.steer <= -0.3) d.steerTurned = true; if (d.steerTurned && Math.abs(d.steer) < 0.03) d.steerBack = true;
-  if (step && step[1](d)) { d.step += 1; sound('tut'); render(); announce(d.step < steps.length ? `Bước ${d.step + 1}: ${tutText(steps[d.step])}` : 'Xong vòng hướng dẫn'); }
-}
 function filletPath(raw, r) {
   const out = [raw[0]];
   for (let i = 1; i < raw.length - 1; i++) {
@@ -2628,13 +2582,12 @@ function tick(now) {
   if (kerbHit(d)) {
     const kmh = d.car[3]; d.car = [prev[0], prev[1], prev[2], 0]; d.v = 0; p.c = corners(d);
     navigator.vibrate?.(60);
-    if (!d.tutorial && kmh > 5) { penalize(d, 'Lên vỉa hè', null, 0); }
+    if (kmh > 5) { penalize(d, 'Lên vỉa hè', null, 0); }
     else if (!d.kerbToast) { d.kerbToast = true; d.toast = 'Xe chạm bó vỉa · lùi ra rồi đi tiếp'; d.info = true; announce(d.toast); render(); setTimeout(() => { if (S.drive) S.drive.kerbToast = false; }, 2500); }
   }
   if (p.dir && d.car[3] > 0) d.started = true;
   if (d.toast !== d.lastToast) { d.lastToast = d.toast; d.toastAt = d.t ?? 0; } else if (d.toast && (d.t ?? 0) - d.toastAt > 4) { d.toast = null; d.lastToast = null; render(); }
-  if (d.tutorial) tutorialStep(d);
-  else {
+  {
     const next = EXERCISES[d.ex];
     frontStep(d);
     if (!d.exercise && next && !lineHit(d, next.no) && Object.keys(START_LINES).some((no) => +no > next.no && lineHit(d, +no))) penalize(d, 'Không đúng trình tự bài', null, 0);

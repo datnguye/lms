@@ -38,10 +38,10 @@ export const goatLine = (result, startedAt) => pickFor(result.passed ? CHEERS : 
 const MORE_BELOW = '<button class="more-below" id="more-below" hidden></button>';
 const FAIL_TEXT = { critical: () => 'Sai câu điểm liệt', score: (h) => `Dưới ${h.passMark} câu đúng` };
 
-export function header(ctx, m) {
+export function header(ctx, m, page) {
   return `<header class="top">
     <a class="brand" href="#/">${ctx.template('logo')}Ôn thi bằng lái</a>
-    <nav class="crumbs" aria-label="Vị trí">${m ? `<a href="#/">Danh mục</a> › <a href="#/m/${m.id}">${esc(m.short)}</a>` : 'Danh mục'}</nav>
+    <nav class="crumbs" aria-label="Vị trí">${m ? `<a href="#/">Danh mục</a> › <a href="#/m/${m.id}">${esc(m.short)}</a>${page === 'sim' && m.simulator ? ` › <a href="#/m/${m.id}/sim">Sa hình</a>` : ''}` : 'Danh mục'}</nav>
     <div class="top-tools"><button id="theme" class="icon-btn" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối">${ctx.ui.theme === 'dark' ? '☀' : '☾'}</button></div>
   </header>`;
 }
@@ -138,7 +138,16 @@ export function moduleView(ctx, m) {
       <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Số câu</th><th class="num hide-sm">Trong đề</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${m.chapters.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${m.questions.filter((q) => q.chapter === c.id).length}</td><td class="num hide-sm">${rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—'}</td><td><a href="#/m/${m.id}/study/${c.id}" aria-label="Ôn ${esc(c.name)}">Ôn tập</a></td></tr>`).join('')}
       <tr><td><span class="tag crit">⚠ Câu điểm liệt</span></td><td class="num">${m.questions.filter((q) => q.critical).length}</td><td class="num hide-sm">${rule.draw ? critCount(rule) : '—'}</td><td><a href="#/m/${m.id}/study/critical" aria-label="Ôn câu điểm liệt">Ôn tập</a></td></tr>
-      </tbody></table></div></section>`;
+      </tbody></table></div></section>${simBlock(ctx, m)}`;
+}
+
+function simBlock(ctx, m) {
+  if (!m.simulator) return '';
+  const rule = ctx.sim.rule(m);
+  return `<section class="panel" style="margin-top:16px" aria-labelledby="h-simblock"><h2 id="h-simblock">Sa hình</h2>
+    <p>${rule.exercises.length} bài · ${rule.minutes} phút · đạt từ ${rule.passMark}/${rule.start}</p>
+    <p class="muted">Xem xe tự thi trọn ${rule.exercises.length} bài trên sân 3D, kèm cách làm từng bài và tiếng máy chấm.</p>
+    <a class="btn primary" href="#/m/${m.id}/sim">Vào sa hình</a></section>`;
 }
 
 function weakCard(ctx, m) {

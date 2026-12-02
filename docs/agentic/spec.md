@@ -32,6 +32,9 @@ src/web/
   assets/                       style.css, fonts/, brand/
   presentation/                 app.js views.js format.js: DOM, định tuyến hash, sự kiện, đồng hồ
   presentation/sound.js         khẩu lệnh (tệp MP3 thu sẵn, không dùng giọng của máy), chuông, tút, còi (Web Audio)
+  presentation/sim-page.js      trang Sa hình: sơ đồ sân, hộp số, các bài và bảng lỗi, khẩu lệnh máy chấm
+  presentation/course-map.js    sơ đồ sân 2D (SVG) vẽ từ course.json
+  business/voice-queue.js       hàng đợi khẩu lệnh không có âm thanh: đọc nối đuôi, `next-*` cắt ngang, tệp hỏng thì bỏ qua (hàm thuần)
   presentation/share.js         ảnh kết quả 1080×1080 (canvas), tải về, Web Share
   business/autopilot.js         đường đi, các bước, một nhịp chạy và thẻ hướng dẫn của lần thi tự động, tính từ course.json (hàm thuần)
   business/course.js            hình học sân: lấy mẫu tim đường (path SVG), khoảng cách tới vạch, góc xe, vạch bị cắt, độ cao dốc, pha đèn (hàm thuần)
@@ -183,6 +186,7 @@ Thanh tiêu đề gọn (tên ngắn của chương, số câu, **Hiện mọi �
 - **Các bài sát hạch**: 11 dòng theo `no`: tên bài, giới hạn thời gian nếu có, và mở ra thì là bảng lỗi của bài (*−5*, *−5 mỗi 5 giây*, *Đình chỉ*), cuối cùng là **Lỗi chung**. Bộ luật theo **Luyện theo** của module; khi có bộ sắp áp dụng, báo trước như trang module: *Từ 01/03/2027 sa hình đổi: thêm 3 lỗi chung, ngã tư dừng cách vạch tới 1000 mm, đèn vàng mà chưa tới vạch dừng thì phải dừng (Thông tư 108/2026/TT-BCA).*
 - **Hộp số**: **Số sàn** / **Số tự động** cho lần thi tự động, nhớ theo module (`lms:<id>:gearbox`). Số tự động: dòng bài 10 ghi *Không chấm với xe số tự động* kèm lý do từ `automatic`.
 - **Xem thi sa hình tự động** (icon phát, nút chính): *Xe tự thi trọn 11 bài, chỉ rõ từng thao tác và cách làm từng bài.* Không có chỗ để người học tự lái.
+- Ô quảng cáo (khi có, xem *Quảng cáo*) ở cuối trang, `ads.slots.sim`. Module không có `simulator`: một dòng *Module này chưa có sa hình.* kèm link về module (trạng thái trống, không quảng cáo).
 - **Luyện cảm biến thực tế**: một dòng nhắc người học tập lái trên xe gắn cảm biến thật ở sân tập (xe chip) để quen tiếng *tính tong*, tiếng tút và cảm giác căn vạch; trang chỉ giúp hiểu bài thi và cách làm chuẩn, không thay giờ tập trên xe.
 
 ### Thi sa hình tự động `#/m/<id>/sim/drive`

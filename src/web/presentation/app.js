@@ -4,12 +4,15 @@ import { ruleById } from '../business/progress.js';
 import { createServices } from '../business/services.js';
 import { mmss } from './format.js';
 import { sharePicture, shareSummary } from './share.js';
+import { TONES, clipLabel, driveView, simView } from './sim-page.js';
+import { createSound } from './sound.js';
 import { catalogView, clearDialog, consentBar, examView, flagLabel, header, leaveDialog, moduleView, navGrid, privacyView, resultView, reviewIndexes, reviewView, siteFooter, studyQuestions, studyView, submitDialog, weakView, zoomDialog } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
-const { progress, consent } = services;
-const ui = { shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {} };
-const ctx = { ui, progress, imageUrl: services.imageUrl, catalog: { base: '', modules: [], refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
+const { progress, consent, sim } = services;
+const sound = createSound({ rate: () => VOICE_RATE });
+const ui = { simFocus: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {} };
+const ctx = { ui, progress, sim, imageUrl: services.imageUrl, catalog: { base: '', modules: [], refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
 const $ = (id) => document.getElementById(id);
 const announce = (text) => { $('live').textContent = text; };
@@ -18,13 +21,15 @@ const mod = (id) => ctx.catalog.modules.find((m) => m.id === id);
 const currentModule = () => mod(route()[1]);
 const onReview = () => route()[2] === 'h' && route()[4] === 'review';
 const attemptHref = (m, exam) => `#/m/${m.id}/h/${exam.startedAt}`;
+const VOICE_RATE = 1.1;
 const ADS_SCRIPT = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
 
 /** The page kind of the current route, as the business layer names it. */
 function pageOf() {
-  const [top, , page, , sub] = route();
+  const [top, , page, arg, sub] = route();
   if (top === 'privacy') return 'privacy';
   if (top !== 'm') return 'catalog';
+  if (page === 'sim') return arg === 'drive' ? 'drive' : 'sim';
   if (page === 'h') return sub === 'review' ? 'review' : 'result';
   return ['exam', 'study', 'weak'].includes(page) ? page : 'module';
 }
@@ -57,7 +62,7 @@ function adNode(slot) {
 
 /** The ad and footer live outside #app, so re-rendering a page never touches the ad: one request per visit to a page. */
 function syncTail(kind) {
-  const focus = ['exam', 'review'].includes(kind);
+  const focus = ['exam', 'review', 'drive'].includes(kind);
   $('tail').hidden = focus;
   $('tail-foot').innerHTML = focus ? '' : siteFooter(ctx);
   const choice = consent.choice();
@@ -91,13 +96,14 @@ function render() {
   else if (page === 'exam') body = examView(ctx, m);
   else if (page === 'h') body = (onReview() ? reviewView : resultView)(ctx, m, arg);
   else if (page === 'study') body = studyView(ctx, m, arg);
+  else if (page === 'sim') body = !m.simulator ? `<div class="empty">Module này chưa có sa hình. <a href="#/m/${m.id}">Về module</a></div>` : arg === 'drive' ? driveView(m) : simView(ctx, m);
   else if (page === 'weak') { ui.weakIds ??= progress.weak(m).questions.map((row) => row.question.id); body = weakView(ctx, m); }
   else body = moduleView(ctx, m);
   const fitted = m && ((page === 'exam' && progress.running(m)) || (onReview() && progress.attempt(m, arg)));
-  const empty = top === 'm' && (!m || (page === 'study' && !studyQuestions(m, arg).length));
+  const empty = top === 'm' && (!m || (page === 'study' && !studyQuestions(m, arg).length) || (page === 'sim' && !m.simulator));
   const kind = empty ? 'empty' : pageOf();
   const bar = showConsentBar(kind, ctx.catalog.ads, consent.choice(), ui.adSettings) ? consentBar() : '';
-  $('app').innerHTML = `${header(ctx, m)}<main id="main" tabindex="-1" class="${fitted ? 'exam-page' : ''}">${bar}${body}</main>`;
+  $('app').innerHTML = `${header(ctx, m, page)}<main id="main" tabindex="-1" class="${fitted ? 'exam-page' : ''}">${bar}${body}</main>`;
   syncTail(kind);
   onRendered();
 }
@@ -135,7 +141,38 @@ function onRendered() {
   document.fonts?.ready.then(fitQuestion);
 }
 
-function leavePage() { Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, drill: {} }); }
+function leavePage() {
+  sound.stop();
+  Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, drill: {}, simFocus: null });
+}
+
+/** Mark exercise `no` on the map and in the list, without re-rendering, so open fault tables stay open. */
+function highlight(no) {
+  ui.simFocus = no;
+  document.querySelectorAll('.ex-pin').forEach((pin) => {
+    const on = Number(pin.dataset.ex) === no;
+    pin.classList.toggle('focus', on);
+    pin.setAttribute('aria-pressed', String(on));
+  });
+  document.querySelectorAll('.ex-list > li[data-no]').forEach((row) => row.classList.toggle('focus', Number(row.dataset.no) === no));
+}
+
+function pinExercise(no) {
+  highlight(no);
+  const row = $(`ex-${no}`);
+  row.querySelector('details').open = true;
+  row.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  announce(`Bài ${no}: ${row.querySelector('.ex-name').textContent}`);
+}
+
+function playClip(m, id) {
+  const tone = TONES.find((t) => t.id === id);
+  sound.stop();
+  if (tone) { sound.play(id); announce(tone.label); return; }
+  const clip = sim.voice(ctx.catalog.base, m).find((c) => c.id === id);
+  sound.say(clip);
+  announce(`${clipLabel(id)}: ${clip.text}`);
+}
 
 function go(hash, focusId = 'main') {
   if (location.hash !== hash) history.pushState(null, '', hash);
@@ -260,6 +297,8 @@ function shareFailed(error) {
 function onClick(event) {
   const zoom = event.target.closest('[data-zoom]');
   if (zoom) { const image = zoom.querySelector('img'); openDialog(zoomDialog(image.currentSrc || image.src, image.alt), 'dlg-close', 'zoom'); return; }
+  const row = event.target.closest('.ex-list summary')?.closest('li[data-no]');
+  if (row) { highlight(Number(row.dataset.no)); return; }
   const t = event.target.closest('button, a');
   if (!t) return;
   if (t.tagName === 'A' && runningHere() && t.getAttribute('href')?.startsWith('#') && !t.closest('dialog')) {
@@ -271,6 +310,8 @@ function onClick(event) {
   if (t.id === 'more-below') { document.querySelector('.q-body .option:last-child')?.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
   if (t.dataset.consent) { chooseAds(t.dataset.consent); return; }
   if (t.id === 'ads-settings') { ui.adSettings = true; render(); document.querySelector('[data-consent]')?.focus(); return; }
+  if (t.dataset.ex) { pinExercise(Number(t.dataset.ex)); return; }
+  if (t.dataset.play) { playClip(m, t.dataset.play); return; }
   if (t.dataset.review) ui.reviewAt = Number(t.dataset.review);
   if (t.id === 'dlg-leave') { $('dlg').close(); location.hash = t.dataset.href; }
   else if (t.id === 'dlg-cancel' || t.id === 'dlg-close') $('dlg').close();
@@ -300,6 +341,11 @@ function onChange(event) {
     render();
     $('rule-pick').focus();
     announce(`Luyện theo ${progress.selectedRule(m).name}`);
+  } else if (event.target.name === 'gearbox') {
+    sim.gearbox(m, event.target.value);
+    render();
+    document.querySelector(`input[name="gearbox"][value="${event.target.value}"]`).focus();
+    announce(`Hộp số: ${event.target.value === 'automatic' ? 'Số tự động' : 'Số sàn'}`);
   } else if (event.target.dataset.answer && route()[2] === 'exam') answer(m, Number(event.target.dataset.answer));
 }
 

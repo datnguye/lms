@@ -354,7 +354,7 @@ const ADS_STUB = `window.__adsScript = true;
   queue.push = (...items) => { fill(); return Array.prototype.push.apply(queue, items); };
   fill();
 })();`;
-const ADS = { client: 'ca-pub-0000000000000000', slots: { catalog: '111', module: '222', result: '333', study: '444' } };
+const ADS = { client: 'ca-pub-0000000000000000', slots: { catalog: '111', module: '222', result: '333', study: '444', sim: '555' } };
 
 /** A page whose config enables ads, with every Google request stubbed and counted. */
 async function adsPage(options = {}) {
@@ -478,5 +478,81 @@ test('weak questions gather misses across exams, drill them until mastered, and 
   assert.match(await page.textContent('#main'), /Bạn đã thuộc mọi câu từng sai/);
   const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   assert.ok(scrollWidth <= 390, `page ${scrollWidth}px wide`);
+  assert.deepEqual(page.errors, []);
+});
+
+const MODULE_B = JSON.parse(fs.readFileSync(path.join(DATA, 'b/module.json'), 'utf8'));
+const VOICE_COUNT = 2 + Object.keys(MODULE_B.simulator.voice.names).length + Object.keys(MODULE_B.simulator.voice.clips).length + 2 + 3;
+
+async function openSim(page) {
+  await page.click('a[href="#/m/b/sim"]');
+  await page.waitForSelector('#h-course');
+}
+
+test('Sa hình opens from the catalog: course map, exercises with faults, every examiner line playable, no driving controls', async () => {
+  const page = await freshPage({ viewport: { width: 390, height: 844 } });
+  await openSim(page);
+  assert.match(await page.textContent('h1'), /Sa hình · Hạng B/);
+  assert.ok(await page.isVisible('svg.course[role="img"]'));
+  assert.equal(await page.locator('.ex-pin').count(), 11);
+  assert.equal(await page.locator('.ex-list > li').count(), 12);
+  assert.match(await page.textContent('.course-note'), /Sân mẫu loại 2/);
+  assert.match(await page.textContent('.notice[role="note"]'), /Từ 01\/03\/2027 sa hình đổi: thêm 3 lỗi chung, ngã tư dừng cách vạch tới 1000 mm/);
+  await page.click('#ex-1 summary');
+  assert.match(await page.textContent('#ex-1 .fault-table'), /−5/);
+  assert.equal(await page.locator('.voice-list [data-play]').count(), VOICE_COUNT);
+  assert.equal(await page.locator('.voice-list li:not(:has(button.play[aria-label^="Nghe: "]))').count(), 0);
+  assert.match(await page.textContent('#h-voice ~ p'), /Piper .*CC BY 4\.0/);
+  assert.equal(await page.locator('#main input:not([name="gearbox"]), #main [data-sig], #main .pedal').count(), 0, 'nothing on the page drives the car');
+  assert.equal(await page.getAttribute('#sim-demo', 'href'), '#/m/b/sim/drive');
+  await page.click('[data-play="start"]');
+  assert.match(await page.textContent('#live'), /Bắt đầu: Bắt đầu thi\./);
+  await page.click('[data-play="tut"]');
+  assert.match(await page.textContent('#live'), /Tiếng tút/);
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  assert.ok(scrollWidth <= 390, `page ${scrollWidth}px wide`);
+  await page.click('#sim-demo');
+  await page.waitForSelector('a[href="#/m/b/sim"]');
+  assert.deepEqual(page.errors, []);
+});
+
+test('a number on the map and a row in the list highlight the same exercise in both', async () => {
+  const page = await freshPage();
+  await openSim(page);
+  await page.click('[data-ex="7"]');
+  assert.equal(await page.getAttribute('[data-ex="7"]', 'aria-pressed'), 'true');
+  assert.ok(await page.locator('#ex-7.focus details[open]').count());
+  assert.match(await page.textContent('#live'), /Bài 7: Ghép xe dọc vào nơi đỗ/);
+  await page.click('#ex-3 summary');
+  assert.equal(await page.getAttribute('[data-ex="3"]', 'aria-pressed'), 'true');
+  assert.equal(await page.getAttribute('[data-ex="7"]', 'aria-pressed'), 'false');
+  assert.equal(await page.locator('.ex-list > li.focus').count(), 1);
+  assert.deepEqual(page.errors, []);
+});
+
+test('the gearbox is remembered per module; automatic marks bài 10 as not scored with the reason', async () => {
+  const page = await freshPage();
+  await openSim(page);
+  assert.ok(await page.isChecked('input[name="gearbox"][value="manual"]'));
+  await page.check('input[name="gearbox"][value="automatic"]');
+  assert.match(await page.textContent('#ex-10 summary'), /Không chấm với xe số tự động/);
+  assert.match(await page.textContent('#ex-10'), /QCVN 15:2026 2\.1\.15\.11/);
+  await page.reload();
+  await page.waitForSelector('#h-course');
+  assert.ok(await page.isChecked('input[name="gearbox"][value="automatic"]'));
+  assert.equal(await page.evaluate(() => localStorage.getItem('lms:b:gearbox')), '"automatic"');
+  assert.deepEqual(page.errors, []);
+});
+
+test('the module page leads to Sa hình, and the Sa hình page carries one ad', async () => {
+  const page = await adsPage();
+  await page.click('[data-consent="standard"]');
+  await page.click('a.btn.primary');
+  await page.click('#h-simblock ~ a[href="#/m/b/sim"]');
+  await page.waitForSelector('.ad-slot ins[data-ad-slot="555"]');
+  assert.equal(await page.locator('.ad-slot').count(), 1);
+  await page.evaluate(() => { location.hash = '#/m/b/sim/drive'; });
+  await page.waitForSelector('a[href="#/m/b/sim"]');
+  assert.equal(await page.locator('.ad-slot').count(), 0);
   assert.deepEqual(page.errors, []);
 });

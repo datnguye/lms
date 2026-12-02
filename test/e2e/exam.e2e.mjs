@@ -297,6 +297,33 @@ test('every history row opens that attempt\'s result and review', async () => {
   assert.deepEqual(page.errors, []);
 });
 
+test('the history shows ten attempts at a time and more on demand', async () => {
+  const page = await freshPage();
+  await page.evaluate(() => localStorage.setItem('lms:b:history', JSON.stringify(Array.from({ length: 23 }, (_, i) => {
+    const startedAt = 1_780_000_000_000 - i * 86_400_000;
+    return { at: startedAt + 600_000, startedAt, rule: 'tt12-2025', correct: 0, total: 30, passed: false, failReason: 'score', passMark: 27, exam: { rule: 'tt12-2025', ids: Array.from({ length: 30 }, (_, n) => n + 1), criticalIds: [], answers: {}, startedAt, timedOut: false } };
+  }))));
+  await page.goto(`${URL}#/m/b`);
+  await page.waitForSelector('#h-hist');
+  const rows = page.locator('#h-hist ~ .table-wrap tbody tr');
+  assert.match(await page.textContent('#h-hist'), /Lịch sử thi \(23 lần\)/);
+  assert.equal(await rows.count(), 10);
+  assert.equal(await page.textContent('#history-more'), 'Xem thêm 10 lần');
+  await page.click('#history-more');
+  assert.equal(await rows.count(), 20);
+  assert.equal(await page.evaluate(() => document.activeElement.closest('tr') === document.querySelectorAll('#h-hist ~ .table-wrap tbody tr')[10]), true);
+  assert.equal(await page.textContent('#live'), 'Đang hiện 20/23 lần thi');
+  assert.equal(await page.textContent('#history-more'), 'Xem thêm 3 lần');
+  await page.click('#history-more');
+  assert.equal(await rows.count(), 23);
+  assert.equal(await page.locator('#history-more').count(), 0);
+  await page.goto(`${URL}#/`);
+  await page.goto(`${URL}#/m/b`);
+  await page.waitForSelector('#h-hist');
+  assert.equal(await rows.count(), 10);
+  assert.deepEqual(page.errors, []);
+});
+
 test('a question image opens larger in a dialog and closes with Escape', async () => {
   const page = await freshPage({ viewport: { width: 390, height: 844 } });
   const exam = await startExam(page);

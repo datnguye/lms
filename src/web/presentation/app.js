@@ -4,11 +4,11 @@ import { ruleById } from '../business/progress.js';
 import { createServices } from '../business/services.js';
 import { mmss } from './format.js';
 import { sharePicture, shareSummary } from './share.js';
-import { catalogView, clearDialog, consentBar, examView, flagLabel, header, leaveDialog, moduleView, navGrid, privacyView, resultView, reviewIndexes, reviewView, siteFooter, studyQuestions, studyView, submitDialog, weakView, zoomDialog } from './views.js';
+import { HISTORY_PAGE, catalogView, clearDialog, consentBar, examView, flagLabel, header, leaveDialog, moduleView, navGrid, privacyView, resultView, reviewIndexes, reviewView, siteFooter, studyQuestions, studyView, submitDialog, weakView, zoomDialog } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent } = services;
-const ui = { shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {} };
+const ui = { shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {}, historyShown: HISTORY_PAGE };
 const ctx = { ui, progress, imageUrl: services.imageUrl, catalog: { base: '', modules: [], refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
 const $ = (id) => document.getElementById(id);
@@ -135,7 +135,16 @@ function onRendered() {
   document.fonts?.ready.then(fitQuestion);
 }
 
-function leavePage() { Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, drill: {} }); }
+function leavePage() { Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, drill: {}, historyShown: HISTORY_PAGE }); }
+
+function showMoreHistory(m) {
+  const from = ui.historyShown;
+  ui.historyShown += HISTORY_PAGE;
+  render();
+  (document.querySelectorAll('#h-hist ~ .table-wrap tbody tr')[from]?.querySelector('a') ?? $('clear-history')).focus();
+  const total = progress.history(m).length;
+  announce(`Đang hiện ${Math.min(ui.historyShown, total)}/${total} lần thi`);
+}
 
 function go(hash, focusId = 'main') {
   if (location.hash !== hash) history.pushState(null, '', hash);
@@ -289,6 +298,7 @@ function onClick(event) {
   else if (t.id === 'reveal-all') revealAll(m);
   else if (t.id === 'share-result') { const exam = progress.attempt(m, route()[3]); if (exam) sharePicture(shareSummary(m, exam, ctx.catalog.site)).then(({ file, html, focusId }) => { if ($('dlg').open || route()[2] !== 'h') return; ui.shareFile = file; openDialog(html, focusId, 'share'); }); }
   else if (t.id === 'share-native' && ui.shareFile) navigator.share({ files: [ui.shareFile] }).catch(shareFailed);
+  else if (t.id === 'history-more') showMoreHistory(m);
   else if (t.id === 'clear-history') openDialog(clearDialog(progress.history(m).length));
   else if (t.id === 'dlg-clear') { progress.clearHistory(m); $('dlg').close(); render(); announce('Đã xóa lịch sử thi'); }
 }

@@ -30,5 +30,5 @@ export function weakReport(module, attempts, drills, streak = MASTERY_STREAK) {
     .map(({ recent, ...row }) => ({ ...row, mastered: recent.length === streak && recent.every(Boolean) }));
   const questions = missed.filter((row) => !row.mastered)
     .sort((a, b) => b.wrong - a.wrong || b.wrong / b.seen - a.wrong / a.seen || b.lastWrongAt - a.lastWrongAt || a.question.id - b.question.id);
-  return { questions, chapters, critical, mastered: missed.length - questions.length };
+  return { questions, missed, chapters, critical, mastered: missed.length - questions.length };
 }

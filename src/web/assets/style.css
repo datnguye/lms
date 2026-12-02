@@ -79,6 +79,10 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .option input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--accent-fill); flex: none; }
 .option.chosen { border-color: var(--accent); background: var(--sel); }
 .option.right { border-color: var(--ok); }
+button.option.drill { width: 100%; text-align: left; font: inherit; color: inherit; min-height: 44px; }
+.rate { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.rate-bar { width: 80px; height: 8px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line-strong); overflow: hidden; }
+.rate-bar i { display: block; height: 100%; background: var(--bad); }
 .option.wrong { border-color: var(--bad); }
 .option .key { font-weight: 800; min-width: 1.2em; }
 .option .verdict { margin-left: auto; font-weight: 700; font-size: .85rem; white-space: nowrap; }

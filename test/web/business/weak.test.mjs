@@ -45,6 +45,7 @@ test('two right answers in a row, from exams or drills, master a question until 
   const mastered = weakReport(MODULE, history, [{ id: 2, chosen: 2, at: 20 }, { id: 2, chosen: 2, at: 30 }]);
   assert.deepEqual(ids(mastered), []);
   assert.equal(mastered.mastered, 1);
+  assert.deepEqual(mastered.missed.map((row) => [row.question.id, row.mastered]), [[2, true]]);
   const missedAgain = weakReport(MODULE, [attempt(40, { 2: 1 }, [2]), ...history], [{ id: 2, chosen: 2, at: 20 }, { id: 2, chosen: 2, at: 30 }]);
   assert.deepEqual(ids(missedAgain), [2]);
   assert.equal(missedAgain.questions[0].wrong, 2);

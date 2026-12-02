@@ -4,11 +4,11 @@ import { ruleById } from '../business/progress.js';
 import { createServices } from '../business/services.js';
 import { mmss } from './format.js';
 import { sharePicture, shareSummary } from './share.js';
-import { catalogView, clearDialog, consentBar, examView, header, leaveDialog, moduleView, navGrid, privacyView, resultView, reviewIndexes, reviewView, siteFooter, studyQuestions, studyView, submitDialog, zoomDialog } from './views.js';
+import { catalogView, clearDialog, consentBar, examView, header, leaveDialog, moduleView, navGrid, privacyView, resultView, reviewIndexes, reviewView, siteFooter, studyQuestions, studyView, submitDialog, weakView, zoomDialog } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent } = services;
-const ui = { shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false };
+const ui = { shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {} };
 const ctx = { ui, progress, imageUrl: services.imageUrl, catalog: { base: '', modules: [], refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
 const $ = (id) => document.getElementById(id);
@@ -26,7 +26,7 @@ function pageOf() {
   if (top === 'privacy') return 'privacy';
   if (top !== 'm') return 'catalog';
   if (page === 'h') return sub === 'review' ? 'review' : 'result';
-  return ['exam', 'study'].includes(page) ? page : 'module';
+  return ['exam', 'study', 'weak'].includes(page) ? page : 'module';
 }
 
 function loadAdsScript(choice) {
@@ -91,6 +91,7 @@ function render() {
   else if (page === 'exam') body = examView(ctx, m);
   else if (page === 'h') body = (onReview() ? reviewView : resultView)(ctx, m, arg);
   else if (page === 'study') body = studyView(ctx, m, arg);
+  else if (page === 'weak') { ui.weakIds ??= progress.weak(m).questions.map((row) => row.question.id); body = weakView(ctx, m); }
   else body = moduleView(ctx, m);
   const fitted = m && ((page === 'exam' && progress.running(m)) || (onReview() && progress.attempt(m, arg)));
   const kind = pageOf();
@@ -133,10 +134,11 @@ function onRendered() {
   document.fonts?.ready.then(fitQuestion);
 }
 
+function leavePage() { Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, drill: {} }); }
+
 function go(hash, focusId = 'main') {
   if (location.hash !== hash) history.pushState(null, '', hash);
-  ui.reveal = new Set();
-  ui.adSettings = false;
+  leavePage();
   render();
   $(focusId)?.focus();
 }
@@ -217,6 +219,16 @@ function reviewMove(m, step) {
   announce(`Câu ${ui.reviewAt + 1}/${exam.ids.length}`);
 }
 
+function drill(m, id, choice) {
+  const outcome = progress.practise(m, id, choice);
+  if (!outcome) return;
+  const mastered = progress.weak(m).missed.find((row) => row.question.id === id)?.mastered ?? false;
+  ui.drill[id] = { chosen: choice, mastered };
+  render();
+  document.querySelector(`#qt-${id}`)?.focus();
+  announce(outcome.right ? `Đúng${mastered ? ', đã thuộc' : ''}` : `Sai, đáp án đúng là ${m.questions[id - 1].answer}`);
+}
+
 function toggleReveal(button) {
   const id = Number(button.dataset.reveal);
   if (ui.reveal.has(id)) ui.reveal.delete(id);
@@ -270,6 +282,8 @@ function onClick(event) {
   else if (t.id === 'dlg-submit') { $('dlg').close(); submitExam(m); }
   else if (t.id === 'only-wrong') { ui.onlyWrong = !ui.onlyWrong; render(); $('only-wrong').focus(); }
   else if (t.id === 'rv-prev' || t.id === 'rv-next') reviewMove(m, t.id === 'rv-next' ? 1 : -1);
+  else if (t.dataset.drill) drill(m, Number(t.dataset.drill), Number(t.dataset.n));
+  else if (t.id === 'drill-reset') { ui.drill = {}; render(); $('drill-reset').focus(); }
   else if (t.dataset.reveal) toggleReveal(t);
   else if (t.id === 'reveal-all') revealAll(m);
   else if (t.id === 'share-result') { const exam = progress.attempt(m, route()[3]); if (exam) sharePicture(shareSummary(m, exam, ctx.catalog.site)).then(({ file, html, focusId }) => { if ($('dlg').open || route()[2] !== 'h') return; ui.shareFile = file; openDialog(html, focusId, 'share'); }); }
@@ -319,7 +333,7 @@ ui.theme = progress.theme() ?? (matchMedia('(prefers-color-scheme: light)').matc
 document.addEventListener('click', onClick);
 document.addEventListener('change', onChange);
 document.addEventListener('keydown', onKey);
-window.addEventListener('hashchange', () => { ui.reveal = new Set(); ui.adSettings = false; render(); });
+window.addEventListener('hashchange', () => { leavePage(); render(); });
 window.addEventListener('resize', fitQuestion);
 window.addEventListener('beforeunload', (event) => { if (runningHere()) event.preventDefault(); });
 ctx.catalog = await services.loadCatalog();

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
-const PORT = '4399';
+const PORT = process.env.E2E_PORT ?? '4399';
 const URL = `http://127.0.0.1:${PORT}/`;
 const DATA = path.resolve(ROOT, process.env.LMS_DATA ?? '../lms-data');
 const QUESTIONS = JSON.parse(fs.readFileSync(path.join(DATA, 'b/questions.json'), 'utf8'));
@@ -437,5 +437,35 @@ test('re-rendering a page with an ad never reloads the ad', async () => {
   assert.equal(page.frames.length, loads, 'the ad iframe loaded again without navigation');
   assert.equal(await page.evaluate(() => document.querySelector('#tail-ad iframe')?.dataset.marker), 'same');
   assert.equal(await page.getAttribute('#tail-ad ins', 'data-ad-slot'), '444');
+  assert.deepEqual(page.errors, []);
+});
+
+test('weak questions gather misses across exams, drill them until mastered, and summarise chapters', async () => {
+  const page = await freshPage({ viewport: { width: 390, height: 844 } });
+  await page.click('a.btn.primary');
+  await page.waitForSelector('#h-weak');
+  assert.match(await page.textContent('#h-weak + *'), /có sau bài thi đầu tiên/);
+  await page.click('#start-exam');
+  await page.waitForSelector('.q-text');
+  const exam = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY);
+  const [miss] = exam.ids.filter((id) => !exam.criticalIds.includes(id));
+  await setExam(page, { answers: { ...rightAnswers(exam, [miss]), [miss]: wrongAnswer(miss) } });
+  await submit(page);
+  await page.click('a[href$="/weak"]');
+  await page.waitForSelector('#h-weaklist');
+  assert.match(await page.textContent('#h-weaklist'), /Câu hay sai \(1\)/);
+  assert.match(await page.textContent('.weak-list'), new RegExp(`Câu ${miss}[\\s\\S]*Sai 1/1 lần[\\s\\S]*Lần trước bạn chọn ${wrongAnswer(miss)}`));
+  assert.ok(await page.locator('#h-chap ~ .table-wrap .rate').count() >= 1);
+  const right = QUESTIONS[miss - 1].answer;
+  await page.click(`[data-drill="${miss}"][data-n="${right}"]`);
+  assert.match(await page.textContent('.weak-list'), /✓ Đúng/);
+  await page.click('#drill-reset');
+  await page.click(`[data-drill="${miss}"][data-n="${right}"]`);
+  assert.match(await page.textContent('.weak-list'), /✓ Đã thuộc/);
+  await page.reload();
+  await page.waitForSelector('#h-weaklist');
+  assert.match(await page.textContent('#main'), /Bạn đã thuộc mọi câu từng sai/);
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  assert.ok(scrollWidth <= 390, `page ${scrollWidth}px wide`);
   assert.deepEqual(page.errors, []);
 });

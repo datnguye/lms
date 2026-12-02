@@ -39,7 +39,7 @@ async function shootViews(pages, only, runAxe) {
     for (const theme of THEMES) {
       for (const width of WIDTHS) {
         const label = `${name}-${theme}-${width}`;
-        const page = name.startsWith('drive') ? pages.gpu : pages.plain;
+        const page = /^(drive|demo)/.test(name) ? pages.gpu : pages.plain;
         await page.setViewportSize({ width, height: 900 });
         await openView(page, scenario, theme, route, clicks);
         await page.screenshot({ path: shot(label), fullPage: true });
@@ -59,7 +59,7 @@ async function shootPhones(browser, only) {
     const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     const page = await context.newPage();
     page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
-    for (const [name, scenario, route, clicks, theme] of VIEWS.filter(([name]) => /^(drive|sim)/.test(name) && (!only || name.includes(only))).flatMap((v) => ['dark', 'light'].map((th) => [...v, th]))) {
+    for (const [name, scenario, route, clicks, theme] of VIEWS.filter(([name]) => /^(drive|sim|demo)/.test(name) && (!only || name.includes(only))).flatMap((v) => ['dark', 'light'].map((th) => [...v, th]))) {
       const label = `${name}-${kind}${theme === 'light' ? '-light' : ''}`;
       await openView(page, scenario, theme, route, []);
       if (name !== 'drive-rotate' && (await page.isVisible('#portrait-ok'))) await page.click('#portrait-ok');

@@ -16,7 +16,7 @@ const decimal = (v) => String(v).replace('.', ',');
 export const clipLabel = (id) => CLIP_LABEL[id] ?? (id.startsWith('next-') ? `Vào bài ${id.slice(5)}` : 'Lỗi');
 
 /** *−5*, *−5 mỗi 5 giây*, *Đình chỉ*, with the exercises a general fault skips. */
-function pointsText(fault) {
+export function pointsText(fault) {
   if (fault.points === null) return 'Đình chỉ';
   const every = fault.every === 'once' ? '' : ` mỗi ${limitText(Number.parseInt(fault.every, 10))}`;
   return `−${fault.points}${every}${fault.exempt.length ? ` (không tính ở bài ${fault.exempt.join(', ')})` : ''}`;
@@ -84,9 +84,4 @@ export function simView(ctx, m) {
     </div>
     <section class="panel" style="margin-top:16px" aria-labelledby="h-ex"><h2 id="h-ex">Các bài sát hạch</h2>${exerciseList(ctx, rule, gearbox === 'automatic')}</section>
     <section class="panel" style="margin-top:16px" aria-labelledby="h-voice"><h2 id="h-voice">Khẩu lệnh máy chấm</h2><p class="muted">Nghe trước các câu và tiếng máy chấm sẽ phát, để ra sân không bỡ ngỡ. Giọng đọc tổng hợp bằng Piper (giọng vi_VN vais1000, học từ bộ dữ liệu VAIS-1000, giấy phép CC BY 4.0), không phải giọng máy chấm thật.</p>${voiceList(ctx, m)}</section>`;
-}
-
-/** The phase-3 page is not built yet: say so and lead back. */
-export function driveView(m) {
-  return `<div class="empty">Xem thi sa hình tự động: sắp có. <a href="#/m/${m.id}/sim">Về sa hình</a></div>`;
 }

@@ -46,10 +46,10 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Sai theo chương | `chapters` | Bảng lần làm, lần sai, tỉ lệ sai của mỗi chương và câu điểm liệt, từ lịch sử thi và lần luyện. |
 | Sa hình | `Module.simulator`, `#/m/<id>/sim` | Sân sát hạch dựng lại 3D, các bài và bảng lỗi, và lần thi tự động để xem; người học không lái trên trang. |
 | Sơ đồ sân | `courseMap`, `courseSvg()` (`presentation/course-map.js`), `services.sim.roads()`, `.ex-pin` | Hình 2D toàn sân, số bài trên sơ đồ, chiều đi. |
-| Xem thi sa hình tự động | `autopilot`, `Course.autopilot`, `services.sim.plan()` / `start()` / `advance()`, `#sim-demo`, `#/m/<id>/sim/drive` | Xe tự thi trọn 11 bài với từng thao tác giải thích và thẻ hướng dẫn từng bài; người học chỉ xem. |
+| Xem thi sa hình tự động | `autopilot`, `Course.autopilot`, `services.sim.plan()` / `start()` / `advance()`, `startDrive()` / `playDrive()` / `driveClock()` (`business/drive.js`), `driveView()` (`presentation/drive-page.js`), `createView()` (`presentation/drive-3d.js`), `#sim-demo`, `#/m/<id>/sim/drive` | Xe tự thi trọn 11 bài với từng thao tác giải thích và thẻ hướng dẫn từng bài; người học chỉ xem. |
 | Luyện cảm biến thực tế | (dòng nhắc trên trang Sa hình) | Lời khuyên tập lái trên xe gắn cảm biến thật ở sân tập; trang không thay giờ tập đó. |
 | Thẻ hướng dẫn bài | `guideCard()`, `services.sim.guide()`, `Exercise.guide` (cách làm, trong `course.json`) | Thẻ trong khung thi tự động: tên bài, giới hạn thời gian, ba bước cách làm và lỗi hay gặp của bài sắp làm hoặc đang làm. |
-| Điểm chuẩn | `step.mark` | Chỗ người lái căn để đánh lái hay dừng (vạch vàng, mép vệt, góc vuông, vạch cuối chuồng); hiện bằng cọc vàng nhấp nháy trên sân 3D. |
+| Điểm chuẩn | `step.mark`, `#mark-2d` | Chỗ người lái căn để đánh lái hay dừng (vạch vàng, mép vệt, góc vuông, vạch cuối chuồng); hiện bằng cọc vàng nhấp nháy trên sân 3D. |
 | Bàn đạp nổi | `pedalPanel()` | Ba cột Côn, Phanh, Ga cùng số và đèn phanh tay dưới vô lăng nổi, sáng khi đang đạp. |
 | Bước mẫu | `Course.autopilot.steps`, `buildPlan()` | Một thao tác của lần thi tự động kèm câu giải thích. |
 | Âm thanh máy chấm | `createSound()` (`presentation/sound.js`), `createVoiceQueue()` (`business/voice-queue.js`), phím `M` | Khẩu lệnh, chuông, tiếng tút và còi hú như máy chấm thật. |
@@ -102,11 +102,15 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Không chấm | `SimRuleSet.automatic` | Bài chạy qua mà không chấm, với lý do; hiện có bài 10 với xe số tự động. |
 | Tình huống nguy hiểm | `Course.hazards`, `hazard` | Còi hú và đèn trên xe bật ngẫu nhiên ngoài vùng các bài: phanh dừng trong 3 giây, bật đèn khẩn cấp trong 5 giây, nghe tút thì tắt rồi mới đi tiếp. |
 | Hộp số | `gearbox`, `progress.gearbox()`, `lms:<id>:gearbox` | **Số sàn** (`manual`: côn, 1–5, N, R) hoặc **Số tự động** (`automatic`: P, R, N, D); chọn cho lần thi tự động. |
-| Đồng hồ thiết bị | `hud` | Điểm còn lại, bài đang làm, thời gian, tốc độ, số, vô lăng, côn, vòng tua, đèn báo. |
-| Đường bánh trước, Đường bánh sau | `guidePath()` | Đường bốn bánh sẽ đi trong 7 m tới theo góc lái, ở góc nhìn Trên cao. |
-| Khoảng cách tới vạch | `gapText()`, `wheelGaps()`, `services.sim.gaps()` | Dòng ở góc nhìn Trên cao: bánh trái, bánh phải tới vạch (cm), mũi xe tới vạch dừng (m). |
-| Góc nhìn | `camera` (`chase`, `cabin`, `top`) | Camera của trang Thi sa hình tự động: **Sau xe**, **Trong xe**, **Trên cao**. |
-| Sơ đồ nhỏ | `minimap` | Toàn sân thu nhỏ ở góc trang thi tự động, chấm vị trí xe. |
+| Đồng hồ thiết bị | `.hud`, `hudHtml()`, `patchHud()` | Điểm còn lại, bài đang làm, thời gian, tốc độ, số, vô lăng, côn, vòng tua, đèn báo. |
+| Đường bánh trước, Đường bánh sau | `wheelPaths()`, `services.sim.wheelPaths()` | Đường bốn bánh sẽ đi trong 7 m tới theo góc lái, ở góc nhìn Trên cao. |
+| Khoảng cách tới vạch | `#gaps`, `wheelGaps()`, `stopGap()`, `services.sim.gaps()` / `stopGap()` | Dòng ở góc nhìn Trên cao: bánh trái, bánh phải tới vạch (cm), mũi xe tới vạch dừng (m). |
+| Góc nhìn | `cam` (`chase`, `cabin`, `top`), `[data-cam]` | Camera của trang Thi sa hình tự động: **Sau xe**, **Trong xe**, **Trên cao**. |
+| Sơ đồ nhỏ | `.minimap`, `#mm-car` | Toàn sân thu nhỏ ở góc trang thi tự động, chấm vị trí xe. |
+| Tốc độ ×1, Tốc độ ×2 | `DriveState.speed`, `#demo-speed` | Lần thi tự động chạy bình thường hay nhanh gấp đôi; máy đọc ×1,1 hay ×1,5. |
+| Máy vừa đọc | `DriveState.heard`, `.heard` | Dòng chữ nghiêng có biểu tượng loa trên câu giải thích: câu máy chấm đọc gần nhất. |
+| Dòng chữ trên sân | `DriveState.toast`, `#drive-toast` | Chữ của mỗi tiếng (tút, tính tong, *Bài thi tiếp theo…*) hiện 4 giây trên sân. |
+| Xem lại | `#demo-again` | Chạy lại lần thi tự động từ đầu, sau khi xe đã thi trọn 11 bài. |
 | Quảng cáo | `config.ads`, `adSlotsFor(route, ads)` | Ô quảng cáo Google AdSense có nhãn *Quảng cáo*, chỉ ở trang module, ôn tập, trang Sa hình. |
 | Thanh hỏi ý quảng cáo | `consentBar()` | Dải ngay dưới đầu trang hỏi người học chọn trước khi có quảng cáo; không hiện ở trang thi, xem lại bài, Thi sa hình tự động. |
 | Đồng ý quảng cáo phù hợp với tôi | `lms:consent` = `{ choice: "personalized", at }` | Cho phép quảng cáo cá nhân hóa. |
@@ -115,7 +119,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Cài đặt quảng cáo | `button#ads-settings` | Mở lại thanh hỏi ý để đổi lựa chọn. |
 | Quyền riêng tư | `#/privacy` | Trang nói rõ dữ liệu nào ở đâu và ai nhận. |
 | Vào sa hình | `a[href$="/sim"]` | Nút ở trang module mở trang Sa hình. |
-| Tạm dừng | `pause` | Dừng lần thi tự động; **Xem tiếp** hoặc **Về sa hình**. |
+| Tạm dừng | `pause()`, `#drive-pause`, `#dlg-resume`, `#dlg-drive-exit` | Dừng lần thi tự động; **Xem tiếp** hoặc **Về sa hình**. |
 | Chia sẻ ảnh kết quả | `shareCard()`, `#share-result`; **Tải ảnh** `#share-download`; **Chia sẻ ảnh** `#share-native` | Ảnh vuông kết quả thi lý thuyết (in địa chỉ trang, không câu hỏi) để tải về hay chia sẻ qua bảng chia sẻ của máy. |
 | Kịch bản mockup | `?scenario=` | Trạng thái dựng sẵn của mockup để xem và chụp màn hình. |
 

@@ -512,7 +512,7 @@ test('Sa hình opens from the catalog: course map, exercises with faults, every 
   const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   assert.ok(scrollWidth <= 390, `page ${scrollWidth}px wide`);
   await page.click('#sim-demo');
-  await page.waitForSelector('a[href="#/m/b/sim"]');
+  await page.waitForSelector('.drive-page .hud');
   assert.deepEqual(page.errors, []);
 });
 
@@ -552,7 +552,103 @@ test('the module page leads to Sa hình, and the Sa hình page carries one ad', 
   await page.waitForSelector('.ad-slot ins[data-ad-slot="555"]');
   assert.equal(await page.locator('.ad-slot').count(), 1);
   await page.evaluate(() => { location.hash = '#/m/b/sim/drive'; });
-  await page.waitForSelector('a[href="#/m/b/sim"]');
+  await page.waitForSelector('.drive-page .hud');
   assert.equal(await page.locator('.ad-slot').count(), 0);
+  assert.deepEqual(page.errors, []);
+});
+
+const NO_WEBGL2 = 'const getContext = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === "webgl2" ? null : getContext.call(this, kind, ...rest); };';
+
+/** Open Xem thi sa hình tự động on a fake clock; `hidden` skips drawing the stage while time runs fast. */
+async function openDrive({ viewport = { width: 1280, height: 800 }, webgl2 = true } = {}) {
+  const context = await browser.newContext({ viewport });
+  if (!webgl2) await context.addInitScript(NO_WEBGL2);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.clock.install();
+  await page.goto(`${URL}#/m/b/sim`);
+  await page.waitForSelector('#sim-demo');
+  await page.click('#sim-demo');
+  await page.waitForSelector('.drive-page .hud');
+  const run = async (ms) => {
+    const hide = await page.addStyleTag({ content: '#stage-view { display: none !important; }' });
+    for (let left = ms; left > 0; left -= 10000) await page.clock.runFor(Math.min(10000, left));
+    await hide.evaluate((node) => node.remove());
+  };
+  return Object.assign(page, { errors, run });
+}
+
+const guideNo = (page) => page.textContent('.ex-guide .ex-no');
+
+test('Xem thi sa hình tự động runs step by step in 3D, switches the guide card on each announcement, and offers only views, sound, speed and pause', async () => {
+  const page = await openDrive();
+  await page.waitForSelector('#stage-view canvas');
+  assert.equal(await page.getAttribute('#stage-view', 'role'), 'img');
+  assert.match(await page.textContent('.hud'), /Điểm\s*100[\s\S]*Bài 1\/11/);
+  assert.equal(await page.locator('#main input, #main select, #main [data-sig], #main .pedal').count(), 0, 'nothing on the page drives the car');
+  await page.keyboard.press('m');
+  assert.equal(await page.getAttribute('#drive-sound', 'aria-pressed'), 'false');
+  assert.match(await page.textContent('#live'), /Tắt âm thanh máy chấm/);
+  await page.run(3000);
+  assert.match(await page.textContent('#demo-h'), /Thi sa hình tự động · Bước \d+\/\d+/);
+  const early = await page.textContent('#demo-h');
+  assert.match(await page.textContent('.heard'), /Xe số 17/);
+  await page.run(12000);
+  assert.notEqual(await page.textContent('#demo-h'), early);
+  assert.equal(await guideNo(page), '2');
+  assert.match(await page.textContent('.heard'), /Bài thi tiếp theo, bài thi dừng xe nhường đường cho người đi bộ/);
+  await page.click('#demo-speed');
+  assert.equal(await page.getAttribute('#demo-speed', 'aria-pressed'), 'true');
+  assert.match(await page.textContent('#demo-speed'), /×2/);
+  await page.run(8000);
+  assert.equal(await guideNo(page), '3');
+  await page.keyboard.press('Escape');
+  assert.ok(await page.isVisible('dialog #dlg-resume'));
+  const paused = await page.textContent('#hud-time');
+  await page.clock.runFor(4000);
+  assert.equal(await page.textContent('#hud-time'), paused);
+  await page.click('#dlg-resume');
+  await page.run(3000);
+  assert.notEqual(await page.textContent('#hud-time'), paused);
+  await page.click('[data-cam="cabin"]');
+  assert.ok(await page.isVisible('.cockpit #m-rear'));
+  assert.equal(await page.getAttribute('[data-cam="cabin"]', 'aria-pressed'), 'true');
+  await page.keyboard.press('c');
+  assert.match(await page.textContent('#live'), /Góc nhìn Trên cao/);
+  await page.clock.runFor(100);
+  assert.match(await page.textContent('#gaps'), /Bánh trái tới vạch: .* · Bánh phải tới vạch: /);
+  await page.keyboard.press('c');
+  assert.ok(await page.isVisible('.wheel-float .pedals-float'));
+  await page.keyboard.press('m');
+  assert.equal(await page.getAttribute('#drive-sound', 'aria-pressed'), 'true');
+  assert.match(await page.textContent('#live'), /Bật âm thanh máy chấm/);
+  await page.click('#drive-pause');
+  await page.click('#dlg-drive-exit');
+  await page.waitForSelector('#h-course');
+  assert.equal(await page.locator('canvas').count(), 0, 'the WebGL canvas is gone after leaving');
+  assert.deepEqual(page.errors.filter((e) => !/GPU stall|GL Driver/.test(e)), []);
+});
+
+test('without WebGL 2 the drive is shown from above in 2D, and it runs to the finish with Xem lại and Về sa hình', async () => {
+  const page = await openDrive({ viewport: { width: 390, height: 844 }, webgl2: false });
+  assert.match(await page.textContent('.no3d'), /Trình duyệt này không vẽ được 3D; đang dùng hình từ trên xuống\./);
+  assert.ok(await page.isHidden('.cams'));
+  assert.equal(await page.locator('#stage-view svg.course #car-2d').count(), 1);
+  await page.keyboard.press('m');
+  await page.click('#demo-speed');
+  await page.run(270000);
+  assert.match(await page.textContent('.tutorial'), /✓ Xe đã thi trọn 11 bài\./);
+  assert.match(await page.textContent('#live'), /✓ Xe đã thi trọn 11 bài\./);
+  assert.match(await page.textContent('.hud'), /Bài 11\/11/);
+  await page.click('#demo-again');
+  assert.match(await page.textContent('#demo-h'), /Bước 1\//);
+  await page.click('#drive-pause');
+  await page.click('#dlg-resume');
+  await page.run(1000);
+  assert.ok(!(await page.isVisible('dialog')));
+  await page.evaluate(() => { location.hash = '#/m/b/sim'; });
+  await page.waitForSelector('#h-course');
   assert.deepEqual(page.errors, []);
 });

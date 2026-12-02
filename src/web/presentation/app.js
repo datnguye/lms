@@ -4,7 +4,8 @@ import { ruleById } from '../business/progress.js';
 import { createServices } from '../business/services.js';
 import { mmss } from './format.js';
 import { sharePicture, shareSummary } from './share.js';
-import { TONES, clipLabel, driveView, simView } from './sim-page.js';
+import { driveClick, driveKey, driveView, leaveDrive, mountDrive } from './drive-page.js';
+import { TONES, clipLabel, simView } from './sim-page.js';
 import { createSound } from './sound.js';
 import { catalogView, clearDialog, consentBar, examView, flagLabel, header, leaveDialog, moduleView, navGrid, privacyView, resultView, reviewIndexes, reviewView, siteFooter, studyQuestions, studyView, submitDialog, weakView, zoomDialog } from './views.js';
 
@@ -96,15 +97,16 @@ function render() {
   else if (page === 'exam') body = examView(ctx, m);
   else if (page === 'h') body = (onReview() ? reviewView : resultView)(ctx, m, arg);
   else if (page === 'study') body = studyView(ctx, m, arg);
-  else if (page === 'sim') body = !m.simulator ? `<div class="empty">Module này chưa có sa hình. <a href="#/m/${m.id}">Về module</a></div>` : arg === 'drive' ? driveView(m) : simView(ctx, m);
+  else if (page === 'sim') body = !m.simulator ? `<div class="empty">Module này chưa có sa hình. <a href="#/m/${m.id}">Về module</a></div>` : arg === 'drive' ? driveView(ctx, m) : simView(ctx, m);
   else if (page === 'weak') { ui.weakIds ??= progress.weak(m).questions.map((row) => row.question.id); body = weakView(ctx, m); }
   else body = moduleView(ctx, m);
   const fitted = m && ((page === 'exam' && progress.running(m)) || (onReview() && progress.attempt(m, arg)));
   const empty = top === 'm' && (!m || (page === 'study' && !studyQuestions(m, arg).length) || (page === 'sim' && !m.simulator));
   const kind = empty ? 'empty' : pageOf();
   const bar = showConsentBar(kind, ctx.catalog.ads, consent.choice(), ui.adSettings) ? consentBar() : '';
-  $('app').innerHTML = `${header(ctx, m, page)}<main id="main" tabindex="-1" class="${fitted ? 'exam-page' : ''}">${bar}${body}</main>`;
+  $('app').innerHTML = `${header(ctx, m, page)}<main id="main" tabindex="-1" class="${fitted ? 'exam-page' : kind === 'drive' ? 'drive-page' : ''}">${bar}${body}</main>`;
   syncTail(kind);
+  if (kind === 'drive') mountDrive();
   onRendered();
 }
 
@@ -143,6 +145,7 @@ function onRendered() {
 
 function leavePage() {
   sound.stop();
+  leaveDrive();
   Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, drill: {}, simFocus: null });
 }
 
@@ -301,6 +304,7 @@ function onClick(event) {
   if (row) { highlight(Number(row.dataset.no)); return; }
   const t = event.target.closest('button, a');
   if (!t) return;
+  if (pageOf() === 'drive' && driveClick(t)) return;
   if (t.tagName === 'A' && runningHere() && t.getAttribute('href')?.startsWith('#') && !t.closest('dialog')) {
     event.preventDefault();
     openDialog(leaveDialog(t.getAttribute('href')));
@@ -352,6 +356,7 @@ function onChange(event) {
 function onKey(event) {
   const m = currentModule();
   if (!m || $('dlg').open || event.metaKey || event.ctrlKey || event.altKey || event.target.tagName === 'SELECT') return;
+  if (pageOf() === 'drive') { driveKey(event); return; }
   if (onReview() && ['ArrowLeft', 'ArrowRight'].includes(event.key)) { event.preventDefault(); reviewMove(m, event.key === 'ArrowLeft' ? -1 : 1); return; }
   const exam = route()[2] === 'exam' && progress.running(m);
   if (!exam) return;

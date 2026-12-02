@@ -102,10 +102,11 @@ test('a reload resumes the exam and the timer submits when time runs out', async
   assert.match(await page.textContent('#main'), /Đã trả lời 1\/30/);
   await setExam(page, { startedAt: Date.now() - 21 * 60 * 1000 });
   await page.waitForSelector('#h-verdict', { timeout: 10000 });
-  assert.match(await page.textContent('#main'), /KHÔNG ĐẠT/);
+  assert.match(await page.textContent('#main'), /KHÔNG ĐẠT[\s\S]*Làm trong 20:00/);
   await page.click('a[href$="#/m/b"]');
   await page.waitForSelector('#h-hist');
-  assert.match(await page.textContent('#main'), /✕ Không đạt.*(Dưới 27 câu đúng|Sai câu điểm liệt)/);
+  assert.match(await page.textContent('#main'), /20:00✕ Không đạt.*(Dưới 27 câu đúng|Sai câu điểm liệt)/);
+  assert.ok(await page.$eval('#h-weak', (weak) => Boolean(weak.compareDocumentPosition(document.querySelector('#h-guide')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Câu hay sai comes before the guide');
 });
 
 for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
@@ -203,7 +204,8 @@ test('the result can be shared as a 1080x1080 picture with the site address', as
   assert.equal(await page.evaluate(() => globalThis.drawnImages), 2, 'the goat and the logo are drawn');
   assert.match(drawn, /Lý thuyết · Hạng B[\s\S]*ĐẠT[\s\S]*30\/30 câu đúng[\s\S]*Thông tư 12\/2025\/TT-BCA[\s\S]*Đúng 30\/30 câu và không sai câu điểm liệt\.[\s\S]*Ôn thi bằng lái \| thibanglai\.datnguye\.me/);
   assert.doesNotMatch(drawn, /http|www\./);
-  assert.match(drawn, /\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/);
+  assert.match(drawn, /\d{2}\/\d{2}\/\d{4} \d{2}:\d{2} · Làm trong 00:\d{2}/);
+  assert.match(await page.textContent('#main'), /30\/30 câu đúng\s*Làm trong 00:\d{2}/);
   for (const id of exam.ids) assert.ok(!drawn.includes(QUESTIONS[id - 1].text.slice(0, 30)), `question ${id} is on the picture`);
   assert.equal(await page.locator('#share-native').count(), 0);
   assert.match(await page.textContent('dialog[open]'), /Trình duyệt này không chia sẻ ảnh thẳng được/);
@@ -295,6 +297,33 @@ test('every history row opens that attempt\'s result and review', async () => {
   assert.deepEqual(page.errors, []);
 });
 
+test('the history shows ten attempts at a time and more on demand', async () => {
+  const page = await freshPage();
+  await page.evaluate(() => localStorage.setItem('lms:b:history', JSON.stringify(Array.from({ length: 23 }, (_, i) => {
+    const startedAt = 1_780_000_000_000 - i * 86_400_000;
+    return { at: startedAt + 600_000, startedAt, rule: 'tt12-2025', correct: 0, total: 30, passed: false, failReason: 'score', passMark: 27, exam: { rule: 'tt12-2025', ids: Array.from({ length: 30 }, (_, n) => n + 1), criticalIds: [], answers: {}, startedAt, timedOut: false } };
+  }))));
+  await page.goto(`${URL}#/m/b`);
+  await page.waitForSelector('#h-hist');
+  const rows = page.locator('#h-hist ~ .table-wrap tbody tr');
+  assert.match(await page.textContent('#h-hist'), /Lịch sử thi \(23 lần\)/);
+  assert.equal(await rows.count(), 10);
+  assert.equal(await page.textContent('#history-more'), 'Xem thêm 10 lần');
+  await page.click('#history-more');
+  assert.equal(await rows.count(), 20);
+  assert.equal(await page.evaluate(() => document.activeElement.closest('tr') === document.querySelectorAll('#h-hist ~ .table-wrap tbody tr')[10]), true);
+  assert.equal(await page.textContent('#live'), 'Đang hiện 20/23 lần thi');
+  assert.equal(await page.textContent('#history-more'), 'Xem thêm 3 lần');
+  await page.click('#history-more');
+  assert.equal(await rows.count(), 23);
+  assert.equal(await page.locator('#history-more').count(), 0);
+  await page.goto(`${URL}#/`);
+  await page.goto(`${URL}#/m/b`);
+  await page.waitForSelector('#h-hist');
+  assert.equal(await rows.count(), 10);
+  assert.deepEqual(page.errors, []);
+});
+
 test('a question image opens larger in a dialog and closes with Escape', async () => {
   const page = await freshPage({ viewport: { width: 390, height: 844 } });
   const exam = await startExam(page);
@@ -302,6 +331,7 @@ test('a question image opens larger in a dialog and closes with Escape', async (
   await page.click(`[data-goto="${withImage}"]`);
   await page.click('[data-zoom]');
   await page.waitForSelector('dialog[open] .zoom-img');
+  await page.waitForFunction(() => ['.q-img', '.zoom-img'].every((s) => { const img = document.querySelector(s); return img.complete && img.naturalWidth > 0; }));
   const [small, large] = await page.evaluate(() => [document.querySelector('.q-img').getBoundingClientRect().width, document.querySelector('.zoom-img').getBoundingClientRect().width]);
   assert.ok(large > small, `zoomed ${large} is not larger than ${small}`);
   await page.keyboard.press('Escape');

@@ -1,4 +1,4 @@
-import { currentRuleSet, failReason, resultReason, score, upcomingRuleSets } from '../business/exam.js';
+import { currentRuleSet, failReason, resultReason, score, timeTaken, upcomingRuleSets } from '../business/exam.js';
 import { isValidAttempt, ruleById } from '../business/progress.js';
 import { MASTERY_STREAK } from '../business/weak.js';
 import { ICON, esc, fmtDate, fmtDateTime, mmss } from './format.js';
@@ -35,6 +35,7 @@ export const goatSvg = (passed) => (passed ? HAPPY_GOAT : SAD_GOAT).replace('<sv
 /** The goat's line for an attempt: the same one every time that attempt is opened. */
 export const goatLine = (result, startedAt) => pickFor(result.passed ? CHEERS : failReason(result) === 'critical' ? CRITICAL_COMFORTS : COMFORTS, startedAt);
 
+export const HISTORY_PAGE = 10;
 const MORE_BELOW = '<button class="more-below" id="more-below" hidden></button>';
 const FAIL_TEXT = { critical: () => 'Sai câu điểm liệt', score: (h) => `Dưới ${h.passMark} câu đúng` };
 
@@ -85,11 +86,12 @@ export function catalogView(ctx) {
 function historyHtml(ctx, m) {
   const history = ctx.progress.history(m);
   if (!history.length) return '<div class="empty">Chưa có bài thi nào. Làm đề đầu tiên để xem kết quả ở đây.</div>';
-  return `<div class="table-wrap"><table><thead><tr><th>Thời gian</th><th class="hide-sm">Bộ luật</th><th class="num">Đúng</th><th>Kết quả</th></tr></thead><tbody>${history.map((h) => {
+  return `<div class="table-wrap"><table><thead><tr><th>Thời gian</th><th class="hide-sm">Bộ luật</th><th class="num">Đúng</th><th class="num hide-sm">Làm trong</th><th>Kết quả</th></tr></thead><tbody>${history.slice(0, ctx.ui.historyShown).map((h) => {
     const at = esc(fmtDateTime(h.at));
-    return `<tr><td>${isValidAttempt(m, h.exam) ? `<a href="${attemptHref(m, h.exam)}" aria-label="Xem chi tiết bài thi ${at}">${at}</a>` : at}</td><td class="hide-sm">${esc(ruleById(m, h.rule)?.name ?? h.rule)}</td><td class="num">${esc(h.correct)}/${esc(h.total)}</td><td>${h.passed ? '<span class="tag ok">✓ Đạt</span>' : `<span class="tag bad">✕ Không đạt</span> <span class="muted">${esc(FAIL_TEXT[h.failReason]?.(h) ?? '')}${h.exam?.timedOut ? ' · hết giờ' : ''}</span>`}</td></tr>`;
+    const rule = ruleById(m, h.rule);
+    return `<tr><td>${isValidAttempt(m, h.exam) ? `<a href="${attemptHref(m, h.exam)}" aria-label="Xem chi tiết bài thi ${at}">${at}</a>` : at}</td><td class="hide-sm">${esc(rule?.name ?? h.rule)}</td><td class="num">${esc(h.correct)}/${esc(h.total)}</td><td class="num hide-sm">${rule ? mmss(timeTaken(rule, h.startedAt, h.at)) : '—'}</td><td>${h.passed ? '<span class="tag ok">✓ Đạt</span>' : `<span class="tag bad">✕ Không đạt</span> <span class="muted">${esc(FAIL_TEXT[h.failReason]?.(h) ?? '')}${h.exam?.timedOut ? ' · hết giờ' : ''}</span>`}</td></tr>`;
   }).join('')}</tbody></table></div>
-      <div class="row" style="margin-top:12px"><button id="clear-history">Xóa lịch sử</button></div>`;
+      <div class="row" style="margin-top:12px">${history.length > ctx.ui.historyShown ? `<button id="history-more">Xem thêm ${Math.min(HISTORY_PAGE, history.length - ctx.ui.historyShown)} lần</button>` : ''}<button id="clear-history">Xóa lịch sử</button></div>`;
 }
 
 /** A short guide to the theory exam, written from the module's own rule so it stays true when the rule changes. */
@@ -130,10 +132,10 @@ export function moduleView(ctx, m) {
       <section class="panel" aria-labelledby="h-exam"><h2 id="h-exam">Thi thử lý thuyết</h2>
         <p class="muted">Đề ngẫu nhiên từ bộ ${m.questions.length} câu, rút theo cấu trúc đề của ${esc(rule.name)}. Trượt nếu ${rule.criticalFails ? 'sai câu điểm liệt hoặc ' : ''}đúng dưới ${rule.passMark} câu. Nộp bài xong mới biết kết quả.</p>
         <div class="row">${start}</div></section>
-      <section class="panel" aria-labelledby="h-hist"><h2 id="h-hist">Lịch sử thi</h2>${historyHtml(ctx, m)}</section>
+      <section class="panel" aria-labelledby="h-hist"><h2 id="h-hist">Lịch sử thi${progress.history(m).length ? ` (${progress.history(m).length} lần)` : ''}</h2>${historyHtml(ctx, m)}</section>
     </div>
-    ${guideHtml(m, rule)}
     <section class="panel weak-card" style="margin-top:16px" aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>${weakCard(ctx, m)}</section>
+    ${guideHtml(m, rule)}
     <section class="panel" style="margin-top:16px" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>
       <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Số câu</th><th class="num hide-sm">Trong đề</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${m.chapters.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${m.questions.filter((q) => q.chapter === c.id).length}</td><td class="num hide-sm">${rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—'}</td><td><a href="#/m/${m.id}/study/${c.id}" aria-label="Ôn ${esc(c.name)}">Ôn tập</a></td></tr>`).join('')}
@@ -233,6 +235,7 @@ export function resultView(ctx, m, key) {
     <section class="verdict-box ${result.passed ? 'pass' : 'fail'}" aria-labelledby="h-verdict">
       <h1 id="h-verdict" class="big" tabindex="-1">${result.passed ? '✓ ĐẠT' : '✕ KHÔNG ĐẠT'}</h1>
       <p class="score">${result.correct}/${exam.ids.length} câu đúng</p>
+      <p class="muted">Làm trong <b>${mmss(timeTaken(rule, exam.startedAt, exam.at))}</b></p>
       <p>${esc(reason)}</p>
       <div class="mascot ${result.passed ? 'happy' : 'sad'}">${result.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(goatLine(result, exam.startedAt))}</p></div>
       <div class="row" style="justify-content:center"><a class="btn primary" href="${attemptHref(m, exam)}/review" data-review="0">Xem lại bài</a>${ctx.progress.selectedRule(m).draw ? '<button id="start-exam">Thi đề mới</button>' : ''}<a class="btn" href="#/m/${m.id}">Về module</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button></div>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { currentRuleSet, drawExam, failReason, resultReason, score, secondsLeft, selectableRuleSets, upcomingRuleSets } from '../../../src/web/business/exam.js';
+import { currentRuleSet, drawExam, failReason, resultReason, score, secondsLeft, selectableRuleSets, timeTaken, upcomingRuleSets } from '../../../src/web/business/exam.js';
 import { seeded } from '../../helpers.mjs';
 
 const OLD = { id: 'old', effective: '2025-06-01', questions: 4, minutes: 20, passMark: 3, criticalFails: true, draw: [{ from: 'critical', count: 1 }, { chapter: 1, count: 2 }, { chapter: 2, count: 1 }] };
@@ -93,4 +93,8 @@ test('a critical-flagged question drawn from a chapter never fails the exam', ()
 
 for (const [elapsedMs, left] of [[0, 1200], [1500, 1199], [1_199_000, 1], [1_200_000, 0], [5_000_000, 0]]) {
   test(`secondsLeft after ${elapsedMs} ms`, () => assert.equal(secondsLeft({ startedAt: 1000 }, OLD, 1000 + elapsedMs), left));
+}
+
+for (const [elapsedMs, taken] of [[0, 0], [1999, 1], [754_000, 754], [1_200_000, 1200], [5_000_000, 1200], [-3000, 0]]) {
+  test(`timeTaken after ${elapsedMs} ms`, () => assert.equal(timeTaken(OLD, 1000, 1000 + elapsedMs), taken));
 }

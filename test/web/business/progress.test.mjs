@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { timeTaken } from '../../../src/web/business/exam.js';
 import { createProgress, isValidAttempt, localDate } from '../../../src/web/business/progress.js';
 import { createStorage } from '../../../src/web/data/storage.js';
 import { memoryStorage, seeded } from '../../helpers.mjs';
@@ -94,7 +95,7 @@ test('submit records a history entry once and freezes the exam', () => {
   const [entry] = stored(backend, 'history');
   assert.deepEqual({ ...entry, exam: undefined }, { at: NOW, startedAt: NOW, rule: 'old', correct: 3, total: 3, passed: true, failReason: null, passMark: 2, exam: undefined });
   assert.equal(entry.exam.timedOut, false);
-  assert.deepEqual(progress.attempt(MODULE, String(NOW)), entry.exam);
+  assert.deepEqual(progress.attempt(MODULE, String(NOW)), { ...entry.exam, at: NOW });
   assert.equal(progress.attempt(MODULE, '1'), null);
 });
 
@@ -107,6 +108,7 @@ test('an exam past its time is submitted as timed out by guard, start and submit
     const [entry] = progress.history(MODULE);
     assert.equal(entry.exam.timedOut, true);
     assert.equal(entry.failReason, 'critical');
+    assert.equal(timeTaken(CURRENT, entry.startedAt, entry.at), 60);
     if (Array.isArray(out)) assert.equal(out[0].module, MODULE);
   }
 });

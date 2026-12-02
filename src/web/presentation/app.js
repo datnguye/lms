@@ -6,11 +6,11 @@ import { mmss } from './format.js';
 import { sharePicture, shareSummary } from './share.js';
 import { driveClick, driveKey, driveView, leaveDrive, mountDrive, sound } from './drive-page.js';
 import { TONES, clipLabel, simView } from './sim-page.js';
-import { catalogView, clearDialog, consentBar, examView, flagLabel, header, leaveDialog, moduleView, navGrid, privacyView, resultView, reviewIndexes, reviewView, siteFooter, studyQuestions, studyView, submitDialog, weakView, zoomDialog } from './views.js';
+import { HISTORY_PAGE, catalogView, clearDialog, consentBar, examView, flagLabel, header, leaveDialog, moduleView, navGrid, privacyView, resultView, reviewIndexes, reviewView, siteFooter, studyQuestions, studyView, submitDialog, weakView, zoomDialog } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent, sim } = services;
-const ui = { simFocus: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {} };
+const ui = { simFocus: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {}, historyShown: HISTORY_PAGE };
 const ctx = { ui, progress, sim, imageUrl: services.imageUrl, catalog: { base: '', modules: [], refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
 const $ = (id) => document.getElementById(id);
@@ -143,7 +143,7 @@ function onRendered() {
 function leavePage() {
   sound.stop();
   leaveDrive();
-  Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, drill: {}, simFocus: null });
+  Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, drill: {}, simFocus: null, historyShown: HISTORY_PAGE });
 }
 
 /** Mark exercise `no` on the map and in the list, without re-rendering, so open fault tables stay open. */
@@ -172,6 +172,15 @@ function playClip(m, id) {
   const clip = sim.voice(ctx.catalog.base, m).find((c) => c.id === id);
   sound.say(clip);
   announce(`${clipLabel(clip)}: ${clip.text}`);
+}
+
+function showMoreHistory(m) {
+  const from = ui.historyShown;
+  ui.historyShown += HISTORY_PAGE;
+  render();
+  (document.querySelectorAll('#h-hist ~ .table-wrap tbody tr')[from]?.querySelector('a') ?? $('clear-history')).focus();
+  const total = progress.history(m).length;
+  announce(`Đang hiện ${Math.min(ui.historyShown, total)}/${total} lần thi`);
 }
 
 function go(hash, focusId = 'main') {
@@ -331,6 +340,7 @@ function onClick(event) {
   else if (t.id === 'reveal-all') revealAll(m);
   else if (t.id === 'share-result') { const exam = progress.attempt(m, route()[3]); if (exam) sharePicture(shareSummary(m, exam, ctx.catalog.site)).then(({ file, html, focusId }) => { if ($('dlg').open || route()[2] !== 'h') return; ui.shareFile = file; openDialog(html, focusId, 'share'); }); }
   else if (t.id === 'share-native' && ui.shareFile) navigator.share({ files: [ui.shareFile] }).catch(shareFailed);
+  else if (t.id === 'history-more') showMoreHistory(m);
   else if (t.id === 'clear-history') openDialog(clearDialog(progress.history(m).length));
   else if (t.id === 'dlg-clear') { progress.clearHistory(m); $('dlg').close(); render(); announce('Đã xóa lịch sử thi'); }
 }

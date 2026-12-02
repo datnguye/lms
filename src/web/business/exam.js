@@ -67,3 +67,8 @@ export function failReason(result) {
 export function secondsLeft(exam, rule, nowMs) {
   return Math.max(0, rule.minutes * 60 - Math.floor((nowMs - exam.startedAt) / 1000));
 }
+
+/** Whole seconds from start to submit, never more than the rule set's time: an exam auto-submitted late, after the page was closed, still took exactly its minutes. */
+export function timeTaken(rule, startedAt, at) {
+  return Math.min(rule.minutes * 60, Math.max(0, Math.floor((at - startedAt) / 1000)));
+}

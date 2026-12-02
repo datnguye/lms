@@ -807,7 +807,8 @@ function buildCourse() {
   const southGap = ([x, y]) => Math.abs(y - 8) < 1 && DOC_APRONS.concat(NGANG_POCKETS).some(([a, , c]) => x > a - 0.3 && x < c + 0.3);
   const crossGap = ([x, y]) => (Math.abs(x - 135) < 2.3 && Math.abs(y - 62) < 3) || (Math.abs(y - 62) < 2.3 && Math.abs(x - 135) < 3);
   const pieces = (skip) => { const out = []; let cur = []; route.forEach((pt) => { if (skip(pt)) { if (cur.length > 1) out.push(cur); cur = []; } else cur.push(pt); }); if (cur.length > 1) out.push(cur); return out; };
-  for (const [o, skip] of [[-1.95, crossGap], [1.95, (pt) => crossGap(pt) || southGap(pt)]]) for (const piece of pieces(skip)) scene.add(ribbon(piece, o, 0.1, 0.02, 0xf4efe6), stripeRibbon(ribbon(piece, o * 1.1, 0.3, 0.15, 0xffffff), piece));
+  const clear = (piece, o) => piece.filter((p, i) => { const q = piece[Math.min(i + 1, piece.length - 1)]; const r = piece[Math.max(i - 1, 0)]; const l = Math.hypot(q[0] - r[0], q[1] - r[1]) || 1; return routeDist(p[0] - ((q[1] - r[1]) / l) * o, p[1] + ((q[0] - r[0]) / l) * o) > Math.abs(o) - 0.05; });
+  for (const [o, skip] of [[-1.95, crossGap], [1.95, (pt) => crossGap(pt) || southGap(pt)]]) for (const piece of pieces(skip)) { const line = clear(piece, o); const kerbLine = clear(piece, o * 1.1); scene.add(ribbon(line, o, 0.1, 0.02, 0xf4efe6), stripeRibbon(ribbon(kerbLine, o * 1.1, 0.3, 0.15, 0xffffff), kerbLine)); }
   scene.add(box(4.4, 0.01, 4.4, 0x4a4542, 135, 0.012, 62));
   const kerb = (x1, y1, x2, y2) => { const len = Math.hypot(x2 - x1, y2 - y1); const n = Math.max(1, Math.round(len / 1.5)); for (let i = 0; i < n; i++) { const t0 = i / n; const t1 = (i + 1) / n; const cx = x1 + (x2 - x1) * (t0 + t1) / 2; const cy = y1 + (y2 - y1) * (t0 + t1) / 2; scene.add(box(Math.abs(x2 - x1) / n || 0.3, 0.15, Math.abs(y2 - y1) / n || 0.3, i % 2 ? 0xf2f2ee : 0xd2211e, cx, 0.075, cy)); } };
   DOC_CX.forEach((x, i) => {

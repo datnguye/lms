@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { corners, createRoad, crossedLine, filletPath, heightAt, inRect, lightPhase, nearestIndex, resample, samplePath, tubeGap, wheelGaps, wrapAngle } from '../../../src/web/business/course.js';
+import { corners, createRoad, roadOutline, crossedLine, filletPath, heightAt, inRect, lightPhase, nearestIndex, resample, samplePath, tubeGap, wheelGaps, wrapAngle } from '../../../src/web/business/course.js';
 
 const SLOPE = { foot: [0, 50], dir: [1, 0], up: 10, top: 5, down: 10, grade: 0.1, width: 6 };
 const COURSE = {
@@ -68,6 +68,13 @@ test('the road side is the distance from the right-lane centreline, the left sid
   close(road.side(50, 29), 1 - 4);
   close(road.side(102, 2), Math.hypot(2, 2));
   assert.equal(road.side(500, 500), 9);
+});
+
+test('roadOutline samples the route with its extra lane and every branch at full width', () => {
+  const [route, branch] = roadOutline(COURSE, 10);
+  assert.deepEqual(route.pts.map(([x]) => x), [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
+  assert.deepEqual(route.ext, [4, 4, 0, 4, 4, 4, 4, 4, 0, 0, 0]);
+  assert.deepEqual(branch.ext, branch.pts.map(() => 4));
 });
 
 test('corners place the bumper, axles and wheels around a pose', () => {

@@ -2,9 +2,9 @@
 
 export const CHOICES = ['personalized', 'standard', 'none'];
 const KEY = 'lms:consent';
-/** Only pages whose main content is the site's own text (exam guide, question bank); AdSense refuses ads on navigation or score screens. */
-const SLOT_PAGES = ['module', 'study'];
-const FOCUS_PAGES = ['exam', 'review'];
+/** Only pages whose main content is the site's own text (exam guide, question bank, course and fault tables); AdSense refuses ads on navigation or score screens. */
+const SLOT_PAGES = ['module', 'study', 'sim'];
+const FOCUS_PAGES = ['exam', 'review', 'drive'];
 
 export function createConsent({ storage, now }) {
   const record = () => {

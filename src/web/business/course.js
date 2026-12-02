@@ -178,15 +178,22 @@ function extraLane(pts, lanes) {
   return along.map((s) => Math.max(0, ...spans.map(([a, b, tin, tout]) => (s < a || s > b ? 0 : lanes.width * Math.min(1, tin ? (s - a) / tin : 1, tout ? (b - s) / tout : 1)))));
 }
 
+/** The route and every branch sampled every `step` metres, each point with the width of the extra left lane there (branches are two-lane throughout). */
+export function roadOutline(course, step) {
+  const route = samplePath(course.route, step);
+  return [
+    { pts: route, ext: extraLane(route, course.lanes) },
+    ...course.branches.map((d) => {
+      const pts = samplePath(d, step);
+      return { pts, ext: pts.map(() => course.lanes.width) };
+    }),
+  ];
+}
+
 /** The road as segments in a grid: `side(x, y)` gives the lateral distance `out` from the right-lane centreline (left side counts past the extra lane). */
 export function createRoad(course) {
   const grid = new Map();
-  const roads = [
-    { pts: samplePath(course.route, 0.5), full: false },
-    ...course.branches.map((d) => ({ pts: samplePath(d, 0.5), full: true })),
-  ];
-  for (const { pts, full } of roads) {
-    const ext = full ? pts.map(() => course.lanes.width) : extraLane(pts, course.lanes);
+  for (const { pts, ext } of roadOutline(course, 0.5)) {
     for (let i = 1; i < pts.length; i += 1) {
       const [a, b] = [pts[i - 1], pts[i]];
       const pad = 3 + Math.max(ext[i - 1], ext[i]);

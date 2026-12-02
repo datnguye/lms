@@ -62,6 +62,7 @@ test('sim plans once per module, gearbox and rule set, and runs, poses, guides a
   assert.equal(s.sim.guide(SIM, 'tt108-2026', 5).limit, '20 giây');
   assert.deepEqual(s.sim.turns(SIM, 0), { deg: 0, text: 'Thẳng' });
   assert.equal(s.sim.samplePath('M0 0 H1', 1).length, 2);
+  assert.deepEqual(s.sim.roads(SIM).map((r) => r.pts.length === r.ext.length), [true, true]);
   const voice = s.sim.voice('d/', SIM);
   assert.deepEqual(voice[0], { id: 'welcome', text: voice[0].text, url: 'd/b/voice/welcome.mp3' });
   assert.equal(voice.length, 18);

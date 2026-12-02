@@ -3,7 +3,7 @@ import { createStorage } from '../data/storage.js';
 import { advance, buildPlan, guideCard, poseAt, startRun, turnsText, wheelDeg } from './autopilot.js';
 import { buildCatalog, voiceCatalogue } from './catalog.js';
 import { createConsent } from './consent.js';
-import { corners, createRoad, heightAt, lightPhase, samplePath, wheelGaps } from './course.js';
+import { corners, createRoad, heightAt, lightPhase, roadOutline, samplePath, wheelGaps } from './course.js';
 import { currentRuleSet } from './exam.js';
 import { createProgress } from './progress.js';
 
@@ -39,6 +39,8 @@ function createSim({ repository, progress }) {
     gaps: (module, pose) => wheelGaps(module.course, road(module), pose),
     height: (module, x, y) => heightAt(module.course, x, y),
     light: (module, t) => lightPhase(module.course, t),
+    /** Route and branches every metre with the extra left lane width, for drawing the course. */
+    roads: (module) => roadOutline(module.course, 1),
     samplePath,
   };
 }

@@ -4,7 +4,7 @@ import { adSlot, adsEnabled, createConsent, isNarrower, showConsentBar } from '.
 import { createStorage } from '../../../src/web/data/storage.js';
 import { memoryStorage } from '../../helpers.mjs';
 
-const ADS = { client: 'ca-pub-1', slots: { catalog: '11', module: '22', result: '33', study: '44' } };
+const ADS = { client: 'ca-pub-1', slots: { catalog: '11', module: '22', result: '33', study: '44', sim: '55' } };
 const setup = (entries) => createConsent({ storage: createStorage(memoryStorage(entries)), now: () => 42 });
 
 test('nobody has chosen at first, and unreadable records read as not chosen', () => {
@@ -32,7 +32,7 @@ for (const [before, after, narrower] of [
   test(`isNarrower(${before} → ${after}) is ${narrower}`, () => assert.equal(isNarrower(before, after), narrower));
 }
 
-for (const [page, slot] of [['catalog', null], ['module', '22'], ['result', null], ['study', '44'], ['exam', null], ['review', null], ['privacy', null], ['empty', null], ['missing', null]]) {
+for (const [page, slot] of [['catalog', null], ['module', '22'], ['result', null], ['study', '44'], ['sim', '55'], ['drive', null], ['exam', null], ['review', null], ['privacy', null], ['empty', null], ['missing', null]]) {
   test(`adSlot(${page})`, () => {
     assert.equal(adSlot(page, ADS, 'standard'), slot);
     assert.equal(adSlot(page, ADS, 'none'), null);
@@ -42,7 +42,7 @@ for (const [page, slot] of [['catalog', null], ['module', '22'], ['result', null
 }
 
 for (const [page, ads, choice, shown] of [
-  ['catalog', ADS, null, true], ['privacy', ADS, null, true], ['exam', ADS, null, false], ['review', ADS, null, false],
+  ['catalog', ADS, null, true], ['privacy', ADS, null, true], ['exam', ADS, null, false], ['review', ADS, null, false], ['drive', ADS, null, false], ['sim', ADS, null, true],
   ['catalog', ADS, 'none', false], ['catalog', null, null, false],
 ]) {
   test(`showConsentBar(${page}, ${ads ? 'ads' : 'no ads'}, ${choice}) is ${shown}`, () => assert.equal(showConsentBar(page, ads, choice), shown));

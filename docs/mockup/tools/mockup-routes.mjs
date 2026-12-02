@@ -23,9 +23,19 @@ export const VIEWS = [
   ['study-critical', 'study-critical', '', ['#reveal-all']],
   ['share-pass', 'result-pass', '', ['#share-result']],
   ['share-critical', 'result-fail-critical', '', ['#share-result']],
+  ['weak', 'weak', '', []],
+  ['weak-drilled', 'weak-drilled', '', []],
+  ['weak-empty', 'weak-empty', '', []],
 ];
 
 export const JOURNEYS = [
+  ['weak-questions', 'result-fail-score', '', [
+    ['review wrong ones', 'a[href$="/weak"]'],
+    ['chapter table', '#h-chap', 'see'],
+    ['drill an answer', 'button.option.drill'],
+    ['verdict shows', '.weak-list .option.right', 'see'],
+    ['start over', '#drill-reset'],
+  ]],
   ['ads-consent', 'ads-consent', '', [
     ['no ad before choosing', 'absent:.ad-slot'],
     ['choose standard', '[data-consent="standard"]'],

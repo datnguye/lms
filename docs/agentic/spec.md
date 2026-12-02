@@ -26,7 +26,7 @@ src/web/
   index.html  config.json       trang; { "data": "<URL gốc của dữ liệu>", "site": "<địa chỉ in trên ảnh kết quả, ví dụ thibanglai.datnguye.me>" | null, "ads": { "client": "ca-pub-…", "slots": { "catalog": "…", "module": "…", "result": "…", "study": "…" } } | null }
   assets/                       style.css, fonts/, brand/
   presentation/                 app.js views.js format.js: DOM, định tuyến hash, sự kiện, đồng hồ
-  business/                     exam.js catalog.js progress.js consent.js services.js: luật thi, tiến độ, lựa chọn quảng cáo; không DOM
+  business/                     exam.js catalog.js progress.js weak.js consent.js services.js: luật thi, tiến độ, câu hay sai, lựa chọn quảng cáo; không DOM
   data/                         repository.js storage.js load-error.js: fetch, Web Storage; không luật
 lms-data/
   index.json                    danh sách id module
@@ -91,7 +91,8 @@ Mỗi module một thẻ theo `order`: huy hiệu, tên, tóm tắt, số câu h
 
 - **Bộ luật thi**: tên, ngày hiệu lực, trạng thái, **Luyện theo** khi có lựa chọn, và bốn con số: câu mỗi đề, thời gian, câu đúng để đạt, câu điểm liệt mỗi đề (hoặc *Không còn câu điểm liệt*).
 - **Thi thử lý thuyết**: cách rút đề và luật trượt; **Thi đề mới** (*… theo luật mới* khi luyện bộ sắp áp dụng). Có đề chưa nộp và còn giờ: thêm **Làm tiếp đề đang thi**; **Thi đề mới** bỏ đề đó.
-- **Lịch sử thi**, mới nhất trước: thời gian `dd/mm/yyyy hh:mm` (bấm để mở lại lần thi đó), bộ luật, `28/30`, *✓ Đạt* hoặc *✕ Không đạt* kèm *Sai câu điểm liệt* / *Dưới {passMark} câu đúng*. **Xóa lịch sử** hỏi lại và nói mất bao nhiêu bài. Trống: một dòng mời làm đề đầu tiên.
+- **Lịch sử thi**, mới nhất trước: thời gian `dd/mm/yyyy hh:mm` (bấm để mở lại lần thi đó), bộ luật, `28/30`, *✓ Đạt* hoặc *✕ Không đạt* kèm *Sai câu điểm liệt* / *Dưới {passMark} câu đúng*. **Xóa lịch sử** hỏi lại và nói mất bao nhiêu bài; xóa luôn các lần luyện ở **Câu hay sai**. Trống: một dòng mời làm đề đầu tiên.
+- **Câu hay sai**: *{n} câu bạn hay sai* kèm **Luyện câu hay sai** (tới `#/m/<id>/weak`); không còn câu nào thì *✓ Bạn đã thuộc mọi câu từng sai.*; chưa thi lần nào thì một dòng nói phân tích có sau bài thi đầu tiên.
 - **Ôn tập theo chương**: mỗi chương với số câu và số câu trong đề, thêm dòng **Câu điểm liệt**; mỗi dòng có **Ôn tập**.
 
 ### Thi `#/m/<id>/exam`
@@ -116,7 +117,7 @@ Mỗi bài nộp là một **lần thi** lưu trong lịch sử (bộ luật, c�
 - *✓ ĐẠT* / *✕ KHÔNG ĐẠT*, `28/30 câu đúng`, và lý do: *Đúng 28/30 câu và không sai câu điểm liệt.* / *Sai câu điểm liệt (câu số 6)…* / *Đúng 24 câu, cần ít nhất 27.*; tự nộp vì hết giờ thì mở đầu *Hết giờ, bài đã tự nộp.*
 - **Con dê** cạnh phán quyết: đạt thì dê cười (pháo giấy) kèm một câu chúc mừng hài hước, rớt thì dê mếu (giọt nước mắt) kèm một câu an ủi hài hước (trượt vì câu điểm liệt có bộ câu riêng). Câu được chọn ngẫu nhiên theo lần thi, mở lại cùng lần thi thì giữ nguyên câu; đứng yên khi người dùng chọn giảm chuyển động.
 - Bảng **Câu sai**: số câu trong đề (bấm để mở câu đó khi xem lại), nội dung đầy đủ (*⚠ Điểm liệt* nếu có), đáp án đã chọn, đáp án đúng.
-- **Xem lại bài**, **Thi đề mới** (khi bộ đang chọn có cấu trúc đề), **Về module**, **Chia sẻ ảnh kết quả** (icon máy ảnh).
+- **Xem lại bài**, **Thi đề mới** (khi bộ đang chọn có cấu trúc đề), **Về module**, **Chia sẻ ảnh kết quả** (icon máy ảnh). Lần thi sai ít nhất một câu: thêm **Ôn lại các câu sai** (tới **Câu hay sai**) dưới bảng **Câu sai**.
 - **Chia sẻ ảnh kết quả**: vẽ trong trình duyệt một ảnh vuông 1080×1080 (canvas): *Lý thuyết · {tên ngắn module}*, *✓ ĐẠT* / *✕ KHÔNG ĐẠT*, `28/30 câu đúng`, tên bộ luật, đúng câu lý do như trên trang, ngày giờ của lần thi, **con dê và câu của nó** như trên trang (mặt dê cười hoặc mếu, câu trong bong bóng thoại), logo trang cạnh chữ *Ôn thi bằng lái* và dòng địa chỉ trang lấy từ `config.json` › `site` (*thibanglai.datnguye.me*; chữ in trên ảnh, không phải đường link bấm được; không có `site` thì ảnh không có dòng này). Ảnh không có câu hỏi hay đáp án. Hộp thoại xem trước ảnh (có `alt` nói kết quả) với **Tải ảnh** (icon tải xuống; tệp PNG) và, khi `navigator.canShare({ files })` đúng, **Chia sẻ ảnh** (icon chia sẻ; mở bảng chia sẻ của máy để chọn Facebook hay ứng dụng khác). Hộp thoại *Chia sẻ ảnh kết quả* ghi *Chọn Facebook (hoặc ứng dụng khác) trong bảng chia sẻ của máy.* khi chia sẻ được, còn không thì *Trình duyệt này không chia sẻ ảnh thẳng được: tải ảnh về rồi đăng lên Facebook như một ảnh bình thường.*; tiếp theo là *Ảnh ghi địa chỉ trang, không có câu hỏi hay đáp án.* và **Đóng**. Câu lý do in đủ, chữ tự nhỏ lại cho vừa ba dòng; tên module và bộ luật dài cũng tự nhỏ lại. Bảng chia sẻ báo lỗi (trừ khi người học tự đóng) thì đọc *Không mở được bảng chia sẻ; tải ảnh về để chia sẻ.* và chuyển focus tới **Tải ảnh**. Trình duyệt không tạo được tệp ảnh thì chỉ có **Tải ảnh**; không vẽ được hình con dê hay logo lên ảnh thì ảnh vẫn có đủ chữ.
 
 ### Xem lại bài `#/m/<id>/h/<lần thi>/review`
@@ -126,6 +127,15 @@ Cùng bố cục vừa khít như trang thi, mỗi lần một câu: *✓ Đúng
 ### Ôn tập `#/m/<id>/study/<chương>` và `…/study/critical`
 
 Thanh tiêu đề gọn (tên ngắn của chương, số câu, **Hiện mọi đáp án** / **Ẩn mọi đáp án**) cùng dải chuyển chương, dính đầu trang; tên đầy đủ của chương ở dưới. Mọi câu theo `id`: số trong bộ, nội dung, hình, đáp án ẩn (không có nút chọn). **Hiện đáp án** cho từng câu; lúc đó mới hiện *⚠ Điểm liệt* nếu có.
+
+### Câu hay sai `#/m/<id>/weak`
+
+Phân tích cá nhân từ **Lịch sử thi**, tính hoàn toàn trong trình duyệt; mỗi câu ghi *lần làm* và *lần sai* gộp từ các lần thi đã lưu (bỏ qua lần thi không còn hợp lệ) và các lần luyện ở trang này.
+
+- **Câu hay sai**: mọi câu từng sai (chọn sai hoặc bỏ trống) ít nhất một lần mà **chưa thuộc**. **Thuộc** khi 2 lần trả lời gần nhất của câu đó (thi hay luyện, theo thời gian) đều đúng; sai lại thì quay về danh sách. Xếp theo số lần sai, rồi tỉ lệ sai, rồi lần sai gần nhất (mới trước). Mỗi câu: *Câu {id}*, *Sai {sai}/{làm} lần*, *⚠ Điểm liệt* nếu là câu điểm liệt, *Lần trước bạn chọn {n}* hoặc *Lần trước bạn bỏ trống*, nội dung nguyên văn và hình (bấm để phóng to). Đáp án là nút bấm: bấm một đáp án để **luyện lại**, đáp án hiện ngay *✓ Đáp án đúng* / *✕ Bạn chọn*, nút khóa lại, lần trả lời được lưu (`lms:<id>:drill`, câu đó, đáp án, thời điểm) và đọc *Đúng* / *Sai, đáp án đúng là {n}*. Câu vừa đủ thuộc ghi *✓ Đã thuộc*; danh sách giữ nguyên tới khi mở lại trang. Đầu trang: *{n} câu* và **Làm lại từ đầu** (xóa lựa chọn đang hiện trên trang, không xóa lần đã lưu).
+- **Sai theo chương**: mỗi chương rồi dòng **Câu điểm liệt**: lần làm, lần sai, tỉ lệ sai (thanh ngang và `%`, chữ đọc được không cần màu), **Ôn tập** tới trang ôn chương đó. Chưa làm câu nào của chương: *—*.
+- Chưa có lần thi nào: *Chưa có bài thi nào. Phân tích câu hay sai có sau bài thi đầu tiên.* kèm link về module. Có lịch sử mà không còn câu nào: *✓ Bạn đã thuộc mọi câu từng sai.* (bảng chương vẫn hiện).
+- Không có ô quảng cáo ở trang này (`config.json` không có ô cho nó).
 
 ## An toàn
 

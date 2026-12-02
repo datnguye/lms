@@ -47,7 +47,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Thẻ hướng dẫn bài | `EX_GUIDE`, `exGuide()` | Thẻ trong khung thi tự động: tên bài, giới hạn thời gian, ba bước cách làm và lỗi hay gặp của bài xe đang làm. |
 | Bước mẫu | `autoScript()` | Một thao tác của lần thi tự động kèm câu giải thích. |
 | Âm thanh máy chấm | `createSound()` (`presentation/sound.js`), phím `M` | Khẩu lệnh, chuông, tiếng tút và còi hú như máy chấm thật. |
-| Giọng đọc thu sẵn, Danh mục tệp khẩu lệnh | `voice/<mục>.mp3` | Tệp giọng người thật cho từng câu: welcome, start, next-2…11, fault-<khóa câu>, pass, fail. |
+| Giọng đọc thu sẵn, Danh mục tệp khẩu lệnh | `voice/<mục>.mp3` | Tệp MP3 cho từng câu (tổng hợp bằng Piper, giọng vi_VN vais1000): welcome, start, next-2…11, fault-<khóa câu>, pass, fail. |
 | Khóa câu | `voice.clips` | Tên một câu lỗi máy đọc; nhiều lỗi có thể dùng chung một khóa câu. |
 | Khẩu lệnh | `simulator.voice` | Câu máy chấm đọc: chào, *Bắt đầu thi.*, *Bài thi tiếp theo, bài thi …*, tên lỗi, kết quả. |
 | Chuông | `chime` | Hai nốt *tính tong*: 5 m sau vạch xuất phát, biển tăng số bài 10. |

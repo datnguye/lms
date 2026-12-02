@@ -23,7 +23,6 @@ export const VIEWS = [
   ['study-critical', 'study-critical', '', ['#reveal-all']],
   ['sim', 'sim', '', []],
   ['sim-focus', 'sim', '', ['[data-ex="4"]']],
-  ['sim-novoice', 'sim-novoice', '', []],
   ['drive-demo', 'drive-demo', '', []],
   ['demo-b4', 'demo-b4', '', []],
   ['demo-hazard', 'demo-hazard', '', []],

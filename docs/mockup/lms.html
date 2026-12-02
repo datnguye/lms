@@ -1198,11 +1198,10 @@ function simView(m) {
         </fieldset>
         <div class="row" style="margin-top:14px"><button class="primary" id="sim-demo">${ICON.play}Xem thi sa hình tự động</button></div><p class="muted" style="font-size:.88rem;margin:6px 0 0">Xe tự thi trọn 11 bài, chỉ rõ từng thao tác và cách làm từng bài.</p>
         <p class="notice" role="note" style="margin-top:12px">${ICON.info}Trang này giúp bạn biết trước bài thi, vạch vàng, cảm biến và cách làm từng bài. Tay lái thì phải luyện trên xe thật: tập ở sân có xe gắn cảm biến (xe chip) như lúc thi.</p>
-        ${S.noViVoice || S.scenario === 'sim-novoice' ? '<p class="quota" role="note">Máy này chưa có giọng đọc tiếng Việt nên khẩu lệnh chỉ hiện bằng chữ. Cài giọng tiếng Việt (macOS: Linh; Windows: An; Android: Google Tiếng Việt; iPhone: Cài đặt › Trợ năng › Nội dung được đọc › Giọng nói › Tiếng Việt) rồi mở lại trang.</p>' : ''}
       </section>
     </div>
     <section class="panel" style="margin-top:16px" aria-labelledby="h-ex"><h2 id="h-ex">Các bài sát hạch</h2>${simRuleBlock(m)}</section>
-    <section class="panel" style="margin-top:16px" aria-labelledby="h-voice"><h2 id="h-voice">Khẩu lệnh máy chấm</h2><p class="muted">Nghe trước các câu và tiếng máy chấm sẽ phát, để ra sân không bỡ ngỡ.</p>
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-voice"><h2 id="h-voice">Khẩu lệnh máy chấm</h2><p class="muted">Nghe trước các câu và tiếng máy chấm sẽ phát, để ra sân không bỡ ngỡ. Giọng đọc tổng hợp bằng Piper (giọng vi_VN vais1000, học từ bộ dữ liệu VAIS-1000, giấy phép CC BY 4.0), không phải giọng máy chấm thật.</p>
       <ol class="voice-list">${voiceClips().map(([id, label, text]) => `<li><button class="play" data-play="${id}" aria-label="Nghe: ${esc(label)}">${ICON.play}</button><span><b>${esc(label)}</b><br><span class="muted">${esc(text)}</span></span></li>`).join('')}</ol></section>
     ${adSlot()}`;
 }
@@ -1367,7 +1366,6 @@ const SCENARIOS = [
   ['study', 'Ôn tập theo chương'],
   ['study-critical', 'Ôn câu điểm liệt'],
   ['sim', 'Sa hình: sân và các bài'],
-  ['sim-novoice', 'Sa hình: máy không có giọng tiếng Việt'],
   ['drive-demo', 'Xem thi tự động: bài 7, ghép dọc'],
   ['demo-b4', 'Xem thi tự động: bài 4'],
   ['demo-hazard', 'Xem thi tự động: tình huống nguy hiểm'],
@@ -1477,7 +1475,7 @@ function scenario(name) {
     'ads-consent': '#/', 'ads-catalog': '#/', 'ads-result': `#/m/${m.id}/result`, privacy: '#/privacy',
     review: `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
   };
-  Object.assign(routes, { sim: `#/m/${m.id}/sim`, 'sim-novoice': `#/m/${m.id}/sim` });
+  Object.assign(routes, { sim: `#/m/${m.id}/sim` });
   Object.keys(SIM_SCENES).forEach((k) => { routes[k] = `#/m/${m.id}/sim/drive`; });
   simScenario(name);
   S.route = routes[name];
@@ -1931,24 +1929,16 @@ function sound(kind) {
   if (kind === 'siren') { const o = tone(700, t, 5, 0.12, 'sawtooth'); for (let i = 0; i < 10; i++) { o.frequency.linearRampToValueAtTime(1300, t + i * 0.5 + 0.25); o.frequency.linearRampToValueAtTime(700, t + i * 0.5 + 0.5); } }
 }
 const beep = () => sound('tut');
-const viVoice = () => ('speechSynthesis' in window ? speechSynthesis.getVoices().find((v) => /^vi([-_]|$)/i.test(v.lang)) ?? null : null);
-function pickVietnamese() { const all = 'speechSynthesis' in window ? speechSynthesis.getVoices() : []; S.noViVoice = all.length > 0 && !viVoice(); }
-if ('speechSynthesis' in window) { pickVietnamese(); speechSynthesis.addEventListener('voiceschanged', pickVietnamese); }
-const VOICE_FILES = new Set(window.LMS_VOICE_FILES ?? []);
 const VOICE_QUEUE = [];
 const voiceBusy = () => VOICE_QUEUE.playing || VOICE_QUEUE.length > 0;
 const voiceRate = () => (S.drive?.autopilot && S.autoSpeed === 2 ? 1.5 : 1.1);
 function playNext() {
   if (VOICE_QUEUE.playing || !VOICE_QUEUE.length) return;
-  const { id, text } = VOICE_QUEUE.shift(); VOICE_QUEUE.playing = true;
+  const { id } = VOICE_QUEUE.shift(); VOICE_QUEUE.playing = true;
   const done = () => { if (VOICE_QUEUE.stop !== stop) return; VOICE_QUEUE.playing = false; VOICE_QUEUE.stop = null; playNext(); };
-  let audio = null; const stop = () => { audio?.pause(); if ('speechSynthesis' in window) speechSynthesis.cancel(); VOICE_QUEUE.stop = null; VOICE_QUEUE.playing = false; }; VOICE_QUEUE.stop = stop;
-  const tts = () => {
-    const v = viVoice(); if (!v) { done(); return; }
-    const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = voiceRate(); u.onend = done; u.onerror = done; speechSynthesis.speak(u);
-  };
-  if (!id || !VOICE_FILES.has(id)) { tts(); return; }
-  audio = new Audio(`voice/${id}.mp3`); audio.playbackRate = voiceRate(); audio.onended = done; audio.onerror = tts; audio.play().catch(tts);
+  const audio = id ? new Audio(`voice/${id}.mp3`) : null; const stop = () => { audio?.pause(); VOICE_QUEUE.stop = null; VOICE_QUEUE.playing = false; }; VOICE_QUEUE.stop = stop;
+  if (!audio) { done(); return; }
+  audio.playbackRate = voiceRate(); audio.onended = done; audio.onerror = done; audio.play().catch(done);
 }
 function say(text, quiet, id) {
   if (!quiet) announce(text);

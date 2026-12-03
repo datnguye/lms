@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { corners, createRoad, roadOutline, crossedLine, filletPath, inRect, nearestIndex, resample, samplePath, tubeGap, wheelGaps, wrapAngle } from '../../../src/web/business/course.js';
+import { filletPath, nearestIndex, resample, roadOutline, samplePath, wrapAngle } from '../../../src/web/business/course.js';
+import { corners, createRoad, crossedLine, inRect, tubeGap, wheelGaps } from '../../car-geometry.mjs';
 
 const COURSE = {
   route: 'M0 0 H100',

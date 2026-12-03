@@ -44,16 +44,26 @@ test('rehearsal questions filter by exercise and gearbox, resolve faults and fil
   assert.equal(manual.options[0].fault, null);
 });
 
-test('options rotate by the seed and the question', () => {
-  assert.deepEqual(optionOrder(0, 0, 3), [0, 1, 2]);
-  assert.deepEqual(optionOrder(1, 0, 3), [1, 2, 0]);
-  assert.deepEqual(optionOrder(1, 1, 2), [0, 1]);
+test('six draws give the six orders of three options and both orders of two', () => {
+  const orders = (count) => new Set(Array.from({ length: 6 }, (_, draw) => optionOrder(draw, count).join('')));
+  assert.deepEqual([...orders(3)].sort(), ['012', '021', '102', '120', '201', '210']);
+  assert.deepEqual([...orders(2)].sort(), ['01', '10']);
+});
+
+test('a new attempt changes the order of every question', () => {
+  for (let from = 0; from < 6; from += 1) {
+    for (const r of [0, 0.4, 0.99]) {
+      const before = startRehearsal(FX12, 0, 2, () => from / 6);
+      const again = startRehearsal(FX12, 0, 2, () => r, before);
+      again.draws.forEach((draw, i) => [2, 3].forEach((count) => assert.notDeepEqual(optionOrder(draw, count), optionOrder(before.draws[i], count))));
+    }
+  }
 });
 
 test('a rehearsal scores picks: a right one costs nothing, a wrong one its points, a đình chỉ one stops it but it goes on', () => {
   const questions = rehearsalQuestions(FX.course, FX12, 1, 'manual');
-  let state = startRehearsal(FX12, 1, 2);
-  assert.deepEqual(state, { no: 1, seed: 2, i: 0, score: 100, picked: null, log: [], stopped: null, done: false });
+  let state = startRehearsal(FX12, 1, 1, () => 0.5);
+  assert.deepEqual(state, { no: 1, draws: [3], i: 0, score: 100, picked: null, log: [], stopped: null, done: false });
   assert.equal(nextQuestion(state, 1), state);
   state = answerRehearsal(state, questions[0], 2);
   assert.equal(state.score, 95);
@@ -66,7 +76,7 @@ test('a rehearsal scores picks: a right one costs nothing, a wrong one its point
   assert.ok(!rehearsalPassed(stopped, FX12));
   const after = answerRehearsal({ ...stopped, picked: null }, questions[0], 2);
   assert.equal(after.stopped.id, 'startTimeout30');
-  const right = answerRehearsal(startRehearsal(FX12, 1, 0), questions[0], 0);
+  const right = answerRehearsal(startRehearsal(FX12, 1, 1, () => 0), questions[0], 0);
   assert.deepEqual([right.score, right.log], [100, []]);
   const done = nextQuestion(right, 1);
   assert.deepEqual([done.done, done.i, done.picked], [true, 0, null]);
@@ -75,7 +85,7 @@ test('a rehearsal scores picks: a right one costs nothing, a wrong one its point
 });
 
 test('the score never goes below zero', () => {
-  const state = answerRehearsal({ ...startRehearsal(FX12, 0, 0), score: 3 }, { no: 2, options: [{ fault: null }, { fault: { points: 5 } }] }, 1);
+  const state = answerRehearsal({ ...startRehearsal(FX12, 0, 1, () => 0), score: 3 }, { no: 2, options: [{ fault: null }, { fault: { points: 5 } }] }, 1);
   assert.equal(state.score, 0);
   assert.ok(!rehearsalPassed(state, FX12));
 });

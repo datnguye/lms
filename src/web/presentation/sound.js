@@ -1,11 +1,12 @@
 import { createVoiceQueue } from '../business/voice-queue.js';
 
 const SIREN_SECONDS = 5;
+const VOICE_RATE = 1.1;
 const PLAY_REFUSED = ['NotAllowedError', 'NotSupportedError', 'AbortError'];
 
-function playFile(clip, done, rate) {
+function playFile(clip, done) {
   const audio = new Audio(clip.url);
-  audio.playbackRate = rate;
+  audio.playbackRate = VOICE_RATE;
   audio.onended = done;
   audio.onerror = done;
   audio.play().catch((error) => {
@@ -19,10 +20,10 @@ function playFile(clip, done, rate) {
  * Âm thanh máy chấm: recorded voice lines (`{ id, text, url }` from `services.sim.voice`) through the voice queue at `rate()`,
  * and chime, tút and siren from Web Audio. A file that is missing or fails is skipped: that line is text only.
  */
-export function createSound({ rate }) {
+export function createSound() {
   let context = null;
   const live = new Set();
-  const queue = createVoiceQueue((clip, done) => playFile(clip, done, rate()));
+  const queue = createVoiceQueue(playFile);
   const tone = (freq, at, length, gain = 0.16, type = 'sine') => {
     const osc = context.createOscillator();
     const amp = context.createGain();
@@ -48,10 +49,6 @@ export function createSound({ rate }) {
       }
     },
   };
-  const unlock = () => {
-    context ??= new AudioContext();
-    if (context.state === 'suspended') context.resume();
-  };
   const stop = () => {
     queue.clear();
     live.forEach((osc) => osc.stop());
@@ -62,11 +59,10 @@ export function createSound({ rate }) {
     say(clip) { queue.say(clip); },
     /** `chime`, `tut` or `siren` (5 s). */
     play(kind) {
-      unlock();
+      context ??= new AudioContext();
+      if (context.state === 'suspended') context.resume();
       TONES[kind](context.currentTime);
     },
-    /** Create or resume the AudioContext inside a click or key press, so browsers that need a gesture (iOS) let it sound. */
-    unlock,
     stop,
   };
 }

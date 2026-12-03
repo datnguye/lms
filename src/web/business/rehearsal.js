@@ -44,12 +44,26 @@ export function rehearsalQuestions(course, rule, no, gearbox) {
   }));
 }
 
-/** A fresh rehearsal of exercise `no` (0: all eleven) starting from the rule set's points; `seed` orders the options. */
-export const startRehearsal = (rule, no, seed) => ({ no, seed, i: 0, score: rule.start, picked: null, log: [], stopped: null, done: false });
+const ORDERS = 6;
 
-/** The option indexes in the order shown for question `i`, rotated by the rehearsal's seed. */
-export function optionOrder(seed, i, count) {
-  return Array.from({ length: count }, (_, k) => (k + seed + i) % count);
+/**
+ * A fresh rehearsal of exercise `no` (0: all eleven) with `count` questions, from the rule set's points. Each question draws the order of its options;
+ * after an earlier attempt `before`, an odd step away from its draw, so two or three options never keep their order.
+ */
+export function startRehearsal(rule, no, count, random, before = null) {
+  const draws = Array.from({ length: count }, (_, i) => (before ? (before.draws[i] + 1 + 2 * Math.floor(random() * (ORDERS / 2))) % ORDERS : Math.floor(random() * ORDERS)));
+  return { no, draws, i: 0, score: rule.start, picked: null, log: [], stopped: null, done: false };
+}
+
+/** The option indexes in the order shown: permutation number `draw` of `count` options. */
+export function optionOrder(draw, count) {
+  const left = Array.from({ length: count }, (_, k) => k);
+  let rest = draw;
+  return Array.from({ length: count }, () => {
+    const at = rest % left.length;
+    rest = Math.floor(rest / left.length);
+    return left.splice(at, 1)[0];
+  });
 }
 
 /** Pick option `index` of `question`: a wrong pick takes its fault's points off (never below 0) or stops the attempt (đình chỉ), and is logged. */

@@ -367,7 +367,7 @@ test('answering and flagging update in place without rebuilding the question', a
     flag: document.getElementById('flag').getAttribute('aria-pressed'),
     flagLabel: document.querySelector('#flag .lbl')?.textContent.trim(),
     flagBox: ['prev', 'flag', 'next'].map((id) => document.getElementById(id).getBoundingClientRect()).map((r) => [r.left, r.right, r.width]),
-    theme: document.getElementById('theme').textContent.trim(),
+    theme: document.querySelectorAll('#theme svg').length,
   }), withImage);
   const [prevBox, flagBox, nextBox] = state.flagBox;
   assert.equal(state.flagLabel, 'Bỏ đánh dấu');
@@ -379,7 +379,7 @@ test('answering and flagging update in place without rebuilding the question', a
   assert.match(state.cell, /answered/);
   assert.match(state.cell, /flagged/);
   assert.equal(state.flag, 'true');
-  assert.match(state.theme, /^[☀☾]$/);
+  assert.equal(state.theme, 1);
   assert.deepEqual(page.errors, []);
 });
 
@@ -677,10 +677,10 @@ test('the exam day lists the order, what to bring with ticks kept, staying calm 
   assert.match(await page.textContent('.crumbs'), /Danh mục › Hạng B › Ngày thi$/);
   assert.equal(await page.locator('.timeline li').count(), 3);
   assert.match(await page.textContent('#h-stop ~ .miss-list'), /Tụt dốc quá 50 cm · bài 3[\s\S]*Lên vỉa hè · mọi nơi trên sân/);
-  await page.check('[data-check="bring-0"]');
+  await page.locator('[data-check]').first().check();
   await page.reload();
   await page.waitForSelector('#h-stop');
-  assert.ok(await page.isChecked('[data-check="bring-0"]'));
+  assert.ok(await page.locator('[data-check]').first().isChecked());
   const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   assert.ok(scrollWidth <= 390, `page ${scrollWidth}px wide`);
   assert.deepEqual(page.errors, []);
@@ -718,5 +718,187 @@ test('a module without sa hình or exam day says so with a way back, and its mod
   await page.waitForSelector('.path-card.off');
   assert.match(await page.textContent('.path-card.off'), /Sa hình[\s\S]*Sắp có/);
   assert.equal(await page.locator('a.guide-card').count(), 0);
+  assert.deepEqual(page.errors, []);
+});
+
+const visit = async (page, hash, selector) => {
+  await page.evaluate((to) => { location.hash = to; }, hash);
+  await page.waitForSelector(selector);
+};
+const answer = async (page, q, wrongly = false) => {
+  await page.click(`[data-pick="${wrongly ? wrong(q) : right(q)}"]`);
+  await page.click('#reh-next');
+};
+const optionKeys = (page) => page.$$eval('[data-pick]', (all) => all.map((b) => b.dataset.pick).join(''));
+
+test('Tự chạy on a fresh lesson moves to step 2 by itself, keeps the focus and says the step', async () => {
+  const page = await freshPage();
+  await visit(page, '#/m/b/sim/3', '#step-play');
+  await page.click('#step-play');
+  await page.waitForFunction(() => /^Bước 2\//.test(document.querySelector('.step-now').textContent));
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'step-play');
+  assert.match(await page.textContent('#live'), /^Bước 2\/6/);
+  await page.click('[data-step="2"]');
+  assert.match(await page.textContent('#live'), /^Bước 3\/6.* · Tút$/);
+  assert.match(await page.textContent('[data-step="2"]'), /tút$/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('the lesson links to the exercises around it, each opening at its top with the focus on the page', async () => {
+  const page = await freshPage({ viewport: { width: 390, height: 700 } });
+  await visit(page, '#/m/b/sim/3', '#step-fig');
+  assert.deepEqual(await page.$$eval('.ex-head a', (all) => all.map((a) => a.getAttribute('href'))), ['#/m/b/sim/2', '#/m/b/sim/4']);
+  await page.click('.ex-foot a[href="#/m/b/sim/4"]');
+  await page.waitForFunction(() => /Bài 4/.test(document.querySelector('h1').textContent));
+  assert.equal(await page.evaluate(() => scrollY), 0);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'main');
+  assert.deepEqual(page.errors, []);
+});
+
+test('with reduced motion the car jumps to the next step; without, it drives there', async () => {
+  for (const [reducedMotion, still] of [['reduce', true], ['no-preference', false]]) {
+    const page = await freshPage({ reducedMotion });
+    await visit(page, '#/m/b/sim/6', '#step-next');
+    const car = () => page.getAttribute('#step-fig .car', 'transform');
+    await page.click('#step-next');
+    const first = await car();
+    await page.waitForTimeout(300);
+    assert.equal(first === await car(), still, reducedMotion);
+  }
+});
+
+test('a page with no exercise or no question says so with a way back and no ad', async () => {
+  const page = await adsPage();
+  await page.click('[data-consent="standard"]');
+  await visit(page, '#/m/b/sim', '#h-course');
+  await page.check('input[name="gearbox"][value="automatic"]');
+  for (const [hash, text] of [['rehearse/10', 'Không có câu diễn tập cho bài này.'], ['rehearse/12', 'Không có câu diễn tập cho bài này.'], ['rehearse/0', 'Không có câu diễn tập cho bài này.'], ['99', 'Không có bài này.']]) {
+    await visit(page, `#/m/b/sim/${hash}`, `.empty:has-text("${text}")`);
+    assert.equal(await page.getAttribute('.empty a.btn', 'href'), '#/m/b/sim');
+    assert.equal(await page.locator('.ad-slot').count(), 0, hash);
+  }
+  await visit(page, '#/m/b/sim/10', '#step-fig');
+  assert.equal(await page.locator('a[href$="/rehearse/10"]').count(), 0);
+  assert.deepEqual(page.errors, []);
+});
+
+for (const [hash, trail] of [
+  ['#/', ['Danh mục']],
+  ['#/privacy', ['#/', 'Quyền riêng tư']],
+  ['#/m/b', ['#/', 'Hạng B']],
+  ['#/m/b/theory', ['#/', '#/m/b', 'Lý thuyết']],
+  ['#/m/b/exam', ['#/', '#/m/b', '#/m/b/theory', 'Thi thử']],
+  ['#/m/b/study/1', ['#/', '#/m/b', '#/m/b/theory', 'Ôn tập']],
+  ['#/m/b/weak', ['#/', '#/m/b', '#/m/b/theory', 'Câu hay sai']],
+  ['#/m/b/h/1', ['#/', '#/m/b', '#/m/b/theory', 'Kết quả']],
+  ['#/m/b/h/1/review', ['#/', '#/m/b', '#/m/b/theory', 'Xem lại bài']],
+  ['#/m/b/sim', ['#/', '#/m/b', 'Sa hình']],
+  ['#/m/b/sim/3', ['#/', '#/m/b', '#/m/b/sim', 'Bài 3']],
+  ['#/m/b/sim/rehearse/3', ['#/', '#/m/b', '#/m/b/sim', 'Diễn tập']],
+  ['#/m/b/day', ['#/', '#/m/b', 'Ngày thi']],
+]) {
+  test(`the breadcrumb of ${hash} links every item but the page being read`, async () => {
+    const page = await freshPage();
+    await page.goto(`${URL}${hash}`);
+    const items = () => page.$$eval('.crumbs > *', (all) => all.map((el) => el.getAttribute('href') ?? (el.getAttribute('aria-current') === 'page' ? el.textContent : 'not current')));
+    await page.waitForFunction((last) => document.querySelector('.crumbs [aria-current="page"]')?.textContent === last, trail.at(-1));
+    assert.deepEqual(await items(), trail);
+  });
+}
+
+test('every action button and button link has an SVG icon', async () => {
+  const bare = (page) => page.$$eval('#theme, main button, main a.btn, dialog[open] button, dialog[open] a.btn', (all) => all
+    .filter((el) => !el.matches('.option, .reh-opt, .step-btn, [data-goto], .study-head .chips .btn, #prev, #next, #flag, #rv-prev, #rv-next, [data-consent], #ads-settings') && !el.querySelector('svg'))
+    .map((el) => el.outerHTML.slice(0, 120)));
+  const page = await freshPage();
+  const exam = await startExam(page);
+  assert.deepEqual(await bare(page), [], 'exam');
+  await page.click('a.exam-back, .brand');
+  assert.deepEqual(await bare(page), [], 'leave dialog');
+  await page.click('#dlg-cancel');
+  await page.click('#submit');
+  assert.deepEqual(await bare(page), [], 'submit dialog');
+  await page.click('#dlg-cancel');
+  await setExam(page, { answers: rightAnswers(exam, exam.ids.slice(0, 5)) });
+  await submit(page);
+  assert.deepEqual(await bare(page), [], 'result');
+  await page.click('#share-result');
+  await page.waitForSelector('#share-download');
+  assert.deepEqual(await bare(page), [], 'share dialog');
+  await page.keyboard.press('Escape');
+  await page.click('a.btn[href$="/review"]');
+  await page.waitForSelector('#rv-next');
+  assert.deepEqual(await bare(page), [], 'review');
+  for (const [hash, selector] of [['#/', '.module-card'], ['#/privacy', '.privacy'], ['#/m/b', '.next-step'], ['#/m/b/theory', '#clear-history'], ['#/m/b/study/1', '#reveal-all'], ['#/m/b/weak', '#drill-reset'], ['#/m/b/sim', '#h-course'], ['#/m/b/sim/3', '#step-fig'], ['#/m/b/sim/rehearse', '#reh-h'], ['#/m/b/day', '#h-stop']]) {
+    await visit(page, hash, selector);
+    assert.deepEqual(await bare(page), [], hash);
+  }
+  await visit(page, '#/m/b/theory', '#clear-history');
+  await page.click('#clear-history');
+  assert.deepEqual(await bare(page), [], 'clear dialog');
+  assert.deepEqual(page.errors, []);
+});
+
+test('a rehearsal keeps its place when left, marks a đình chỉ fault, gives no tút for a wrong pick, and reorders the options on a new attempt', async () => {
+  const context = { reducedMotion: 'reduce' };
+  const page = await freshPage(context);
+  await page.evaluate(() => {
+    window.tones = 0;
+    const create = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function (...args) { window.tones += 1; return create.apply(this, args); };
+  });
+  const questions = COURSE_B.rehearsal.filter((q) => q.no === 3);
+  const stopping = questions[0].options.findIndex((o) => ['rollback', 'slopeTimeout'].includes(o.fault));
+  assert.ok(stopping >= 0, 'the first question of bài 3 has a đình chỉ option');
+  await visit(page, '#/m/b/sim/rehearse/3', '#reh-h');
+  const order = await optionKeys(page);
+  const before = await page.evaluate(() => window.tones);
+  await page.click(`[data-pick="${stopping}"]`);
+  assert.equal(await page.evaluate(() => window.tones), before, 'tút means accepted, never a mistake');
+  assert.match(await page.textContent('#live'), /^Sai\. Máy chấm Đình chỉ: /);
+  assert.match(await page.textContent('.reh-bar'), /Đã bị đình chỉ/);
+  await page.click('#reh-next');
+  await visit(page, '#/m/b/sim/3', '#step-fig');
+  await visit(page, '#/m/b/sim/rehearse/3', '#reh-h');
+  assert.match(await page.textContent('.reh-bar'), /Câu 2\/2[\s\S]*Đã bị đình chỉ/);
+  await answer(page, questions[1]);
+  assert.match(await page.textContent('.result-card'), /Không đạt · 100\/100[\s\S]*lỗi đình chỉ/);
+  await page.click('#reh-again');
+  assert.notEqual(await optionKeys(page), order);
+  assert.deepEqual(page.errors, []);
+});
+
+test('a pass with mistakes says what to review, each once; Xem lỗi chung opens the general faults', async () => {
+  const page = await freshPage();
+  await visit(page, '#/m/b/sim/rehearse', '#reh-h');
+  for (const q of COURSE_B.rehearsal) await answer(page, q, q.no === 0);
+  assert.match(await page.textContent('.result-card'), /✓ Đạt · 90\/100[\s\S]*Đạt, nhưng còn 1 chỗ bị trừ điểm: ôn lại bên dưới\. Sai 1\/17 câu\./);
+  assert.equal(await page.locator('.miss-list li').count(), 1);
+  await page.click('.miss-list a');
+  await page.waitForSelector('.general[open] .fault-table');
+  assert.equal(await page.evaluate(() => document.activeElement.matches('.general summary')), true);
+  assert.deepEqual(page.errors, []);
+});
+
+test('changing the gearbox or the rule set starts the rehearsal again', async () => {
+  const page = await freshPage();
+  await visit(page, '#/m/b/sim/rehearse', '#reh-h');
+  await answer(page, COURSE_B.rehearsal[0]);
+  assert.match(await page.textContent('.reh-bar'), /Câu 2\//);
+  await page.evaluate(() => localStorage.setItem('lms:b:gearbox', '"automatic"'));
+  await visit(page, '#/m/b/sim', '#h-course');
+  await visit(page, '#/m/b/sim/rehearse', '#reh-h');
+  assert.match(await page.textContent('.reh-bar'), /Câu 1\/15/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('the exam day plays the welcome line and keeps a tick with its own item', async () => {
+  const page = await freshPage();
+  await visit(page, '#/m/b/day', '#h-stop');
+  await page.click('[data-play="welcome"]');
+  assert.match(await page.textContent('#live'), /Câu chào khi vào xe: Xe số 17/);
+  await page.locator('[data-check]').first().check();
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('lms:b:sim')).checks), { [MODULE_B.day.bring[0]]: true });
+  assert.match(await page.textContent('#h-order ~ p'), /Thông tư 108\/2026/);
   assert.deepEqual(page.errors, []);
 });

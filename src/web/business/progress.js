@@ -1,3 +1,4 @@
+import { isTable } from './catalog.js';
 import { drawExam, failReason, score, secondsLeft as left, selectableRuleSets } from './exam.js';
 import { weakReport } from './weak.js';
 
@@ -12,7 +13,7 @@ export const ruleById = (module, id) => module.rules.find((rule) => rule.id === 
 const GEARBOXES = ['manual', 'automatic'];
 const RECENT = 5;
 const STEADY = 4;
-const isTable = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const LAST_EXERCISE = 11;
 
 /** An exam or saved attempt still matches the module: its rule set exists and every question id is in the bank. */
 export function isValidAttempt(module, exam) {
@@ -83,8 +84,8 @@ export function createProgress({ storage, now, random }) {
     const saved = storage.get(key(module, 'sim'), {});
     const ok = isTable(saved) ? saved : {};
     return {
-      seen: Array.isArray(ok.seen) ? ok.seen.filter(Number.isInteger) : [],
-      rehearsal: isTable(ok.rehearsal) ? ok.rehearsal : null,
+      seen: Array.isArray(ok.seen) ? [...new Set(ok.seen.filter((no) => Number.isInteger(no) && no >= 1 && no <= LAST_EXERCISE))] : [],
+      rehearsal: Number.isFinite(ok.rehearsal?.score) && typeof ok.rehearsal.pass === 'boolean' ? ok.rehearsal : null,
       checks: isTable(ok.checks) ? ok.checks : {},
     };
   }
@@ -92,6 +93,18 @@ export function createProgress({ storage, now, random }) {
   const saveSim = (module, change) => storage.set(key(module, 'sim'), { ...sim(module), ...change });
 
   function weak(module) { return weakReport(module, history(module).filter((entry) => isValidAttempt(module, entry.exam)), drills(module)); }
+
+  /** How many of the last five attempts passed. */
+  function recent(module) {
+    const last = history(module).slice(0, RECENT);
+    return { passes: last.filter((h) => h.passed).length, total: last.length };
+  }
+
+  /** The exercises not opened yet, in order. */
+  function unseen(module) {
+    const { seen } = sim(module);
+    return (module.course?.exercises ?? []).map((e) => e.no).filter((no) => !seen.includes(no));
+  }
 
   function selectedRule(module) {
     const options = choices(module);
@@ -149,6 +162,8 @@ export function createProgress({ storage, now, random }) {
     weak,
     /** Tiến độ sa hình (`lms:<id>:sim`): exercises seen, the last full rehearsal `{ at, score, pass }`, the ticked exam-day items. */
     sim,
+    recent,
+    unseen,
     see(module, no) {
       const { seen } = sim(module);
       if (!seen.includes(no)) saveSim(module, { seen: [...seen, no] });
@@ -157,20 +172,18 @@ export function createProgress({ storage, now, random }) {
     check(module, item, on) { saveSim(module, { checks: { ...sim(module).checks, [item]: on } }); },
     /**
      * Nên làm tiếp, in this order: resume the running exam; theory when never examined; the weak questions while under 4 of the last 5 attempts
-     * passed; the first sa hình exercise not seen; a full rehearsal until one passes; the exam day.
+     * passed; the first sa hình exercise not seen; a full rehearsal until the last one passed; the exam day, or one more exam.
      */
     nextStep(module) {
       if (running(module)) return { kind: 'resume' };
-      const recent = history(module).slice(0, RECENT);
-      if (!recent.length) return { kind: 'theory' };
-      const passes = recent.filter((h) => h.passed).length;
+      const { passes, total } = recent(module);
+      if (!total) return { kind: 'theory' };
       const misses = weak(module).questions.length;
-      if (passes < STEADY && misses) return { kind: 'weak', passes, recent: recent.length, misses };
-      const state = sim(module);
-      const unseen = module.course?.exercises.map((e) => e.no).find((no) => !state.seen.includes(no));
-      if (module.simulator && unseen) return { kind: 'learn', no: unseen };
-      if (module.simulator && !state.rehearsal?.pass) return { kind: 'rehearse' };
-      return { kind: module.day ? 'day' : 'theory' };
+      if (passes < STEADY && misses) return { kind: 'weak', passes, total, misses };
+      const left = unseen(module);
+      if (left.length) return { kind: 'learn', no: left[0], left: left.length };
+      if (module.simulator && !sim(module).rehearsal?.pass) return { kind: 'rehearse' };
+      return { kind: module.day ? 'day' : 'exam' };
     },
     /** Record one drill answer on the Câu hay sai page; null when the question or choice is not in the bank. */
     practise(module, questionId, choice) {

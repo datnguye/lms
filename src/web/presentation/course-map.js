@@ -11,7 +11,7 @@ const segment = ([x1, y1, x2, y2], colour, width) => `<path d="M${n(x1)} ${n(y1)
 const rect = ([a, b, c, e], attrs) => `<rect x="${n(a)}" y="${n(b)}" width="${n(c - a)}" height="${n(e - b)}" ${attrs}/>`;
 
 /** One sign glyph centred on (x, y): red octagon stop, warning triangle, blue round mandatory, blue square P, red crossbuck, small blue plate. */
-export function signGlyph(x, y, kind) {
+function signGlyph(x, y, kind) {
   if (kind === 'stop') return `<path d="${Array.from({ length: 8 }, (_, i) => { const a = Math.PI / 8 + (i * Math.PI) / 4; return `${i ? 'L' : 'M'}${n(x + Math.cos(a) * 1.3)} ${n(y + Math.sin(a) * 1.3)}`; }).join(' ')}Z" fill="#d8231a" stroke="#fff" stroke-width=".25"/>`;
   if (kind === 'straight') return `<circle cx="${n(x)}" cy="${n(y)}" r="1.3" fill="#1f5fb0" stroke="#fff" stroke-width=".25"/><path d="M${n(x)} ${n(y + 0.8)} v-1.5 m-.6 .6 l.6 -.6 .6 .6" stroke="#fff" stroke-width=".3" fill="none"/>`;
   if (kind === 'parking') return `<rect x="${n(x - 1.2)}" y="${n(y - 1.2)}" width="2.4" height="2.4" fill="#1f5fb0" stroke="#fff" stroke-width=".25"/><text x="${n(x)}" y="${n(y + 0.8)}" font-size="2" font-weight="900" fill="#fff" text-anchor="middle">P</text>`;
@@ -20,8 +20,6 @@ export function signGlyph(x, y, kind) {
   return `<path d="M${n(x)} ${n(y - 1.4)} l1.4 2.5 h-2.8z" fill="#f6c90e" stroke="#d8231a" stroke-width=".35"/>`;
 }
 
-/** The legend's sign kinds, one per glyph shape, with their words. */
-export const SIGN_LEGEND = [['stop', 'Dừng lại'], ['pedestrian', 'cảnh báo'], ['straight', 'hiệu lệnh'], ['parking', 'Nơi đỗ xe'], ['railCross', 'đường sắt']];
 export const hazardGlyph = (x, y) => `<path d="M${n(x)} ${n(y - 1.6)} l1.6 1.6 -1.6 1.6 -1.6 -1.6z" fill="var(--hazard)" stroke="#111" stroke-width=".3"/>`;
 
 function roadsSvg(roads, half) {
@@ -96,7 +94,7 @@ export function courseSvg(course, roads, label) {
     ${course.exercises.map((e) => exerciseSvg(e, e.no === course.order[0])).join('')}${texts}
     ${course.hazards.map(({ at }) => hazardGlyph(at[0], at[1])).join('')}
     ${course.signs.map(({ x, y, kind }) => signGlyph(x, y, kind)).join('')}
-    ${arrowsSvg(roads[0].pts)}
+    <g class="arrows">${arrowsSvg(roads[0].pts)}</g>
   </svg>`;
 }
 

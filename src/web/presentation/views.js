@@ -43,10 +43,10 @@ const FAIL_TEXT = { critical: () => 'Sai câu điểm liệt', score: (h) => `D�
 const PAGE_NAMES = { exam: 'Thi thử', h: 'Kết quả', study: 'Ôn tập', weak: 'Câu hay sai' };
 
 /** Danh mục › {module} › {Lý thuyết | Sa hình | Ngày thi} › {page}: every item but the page being read is a link. */
-export function crumbs(m, [, , page, arg, sub]) {
+function crumbs(m, [top0, , page, arg, sub]) {
   const here = (text) => `<span aria-current="page">${text}</span>`;
-  if (!m) return here('Danh mục');
   const top = '<a href="#/">Danh mục</a> › ';
+  if (!m) return top0 === 'privacy' ? `${top}${here('Quyền riêng tư')}` : here('Danh mục');
   if (!page) return `${top}${here(esc(m.short))}`;
   const hub = `${top}<a href="#/m/${m.id}">${esc(m.short)}</a> › `;
   if (page === 'day') return `${hub}${here('Ngày thi')}`;
@@ -60,7 +60,7 @@ export function header(ctx, m, parts) {
   return `<header class="top">
     <a class="brand" href="#/">${ctx.template('logo')}Ôn thi bằng lái</a>
     <nav class="crumbs" aria-label="Vị trí">${crumbs(m, parts)}</nav>
-    <div class="top-tools"><button id="theme" class="icon-btn" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối">${ctx.ui.theme === 'dark' ? '☀' : '☾'}</button></div>
+    <div class="top-tools"><button id="theme" class="icon-btn" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối">${ctx.ui.theme === 'dark' ? ICON.sun : ICON.moon}</button></div>
   </header>`;
 }
 
@@ -125,7 +125,7 @@ function guideHtml(m, rule) {
 /** A short guide to the sa hình exam, from the simulator rule set in use. */
 function simGuide(rule) {
   return `<div class="guide">
-    <p>Bạn lái <b>${rule.exercises.length} bài liên hoàn</b> trên sân, theo thứ tự trung tâm bố trí, trong <b>${rule.minutes} phút</b>. Xe gắn thiết bị chấm: bắt đầu <b>${rule.start} điểm</b>, mỗi lỗi bị trừ, còn từ <b>${rule.passMark} điểm</b> là đạt. Mắc một lỗi <b>đình chỉ</b> (như tụt dốc quá 50 cm, đi sai hình) là trượt ngay. Phải đạt lý thuyết mới được thi sa hình, đạt sa hình mới được thi đường trường.</p>
+    <p>Bạn lái <b>${rule.exercises.length} bài liên hoàn</b> trên sân, theo thứ tự trung tâm bố trí, trong <b>${rule.minutes} phút</b>. Xe gắn thiết bị chấm: bắt đầu <b>${rule.start} điểm</b>, mỗi lỗi bị trừ, còn từ <b>${rule.passMark} điểm</b> là đạt. Mắc một lỗi <b>đình chỉ</b> là trượt ngay. Phải đạt lý thuyết mới được thi sa hình, đạt sa hình mới được thi đường trường.</p>
     <ul>
       <li><b>Học từng bài trước.</b> Mỗi bài có các bước theo thứ tự, mốc căn và lỗi hay mắc.</li>
       <li><b>Diễn tập tới khi đạt đều.</b> Nghe khẩu lệnh như thi thật, chọn việc phải làm; chọn sai bị trừ điểm như máy chấm.</li>
@@ -149,10 +149,11 @@ function nextStepHtml(ctx, m) {
   const [icon, text, label, href] = {
     resume: [ICON.play, 'Bạn đang có một đề chưa nộp.', 'Làm tiếp đề đang thi', `#/m/${m.id}/exam`],
     theory: [ICON.book, 'Bắt đầu với lý thuyết: ôn một chương rồi thi thử một đề để biết mình đang ở đâu.', 'Vào lý thuyết', `#/m/${m.id}/theory`],
-    weak: [ICON.target, `Lý thuyết: bạn đạt ${step.passes}/${step.recent} đề gần nhất. Luyện lại ${step.misses} câu hay sai trước khi thi tiếp.`, 'Luyện câu hay sai', `#/m/${m.id}/weak`],
-    learn: [ICON.wheel, 'Lý thuyết đã khá vững. Học tiếp sa hình từng bài một.', `Học bài ${step.no}`, `#/m/${m.id}/sim/${step.no}`],
+    weak: [ICON.target, `Lý thuyết: bạn đạt ${step.passes}/${step.total} đề gần nhất. Luyện lại ${step.misses} câu hay sai trước khi thi tiếp.`, 'Luyện câu hay sai', `#/m/${m.id}/weak`],
+    learn: [ICON.wheel, `Lý thuyết đã khá vững. Học tiếp sa hình: còn ${step.left} bài chưa xem.`, `Học bài ${step.no}`, `#/m/${m.id}/sim/${step.no}`],
     rehearse: [ICON.play, 'Bạn đã xem đủ các bài. Diễn tập trọn bài thi sa hình tới khi đạt.', 'Diễn tập sa hình', `#/m/${m.id}/sim/rehearse`],
     day: [ICON.calendar, 'Bạn đã sẵn sàng. Xem lại những việc cần làm trong ngày thi.', 'Chuẩn bị ngày thi', `#/m/${m.id}/day`],
+    exam: [ICON.play, 'Bạn đang vững. Thi thêm một đề để giữ phong độ.', 'Thi đề mới', `#/m/${m.id}/theory`],
   }[step.kind];
   return `<section class="next-step" aria-labelledby="h-next"><span class="next-ico" aria-hidden="true">${ICON.spark}</span><div><h2 id="h-next">Nên làm tiếp</h2><p>${esc(text)}</p></div><a class="btn primary" href="${href}">${icon}${esc(label)}</a></section>`;
 }
@@ -161,8 +162,7 @@ function nextStepHtml(ctx, m) {
 export function hubView(ctx, m) {
   const { progress } = ctx;
   const rule = progress.selectedRule(m);
-  const recent = progress.history(m).slice(0, 5);
-  const passes = recent.filter((h) => h.passed).length;
+  const recent = progress.recent(m);
   const sim = m.simulator ? ctx.sim.rule(m) : null;
   const state = progress.sim(m);
   const total = m.course?.exercises.length ?? 0;
@@ -172,7 +172,7 @@ export function hubView(ctx, m) {
     <div class="grid-2 paths">
       <a class="panel path-card" href="#/m/${m.id}/theory" aria-labelledby="h-p-theory"><span class="path-ico" aria-hidden="true">${ICON.book}</span><h2 id="h-p-theory">Lý thuyết</h2>
         <p class="muted">Đề ${rule.questions} câu · ${rule.minutes} phút · đạt từ ${rule.passMark}/${rule.questions}</p>
-        ${recent.length ? `${meter(passes, recent.length, `Đạt ${passes}/${recent.length} đề gần nhất`)}<p class="path-state">Đạt <b>${passes}/${recent.length}</b> đề gần nhất · ${progress.weak(m).questions.length} câu hay sai</p>` : '<p class="path-state">Chưa thi lần nào</p>'}
+        ${recent.total ? `${meter(recent.passes, recent.total, `Đạt ${recent.passes}/${recent.total} đề gần nhất`)}<p class="path-state">Đạt <b>${recent.passes}/${recent.total}</b> đề gần nhất · ${progress.weak(m).questions.length} câu hay sai</p>` : '<p class="path-state">Chưa thi lần nào</p>'}
         <span class="path-go">Thi thử, câu hay sai, ôn theo chương ${ICON.chev}</span></a>
       ${sim ? `<a class="panel path-card" href="#/m/${m.id}/sim" aria-labelledby="h-p-sim"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2 id="h-p-sim">Sa hình ${betaTag(m)}</h2>
         <p class="muted">${sim.exercises.length} bài liên hoàn · ${sim.minutes} phút · đạt từ ${sim.passMark}/${sim.start}</p>
@@ -182,7 +182,7 @@ export function hubView(ctx, m) {
     <h2 class="section-h">Hướng dẫn</h2>
     <div class="guide-grid">
       <details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.book}</span><span><b>Cách thi lý thuyết ${esc(m.short)}</b><span class="muted">${rule.questions} câu, ${rule.minutes} phút, những điều cần nhớ</span></span>${ICON.down}</summary>${guideHtml(m, rule)}</details>
-      ${sim ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${betaTag(m)}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${simGuide(sim)}</details>` : ''}
+      ${sim ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${betaTag(m)}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${simGuide(sim)}</details>` : ''}
       ${m.day ? `<a class="panel guide-card" href="#/m/${m.id}/day"><span class="path-ico" aria-hidden="true">${ICON.calendar}</span><span><b>Chuẩn bị ngày thi</b><span class="muted">Thứ tự, mang theo gì, giữ bình tĩnh</span></span>${ICON.chev}</a>` : ''}
     </div>
     <details class="panel rules-card"><summary><b>Bộ luật thi</b><span class="muted">${esc(rule.name)} · ${ruleStatus(ctx, m, rule)}</span>${ICON.down}</summary>
@@ -340,7 +340,7 @@ export function reviewView(ctx, m, key) {
   const row = result.rows[at];
   const pos = shown.indexOf(at);
   return `<div class="exam-bar"><h1 class="grow" style="margin:0;font-size:1.2rem">Xem lại bài · ${result.correct}/${exam.ids.length}</h1>
-      <div class="chips"><span class="tag">${result.correct}/${exam.ids.length} đúng</span><button id="only-wrong" aria-pressed="${ui.onlyWrong}" ${result.correct === result.rows.length ? 'disabled' : ''}>Chỉ câu sai (${result.rows.length - result.correct})</button><a class="btn" href="${attemptHref(m, exam)}">${ICON.back}Về kết quả</a></div></div>
+      <div class="chips"><span class="tag">${result.correct}/${exam.ids.length} đúng</span><button id="only-wrong" aria-pressed="${ui.onlyWrong}" ${result.correct === result.rows.length ? 'disabled' : ''}>${ICON.close}Chỉ câu sai (${result.rows.length - result.correct})</button><a class="btn" href="${attemptHref(m, exam)}">${ICON.back}Về kết quả</a></div></div>
     <div class="exam">
       <section class="panel" aria-labelledby="qt-${row.question.id}">
         <div class="q-body" tabindex="0"><div class="row" style="margin-bottom:6px">${row.right ? '<span class="tag ok">✓ Đúng</span>' : '<span class="tag bad">✕ Sai</span>'}${row.chosen ? '' : '<span class="tag">Bỏ trống</span>'}${row.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="tag">Câu ${row.question.id} trong bộ ${m.questions.length}</span></div>

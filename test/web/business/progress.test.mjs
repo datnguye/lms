@@ -183,8 +183,10 @@ test('sa hình progress keeps the exercises seen once each, the last full rehear
   assert.deepEqual(stored(backend, 'sim'), { seen: [3, 1], rehearsal: { at: NOW, score: 85, pass: true }, checks: { 'bring-0': true, 'car-1': false } });
   backend.setItem('lms:m:sim', '[1]');
   assert.deepEqual(progress.sim(MODULE), { seen: [], rehearsal: null, checks: {} });
-  backend.setItem('lms:m:sim', JSON.stringify({ seen: [1, 'x'], rehearsal: 5, checks: [] }));
-  assert.deepEqual(progress.sim(MODULE), { seen: [1], rehearsal: null, checks: {} });
+  for (const rehearsal of [5, { score: '<b>', pass: true }, { score: 90, pass: 'yes' }]) {
+    backend.setItem('lms:m:sim', JSON.stringify({ seen: [1, 'x', 1, 0, 12], rehearsal, checks: [] }));
+    assert.deepEqual(progress.sim(MODULE), { seen: [1], rehearsal: null, checks: {} });
+  }
 });
 
 const passed = (n, of) => Array.from({ length: of }, (_, i) => ({ at: i, startedAt: i, rule: 'old', correct: 3, total: 3, passed: i < n, exam: null }));
@@ -192,18 +194,17 @@ const passed = (n, of) => Array.from({ length: of }, (_, i) => ({ at: i, started
 for (const [name, module, history, sim, running, kind] of [
   ['an exam running', SIM_MODULE, [], null, true, { kind: 'resume' }],
   ['no exam yet', SIM_MODULE, [], null, false, { kind: 'theory' }],
-  ['steady theory, nothing seen', SIM_MODULE, passed(4, 5), null, false, { kind: 'learn', no: 1 }],
-  ['one exercise seen', SIM_MODULE, passed(5, 5), { seen: [1] }, false, { kind: 'learn', no: 2 }],
+  ['steady theory, nothing seen', SIM_MODULE, passed(4, 5), null, false, { kind: 'learn', no: 1, left: 2 }],
+  ['one exercise seen', SIM_MODULE, passed(5, 5), { seen: [1] }, false, { kind: 'learn', no: 2, left: 1 }],
   ['every exercise seen', SIM_MODULE, passed(5, 5), { seen: [2, 1] }, false, { kind: 'rehearse' }],
-  ['a failed rehearsal', SIM_MODULE, passed(5, 5), { seen: [1, 2], rehearsal: { pass: false } }, false, { kind: 'rehearse' }],
-  ['a passed rehearsal', SIM_MODULE, passed(5, 5), { seen: [1, 2], rehearsal: { pass: true } }, false, { kind: 'day' }],
-  ['no sa hình and no exam day', MODULE, passed(5, 5), null, false, { kind: 'theory' }],
+  ['a failed rehearsal', SIM_MODULE, passed(5, 5), { seen: [1, 2], rehearsal: { score: 70, pass: false } }, false, { kind: 'rehearse' }],
+  ['a passed rehearsal', SIM_MODULE, passed(5, 5), { seen: [1, 2], rehearsal: { score: 90, pass: true } }, false, { kind: 'day' }],
+  ['no sa hình and no exam day', MODULE, passed(5, 5), null, false, { kind: 'exam' }],
 ]) {
   test(`Nên làm tiếp: ${name}`, () => {
-    const { progress, backend } = setup({ 'lms:m:history': JSON.stringify(history), ...(sim ? { 'lms:m:sim': JSON.stringify(sim) } : {}) });
+    const { progress } = setup({ 'lms:m:history': JSON.stringify(history), ...(sim ? { 'lms:m:sim': JSON.stringify(sim) } : {}) });
     if (running) progress.start(module);
     assert.deepEqual(progress.nextStep(module), kind);
-    assert.ok(backend);
   });
 }
 
@@ -211,5 +212,5 @@ test('Nên làm tiếp: weak questions while under 4 of the last 5 attempts pass
   const { progress } = setup();
   progress.start(MODULE);
   progress.submit(MODULE);
-  assert.deepEqual(progress.nextStep(SIM_MODULE), { kind: 'weak', passes: 0, recent: 1, misses: 3 });
+  assert.deepEqual(progress.nextStep(SIM_MODULE), { kind: 'weak', passes: 0, total: 1, misses: 3 });
 });

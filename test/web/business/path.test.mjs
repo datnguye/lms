@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { corners, createRoad, crossedLine, inRect, tubeGap, wheelGaps } from '../../../src/web/business/course.js';
 import { buildPath, pathIndex, poseAt } from '../../../src/web/business/path.js';
 import { lesson } from '../../../src/web/business/rehearsal.js';
+import { corners, createRoad, crossedLine, inRect, tubeGap, wheelGaps } from '../../car-geometry.mjs';
 import { fixtureSimModule, realSimModule } from '../../helpers.mjs';
 
 const SIM = realSimModule();

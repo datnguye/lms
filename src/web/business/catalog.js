@@ -177,22 +177,36 @@ export function courseProblems(course) {
   return problems;
 }
 
-const isTable = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+export const isTable = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 const SOUNDS = ['chime', 'tut'];
 const HEARS = ['chime', 'tut', 'siren'];
 const LIGHTS = ['red', 'green'];
 const isRect = (value) => Array.isArray(value) && value.length === 4 && value.every((v) => typeof v === 'number');
-const isTexts = (value) => Array.isArray(value) && value.every((t) => typeof t === 'string');
+const isText = (value) => typeof value === 'string' && value !== '';
+const isTexts = (value) => Array.isArray(value) && value.every(isText);
+const isPairs = (value) => Array.isArray(value) && value.every((p) => isTexts(p) && p.length === 2);
+const isPoint = (value) => Array.isArray(value) && value.length === 2 && value.every(Number.isFinite);
+const optionalText = (value) => value === undefined || isText(value);
 
-function lessonProblems(e, clips) {
+/** A position on the sample path: a point, a fraction of a segment less some poses, or its end. */
+function isPosition(at, { segments }) {
+  if (at === 'end' || isPoint(at)) return true;
+  const { segment, frac = 0, back = 0 } = at ?? {};
+  return Boolean(segments[segment]) && frac >= 0 && frac <= 1 && Number.isInteger(back) && back >= 0;
+}
+
+function lessonProblems(e, clips, path) {
   const where = `sân, bài ${e.no}`;
   const problems = isRect(e.view) ? [] : [`${where}: view phải là [x, y, rộng, cao]`];
   const { goal, steps, look, traps } = e.lesson ?? {};
-  if (!goal || !Array.isArray(steps) || !steps.length || !isTexts(look) || !Array.isArray(traps)) return [...problems, `${where}: lesson cần goal, steps (ít nhất một bước), look và traps là danh sách`];
+  if (!isText(goal) || !Array.isArray(steps) || !steps.length || !isTexts(look) || !isPairs(traps)) return [...problems, `${where}: lesson cần goal, steps (ít nhất một bước), look là danh sách chữ và traps là danh sách cặp chữ`];
+  if (steps.every((step) => step.manual)) problems.push(`${where}: không có bước nào với số tự động`);
   steps.forEach((step, i) => {
     const at = `${where}, bước ${i + 1}`;
-    if (!step.text || step.at === undefined) problems.push(`${at}: cần text và at`);
+    if (!isText(step.text) || !isPosition(step.at, path)) problems.push(`${at}: cần text và at (một vị trí trên đường đi mẫu)`);
+    if (!optionalText(step.auto)) problems.push(`${at}: auto phải là chữ`);
+    if (step.mark !== undefined && !isPoint(step.mark)) problems.push(`${at}: mark phải là một điểm`);
     if (step.sound !== undefined && !SOUNDS.includes(step.sound)) problems.push(`${at}: sound phải là chime hoặc tut`);
     if (step.say !== undefined && !clips.includes(step.say)) problems.push(`${at}: say ${step.say} không phải một câu của voice`);
     if (step.light !== undefined && !LIGHTS.includes(step.light)) problems.push(`${at}: light phải là red hoặc green`);
@@ -200,14 +214,16 @@ function lessonProblems(e, clips) {
   return problems;
 }
 
-function rehearsalProblems(q, i, rules, clips) {
+function rehearsalProblems(q, i, rules, clips, path) {
   const where = `câu diễn tập ${i + 1}`;
-  const problems = Number.isInteger(q.no) && q.no >= 0 && q.no <= 11 && q.scene && q.why ? [] : [`${where}: cần no từ 0 tới 11, scene và why`];
+  const problems = Number.isInteger(q.no) && q.no >= 0 && q.no <= 11 && isText(q.scene) && isText(q.why) ? [] : [`${where}: cần no từ 0 tới 11, scene và why`];
+  if (!isPosition(q.at, path)) problems.push(`${where}: at không phải một vị trí trên đường đi mẫu`);
+  if (!optionalText(q.whyAuto)) problems.push(`${where}: whyAuto phải là chữ`);
   if (q.hear !== null && !HEARS.includes(q.hear) && !clips.includes(q.hear)) problems.push(`${where}: hear ${q.hear} không phải một câu của voice hay chime, tut, siren`);
   if (!Array.isArray(q.options) || q.options.length < 2 || q.options.length > 3) return [...problems, `${where}: cần 2 hoặc 3 lựa chọn`];
   if (q.options.filter((o) => o.fault === null).length !== 1) problems.push(`${where}: cần đúng một lựa chọn fault null`);
   for (const option of q.options) {
-    if (!option.text) problems.push(`${where}: lựa chọn thiếu text`);
+    if (!isText(option.text) || !optionalText(option.auto)) problems.push(`${where}: lựa chọn thiếu text, hay auto không phải là chữ`);
     const missing = option.fault ? rules.filter((rule) => ![...(rule.exercises.find((e) => e.no === q.no)?.faults ?? []), ...rule.general].some((f) => f.id === option.fault)) : [];
     if (missing.length) problems.push(`${where}: lỗi ${option.fault} không có ở bài ${q.no} hay lỗi chung của ${missing.map((r) => r.id).join(', ')}`);
   }
@@ -229,16 +245,15 @@ function shapeProblems(simulator, course) {
 function lessonsProblems(simulator, course) {
   const clips = voiceCatalogue(simulator, course.car).map((c) => c.id);
   return [
-    ...course.exercises.flatMap((e) => lessonProblems(e, clips)),
-    ...course.rehearsal.flatMap((q, i) => rehearsalProblems(q, i, simulator.rules, clips)),
+    ...course.exercises.flatMap((e) => lessonProblems(e, clips, course.path)),
+    ...course.rehearsal.flatMap((q, i) => rehearsalProblems(q, i, simulator.rules, clips, course.path)),
     ...NOS.filter((n) => !course.rehearsal.some((q) => q.no === n)).map((no) => `sân: bài ${no} chưa có câu diễn tập nào`),
   ];
 }
 
 function dayProblems(day) {
   if (day === undefined || day === null) return [];
-  const pairs = (value) => Array.isArray(value) && value.every((p) => Array.isArray(p) && p.length === 2 && p.every((t) => typeof t === 'string'));
-  return isTable(day) && pairs(day.order) && isTexts(day.bring) && isTexts(day.car) && pairs(day.calm) ? [] : ['ngày thi: day cần order và calm là các cặp chữ, bring và car là danh sách chữ'];
+  return isText(day.note) && isPairs(day.order) && isTexts(day.bring) && isTexts(day.car) && isPairs(day.calm) ? [] : ['ngày thi: day cần note là chữ, order và calm là các cặp chữ, bring và car là danh sách chữ'];
 }
 
 function simulatorProblems(module, course) {

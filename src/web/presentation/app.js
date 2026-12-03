@@ -2,18 +2,18 @@ import { adSlot, isNarrower, showConsentBar } from '../business/consent.js';
 import { score } from '../business/exam.js';
 import { ruleById } from '../business/progress.js';
 import { createServices } from '../business/services.js';
-import { mmss } from './format.js';
+import { ICON, esc, mmss } from './format.js';
 import { sharePicture, shareSummary } from './share.js';
-import { answerRehearsal, nextQuestion, rehearsalPassed, startRehearsal } from '../business/rehearsal.js';
+import { answerRehearsal, nextQuestion, rehearsalPassed } from '../business/rehearsal.js';
 import { poseTransform } from './course-map.js';
-import { TONES, clipLabel, dayView, exerciseView, rehearsalView, simView } from './sim-page.js';
+import { TONES, clipLabel, dayView, exerciseView, heardText, pointsText, rehearsalView, simView } from './sim-page.js';
 import { createSound } from './sound.js';
 import { HISTORY_PAGE, catalogView, clearDialog, consentBar, examView, flagLabel, header, hubView, leaveDialog, navGrid, privacyView, resultView, reviewIndexes, reviewView, rulePick, siteFooter, studyQuestions, studyView, submitDialog, theoryView, weakView, zoomDialog } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent, sim } = services;
-const sound = createSound({ rate: () => 1.1 });
-const ui = { card: null, cardPlay: false, reh: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {}, historyShown: HISTORY_PAGE };
+const sound = createSound();
+const ui = { card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {}, historyShown: HISTORY_PAGE };
 const ctx = { ui, progress, sim, imageUrl: services.imageUrl, catalog: { base: '', modules: [], refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
 const $ = (id) => document.getElementById(id);
@@ -91,27 +91,38 @@ function chooseAds(choice) {
   announce(choice === 'none' ? 'Đã tắt quảng cáo' : 'Đã lưu lựa chọn quảng cáo');
 }
 
-/** The rehearsal for exercise `no` (0: all), kept while the learner stays on it; a new one with a fresh option order otherwise. */
-function rehearsal(m, no) {
-  if (ui.reh?.no !== no) ui.reh = startRehearsal(sim.rule(m), no, Math.floor(Math.random() * 3));
-  return { state: ui.reh, questions: sim.rehearsal(m, no) };
+/**
+ * The rehearsal of the current route: its questions and where the learner is in it, kept while the page stays open.
+ * It starts again under another rule set or gearbox; `state` is null when there is nothing to ask.
+ */
+function rehearsal(m) {
+  const sub = route()[4];
+  const no = sub ? Number(sub) || -1 : 0;
+  const questions = sim.rehearsal(m, no);
+  const key = `${m.id} ${no}`;
+  const basis = `${sim.rule(m).id} ${sim.gearbox(m)}`;
+  const keep = (state) => ui.rehearsals.set(key, { basis, state });
+  if (questions.length && ui.rehearsals.get(key)?.basis !== basis) keep(sim.rehearse(m, no));
+  return { no, questions, keep, state: questions.length ? ui.rehearsals.get(key).state : null };
 }
 
-function simPage(m, arg, sub) {
+const hasExercise = (m, no) => m.course.exercises.some((e) => e.no === no);
+
+function simPage(m, arg) {
   if (!arg) return simView(ctx, m, rulePick(ctx, m));
   if (arg === 'rehearse') {
-    const { state, questions } = rehearsal(m, Number(sub) || 0);
+    const { state, questions } = rehearsal(m);
     return rehearsalView(ctx, m, questions, state);
   }
   const no = Number(arg);
-  if (m.course.exercises.some((e) => e.no === no)) progress.see(m, no);
+  if (hasExercise(m, no)) progress.see(m, no);
   return exerciseView(ctx, m, no);
 }
 
 function render() {
   document.documentElement.dataset.theme = ui.theme;
   const parts = route();
-  const [top, id, page, arg, sub] = parts;
+  const [top, id, page, arg] = parts;
   const m = top === 'm' ? mod(id) : null;
   let body;
   if (top === 'privacy') body = privacyView(ctx);
@@ -120,13 +131,13 @@ function render() {
   else if (page === 'exam') body = examView(ctx, m);
   else if (page === 'h') body = (onReview() ? reviewView : resultView)(ctx, m, arg);
   else if (page === 'study') body = studyView(ctx, m, arg);
-  else if (page === 'sim') body = !m.simulator ? `<div class="empty">Module này chưa có sa hình. <a href="#/m/${m.id}">Về ${m.short}</a></div>` : simPage(m, arg, sub);
+  else if (page === 'sim') body = !m.simulator ? `<div class="empty">Module này chưa có sa hình. <a href="#/m/${m.id}">Về ${esc(m.short)}</a></div>` : simPage(m, arg);
   else if (page === 'weak') { ui.weakIds ??= progress.weak(m).questions.map((row) => row.question.id); body = weakView(ctx, m); }
   else if (page === 'theory') body = theoryView(ctx, m);
   else if (page === 'day') body = dayView(ctx, m);
   else body = hubView(ctx, m);
   const fitted = m && ((page === 'exam' && progress.running(m)) || (onReview() && progress.attempt(m, arg)));
-  const empty = top === 'm' && (!m || (page === 'study' && !studyQuestions(m, arg).length) || (page === 'sim' && !m.simulator) || (page === 'day' && !m.day));
+  const empty = top === 'm' && (!m || (page === 'study' && !studyQuestions(m, arg).length) || (page === 'sim' && (!m.simulator || (arg && arg !== 'rehearse' && !hasExercise(m, Number(arg))))) || (page === 'day' && !m.day));
   const kind = empty ? 'empty' : pageOf();
   const bar = showConsentBar(kind, ctx.catalog.ads, consent.choice(), ui.adSettings) ? consentBar() : '';
   $('app').innerHTML = `${header(ctx, m, parts)}<main id="main" tabindex="-1" class="${fitted ? 'exam-page' : ''}">${bar}${body}</main>`;
@@ -154,7 +165,7 @@ function markHidden(body) {
   const bottom = body.getBoundingClientRect().bottom - (more.hidden ? 0 : more.offsetHeight + 8);
   const hidden = [...body.querySelectorAll('.option')].map((option, i) => [option, i + 1]).filter(([option]) => option.getBoundingClientRect().bottom > bottom + 1).map(([, n]) => n);
   more.hidden = !hidden.length;
-  more.textContent = `↓ Còn đáp án ${hidden.join(', ')} bên dưới`;
+  more.innerHTML = `${ICON.down}Còn đáp án ${hidden.join(', ')} bên dưới`;
 }
 
 function onRendered() {
@@ -202,64 +213,73 @@ function goStep(m, no, to, focus) {
   const at = Math.max(0, Math.min(steps.length - 1, to));
   if (at === steps.length - 1) stopPlay();
   ui.card = { no, step: at };
+  const held = document.activeElement.id;
   render();
   moveCar(m, sim.at(m, steps[from].at), sim.at(m, steps[at].at));
   const step = steps[at];
-  if (step.sound) sound.play(step.sound);
-  if (step.say) playClip(m, step.say);
-  if (focus) document.querySelector(focus)?.focus();
+  const heard = [step.sound, step.say].filter(Boolean);
+  heard.forEach((id) => playSound(m, id));
+  announce([`Bước ${at + 1}/${steps.length}`, step.text, ...heard.map((id) => heardText(ctx, m, id))].join(' · '));
+  (focus ? document.querySelector(focus) : $(held))?.focus();
 }
 
 function autoStep(m, no) {
   clearTimeout(playTimer);
   if (!ui.cardPlay) return;
   playTimer = setTimeout(() => {
-    goStep(m, no, ui.card.step + 1);
+    goStep(m, no, (ui.card?.step ?? 0) + 1);
     autoStep(m, no);
   }, STEP_EVERY);
 }
 
+/** Play the sound a new question opens with, and say it with the scene. */
 function playHear(m) {
-  const { state, questions } = rehearsal(m, Number(route()[4]) || 0);
-  const hear = !state.done && state.picked === null && questions[state.i].hear;
-  if (hear) playClip(m, hear);
+  const { state, questions } = rehearsal(m);
+  if (!state || state.done || state.picked !== null) return;
+  const { hear, scene } = questions[state.i];
+  if (hear) playSound(m, hear);
+  announce([...(hear ? [heardText(ctx, m, hear)] : []), scene].join(' · '));
 }
 
 function pickOption(m, index) {
-  const { state, questions } = rehearsal(m, Number(route()[4]) || 0);
-  const q = questions[state.i];
-  ui.reh = answerRehearsal(state, q, index);
+  const { state, questions, keep } = rehearsal(m);
+  const question = questions[state.i];
+  const { fault } = question.options[index];
+  keep(answerRehearsal(state, question, index));
   render();
-  const { fault } = q.options[index];
-  if (fault) {
-    sound.play('tut');
-    const clip = m.simulator.voice.faults[fault.id];
-    if (clip) playClip(m, `fault-${clip}`);
-  }
-  $('reh-next')?.focus();
-  announce(fault ? `Sai. Máy chấm ${fault.points === null ? 'đình chỉ' : `trừ ${fault.points} điểm`}: ${fault.text}` : 'Đúng');
+  const clip = fault && m.simulator.voice.faults[fault.id];
+  if (clip) playSound(m, `fault-${clip}`);
+  $('reh-next').focus();
+  announce(fault ? `Sai. Máy chấm ${pointsText(fault)}: ${fault.text}` : 'Đúng');
 }
 
 function nextRehearsal(m) {
-  const { state, questions } = rehearsal(m, Number(route()[4]) || 0);
-  ui.reh = nextQuestion(state, questions.length);
-  if (ui.reh.done) {
-    const pass = rehearsalPassed(ui.reh, sim.rule(m));
-    if (!ui.reh.no) progress.rehearsed(m, ui.reh.score, pass);
+  const { no, state, questions, keep } = rehearsal(m);
+  const next = nextQuestion(state, questions.length);
+  keep(next);
+  if (next.done) {
+    const pass = rehearsalPassed(next, sim.rule(m));
+    if (!no) progress.rehearsed(m, next.score, pass);
     playClip(m, pass ? 'pass' : 'fail');
   } else playHear(m);
   render();
-  $(ui.reh.done ? 'h-rr' : 'reh-h')?.focus();
+  $(next.done ? 'h-rr' : 'reh-h').focus();
 }
 
-function playClip(m, id) {
-  const tone = TONES.find((t) => t.id === id);
+/** Play a tone or a recorded line, cutting what is playing; returns its name and words. */
+function playSound(m, id) {
   sound.stop();
-  if (tone) { sound.play(id); announce(tone.label); return; }
+  const tone = TONES.find((t) => t.id === id);
+  if (tone) {
+    sound.play(id);
+    return tone.label;
+  }
   const clip = sim.voice(ctx.catalog.base, m).find((c) => c.id === id);
   sound.say(clip);
-  announce(`${clipLabel(clip)}: ${clip.text}`);
+  return `${clipLabel(clip)}: ${clip.text}`;
 }
+
+const playClip = (m, id) => announce(playSound(m, id));
 
 function showMoreHistory(m) {
   const from = ui.historyShown;
@@ -395,7 +415,7 @@ function onClick(event) {
   if (zoom) { const image = zoom.querySelector('img'); openDialog(zoomDialog(image.currentSrc || image.src, image.alt), 'dlg-close', 'zoom'); return; }
   const t = event.target.closest('button, a');
   if (!t) return;
-  sound.unlock();
+  if (t.tagName === 'A') ui.followed = t.getAttribute('href')?.startsWith('#') ? t.dataset.open ?? '' : null;
   if (t.tagName === 'A' && runningHere() && t.getAttribute('href')?.startsWith('#') && !t.closest('dialog')) {
     event.preventDefault();
     openDialog(leaveDialog(t.getAttribute('href')));
@@ -406,9 +426,9 @@ function onClick(event) {
   if (t.dataset.consent) { chooseAds(t.dataset.consent); return; }
   if (t.id === 'ads-settings') { ui.adSettings = true; render(); document.querySelector('[data-consent]')?.focus(); return; }
   if (t.dataset.play) { playClip(m, t.dataset.play); return; }
-  if (t.dataset.pick && ui.reh) { pickOption(m, Number(t.dataset.pick)); return; }
+  if (t.dataset.pick) { pickOption(m, Number(t.dataset.pick)); return; }
   if (t.id === 'reh-next') { nextRehearsal(m); return; }
-  if (t.id === 'reh-again') { ui.reh = null; render(); playHear(m); $('reh-h')?.focus(); return; }
+  if (t.id === 'reh-again') { const { keep, no, state } = rehearsal(m); keep(sim.rehearse(m, no, state)); render(); playHear(m); $('reh-h').focus(); return; }
   if (t.id === 'step-next' || t.id === 'step-prev' || t.dataset.step) {
     const no = Number(route()[3]);
     const to = t.dataset.step ? Number(t.dataset.step) : (ui.card?.step ?? 0) + (t.id === 'step-next' ? 1 : -1);
@@ -428,7 +448,7 @@ function onClick(event) {
     return;
   }
   if (t.dataset.review) ui.reviewAt = Number(t.dataset.review);
-  if (t.id === 'dlg-leave') { $('dlg').close(); location.hash = t.dataset.href; }
+  if (t.id === 'dlg-leave') { $('dlg').close(); ui.followed = ''; location.hash = t.dataset.href; }
   else if (t.id === 'dlg-cancel' || t.id === 'dlg-close') $('dlg').close();
   else if (t.id === 'theme') { ui.theme = progress.theme(ui.theme === 'dark' ? 'light' : 'dark'); render(); $('theme').focus(); }
   else if (t.id === 'start-exam') startExam(m);
@@ -461,7 +481,6 @@ function onChange(event) {
     progress.check(m, event.target.dataset.check, event.target.checked);
   } else if (event.target.name === 'gearbox') {
     sim.gearbox(m, event.target.value);
-    ui.reh = null;
     render();
     document.querySelector(`input[name="gearbox"][value="${event.target.value}"]`).focus();
     announce(`Hộp số: ${event.target.value === 'automatic' ? 'Số tự động' : 'Số sàn'}`);
@@ -500,8 +519,16 @@ document.addEventListener('click', onClick);
 document.addEventListener('change', onChange);
 document.addEventListener('keydown', onKey);
 window.addEventListener('hashchange', () => {
+  const { followed } = ui;
+  ui.followed = null;
   leavePage();
   render();
+  if (followed !== null) scrollTo(0, 0);
+  const details = followed && $(followed);
+  if (details) {
+    details.open = true;
+    details.querySelector('summary').focus();
+  } else $('main').focus({ preventScroll: true });
   if (pageOf() === 'rehearse') playHear(currentModule());
 });
 window.addEventListener('resize', fitQuestion);

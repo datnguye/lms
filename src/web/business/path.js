@@ -17,7 +17,7 @@ export function buildPath(course) {
     marks.push(poses.length);
     for (const piece of pieces) {
       if (piece.traj) {
-        poses.push(...trajectories[piece.traj].map(([x, y, h, steer]) => ({ x, y, h, steer, dir, seg, fixed: true })));
+        poses.push(...trajectories[piece.traj].map(([x, y, h]) => ({ x, y, h, dir, seg, fixed: true })));
         continue;
       }
       const pts = piece.route

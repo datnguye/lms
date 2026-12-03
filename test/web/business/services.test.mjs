@@ -53,6 +53,8 @@ test('sim gives lessons, rehearsal questions and poses for the chosen gearbox an
   s.sim.gearbox(SIM, 'automatic');
   assert.equal(s.sim.lesson(SIM, 1).steps.length, 3);
   assert.equal(s.sim.rehearsal(SIM, 1)[0].options[0].text, 'Nhả phanh');
+  assert.equal(s.sim.rehearse(SIM, 0).draws.length, 11);
+  assert.equal(s.sim.rehearse(SIM, 1, { draws: [2] }).draws[0], 3);
   assert.equal(s.sim.at(SIM, 'end'), s.sim.at(SIM, [12, 112]));
   const pose = s.sim.pose(SIM, s.sim.at(SIM, [22, 118]));
   assert.ok(Math.abs(pose.x - 22) < 0.3 && Math.abs(pose.y - 118) < 0.01);

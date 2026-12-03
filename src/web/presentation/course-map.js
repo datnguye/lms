@@ -76,7 +76,7 @@ function exerciseSvg(e, first) {
   const white = [...(lines.stop ?? []), lines.finish, lines.exit].filter(Boolean).map((l) => segment(l, 'var(--paint)', 0.2)).join('');
   const tracks = (lines.track ?? []).map((l) => segment(l, 'var(--paint)', 0.08)).join('');
   const crosswalk = (e.crosswalk ?? []).map((r) => rect(r, 'fill="var(--paint)"')).join('');
-  const lights = (e.lights ?? []).map(({ at }) => `<circle cx="${n(at[0])}" cy="${n(at[1])}" r=".7" fill="var(--light-red)"/>`).join('');
+  const lights = (e.lights ?? []).map(({ at }) => `<circle class="light" cx="${n(at[0])}" cy="${n(at[1])}" r=".7" fill="var(--light-red)" stroke="#111" stroke-width=".15"/>`).join('');
   const rails = e.rails ? `${rect(e.deck, 'fill="var(--rail-bed)"')}${e.rails.map((l) => segment(l, 'var(--rail)', 0.12)).join('')}` : '';
   return `${e.slope ? slopeSvg(e.slope) : ''}${start}${white}${tracks}${crosswalk}${lights}${rails}`;
 }
@@ -98,4 +98,26 @@ export function courseSvg(course, roads, label) {
     ${course.signs.map(({ x, y, kind }) => signGlyph(x, y, kind)).join('')}
     ${arrowsSvg(roads[0].pts)}
   </svg>`;
+}
+
+/** Where the car glyph sits: its centre and heading (radians) as an SVG transform. */
+export const poseTransform = ({ x, y, h }) => `translate(${n(x)} ${n(y)}) rotate(${n((h * 180) / Math.PI)})`;
+
+/** The exam car from above, nose along +x: body, glass, four tyres; `.car` is moved by its transform. */
+export function carGlyph(car, pose) {
+  const [l, w, a, t] = [car.length / 2, car.width / 2, car.wheelbase / 2, car.track / 2];
+  const tyres = [[a, -t], [a, t], [-a, -t], [-a, t]].map(([x, y]) => `<rect x="${n(x - 0.33)}" y="${n(y - 0.12)}" width=".66" height=".24" rx=".08" fill="var(--tyre)"/>`).join('');
+  return `<g class="car" transform="${poseTransform(pose)}"><rect x="${n(-l)}" y="${n(-w)}" width="${n(2 * l)}" height="${n(2 * w)}" rx=".45" fill="var(--car)"/><rect x=".55" y="${n(-w + 0.15)}" width=".9" height="${n(2 * w - 0.3)}" rx=".2" fill="var(--glass)"/><rect x="-1.75" y="${n(-w + 0.15)}" width=".7" height="${n(2 * w - 0.3)}" rx=".2" fill="var(--glass)"/>${tyres}<path d="M${n(l - 0.3)} -.5 ${n(l)} 0 ${n(l - 0.3)} .5" fill="none" stroke="var(--paint)" stroke-width=".12"/></g>`;
+}
+
+/** Mốc căn: a yellow ring on the figure (it pulses unless the learner reduces motion). */
+export const markRing = ([x, y]) => `<g class="mark-ring" aria-hidden="true"><circle cx="${n(x)}" cy="${n(y)}" r="1.6" fill="none" stroke="#f0c419" stroke-width=".35"/><circle cx="${n(x)}" cy="${n(y)}" r=".35" fill="#f0c419"/></g>`;
+
+/** The course drawing cropped to `view` [x, y, width, height], with the lights green when asked and `overlay` (car, ring) drawn on top. */
+export function figureSvg(svg, [x, y, w, h], { label, light, overlay }) {
+  return svg
+    .replace(/viewBox="[^"]*"/, `viewBox="${n(x)} ${n(y)} ${n(w)} ${n(h)}"`)
+    .replace('class="course"', `class="course fig${light === 'green' ? ' lights-green' : ''}"`)
+    .replace(/aria-label="[^"]*"/, `aria-label="${esc(label)}"`)
+    .replace(/<\/svg>\s*$/, `${overlay}</svg>`);
 }

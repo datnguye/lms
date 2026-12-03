@@ -116,7 +116,7 @@ export function samplePath(d, step, straights = true) {
   return out.filter((p, i) => !i || dist(out[i - 1], p) > 0.01);
 }
 
-/** Round every corner sharper than ~30° with a curve of radius `r`, as the autopilot drives it. */
+/** Round every corner sharper than ~30° with a curve of radius `r`, as the sample path drives it. */
 export function filletPath(raw, r) {
   const out = [raw[0]];
   for (let i = 1; i < raw.length - 1; i += 1) {
@@ -270,65 +270,4 @@ export function tubeGap(course, pose) {
 export function crossedLine(a, b, [x1, y1, x2, y2]) {
   const d = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
   return d(a, b, [x1, y1]) * d(a, b, [x2, y2]) <= 0 && d([x1, y1], [x2, y2], a) * d([x1, y1], [x2, y2], b) < 0;
-}
-
-/** Ground height in metres: up the slope at `grade`, flat on top, then down; zero off the slope. */
-export function heightAt(course, x, y) {
-  const slope = course.exercises.find((e) => e.slope)?.slope;
-  if (!slope) return 0;
-  const { foot: [fx, fy], dir: [dx, dy], up, top, down, grade, width } = slope;
-  const s = (x - fx) * dx + (y - fy) * dy;
-  const lateral = Math.abs((y - fy) * dx - (x - fx) * dy);
-  if (lateral > width / 2 || s < 0 || s > up + top + down) return 0;
-  return Math.min(s, up, up + top + down - s) * grade;
-}
-
-/** The traffic light colour `t` seconds into the course's light cycle `[[colour, seconds], …]`. */
-export function lightPhase(course, t) {
-  const { cycle } = course.exercises.find((e) => e.cycle);
-  let left = t % cycle.reduce((sum, [, seconds]) => sum + seconds, 0);
-  for (const [colour, seconds] of cycle.slice(0, -1)) {
-    if (left < seconds) return colour;
-    left -= seconds;
-  }
-  return cycle.at(-1)[0];
-}
-
-const TRACK_AHEAD = 7;
-const TRACK_STEP = 0.2;
-
-/** Where the four wheels (front left, front right, rear left, rear right) go over the next 7 m at a fixed steer, backwards when `reverse`. */
-export function wheelPaths(car, { x, y, h }, steer, reverse) {
-  const half = car.wheelbase / 2;
-  const track = car.track / 2;
-  const ds = reverse ? -TRACK_STEP : TRACK_STEP;
-  const axles = [];
-  let [rx, ry, a] = [x - Math.cos(h) * half, y - Math.sin(h) * half, h];
-  for (let s = 0; s <= TRACK_AHEAD + 1e-9; s += TRACK_STEP) {
-    axles.push([rx, ry, a]);
-    rx += Math.cos(a) * ds;
-    ry += Math.sin(a) * ds;
-    a += (ds / car.wheelbase) * Math.tan(steer);
-  }
-  return [[car.wheelbase, -track], [car.wheelbase, track], [0, -track], [0, track]].map(([lx, ly]) => axles.map(([px, py, ha]) => [px + Math.cos(ha) * lx - Math.sin(ha) * ly, py + Math.sin(ha) * lx + Math.cos(ha) * ly]));
-}
-
-const STOP_AHEAD = 15;
-const FACING = 0.7;
-
-/** Metres from the front bumper to the nearest stop line the car is heading into within 15 m, or null. */
-export function stopGap(course, pose) {
-  const [fx, fy] = corners(course.car, pose).front;
-  const heading = [Math.cos(pose.h), Math.sin(pose.h)];
-  const gaps = course.exercises.flatMap((e) => e.lines.stop ?? []).flatMap(([x1, y1, x2, y2]) => {
-    const [dx, dy] = [x2 - x1, y2 - y1];
-    const length = Math.hypot(dx, dy);
-    const normal = [-dy / length, dx / length];
-    const facing = heading[0] * normal[0] + heading[1] * normal[1];
-    if (Math.abs(facing) < FACING) return [];
-    const ahead = ((x1 - fx) * normal[0] + (y1 - fy) * normal[1]) / facing;
-    const along = ((fx + heading[0] * ahead - x1) * dx + (fy + heading[1] * ahead - y1) * dy) / (length * length);
-    return ahead >= 0 && ahead <= STOP_AHEAD && along >= 0 && along <= 1 ? [ahead] : [];
-  });
-  return gaps.length ? Math.min(...gaps) : null;
 }

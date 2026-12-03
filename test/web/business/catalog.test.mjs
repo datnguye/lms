@@ -88,13 +88,24 @@ for (const [name, change, fragment] of [
   ['an exempt that is not a list of exercises', (m, s, r) => { r.general[0].exempt = ['<b>']; }, 'exempt'],
   ['an exempt exercise 12', (m, s, r) => { fault(r, 1).exempt = [12]; }, 'exempt'],
   ['automatic that is not a table', (m, s, r) => { r.automatic = null; }, 'automatic phải là bảng'],
-  ['an autopilot without steps', (m, s, r, c) => { c.autopilot.steps = {}; }, 'autopilot cần steps'],
-  ['no autopilot', (m, s, r, c) => { delete c.autopilot; }, 'autopilot cần steps'],
-  ['trajectories that are a list', (m, s, r, c) => { c.autopilot.trajectories = []; }, 'autopilot cần steps'],
-  ['a drive step without speed', (m, s, r, c) => { c.autopilot.steps.find((x) => x.to !== undefined).speed = 0; }, 'cần speed lớn hơn 0'],
-  ['an act step without wait or green', (m, s, r, c) => { delete c.autopilot.steps[0].wait; }, 'bước 1 của autopilot'],
-  ['a car without ratios', (m, s, r, c) => { delete c.car.ratios; }, 'car.ratios'],
-  ['no traffic light cycle', (m, s, r, c, e) => { delete e(5).cycle; }, 'cycle'],
+  ['no path', (m, s, r, c) => { delete c.path; }, 'path cần segments'],
+  ['trajectories that are a list', (m, s, r, c) => { c.path.trajectories = []; }, 'path cần segments'],
+  ['no rehearsal', (m, s, r, c) => { c.rehearsal = {}; }, 'rehearsal phải là danh sách'],
+  ['a view that is not a box', (m, s, r, c, e) => { e(2).view = [1, 2]; }, 'bài 2: view'],
+  ['a lesson without steps', (m, s, r, c, e) => { e(2).lesson.steps = []; }, 'bài 2: lesson cần goal'],
+  ['no lesson', (m, s, r, c, e) => { delete e(3).lesson; }, 'bài 3: lesson cần goal'],
+  ['a step without a position', (m, s, r, c, e) => { delete e(1).lesson.steps[0].at; }, 'bài 1, bước 1: cần text và at'],
+  ['a step with an unknown sound', (m, s, r, c, e) => { e(1).lesson.steps[0].sound = 'horn'; }, 'sound phải là chime hoặc tut'],
+  ['a step saying an unknown line', (m, s, r, c, e) => { e(1).lesson.steps[0].say = 'hello'; }, 'say hello'],
+  ['a step with an amber light', (m, s, r, c, e) => { e(5).lesson.steps[0].light = 'amber'; }, 'light phải là red hoặc green'],
+  ['a question for exercise 12', (m, s, r, c) => { c.rehearsal[1].no = 12; }, 'câu diễn tập 2: cần no'],
+  ['a question hearing an unknown line', (m, s, r, c) => { c.rehearsal[1].hear = 'horn'; }, 'hear horn'],
+  ['a question with one option', (m, s, r, c) => { c.rehearsal[1].options.pop(); }, 'cần 2 hoặc 3 lựa chọn'],
+  ['a question with two right options', (m, s, r, c) => { c.rehearsal[1].options[1].fault = null; }, 'đúng một lựa chọn'],
+  ['an option without text', (m, s, r, c) => { c.rehearsal[1].options[0].text = ''; }, 'lựa chọn thiếu text'],
+  ['a fault only one rule set has', (m, s, r, c) => { c.rehearsal[1].options[1].fault = 'signalTurn'; }, 'lỗi signalTurn không có ở bài 2 hay lỗi chung của tt12-2025, tt108-2026'],
+  ['an exercise without a question', (m, s, r, c) => { c.rehearsal = c.rehearsal.filter((q) => q.no !== 6); }, 'bài 6 chưa có câu diễn tập'],
+  ['an exam day without its lists', (m) => { m.day = { order: [], bring: 'x' }; }, 'ngày thi: day cần'],
   ['a missing name the examiner reads', (m, s) => { delete s.voice.names[7]; }, 'voice.names thiếu bài 7'],
   ['a voice fault that is not a fault', (m, s) => { s.voice.faults.ghost = 'line'; }, 'lỗi ghost'],
   ['a voice fault with an unknown clip', (m, s) => { s.voice.faults.line = 'ghost'; }, 'khóa câu ghost'],
@@ -134,9 +145,10 @@ for (const [name, change, fragment] of [
   });
 }
 
-test('the fixture module is well-formed', () => {
+test('the fixture module is well-formed, with or without an exam day', () => {
   const module = fixtureSimModule();
   assert.deepEqual(moduleProblems(module, module.questions, null, module.course), []);
+  assert.deepEqual(moduleProblems({ ...module, day: null }, module.questions, null, module.course), []);
 });
 
 test('a module whose data has the wrong shape is refused with the reason, the others stay', () => {

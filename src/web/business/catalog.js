@@ -179,33 +179,79 @@ export function courseProblems(course) {
 
 const isTable = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-/** What the page reads only while driving, so the other checks never touch it: checked here so a broken course is refused on loading. */
-function shapeProblems(simulator, course) {
-  const { autopilot, car, exercises } = course;
-  const problems = [];
-  if (!Array.isArray(autopilot?.steps) || !Array.isArray(autopilot.segments) || !isTable(autopilot.trajectories)) problems.push('sân: autopilot cần steps và segments là danh sách, trajectories là bảng');
-  else autopilot.steps.forEach((step, i) => {
-    const ok = step.to === undefined ? step.green === true || typeof step.wait === 'number' : step.speed > 0;
-    if (!ok) problems.push(`sân: bước ${i + 1} của autopilot cần speed lớn hơn 0 (bước có to) hoặc wait là số hay green (bước đứng)`);
+const SOUNDS = ['chime', 'tut'];
+const HEARS = ['chime', 'tut', 'siren'];
+const LIGHTS = ['red', 'green'];
+const isRect = (value) => Array.isArray(value) && value.length === 4 && value.every((v) => typeof v === 'number');
+const isTexts = (value) => Array.isArray(value) && value.every((t) => typeof t === 'string');
+
+function lessonProblems(e, clips) {
+  const where = `sân, bài ${e.no}`;
+  const problems = isRect(e.view) ? [] : [`${where}: view phải là [x, y, rộng, cao]`];
+  const { goal, steps, look, traps } = e.lesson ?? {};
+  if (!goal || !Array.isArray(steps) || !steps.length || !isTexts(look) || !Array.isArray(traps)) return [...problems, `${where}: lesson cần goal, steps (ít nhất một bước), look và traps là danh sách`];
+  steps.forEach((step, i) => {
+    const at = `${where}, bước ${i + 1}`;
+    if (!step.text || step.at === undefined) problems.push(`${at}: cần text và at`);
+    if (step.sound !== undefined && !SOUNDS.includes(step.sound)) problems.push(`${at}: sound phải là chime hoặc tut`);
+    if (step.say !== undefined && !clips.includes(step.say)) problems.push(`${at}: say ${step.say} không phải một câu của voice`);
+    if (step.light !== undefined && !LIGHTS.includes(step.light)) problems.push(`${at}: light phải là red hoặc green`);
   });
-  if (!isTable(car.ratios)) problems.push('sân: car.ratios phải là bảng hệ số theo số');
-  if (!exercises.some((e) => Array.isArray(e.cycle))) problems.push('sân: cần một bài có cycle (pha đèn)');
+  return problems;
+}
+
+function rehearsalProblems(q, i, rules, clips) {
+  const where = `câu diễn tập ${i + 1}`;
+  const problems = Number.isInteger(q.no) && q.no >= 0 && q.no <= 11 && q.scene && q.why ? [] : [`${where}: cần no từ 0 tới 11, scene và why`];
+  if (q.hear !== null && !HEARS.includes(q.hear) && !clips.includes(q.hear)) problems.push(`${where}: hear ${q.hear} không phải một câu của voice hay chime, tut, siren`);
+  if (!Array.isArray(q.options) || q.options.length < 2 || q.options.length > 3) return [...problems, `${where}: cần 2 hoặc 3 lựa chọn`];
+  if (q.options.filter((o) => o.fault === null).length !== 1) problems.push(`${where}: cần đúng một lựa chọn fault null`);
+  for (const option of q.options) {
+    if (!option.text) problems.push(`${where}: lựa chọn thiếu text`);
+    const missing = option.fault ? rules.filter((rule) => ![...(rule.exercises.find((e) => e.no === q.no)?.faults ?? []), ...rule.general].some((f) => f.id === option.fault)) : [];
+    if (missing.length) problems.push(`${where}: lỗi ${option.fault} không có ở bài ${q.no} hay lỗi chung của ${missing.map((r) => r.id).join(', ')}`);
+  }
+  return problems;
+}
+
+/** What the page reads only on the lesson and rehearsal pages, so the other checks never touch it: checked here so a broken course is refused on loading. */
+function shapeProblems(simulator, course) {
+  const problems = [];
+  if (!Array.isArray(course.path?.segments) || !isTable(course.path.trajectories)) problems.push('sân: path cần segments là danh sách, trajectories là bảng');
+  if (!Array.isArray(course.rehearsal)) problems.push('sân: rehearsal phải là danh sách');
   for (const rule of simulator.rules) {
     if (!isTable(rule.automatic)) problems.push(`bộ luật sa hình ${rule.id}: automatic phải là bảng`);
   }
   return problems;
 }
 
+/** Lessons and rehearsal questions, checked once the rule sets are sound, since a question's fault must be in every one of them. */
+function lessonsProblems(simulator, course) {
+  const clips = voiceCatalogue(simulator, course.car).map((c) => c.id);
+  return [
+    ...course.exercises.flatMap((e) => lessonProblems(e, clips)),
+    ...course.rehearsal.flatMap((q, i) => rehearsalProblems(q, i, simulator.rules, clips)),
+    ...NOS.filter((n) => !course.rehearsal.some((q) => q.no === n)).map((no) => `sân: bài ${no} chưa có câu diễn tập nào`),
+  ];
+}
+
+function dayProblems(day) {
+  if (day === undefined || day === null) return [];
+  const pairs = (value) => Array.isArray(value) && value.every((p) => Array.isArray(p) && p.length === 2 && p.every((t) => typeof t === 'string'));
+  return isTable(day) && pairs(day.order) && isTexts(day.bring) && isTexts(day.car) && pairs(day.calm) ? [] : ['ngày thi: day cần order và calm là các cặp chữ, bring và car là danh sách chữ'];
+}
+
 function simulatorProblems(module, course) {
   if (!module.simulator) return [];
   const shape = shapeProblems(module.simulator, course);
   if (shape.length) return shape;
-  return [...simRuleProblems(module.simulator.rules, module.rules), ...voiceProblems(module.simulator), ...courseProblems(course)];
+  const rules = simRuleProblems(module.simulator.rules, module.rules);
+  return [...rules, ...voiceProblems(module.simulator), ...courseProblems(course), ...(rules.length ? [] : lessonsProblems(module.simulator, course))];
 }
 
 /** `imageNames` is null in the browser, which cannot list a folder; the tests pass the real list. `course` is the module's course.json when it has a simulator. */
 export function moduleProblems(module, questions, imageNames, course = null) {
-  return [...questionProblems(module, questions, imageNames), ...ruleProblems(module.rules, questions), ...simulatorProblems(module, course)];
+  return [...questionProblems(module, questions, imageNames), ...ruleProblems(module.rules, questions), ...dayProblems(module.day), ...simulatorProblems(module, course)];
 }
 
 /** A module whose data has the wrong shape somewhere the checks read is refused, not the whole catalog. */

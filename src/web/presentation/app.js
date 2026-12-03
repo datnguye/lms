@@ -4,13 +4,16 @@ import { ruleById } from '../business/progress.js';
 import { createServices } from '../business/services.js';
 import { mmss } from './format.js';
 import { sharePicture, shareSummary } from './share.js';
-import { driveClick, driveKey, driveView, leaveDrive, mountDrive, sound } from './drive-page.js';
-import { TONES, clipLabel, simView } from './sim-page.js';
-import { HISTORY_PAGE, catalogView, clearDialog, consentBar, examView, flagLabel, header, leaveDialog, moduleView, navGrid, privacyView, resultView, reviewIndexes, reviewView, siteFooter, studyQuestions, studyView, submitDialog, weakView, zoomDialog } from './views.js';
+import { answerRehearsal, nextQuestion, rehearsalPassed, startRehearsal } from '../business/rehearsal.js';
+import { poseTransform } from './course-map.js';
+import { TONES, clipLabel, dayView, exerciseView, rehearsalView, simView } from './sim-page.js';
+import { createSound } from './sound.js';
+import { HISTORY_PAGE, catalogView, clearDialog, consentBar, examView, flagLabel, header, hubView, leaveDialog, navGrid, privacyView, resultView, reviewIndexes, reviewView, rulePick, siteFooter, studyQuestions, studyView, submitDialog, theoryView, weakView, zoomDialog } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent, sim } = services;
-const ui = { simFocus: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {}, historyShown: HISTORY_PAGE };
+const sound = createSound({ rate: () => 1.1 });
+const ui = { card: null, cardPlay: false, reh: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {}, historyShown: HISTORY_PAGE };
 const ctx = { ui, progress, sim, imageUrl: services.imageUrl, catalog: { base: '', modules: [], refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
 const $ = (id) => document.getElementById(id);
@@ -22,14 +25,19 @@ const onReview = () => route()[2] === 'h' && route()[4] === 'review';
 const attemptHref = (m, exam) => `#/m/${m.id}/h/${exam.startedAt}`;
 const ADS_SCRIPT = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
 
+const STEP_EVERY = 2600;
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let playTimer = 0;
+let carFrame = 0;
+
 /** The page kind of the current route, as the business layer names it. */
 function pageOf() {
   const [top, , page, arg, sub] = route();
   if (top === 'privacy') return 'privacy';
   if (top !== 'm') return 'catalog';
-  if (page === 'sim') return arg === 'drive' ? 'drive' : 'sim';
+  if (page === 'sim') return arg === 'rehearse' ? 'rehearse' : arg ? 'lesson' : 'sim';
   if (page === 'h') return sub === 'review' ? 'review' : 'result';
-  return ['exam', 'study', 'weak'].includes(page) ? page : 'module';
+  return ['exam', 'study', 'weak', 'theory', 'day'].includes(page) ? page : 'module';
 }
 
 function loadAdsScript(choice) {
@@ -60,7 +68,7 @@ function adNode(slot) {
 
 /** The ad and footer live outside #app, so re-rendering a page never touches the ad: one request per visit to a page. */
 function syncTail(kind) {
-  const focus = ['exam', 'review', 'drive'].includes(kind);
+  const focus = ['exam', 'review'].includes(kind);
   $('tail').hidden = focus;
   $('tail-foot').innerHTML = focus ? '' : siteFooter(ctx);
   const choice = consent.choice();
@@ -83,9 +91,27 @@ function chooseAds(choice) {
   announce(choice === 'none' ? 'Đã tắt quảng cáo' : 'Đã lưu lựa chọn quảng cáo');
 }
 
+/** The rehearsal for exercise `no` (0: all), kept while the learner stays on it; a new one with a fresh option order otherwise. */
+function rehearsal(m, no) {
+  if (ui.reh?.no !== no) ui.reh = startRehearsal(sim.rule(m), no, Math.floor(Math.random() * 3));
+  return { state: ui.reh, questions: sim.rehearsal(m, no) };
+}
+
+function simPage(m, arg, sub) {
+  if (!arg) return simView(ctx, m, rulePick(ctx, m));
+  if (arg === 'rehearse') {
+    const { state, questions } = rehearsal(m, Number(sub) || 0);
+    return rehearsalView(ctx, m, questions, state);
+  }
+  const no = Number(arg);
+  if (m.course.exercises.some((e) => e.no === no)) progress.see(m, no);
+  return exerciseView(ctx, m, no);
+}
+
 function render() {
   document.documentElement.dataset.theme = ui.theme;
-  const [top, id, page, arg] = route();
+  const parts = route();
+  const [top, id, page, arg, sub] = parts;
   const m = top === 'm' ? mod(id) : null;
   let body;
   if (top === 'privacy') body = privacyView(ctx);
@@ -94,16 +120,17 @@ function render() {
   else if (page === 'exam') body = examView(ctx, m);
   else if (page === 'h') body = (onReview() ? reviewView : resultView)(ctx, m, arg);
   else if (page === 'study') body = studyView(ctx, m, arg);
-  else if (page === 'sim') body = !m.simulator ? `<div class="empty">Module này chưa có sa hình. <a href="#/m/${m.id}">Về module</a></div>` : arg === 'drive' ? driveView(ctx, m) : simView(ctx, m);
+  else if (page === 'sim') body = !m.simulator ? `<div class="empty">Module này chưa có sa hình. <a href="#/m/${m.id}">Về ${m.short}</a></div>` : simPage(m, arg, sub);
   else if (page === 'weak') { ui.weakIds ??= progress.weak(m).questions.map((row) => row.question.id); body = weakView(ctx, m); }
-  else body = moduleView(ctx, m);
+  else if (page === 'theory') body = theoryView(ctx, m);
+  else if (page === 'day') body = dayView(ctx, m);
+  else body = hubView(ctx, m);
   const fitted = m && ((page === 'exam' && progress.running(m)) || (onReview() && progress.attempt(m, arg)));
-  const empty = top === 'm' && (!m || (page === 'study' && !studyQuestions(m, arg).length) || (page === 'sim' && !m.simulator));
+  const empty = top === 'm' && (!m || (page === 'study' && !studyQuestions(m, arg).length) || (page === 'sim' && !m.simulator) || (page === 'day' && !m.day));
   const kind = empty ? 'empty' : pageOf();
   const bar = showConsentBar(kind, ctx.catalog.ads, consent.choice(), ui.adSettings) ? consentBar() : '';
-  $('app').innerHTML = `${header(ctx, m, page)}<main id="main" tabindex="-1" class="${fitted ? 'exam-page' : kind === 'drive' ? 'drive-page' : ''}">${bar}${body}</main>`;
+  $('app').innerHTML = `${header(ctx, m, parts)}<main id="main" tabindex="-1" class="${fitted ? 'exam-page' : ''}">${bar}${body}</main>`;
   syncTail(kind);
-  if (kind === 'drive') mountDrive();
   onRendered();
 }
 
@@ -140,29 +167,89 @@ function onRendered() {
   document.fonts?.ready.then(fitQuestion);
 }
 
+function stopPlay() {
+  ui.cardPlay = false;
+  clearTimeout(playTimer);
+  cancelAnimationFrame(carFrame);
+}
+
 function leavePage() {
   sound.stop();
-  leaveDrive();
-  Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, drill: {}, simFocus: null, historyShown: HISTORY_PAGE });
+  stopPlay();
+  Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, drill: {}, card: null, historyShown: HISTORY_PAGE });
 }
 
-/** Mark exercise `no` on the map and in the list, without re-rendering, so open fault tables stay open. */
-function highlight(no) {
-  ui.simFocus = no;
-  document.querySelectorAll('.ex-pin').forEach((pin) => {
-    const on = Number(pin.dataset.ex) === no;
-    pin.classList.toggle('focus', on);
-    pin.setAttribute('aria-pressed', String(on));
-  });
-  document.querySelectorAll('.ex-list > li[data-no]').forEach((row) => row.classList.toggle('focus', Number(row.dataset.no) === no));
+/** Drive the car along the sample path from one step's position to another's, forwards or backwards as the path goes; jump when motion is reduced. */
+function moveCar(m, from, to) {
+  const car = document.querySelector('#step-fig .car');
+  cancelAnimationFrame(carFrame);
+  if (!car || reduceMotion() || from === to) return;
+  const started = performance.now();
+  const length = Math.min(2200, 300 + Math.abs(to - from) * 12);
+  const frame = (now) => {
+    const u = Math.min(1, (now - started) / length);
+    car.setAttribute('transform', poseTransform(sim.pose(m, from + (to - from) * u)));
+    if (u < 1) carFrame = requestAnimationFrame(frame);
+  };
+  car.setAttribute('transform', poseTransform(sim.pose(m, from)));
+  carFrame = requestAnimationFrame(frame);
 }
 
-function pinExercise(no) {
-  highlight(no);
-  const row = $(`ex-${no}`);
-  row.querySelector('details').open = true;
-  row.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  announce(`Bài ${no}: ${row.querySelector('.ex-name').textContent}`);
+/** Show step `to` of exercise `no`: the car runs there, its sound plays, focus stays on the control used. */
+function goStep(m, no, to, focus) {
+  const { steps } = sim.lesson(m, no);
+  const from = ui.card?.no === no ? ui.card.step : 0;
+  const at = Math.max(0, Math.min(steps.length - 1, to));
+  if (at === steps.length - 1) stopPlay();
+  ui.card = { no, step: at };
+  render();
+  moveCar(m, sim.at(m, steps[from].at), sim.at(m, steps[at].at));
+  const step = steps[at];
+  if (step.sound) sound.play(step.sound);
+  if (step.say) playClip(m, step.say);
+  if (focus) document.querySelector(focus)?.focus();
+}
+
+function autoStep(m, no) {
+  clearTimeout(playTimer);
+  if (!ui.cardPlay) return;
+  playTimer = setTimeout(() => {
+    goStep(m, no, ui.card.step + 1);
+    autoStep(m, no);
+  }, STEP_EVERY);
+}
+
+function playHear(m) {
+  const { state, questions } = rehearsal(m, Number(route()[4]) || 0);
+  const hear = !state.done && state.picked === null && questions[state.i].hear;
+  if (hear) playClip(m, hear);
+}
+
+function pickOption(m, index) {
+  const { state, questions } = rehearsal(m, Number(route()[4]) || 0);
+  const q = questions[state.i];
+  ui.reh = answerRehearsal(state, q, index);
+  render();
+  const { fault } = q.options[index];
+  if (fault) {
+    sound.play('tut');
+    const clip = m.simulator.voice.faults[fault.id];
+    if (clip) playClip(m, `fault-${clip}`);
+  }
+  $('reh-next')?.focus();
+  announce(fault ? `Sai. Máy chấm ${fault.points === null ? 'đình chỉ' : `trừ ${fault.points} điểm`}: ${fault.text}` : 'Đúng');
+}
+
+function nextRehearsal(m) {
+  const { state, questions } = rehearsal(m, Number(route()[4]) || 0);
+  ui.reh = nextQuestion(state, questions.length);
+  if (ui.reh.done) {
+    const pass = rehearsalPassed(ui.reh, sim.rule(m));
+    if (!ui.reh.no) progress.rehearsed(m, ui.reh.score, pass);
+    playClip(m, pass ? 'pass' : 'fail');
+  } else playHear(m);
+  render();
+  $(ui.reh.done ? 'h-rr' : 'reh-h')?.focus();
 }
 
 function playClip(m, id) {
@@ -205,7 +292,7 @@ function startExam(m) {
 
 function submitExam(m) {
   const exam = progress.submit(m) ?? progress.exam(m);
-  go(exam ? attemptHref(m, exam) : `#/m/${m.id}`, 'h-verdict');
+  go(exam ? attemptHref(m, exam) : `#/m/${m.id}/theory`, 'h-verdict');
 }
 
 /** True while the exam may still change; submits and shows the result when time ran out. */
@@ -306,12 +393,9 @@ function shareFailed(error) {
 function onClick(event) {
   const zoom = event.target.closest('[data-zoom]');
   if (zoom) { const image = zoom.querySelector('img'); openDialog(zoomDialog(image.currentSrc || image.src, image.alt), 'dlg-close', 'zoom'); return; }
-  const row = event.target.closest('.ex-list summary')?.closest('li[data-no]');
-  if (row) { highlight(Number(row.dataset.no)); return; }
   const t = event.target.closest('button, a');
   if (!t) return;
-  if (t.id === 'sim-demo') sound.unlock();
-  if (pageOf() === 'drive' && driveClick(t)) return;
+  sound.unlock();
   if (t.tagName === 'A' && runningHere() && t.getAttribute('href')?.startsWith('#') && !t.closest('dialog')) {
     event.preventDefault();
     openDialog(leaveDialog(t.getAttribute('href')));
@@ -321,8 +405,28 @@ function onClick(event) {
   if (t.id === 'more-below') { document.querySelector('.q-body .option:last-child')?.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
   if (t.dataset.consent) { chooseAds(t.dataset.consent); return; }
   if (t.id === 'ads-settings') { ui.adSettings = true; render(); document.querySelector('[data-consent]')?.focus(); return; }
-  if (t.dataset.ex) { pinExercise(Number(t.dataset.ex)); return; }
   if (t.dataset.play) { playClip(m, t.dataset.play); return; }
+  if (t.dataset.pick && ui.reh) { pickOption(m, Number(t.dataset.pick)); return; }
+  if (t.id === 'reh-next') { nextRehearsal(m); return; }
+  if (t.id === 'reh-again') { ui.reh = null; render(); playHear(m); $('reh-h')?.focus(); return; }
+  if (t.id === 'step-next' || t.id === 'step-prev' || t.dataset.step) {
+    const no = Number(route()[3]);
+    const to = t.dataset.step ? Number(t.dataset.step) : (ui.card?.step ?? 0) + (t.id === 'step-next' ? 1 : -1);
+    const other = t.id === 'step-next' ? 'step-prev' : 'step-next';
+    goStep(m, no, to, t.dataset.step ? `[data-step="${t.dataset.step}"]` : `#${t.id}:not([disabled])`);
+    if (!t.dataset.step && document.activeElement === document.body) $(other)?.focus();
+    if (t.dataset.step && matchMedia('(max-width: 900px)').matches) $('step-fig')?.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  if (t.id === 'step-play') {
+    const no = Number(route()[3]);
+    ui.cardPlay = !ui.cardPlay;
+    if (ui.cardPlay && (ui.card?.step ?? 0) >= sim.lesson(m, no).steps.length - 1) ui.card = { no, step: 0 };
+    render();
+    $('step-play').focus();
+    autoStep(m, no);
+    return;
+  }
   if (t.dataset.review) ui.reviewAt = Number(t.dataset.review);
   if (t.id === 'dlg-leave') { $('dlg').close(); location.hash = t.dataset.href; }
   else if (t.id === 'dlg-cancel' || t.id === 'dlg-close') $('dlg').close();
@@ -353,8 +457,11 @@ function onChange(event) {
     render();
     $('rule-pick').focus();
     announce(`Luyện theo ${progress.selectedRule(m).name}`);
+  } else if (event.target.dataset.check) {
+    progress.check(m, event.target.dataset.check, event.target.checked);
   } else if (event.target.name === 'gearbox') {
     sim.gearbox(m, event.target.value);
+    ui.reh = null;
     render();
     document.querySelector(`input[name="gearbox"][value="${event.target.value}"]`).focus();
     announce(`Hộp số: ${event.target.value === 'automatic' ? 'Số tự động' : 'Số sàn'}`);
@@ -364,7 +471,6 @@ function onChange(event) {
 function onKey(event) {
   const m = currentModule();
   if (!m || $('dlg').open || event.metaKey || event.ctrlKey || event.altKey || event.target.tagName === 'SELECT') return;
-  if (pageOf() === 'drive') { driveKey(event); return; }
   if (onReview() && ['ArrowLeft', 'ArrowRight'].includes(event.key)) { event.preventDefault(); reviewMove(m, event.key === 'ArrowLeft' ? -1 : 1); return; }
   const exam = route()[2] === 'exam' && progress.running(m);
   if (!exam) return;
@@ -396,7 +502,7 @@ document.addEventListener('keydown', onKey);
 window.addEventListener('hashchange', () => {
   leavePage();
   render();
-  if (pageOf() === 'drive') $('drive-pause')?.focus();
+  if (pageOf() === 'rehearse') playHear(currentModule());
 });
 window.addEventListener('resize', fitQuestion);
 window.addEventListener('beforeunload', (event) => { if (runningHere()) event.preventDefault(); });

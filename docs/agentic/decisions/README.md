@@ -15,4 +15,4 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0009](0009-data-repo.md) | Dữ liệu module nằm ở repo riêng, trang nạp qua link raw đặt trong cấu hình | Chấp nhận |
 | [0010](0010-three-layers.md) | Mã nguồn chia ba lớp: trình bày, nghiệp vụ, dữ liệu | Chấp nhận |
 | [0011](0011-adsense-with-consent.md) | Quảng cáo Google AdSense, chỉ sau khi người học chọn (thay một phần 0002, 0009; thu hẹp 0004) | Chấp nhận |
-| [0012](0012-sa-hinh-3d-threejs.md) | Vẽ sa hình 3D bằng three.js vendor, ba góc nhìn | Chấp nhận |
+| [0012](0012-sa-hinh-on-bang-the-bai.md) | Ôn sa hình bằng thẻ bài, diễn tập và hình 2D, không 3D | Chấp nhận |

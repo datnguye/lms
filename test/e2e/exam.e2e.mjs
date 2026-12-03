@@ -37,8 +37,13 @@ async function freshPage(options = {}) {
   return Object.assign(page, { errors });
 }
 
+async function openTheory(page) {
+  await page.click('a.card-link');
+  await page.click('a.path-card[href$="/theory"]');
+}
+
 async function startExam(page) {
-  await page.click('a.btn.primary');
+  await openTheory(page);
   await page.click('#start-exam');
   await page.waitForSelector('.q-text');
   return page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY);
@@ -99,14 +104,16 @@ test('a reload resumes the exam and the timer submits when time runs out', async
   await startExam(page);
   await page.click('input[data-answer="2"]');
   await page.reload();
+  await page.waitForSelector('.q-text');
   assert.match(await page.textContent('#main'), /Đã trả lời 1\/30/);
   await setExam(page, { startedAt: Date.now() - 21 * 60 * 1000 });
   await page.waitForSelector('#h-verdict', { timeout: 10000 });
   assert.match(await page.textContent('#main'), /KHÔNG ĐẠT[\s\S]*Làm trong 20:00/);
-  await page.click('a[href$="#/m/b"]');
+  await page.click('a[href$="#/m/b/theory"]');
   await page.waitForSelector('#h-hist');
   assert.match(await page.textContent('#main'), /20:00✕ Không đạt.*(Dưới 27 câu đúng|Sai câu điểm liệt)/);
-  assert.ok(await page.$eval('#h-weak', (weak) => Boolean(weak.compareDocumentPosition(document.querySelector('#h-guide')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Câu hay sai comes before the guide');
+  assert.ok(await page.$eval('#h-weak', (weak) => Boolean(weak.compareDocumentPosition(document.querySelector('#h-study')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Câu hay sai comes before the chapters');
+  assert.equal(await page.locator('.guide').count(), 0, 'the guides live on the module page');
 });
 
 for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
@@ -146,7 +153,7 @@ test('on a phone the question gets most of the screen and one bottom bar holds t
   const page = await freshPage({ viewport: { width: 390, height: 844 } });
   await startExam(page);
   assert.ok(!(await page.isVisible('header.top')));
-  assert.equal(await page.getAttribute('.exam-back', 'href'), '#/m/b');
+  assert.equal(await page.getAttribute('.exam-back', 'href'), '#/m/b/theory');
   const box = (sel) => page.locator(sel).boundingBox();
   const [body, prev, flag, next, strip] = await Promise.all(['.q-body', '#prev', '#flag', '#next', '.nav-wrap'].map(box));
   assert.ok(body.height / 844 >= 0.75 && body.width >= 380, `question area ${body.width}x${body.height}`);
@@ -259,11 +266,16 @@ test('a second tab cannot change or resubmit a submitted exam', async () => {
 
 test('before 01/03/2027 the new rules are announced; after, the exam waits for a published draw', async () => {
   const before = await freshPage({ now: Date.parse('2027-02-28T09:00:00+07:00') });
+  await before.click('a.card-link');
+  await before.waitForSelector('.next-step');
   assert.match(await before.textContent('#main'), /Từ 01\/03\/2027 đề thi đổi: 50 câu trong 33 phút, đạt từ 45, bỏ câu điểm liệt/);
   const after = await freshPage({ now: Date.parse('2027-03-01T09:00:00+07:00') });
-  await after.click('a.btn.primary');
-  await after.waitForSelector('#h-rules');
-  assert.match(await after.textContent('#main'), /Thông tư 108\/2026[\s\S]*Đang áp dụng[\s\S]*chưa công bố cấu trúc đề/);
+  await after.click('a.card-link');
+  await after.waitForSelector('.rules-card');
+  assert.match(await after.textContent('.rules-card'), /Thông tư 108\/2026[\s\S]*Đang áp dụng/);
+  await after.click('a.path-card[href$="/theory"]');
+  await after.waitForSelector('#h-exam');
+  assert.match(await after.textContent('#main'), /chưa công bố cấu trúc đề/);
   assert.ok(await after.isDisabled('button:has-text("Thi đề mới")'));
   assert.deepEqual(after.errors, []);
 });
@@ -278,7 +290,7 @@ test('every history row opens that attempt\'s result and review', async () => {
   const second = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY);
   await setExam(page, { answers: rightAnswers(second, second.ids.slice(0, 5)) });
   await submit(page);
-  await page.goto(`${URL}#/m/b`);
+  await page.goto(`${URL}#/m/b/theory`);
   await page.waitForSelector('#h-hist');
   const rows = page.locator('#h-hist ~ .table-wrap tbody a');
   assert.equal(await rows.count(), 2);
@@ -290,7 +302,7 @@ test('every history row opens that attempt\'s result and review', async () => {
   assert.match(await page.textContent('#main'), /Xem lại bài · 30\/30/);
   await page.click('a.btn[href*="/h/"]:not([href$="/review"])');
   await rows.first().waitFor({ state: 'detached' }).catch(() => {});
-  await page.goto(`${URL}#/m/b`);
+  await page.goto(`${URL}#/m/b/theory`);
   await page.locator('#h-hist ~ .table-wrap tbody a').first().click();
   await page.waitForSelector('#h-verdict');
   assert.match(await page.textContent('#main'), /KHÔNG ĐẠT[\s\S]*25\/30/);
@@ -303,7 +315,7 @@ test('the history shows ten attempts at a time and more on demand', async () => 
     const startedAt = 1_780_000_000_000 - i * 86_400_000;
     return { at: startedAt + 600_000, startedAt, rule: 'tt12-2025', correct: 0, total: 30, passed: false, failReason: 'score', passMark: 27, exam: { rule: 'tt12-2025', ids: Array.from({ length: 30 }, (_, n) => n + 1), criticalIds: [], answers: {}, startedAt, timedOut: false } };
   }))));
-  await page.goto(`${URL}#/m/b`);
+  await page.goto(`${URL}#/m/b/theory`);
   await page.waitForSelector('#h-hist');
   const rows = page.locator('#h-hist ~ .table-wrap tbody tr');
   assert.match(await page.textContent('#h-hist'), /Lịch sử thi \(23 lần\)/);
@@ -318,7 +330,7 @@ test('the history shows ten attempts at a time and more on demand', async () => 
   assert.equal(await rows.count(), 23);
   assert.equal(await page.locator('#history-more').count(), 0);
   await page.goto(`${URL}#/`);
-  await page.goto(`${URL}#/m/b`);
+  await page.goto(`${URL}#/m/b/theory`);
   await page.waitForSelector('#h-hist');
   assert.equal(await rows.count(), 10);
   assert.deepEqual(page.errors, []);
@@ -406,7 +418,7 @@ test('with ads configured, nothing from Google loads before a choice and the bar
   const page = await adsPage();
   assert.ok(await page.isVisible('.consent-bar'));
   assert.equal(await page.locator('.ad-slot').count(), 0);
-  await page.click('a.btn.primary');
+  await openTheory(page);
   await page.click('#start-exam');
   await page.waitForSelector('.q-text');
   assert.equal(await page.isVisible('.consent-bar'), false);
@@ -419,9 +431,9 @@ test('standard ads load non-personalized, only on content pages, one slot per pa
   await page.click('[data-consent="standard"]');
   assert.equal(await page.isVisible('.consent-bar'), false);
   assert.equal(await page.locator('.ad-slot').count(), 0, 'the catalog is navigation, no ad there');
-  await page.click('a.btn.primary');
+  await page.click('a.card-link');
   await page.waitForSelector('.ad-slot ins[data-ad-slot="222"]');
-  assert.ok(await page.isVisible('.guide'), 'the module page carries the exam guide');
+  assert.ok(await page.isVisible('.guide-card'), 'the module page carries the exam guides');
   assert.equal(await page.evaluate(() => window.adsbygoogle.requestNonPersonalizedAds), 1);
   assert.equal(page.google.length, 1);
   const pushes = await page.evaluate(() => window.adsbygoogle.length);
@@ -430,7 +442,9 @@ test('standard ads load non-personalized, only on content pages, one slot per pa
   await page.evaluate(() => { location.hash = '#/m/b/study/99'; });
   await page.waitForSelector('.empty');
   assert.equal(await page.locator('.ad-slot').count(), 0, 'no ad on an empty state');
-  await page.evaluate(() => { location.hash = '#/m/b'; });
+  await page.evaluate(() => { location.hash = '#/m/b/theory'; });
+  await page.waitForSelector('#h-hist');
+  assert.equal(await page.locator('.ad-slot').count(), 0, 'no ad on the theory page');
   await page.click('#start-exam');
   await page.waitForSelector('.q-text');
   assert.equal(await page.locator('.ad-slot').count(), 0);
@@ -441,7 +455,7 @@ test('standard ads load non-personalized, only on content pages, one slot per pa
 test('refusing after accepting reloads the page and leaves no Google script', async () => {
   const page = await adsPage();
   await page.click('[data-consent="personalized"]');
-  await page.click('a.btn.primary');
+  await page.click('a.card-link');
   await page.waitForSelector('.ad-slot');
   assert.equal(await page.evaluate(() => window.adsbygoogle.requestNonPersonalizedAds), 0);
   await page.click('#ads-settings');
@@ -465,7 +479,7 @@ test('the privacy page explains data use and offers the ad settings', async () =
 test('re-rendering a page with an ad never reloads the ad', async () => {
   const page = await adsPage();
   await page.click('[data-consent="standard"]');
-  await page.click('a.btn.primary');
+  await openTheory(page);
   await page.click('a[href$="/study/1"]');
   await page.waitForSelector('#tail-ad iframe');
   await page.waitForTimeout(200);
@@ -483,7 +497,7 @@ test('re-rendering a page with an ad never reloads the ad', async () => {
 
 test('weak questions gather misses across exams, drill them until mastered, and summarise chapters', async () => {
   const page = await freshPage({ viewport: { width: 390, height: 844 } });
-  await page.click('a.btn.primary');
+  await openTheory(page);
   await page.waitForSelector('#h-weak');
   assert.match(await page.textContent('#h-weak + *'), /có sau bài thi đầu tiên/);
   await page.click('#start-exam');
@@ -514,284 +528,195 @@ test('weak questions gather misses across exams, drill them until mastered, and 
 const MODULE_B = JSON.parse(fs.readFileSync(path.join(DATA, 'b/module.json'), 'utf8'));
 const VOICE_COUNT = 2 + Object.keys(MODULE_B.simulator.voice.names).length + Object.keys(MODULE_B.simulator.voice.clips).length + 2 + 3;
 
+const COURSE_B = JSON.parse(fs.readFileSync(path.join(DATA, 'b/course.json'), 'utf8'));
+const right = (q) => q.options.findIndex((o) => o.fault === null);
+const wrong = (q) => q.options.findIndex((o) => o.fault !== null);
+
 async function openSim(page) {
-  await page.click('a[href="#/m/b/sim"]');
+  await page.click('a.card-link');
+  await page.click('a.path-card[href$="/sim"]');
   await page.waitForSelector('#h-course');
 }
 
-test('Sa hình opens from the catalog: course map, exercises with faults, every examiner line playable, no driving controls', async () => {
+test('the catalog card opens the module page: one next step, the two tracks, the guides and the rule sets of both parts', async () => {
+  const page = await freshPage();
+  assert.equal(await page.locator('.module-card .btn').count(), 0, 'the card itself is the link');
+  await page.click('a.card-link');
+  await page.waitForSelector('.next-step');
+  assert.match(await page.textContent('.next-step'), /Nên làm tiếp[\s\S]*Vào lý thuyết/);
+  assert.equal(await page.getAttribute('.next-step a', 'href'), '#/m/b/theory');
+  assert.match(await page.textContent('.crumbs'), /Danh mục › Hạng B$/);
+  assert.match(await page.textContent('a.path-card[href$="/sim"]'), /Sa hình\s*Beta[\s\S]*Đã học 0\/11 bài/);
+  await page.click('.rules-card summary');
+  assert.match(await page.textContent('.rules-card'), /Một văn bản quy định cả hai phần thi[\s\S]*Lý thuyết[\s\S]*Sa hình[\s\S]*80\/100/);
+  await page.click('.guide-card summary');
+  assert.ok(await page.isVisible('.guide'));
+  assert.equal(await page.getAttribute('a.guide-card', 'href'), '#/m/b/day');
+  assert.deepEqual(page.errors, []);
+});
+
+test('Sa hình: the gearbox, two steps, eleven exercises with the map, the examiner lines playable, no driving controls', async () => {
   const page = await freshPage({ viewport: { width: 390, height: 844 } });
   await openSim(page);
-  assert.match(await page.textContent('h1'), /Sa hình · Hạng B/);
+  assert.match(await page.textContent('h1'), /Sa hình · Hạng B\s*Beta/);
+  assert.match(await page.textContent('.crumbs'), /Danh mục › Hạng B › Sa hình$/);
+  assert.match(await page.textContent('.beta-note'), /Sa hình đang thử nghiệm/);
   assert.ok(await page.isVisible('svg.course[role="img"]'));
-  assert.equal(await page.locator('.ex-pin').count(), 11);
-  assert.equal(await page.locator('.ex-list > li').count(), 12);
-  assert.match(await page.textContent('.course-note'), /Sân mẫu loại 2/);
-  assert.match(await page.textContent('.notice[role="note"]'), /Từ 01\/03\/2027 sa hình đổi: thêm 3 lỗi chung, ngã tư dừng cách vạch tới 1000 mm/);
-  await page.click('#ex-1 summary');
-  assert.match(await page.textContent('#ex-1 .fault-table'), /−5/);
+  assert.equal(await page.locator('a.ex-pin').count(), 11);
+  assert.equal(await page.locator('.ex-links > li').count(), 11);
+  assert.match(await page.textContent('main'), /Từ 01\/03\/2027 sa hình đổi: thêm 3 lỗi chung, ngã tư dừng cách vạch tới 1000 mm/);
+  await page.click('.general summary');
+  assert.match(await page.textContent('.general .fault-table'), /Chết máy\s*−5/);
+  await page.click('.voice-card summary');
   assert.equal(await page.locator('.voice-list [data-play]').count(), VOICE_COUNT);
   assert.equal(await page.locator('.voice-list li:not(:has(button.play[aria-label^="Nghe: "]))').count(), 0);
-  assert.match(await page.textContent('#h-voice ~ p'), /Piper .*CC BY 4\.0/);
-  assert.equal(await page.locator('#main input:not([name="gearbox"]), #main [data-sig], #main .pedal').count(), 0, 'nothing on the page drives the car');
-  assert.equal(await page.getAttribute('#sim-demo', 'href'), '#/m/b/sim/drive');
+  assert.match(await page.textContent('.voice-card'), /Piper .*CC BY 4\.0/);
+  assert.equal(await page.locator('#main input:not([name="gearbox"])').count(), 0, 'nothing on the page drives the car');
   await page.click('[data-play="start"]');
   assert.match(await page.textContent('#live'), /Bắt đầu: Bắt đầu thi\./);
   await page.click('[data-play="tut"]');
   assert.match(await page.textContent('#live'), /Tiếng tút/);
   const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   assert.ok(scrollWidth <= 390, `page ${scrollWidth}px wide`);
-  await page.click('#sim-demo');
-  await page.waitForSelector('.drive-page .hud');
   assert.deepEqual(page.errors, []);
 });
 
-test('a number on the map and a row in the list highlight the same exercise in both', async () => {
+test('a lesson shows one step at a time on the figure, jumps to any step, runs by itself, and is remembered as learnt', async () => {
   const page = await freshPage();
   await openSim(page);
-  await page.click('[data-ex="7"]');
-  assert.equal(await page.getAttribute('[data-ex="7"]', 'aria-pressed'), 'true');
-  assert.ok(await page.locator('#ex-7.focus details[open]').count());
-  assert.match(await page.textContent('#live'), /Bài 7: Ghép xe dọc vào nơi đỗ/);
-  await page.click('#ex-3 summary');
-  assert.equal(await page.getAttribute('[data-ex="3"]', 'aria-pressed'), 'true');
-  assert.equal(await page.getAttribute('[data-ex="7"]', 'aria-pressed'), 'false');
-  assert.equal(await page.locator('.ex-list > li.focus').count(), 1);
+  await page.click('a.ex-pin[href$="/sim/3"]');
+  await page.waitForSelector('#step-fig svg.course');
+  assert.match(await page.textContent('.crumbs'), /Danh mục › Hạng B › Sa hình › Bài 3$/);
+  assert.match(await page.textContent('.step-now'), /^Bước 1\/6/);
+  assert.equal(await page.locator('#step-fig .car').count(), 1);
+  await page.click('#step-next');
+  assert.match(await page.textContent('.step-now'), /^Bước 2\/6/);
+  assert.equal(await page.locator('#step-fig .mark-ring').count(), 1);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'step-next');
+  await page.click('[data-step="5"]');
+  assert.match(await page.textContent('.step-now'), /^Bước 6\/6/);
+  assert.equal(await page.getAttribute('[data-step="5"]', 'aria-current'), 'step');
+  assert.ok(await page.isDisabled('#step-next'));
+  await page.click('#step-play');
+  assert.match(await page.textContent('#step-play'), /Tạm dừng/);
+  assert.match(await page.textContent('.step-now'), /^Bước 1\/6/);
+  await page.click('#step-play');
+  assert.match(await page.textContent('#step-play'), /Tự chạy/);
+  assert.match(await page.textContent('#h-faults ~ .fault-table'), /Tụt dốc quá 50 cm\s*Đình chỉ/);
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('lms:b:sim')).seen), [3]);
+  await page.click('a.btn[href="#/m/b/sim"]');
+  assert.match(await page.textContent('#ex-3'), /Đã học/);
+  assert.match(await page.textContent('a.path-card[href$="/sim/1"]'), /Đã học 1\/11 bài[\s\S]*Học tiếp bài 1/);
   assert.deepEqual(page.errors, []);
 });
 
-test('the gearbox is remembered per module; automatic marks bài 10 as not scored with the reason', async () => {
+test('the gearbox is remembered per module and changes the steps; automatic does not score bài 10', async () => {
   const page = await freshPage();
   await openSim(page);
   assert.ok(await page.isChecked('input[name="gearbox"][value="manual"]'));
   await page.check('input[name="gearbox"][value="automatic"]');
-  assert.match(await page.textContent('#ex-10 summary'), /Không chấm với xe số tự động/);
-  assert.match(await page.textContent('#ex-10'), /QCVN 15:2026 2\.1\.15\.11/);
+  assert.match(await page.textContent('#ex-10'), /Không chấm với số tự động/);
   await page.reload();
   await page.waitForSelector('#h-course');
   assert.ok(await page.isChecked('input[name="gearbox"][value="automatic"]'));
   assert.equal(await page.evaluate(() => localStorage.getItem('lms:b:gearbox')), '"automatic"');
+  await page.click('a.ex-pin[href$="/sim/10"]');
+  await page.waitForSelector('#h-steps');
+  assert.match(await page.textContent('#h-steps'), /số tự động/);
+  assert.match(await page.textContent('#h-faults ~ p'), /QCVN 15:2026 2\.1\.15\.11/);
+  assert.equal(await page.locator('#h-traps').count(), 0);
+  assert.ok(!/côn/.test(await page.textContent('.step-list')));
   assert.deepEqual(page.errors, []);
 });
 
-test('the module page leads to Sa hình, and the Sa hình page carries one ad', async () => {
+test('a rehearsal scores a wrong pick with the fault table, explains, goes on, and ends with the verdict', async () => {
+  const page = await freshPage();
+  await page.goto(`${URL}#/m/b/sim/3`);
+  await page.click('a.btn.primary[href$="/rehearse/3"]');
+  await page.waitForSelector('#reh-h');
+  const questions = COURSE_B.rehearsal.filter((q) => q.no === 3);
+  assert.match(await page.textContent('.reh-bar'), /Diễn tập bài 3[\s\S]*Câu 1\/2[\s\S]*Điểm 100\/100/);
+  await page.click(`[data-pick="${wrong(questions[0])}"]`);
+  assert.match(await page.textContent('.reh-verdict'), /Máy chấm: (Đình chỉ|−\d+)/);
+  assert.equal(await page.locator('.reh-opt[disabled]').count(), questions[0].options.length);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'reh-next');
+  await page.click('#reh-next');
+  await page.click(`[data-pick="${right(questions[1])}"]`);
+  assert.match(await page.textContent('.reh-verdict'), /Đúng, không bị trừ điểm/);
+  await page.click('#reh-next');
+  await page.waitForSelector('#h-rr');
+  assert.match(await page.textContent('.result-card'), /Không đạt|Đạt/);
+  assert.match(await page.textContent('.miss-list'), /Xem lại bài 3/);
+  assert.equal(await page.evaluate(() => localStorage.getItem('lms:b:sim')), JSON.stringify({ seen: [3], rehearsal: null, checks: {} }), 'only a full rehearsal is kept');
+  await page.click('#reh-again');
+  assert.match(await page.textContent('.reh-bar'), /Câu 1\/2[\s\S]*Điểm 100\/100/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('a full rehearsal answered right passes and is kept for the sa hình and module pages', async () => {
+  const page = await freshPage();
+  await page.goto(`${URL}#/m/b/sim/rehearse`);
+  await page.waitForSelector('#reh-h');
+  for (const q of COURSE_B.rehearsal) {
+    await page.click(`[data-pick="${right(q)}"]`);
+    await page.click('#reh-next');
+  }
+  await page.waitForSelector('#h-rr');
+  assert.match(await page.textContent('#h-rr'), /✓ Đạt · 100\/100/);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('lms:b:sim')).rehearsal.pass), true);
+  await page.goto(`${URL}#/m/b/sim`);
+  await page.waitForSelector('#h-course');
+  assert.match(await page.textContent('a.path-card[href$="/rehearse"]'), /Lần gần nhất 100\/100 · ✓ Đạt/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('the exam day lists the order, what to bring with ticks kept, staying calm and every đình chỉ fault', async () => {
+  const page = await freshPage({ viewport: { width: 390, height: 844 } });
+  await page.goto(`${URL}#/m/b/day`);
+  await page.waitForSelector('#h-stop');
+  assert.match(await page.textContent('.crumbs'), /Danh mục › Hạng B › Ngày thi$/);
+  assert.equal(await page.locator('.timeline li').count(), 3);
+  assert.match(await page.textContent('#h-stop ~ .miss-list'), /Tụt dốc quá 50 cm · bài 3[\s\S]*Lên vỉa hè · mọi nơi trên sân/);
+  await page.check('[data-check="bring-0"]');
+  await page.reload();
+  await page.waitForSelector('#h-stop');
+  assert.ok(await page.isChecked('[data-check="bring-0"]'));
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  assert.ok(scrollWidth <= 390, `page ${scrollWidth}px wide`);
+  assert.deepEqual(page.errors, []);
+});
+
+test('ads sit on the module, sa hình, lesson and exam-day pages, never on the rehearsal', async () => {
   const page = await adsPage();
   await page.click('[data-consent="standard"]');
-  await page.click('a.btn.primary');
-  await page.click('#h-simblock ~ a[href="#/m/b/sim"]');
+  await openSim(page);
   await page.waitForSelector('.ad-slot ins[data-ad-slot="555"]');
   assert.equal(await page.locator('.ad-slot').count(), 1);
-  await page.evaluate(() => { location.hash = '#/m/b/sim/drive'; });
-  await page.waitForSelector('.drive-page .hud');
+  await page.evaluate(() => { location.hash = '#/m/b/sim/2'; });
+  await page.waitForSelector('#step-fig');
+  assert.equal(await page.getAttribute('#tail-ad ins', 'data-ad-slot'), '555');
+  await page.evaluate(() => { location.hash = '#/m/b/sim/rehearse'; });
+  await page.waitForSelector('#reh-h');
   assert.equal(await page.locator('.ad-slot').count(), 0);
+  assert.equal(await page.isVisible('.consent-bar'), false);
+  await page.evaluate(() => { location.hash = '#/m/b/day'; });
+  await page.waitForSelector('.ad-slot ins[data-ad-slot="222"]');
   assert.deepEqual(page.errors, []);
 });
 
-test('a module without sa hình says so with a way back, and the module page sums up sa hình', async () => {
+test('a module without sa hình or exam day says so with a way back, and its module page shows sa hình as coming', async () => {
   const page = await freshPage();
   await page.evaluate(() => { location.hash = '#/m/a1/sim'; });
   await page.waitForSelector('.empty');
   assert.match(await page.textContent('.empty'), /Module này chưa có sa hình\./);
   assert.equal(await page.getAttribute('.empty a', 'href'), '#/m/a1');
   assert.equal(await page.locator('.ad-slot').count(), 0);
-  await page.evaluate(() => { location.hash = '#/m/b'; });
-  await page.waitForSelector('#h-simblock');
-  assert.match(await page.textContent('#h-simblock ~ p'), /^11 bài · 18 phút · đạt từ 80\/100$/);
-  assert.deepEqual(page.errors, []);
-});
-
-const NO_WEBGL2 = 'const getContext = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === "webgl2" ? null : getContext.call(this, kind, ...rest); };';
-
-/** Open Xem thi sa hình tự động on a fake clock; `hidden` skips drawing the stage while time runs fast. */
-const RENDERER_REFUSED = 'let probes = 0; const getContext = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === "webgl2" && probes++ > 0 ? null : getContext.call(this, kind, ...rest); };';
-
-async function openDrive({ viewport = { width: 1280, height: 800 }, webgl2 = true, init = webgl2 ? null : NO_WEBGL2, drive3d = null } = {}) {
-  const context = await browser.newContext({ viewport });
-  if (init) await context.addInitScript(init);
-  if (drive3d) await context.route('**/drive-3d.js', async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({ response, body: drive3d(await response.text()) });
-  });
-  const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
-  await page.clock.install();
-  await page.goto(`${URL}#/m/b/sim`);
-  await page.waitForSelector('#sim-demo');
-  await page.click('#sim-demo');
-  await page.waitForSelector('.drive-page .hud');
-  const run = async (ms) => {
-    const hide = await page.addStyleTag({ content: '#stage-view { display: none !important; }' });
-    for (let left = ms; left > 0; left -= 10000) await page.clock.runFor(Math.min(10000, left));
-    await hide.evaluate((node) => node.remove());
-  };
-  return Object.assign(page, { errors, run });
-}
-
-const guideNo = (page) => page.textContent('.ex-guide .ex-no');
-
-/** Mark the 2D view, let `ms` pass, and say whether nothing redrew it. */
-async function stillAfter(page, ms) {
-  await page.evaluate(() => document.querySelector('#stage-view svg.course').setAttribute('viewBox', '0 0 1 1'));
-  await page.clock.runFor(ms);
-  return page.evaluate(() => document.querySelector('#stage-view svg.course').getAttribute('viewBox') === '0 0 1 1');
-}
-
-test('Xem thi sa hình tự động runs step by step in 3D, switches the guide card on each announcement, and offers only views, sound, speed and pause', async () => {
-  const page = await openDrive();
-  await page.waitForSelector('#stage-view canvas');
-  assert.equal(await page.getAttribute('#stage-view', 'role'), 'img');
-  assert.ok(await page.isVisible('.minimap'), 'the minimap shows behind the car');
-  assert.match(await page.textContent('.hud'), /Điểm\s*100[\s\S]*Bài 1\/11/);
-  assert.equal(await page.locator('#main input, #main select, #main [data-sig], #main .pedal').count(), 0, 'nothing on the page drives the car');
-  await page.keyboard.press('m');
-  assert.equal(await page.getAttribute('#drive-sound', 'aria-pressed'), 'false');
-  assert.match(await page.textContent('#live'), /Tắt âm thanh máy chấm/);
-  await page.run(3000);
-  assert.match(await page.textContent('#demo-h'), /Thi sa hình tự động · Bước \d+\/\d+/);
-  const early = await page.textContent('#demo-h');
-  assert.match(await page.textContent('.heard'), /Xe số 17/);
-  await page.run(12000);
-  assert.notEqual(await page.textContent('#demo-h'), early);
-  assert.equal(await guideNo(page), '2');
-  assert.match(await page.textContent('.heard'), /Bài thi tiếp theo, bài thi dừng xe nhường đường cho người đi bộ/);
-  await page.click('#demo-speed');
-  assert.equal(await page.getAttribute('#demo-speed', 'aria-pressed'), 'true');
-  assert.match(await page.textContent('#demo-speed'), /×2/);
-  await page.run(8000);
-  assert.equal(await guideNo(page), '3');
-  await page.keyboard.press('Escape');
-  assert.ok(await page.isVisible('dialog #dlg-resume'));
-  const paused = await page.textContent('#hud-time');
-  await page.clock.runFor(4000);
-  assert.equal(await page.textContent('#hud-time'), paused);
-  await page.click('#dlg-resume');
-  await page.run(3000);
-  assert.notEqual(await page.textContent('#hud-time'), paused);
-  await page.click('[data-cam="cabin"]');
-  assert.ok(await page.isVisible('.cockpit #m-rear'));
-  assert.ok(await page.isHidden('.minimap'), 'no minimap in the cabin');
-  assert.equal(await page.getAttribute('[data-cam="cabin"]', 'aria-pressed'), 'true');
-  await page.keyboard.press('c');
-  assert.match(await page.textContent('#live'), /Góc nhìn Trên cao/);
-  await page.clock.runFor(100);
-  assert.match(await page.textContent('#gaps'), /Bánh trái tới vạch: .* · Bánh phải tới vạch: /);
-  assert.ok(await page.isHidden('.minimap'), 'no minimap from above');
-  await page.keyboard.press('c');
-  assert.ok(await page.isVisible('.wheel-float .pedals-float'));
-  await page.keyboard.press('m');
-  assert.equal(await page.getAttribute('#drive-sound', 'aria-pressed'), 'true');
-  assert.match(await page.textContent('#live'), /Bật âm thanh máy chấm/);
-  await page.click('#drive-pause');
-  await page.click('#dlg-drive-exit');
-  await page.waitForSelector('#h-course');
-  assert.equal(await page.locator('canvas').count(), 0, 'the WebGL canvas is gone after leaving');
-  assert.deepEqual(page.errors.filter((e) => !/GPU stall|GL Driver/.test(e)), []);
-});
-
-test('without WebGL 2 the drive is shown from above in 2D, and it runs to the finish with Xem lại and Về sa hình', async () => {
-  const page = await openDrive({ viewport: { width: 390, height: 844 }, webgl2: false });
-  assert.match(await page.textContent('.no3d'), /Trình duyệt này không vẽ được 3D; đang dùng hình từ trên xuống\./);
-  assert.ok(await page.isHidden('.cams'));
-  assert.equal(await page.locator('.demo-hint').count(), 0);
-  assert.equal(await page.locator('#stage-view svg.course #car-2d').count(), 1);
-  assert.ok(await page.isHidden('.minimap'), 'no minimap on a portrait phone');
-  await page.keyboard.press('m');
-  await page.click('#demo-speed');
-  await page.run(270000);
-  assert.match(await page.textContent('.tutorial'), /✓ Xe đã thi trọn 11 bài\./);
-  assert.match(await page.textContent('#live'), /✓ Xe đã thi trọn 11 bài\./);
-  assert.match(await page.textContent('.hud'), /Bài 11\/11/);
-  assert.equal(await stillAfter(page, 2000), true, 'a finished drive is not redrawn');
-  await page.click('#demo-again');
-  assert.match(await page.textContent('#demo-h'), /Bước 1\//);
-  await page.click('#drive-pause');
-  await page.click('#dlg-resume');
-  await page.run(1000);
-  assert.ok(!(await page.isVisible('dialog')));
-  await page.evaluate(() => { location.hash = '#/m/b/sim'; });
-  await page.waitForSelector('#h-course');
-  assert.deepEqual(page.errors, []);
-});
-
-test('the drive opens with focus on Tạm dừng and pauses itself when the window loses focus or the page is hidden', async () => {
-  const page = await openDrive({ webgl2: false });
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'drive-pause');
-  assert.ok(await page.isVisible('.minimap'), 'the 2D view keeps the minimap');
-  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  assert.ok(await page.isVisible('dialog #dlg-resume'));
-  assert.equal(await stillAfter(page, 2000), true, 'a paused drive is not redrawn');
-  await page.click('#dlg-resume');
-  assert.equal(await stillAfter(page, 2000), false, 'a running drive is redrawn');
-  await page.clock.runFor(100);
-  assert.ok(!(await page.isVisible('dialog')));
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
-  assert.ok(await page.isVisible('dialog #dlg-resume'));
-  assert.match(await page.textContent('#dlg-title'), /Tạm dừng/);
-  assert.deepEqual(page.errors, []);
-});
-
-test('the hazard shows the siren banner, then the tút line, as words on the course and in aria-live; reduced motion keeps its lights still', async () => {
-  const page = await openDrive({ webgl2: false });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.keyboard.press('m');
-  await page.click('#demo-speed');
-  await page.run(100000);
-  for (let i = 0; i < 20 && !(await page.textContent('#drive-hazard')); i += 1) await page.clock.runFor(500);
-  assert.match(await page.textContent('#drive-hazard'), /Còi hú: tình huống nguy hiểm.*Phanh dừng · bật đèn khẩn cấp/);
-  assert.equal(await page.getAttribute('#drive-hazard', 'role'), 'alert');
-  const animations = await page.evaluate(() => [...document.querySelectorAll('.hz-light, .lamps li.blink')].map((el) => getComputedStyle(el).animationName));
-  assert.ok(animations.length && animations.every((name) => name === 'none'), animations.join());
-  for (let i = 0; i < 150 && (await page.textContent('#drive-hazard')); i += 1) await page.clock.runFor(100);
-  assert.match(await page.textContent('#live'), /Tút · Tắt đèn khẩn cấp rồi đi tiếp/);
-  assert.match(await page.textContent('#drive-toast'), /Tút · Tắt đèn khẩn cấp rồi đi tiếp/);
-  assert.deepEqual(page.errors, []);
-});
-
-test('when the renderer gets no WebGL 2 context, or loses it, the drive goes on in 2D', async () => {
-  const refused = await openDrive({ init: RENDERER_REFUSED });
-  await refused.waitForSelector('#stage-view svg.course #car-2d');
-  assert.ok(await refused.isHidden('.cams'));
-  const lost = await openDrive();
-  await lost.waitForSelector('#stage-view canvas');
-  await lost.evaluate(() => document.querySelector('#stage-view canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
-  await lost.waitForSelector('#stage-view svg.course #car-2d');
-  assert.match(await lost.textContent('.no3d'), /không vẽ được 3D/);
-  assert.deepEqual(refused.errors, []);
-  assert.deepEqual(lost.errors.filter((e) => !/GPU stall|GL Driver/.test(e)), []);
-});
-
-test('when drive-3d.js throws while running, or createView throws, the drive goes on in 2D and the error is reported', async () => {
-  const broken = await openDrive({ drive3d: () => 'throw new Error("stub module");' });
-  await broken.waitForSelector('#stage-view svg.course #car-2d');
-  assert.ok(await broken.isHidden('.cams'));
-  const throwing = await openDrive({ drive3d: (text) => text.replace('function createView({ course, roads, height, side }) {', '$& throw new Error("stub createView");') });
-  await throwing.waitForSelector('#stage-view svg.course #car-2d');
-  assert.match(await throwing.textContent('.no3d'), /không vẽ được 3D/);
-  assert.ok(broken.errors.some((e) => /stub module/.test(e)) && throwing.errors.some((e) => /stub createView/.test(e)));
-});
-
-const FAKE_AUDIO = `window.audioLog = { made: 0, resumed: 0, sirens: [] };
-class FakeParam { setValueAtTime() {} linearRampToValueAtTime() {} }
-class FakeNode { constructor() { this.frequency = new FakeParam(); this.gain = new FakeParam(); } connect(node) { return node; } start(at) { this.from = at; } stop(at) { if (this.type === 'sawtooth' && this.to === undefined) { this.to = at; window.audioLog.sirens.push(at - this.from); } } }
-window.Audio = class { play() { setTimeout(() => this.onended(), 1000); return Promise.resolve(); } pause() {} };
-window.AudioContext = class { constructor() { window.audioLog.made += 1; this.state = 'suspended'; this.currentTime = 0; this.destination = {}; } resume() { window.audioLog.resumed += 1; this.state = 'running'; return Promise.resolve(); } createOscillator() { return new FakeNode(); } createGain() { return new FakeNode(); } };`;
-
-test('the click that opens the drive unlocks the sound, and Xem tiếp after a pause in the siren plays the rest of it', async () => {
-  const page = await openDrive({ webgl2: false, init: `${NO_WEBGL2}${FAKE_AUDIO}` });
-  assert.deepEqual(await page.evaluate(() => [window.audioLog.made, window.audioLog.resumed]), [1, 1]);
-  await page.click('#demo-speed');
-  await page.run(90000);
-  for (let i = 0; i < 200 && !(await page.evaluate(() => window.audioLog.sirens.length)); i += 1) await page.clock.runFor(250);
-  await page.keyboard.press('Escape');
-  assert.ok(await page.isVisible('dialog #dlg-resume'));
-  await page.click('#dlg-resume');
-  for (let i = 0; i < 20 && (await page.evaluate(() => window.audioLog.sirens.length)) < 2; i += 1) await page.clock.runFor(50);
-  const [whole, rest] = await page.evaluate(() => window.audioLog.sirens);
-  assert.ok(Math.abs(whole - 5.02) < 1e-6 && rest > 3 && rest < whole, `${whole} ${rest}`);
+  await page.evaluate(() => { location.hash = '#/m/a1/day'; });
+  await page.waitForSelector('.empty');
+  assert.match(await page.textContent('.empty'), /chưa có trang ngày thi/);
+  await page.evaluate(() => { location.hash = '#/m/a1'; });
+  await page.waitForSelector('.path-card.off');
+  assert.match(await page.textContent('.path-card.off'), /Sa hình[\s\S]*Sắp có/);
+  assert.equal(await page.locator('a.guide-card').count(), 0);
   assert.deepEqual(page.errors, []);
 });

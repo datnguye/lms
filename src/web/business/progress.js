@@ -10,6 +10,9 @@ export function localDate(ms) {
 export const ruleById = (module, id) => module.rules.find((rule) => rule.id === id);
 
 const GEARBOXES = ['manual', 'automatic'];
+const RECENT = 5;
+const STEADY = 4;
+const isTable = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /** An exam or saved attempt still matches the module: its rule set exists and every question id is in the bank. */
 export function isValidAttempt(module, exam) {
@@ -76,6 +79,20 @@ export function createProgress({ storage, now, random }) {
 
   function choices(module) { return selectableRuleSets(module.rules, today()); }
 
+  function sim(module) {
+    const saved = storage.get(key(module, 'sim'), {});
+    const ok = isTable(saved) ? saved : {};
+    return {
+      seen: Array.isArray(ok.seen) ? ok.seen.filter(Number.isInteger) : [],
+      rehearsal: isTable(ok.rehearsal) ? ok.rehearsal : null,
+      checks: isTable(ok.checks) ? ok.checks : {},
+    };
+  }
+
+  const saveSim = (module, change) => storage.set(key(module, 'sim'), { ...sim(module), ...change });
+
+  function weak(module) { return weakReport(module, history(module).filter((entry) => isValidAttempt(module, entry.exam)), drills(module)); }
+
   function selectedRule(module) {
     const options = choices(module);
     return options.find((rule) => rule.id === storage.get(key(module, 'pick'), null)) ?? options[0];
@@ -129,7 +146,32 @@ export function createProgress({ storage, now, random }) {
       });
     },
     clearHistory(module) { storage.drop(key(module, 'history')); storage.drop(key(module, 'drill')); },
-    weak(module) { return weakReport(module, history(module).filter((entry) => isValidAttempt(module, entry.exam)), drills(module)); },
+    weak,
+    /** Tiến độ sa hình (`lms:<id>:sim`): exercises seen, the last full rehearsal `{ at, score, pass }`, the ticked exam-day items. */
+    sim,
+    see(module, no) {
+      const { seen } = sim(module);
+      if (!seen.includes(no)) saveSim(module, { seen: [...seen, no] });
+    },
+    rehearsed(module, score, pass) { saveSim(module, { rehearsal: { at: now(), score, pass } }); },
+    check(module, item, on) { saveSim(module, { checks: { ...sim(module).checks, [item]: on } }); },
+    /**
+     * Nên làm tiếp, in this order: resume the running exam; theory when never examined; the weak questions while under 4 of the last 5 attempts
+     * passed; the first sa hình exercise not seen; a full rehearsal until one passes; the exam day.
+     */
+    nextStep(module) {
+      if (running(module)) return { kind: 'resume' };
+      const recent = history(module).slice(0, RECENT);
+      if (!recent.length) return { kind: 'theory' };
+      const passes = recent.filter((h) => h.passed).length;
+      const misses = weak(module).questions.length;
+      if (passes < STEADY && misses) return { kind: 'weak', passes, recent: recent.length, misses };
+      const state = sim(module);
+      const unseen = module.course?.exercises.map((e) => e.no).find((no) => !state.seen.includes(no));
+      if (module.simulator && unseen) return { kind: 'learn', no: unseen };
+      if (module.simulator && !state.rehearsal?.pass) return { kind: 'rehearse' };
+      return { kind: module.day ? 'day' : 'theory' };
+    },
     /** Record one drill answer on the Câu hay sai page; null when the question or choice is not in the bank. */
     practise(module, questionId, choice) {
       const question = module.questions[questionId - 1];
@@ -137,7 +179,7 @@ export function createProgress({ storage, now, random }) {
       storage.set(key(module, 'drill'), [...drills(module), { id: questionId, chosen: choice, at: now() }]);
       return { right: choice === question.answer };
     },
-    /** The gearbox for the auto-driven exam, remembered per module; `manual` until chosen. */
+    /** Xe bạn thi: the gearbox for every sa hình page, remembered per module; `manual` until chosen. */
     gearbox(module, value) {
       if (value) storage.set(key(module, 'gearbox'), value);
       const saved = storage.get(key(module, 'gearbox'), null);

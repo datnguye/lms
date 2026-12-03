@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { answerRehearsal, fillRule, findFault, lesson, limitText, nextQuestion, optionOrder, rehearsalPassed, rehearsalQuestions, startRehearsal } from '../../../src/web/business/rehearsal.js';
+import { fixtureSimModule, realSimModule } from '../../helpers.mjs';
+
+const FX = fixtureSimModule();
+const [FX12, FX108] = FX.simulator.rules;
+
+test('limitText and fillRule', () => {
+  assert.equal(limitText(30), '30 giây');
+  assert.equal(limitText(120), '2 phút');
+  const rule = { speedLimit: 24, stopTolerance: { default: 500, crossroads: 1000 } };
+  assert.equal(fillRule('{tol} {tol:crossroads} {tol:slope} {speed}', rule), '50 100 50 24');
+});
+
+test('a lesson keeps the manual steps for manual and the automatic texts for automatic, with the exercise tolerance', () => {
+  const manual = lesson(FX.course, FX12, 1, 'manual');
+  assert.deepEqual(manual.steps.map((s) => s.text), ['Thắt dây', 'Vào số 1', 'Đạp côn', 'Qua vạch 5 m']);
+  assert.equal(manual.steps[1].say, 'start');
+  assert.equal(manual.goal, 'Bài 1, dừng dưới 50 cm');
+  assert.deepEqual(manual.traps, [['Sai', 'Tránh']]);
+  assert.deepEqual(lesson(FX.course, FX12, 1, 'automatic').steps.map((s) => s.text), ['Thắt dây', 'Cần số D', 'Qua vạch 5 m']);
+  assert.equal(lesson(FX.course, FX108, 5, 'manual').steps[0].text, 'Đèn đỏ: dừng dưới 100 cm');
+  assert.equal(lesson(FX.course, FX12, 5, 'manual').steps[0].text, 'Đèn đỏ: dừng dưới 50 cm');
+});
+
+test('a fault is found in the exercise first, then in the general and extra faults', () => {
+  assert.equal(findFault(FX12, 2, 'stopShort').points, 5);
+  assert.equal(findFault(FX12, 0, 'hazardBrake').id, 'hazardBrake');
+  assert.equal(findFault(FX108, 4, 'signalTurn').id, 'signalTurn');
+  assert.equal(findFault(FX12, 4, 'signalTurn'), undefined);
+});
+
+test('rehearsal questions filter by exercise and gearbox, resolve faults and fill the rule numbers', () => {
+  assert.equal(rehearsalQuestions(FX.course, FX12, 0, 'manual').length, 12);
+  assert.equal(rehearsalQuestions(FX.course, FX12, 0, 'automatic').length, 11);
+  const [first] = rehearsalQuestions(FX.course, FX12, 1, 'automatic');
+  assert.equal(first.options[0].text, 'Nhả phanh');
+  assert.equal(first.why, 'Vì số tự động');
+  assert.equal(first.options[1].fault.points, null);
+  const [manual] = rehearsalQuestions(FX.course, FX12, 1, 'manual');
+  assert.equal(manual.options[0].text, 'Nhả côn');
+  assert.equal(manual.why, 'Vì {speed}'.replace('{speed}', '24'));
+  assert.equal(manual.options[0].fault, null);
+});
+
+test('options rotate by the seed and the question', () => {
+  assert.deepEqual(optionOrder(0, 0, 3), [0, 1, 2]);
+  assert.deepEqual(optionOrder(1, 0, 3), [1, 2, 0]);
+  assert.deepEqual(optionOrder(1, 1, 2), [0, 1]);
+});
+
+test('a rehearsal scores picks: a right one costs nothing, a wrong one its points, a đình chỉ one stops it but it goes on', () => {
+  const questions = rehearsalQuestions(FX.course, FX12, 1, 'manual');
+  let state = startRehearsal(FX12, 1, 2);
+  assert.deepEqual(state, { no: 1, seed: 2, i: 0, score: 100, picked: null, log: [], stopped: null, done: false });
+  assert.equal(nextQuestion(state, 1), state);
+  state = answerRehearsal(state, questions[0], 2);
+  assert.equal(state.score, 95);
+  assert.equal(answerRehearsal(state, questions[0], 0), state);
+  assert.deepEqual(state.log.map((l) => [l.no, l.fault.id]), [[1, 'stall']]);
+  assert.ok(rehearsalPassed(state, FX12));
+  const stopped = answerRehearsal({ ...state, picked: null }, questions[0], 1);
+  assert.equal(stopped.score, 95);
+  assert.equal(stopped.stopped.id, 'startTimeout30');
+  assert.ok(!rehearsalPassed(stopped, FX12));
+  const after = answerRehearsal({ ...stopped, picked: null }, questions[0], 2);
+  assert.equal(after.stopped.id, 'startTimeout30');
+  const right = answerRehearsal(startRehearsal(FX12, 1, 0), questions[0], 0);
+  assert.deepEqual([right.score, right.log], [100, []]);
+  const done = nextQuestion(right, 1);
+  assert.deepEqual([done.done, done.i, done.picked], [true, 0, null]);
+  assert.equal(answerRehearsal(done, questions[0], 2), done);
+  assert.deepEqual(nextQuestion(right, 2), { ...right, i: 1, picked: null });
+});
+
+test('the score never goes below zero', () => {
+  const state = answerRehearsal({ ...startRehearsal(FX12, 0, 0), score: 3 }, { no: 2, options: [{ fault: null }, { fault: { points: 5 } }] }, 1);
+  assert.equal(state.score, 0);
+  assert.ok(!rehearsalPassed(state, FX12));
+});
+
+const SIM = realSimModule();
+for (const rule of SIM?.simulator.rules ?? []) {
+  for (const gearbox of ['manual', 'automatic']) {
+    test(`real data, ${rule.id}, ${gearbox}: 11 lessons and every exercise has a question with one right option`, () => {
+      for (const e of SIM.course.exercises) {
+        const card = lesson(SIM.course, rule, e.no, gearbox);
+        assert.ok(card.steps.length && [card.goal, ...card.steps.map((s) => s.text), ...card.look].every((t) => t && !t.includes('{')), `bài ${e.no}`);
+      }
+      const questions = rehearsalQuestions(SIM.course, rule, 0, gearbox);
+      for (const q of questions) {
+        assert.equal(q.options.filter((o) => !o.fault).length, 1, q.scene);
+        assert.ok(q.options.every((o) => o.fault !== undefined), q.scene);
+      }
+      if (gearbox === 'automatic') assert.ok(questions.every((q) => q.options.every((o) => !/côn/.test(o.text))), 'clutch text for automatic');
+    });
+  }
+}

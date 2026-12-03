@@ -46,23 +46,18 @@ test('sim shares Luyện theo with the theory exam and falls back to the simulat
   assert.equal(s.sim.gearbox(SIM), 'manual');
 });
 
-test('sim plans once per module, gearbox and rule set, and guides and measures through the course', () => {
+test('sim gives lessons, rehearsal questions and poses for the chosen gearbox and rule set, and the roads and voice', () => {
   const s = services({});
-  const plan = s.sim.plan(SIM, 'automatic', 'tt108-2026');
-  assert.equal(s.sim.plan(SIM, 'automatic', 'tt108-2026'), plan);
-  assert.notEqual(s.sim.plan(SIM, 'manual', 'tt108-2026'), plan);
-  const pose = plan.path.poses[10];
-  assert.ok(s.sim.gaps(SIM, pose).right > 0);
-  assert.deepEqual(s.sim.gaps(SIM, pose), s.sim.gaps(SIM, pose));
-  assert.equal(s.sim.height(SIM, 65, 118), 1.5);
-  assert.equal(s.sim.light(SIM, 12), 'green');
-  assert.equal(s.sim.guide(SIM, 'tt108-2026', 5).limit, '20 giây');
-  assert.deepEqual(s.sim.turns(SIM, 0), { deg: 0, text: 'Thẳng' });
+  assert.equal(s.sim.lesson(SIM, 1).steps.length, 4);
+  assert.equal(s.sim.rehearsal(SIM, 0).length, 12);
+  s.sim.gearbox(SIM, 'automatic');
+  assert.equal(s.sim.lesson(SIM, 1).steps.length, 3);
+  assert.equal(s.sim.rehearsal(SIM, 1)[0].options[0].text, 'Nhả phanh');
+  assert.equal(s.sim.at(SIM, 'end'), s.sim.at(SIM, [12, 112]));
+  const pose = s.sim.pose(SIM, s.sim.at(SIM, [22, 118]));
+  assert.ok(Math.abs(pose.x - 22) < 0.3 && Math.abs(pose.y - 118) < 0.01);
   assert.deepEqual(s.sim.roads(SIM).map((r) => r.pts.length === r.ext.length), [true, true]);
   assert.ok(s.sim.roads(SIM, 0.5)[0].pts.length > s.sim.roads(SIM)[0].pts.length * 1.9);
-  assert.ok(Math.abs(s.sim.side(SIM, 40, 118)) < 0.01);
-  assert.ok(Math.abs(s.sim.stopGap(SIM, { x: 30, y: 118, h: 0 }) - 5.8) < 0.01);
-  assert.equal(s.sim.wheelPaths(SIM, pose, 0, false).length, 4);
   const voice = s.sim.voice('d/', SIM);
   assert.deepEqual(voice[0], { id: 'welcome', text: voice[0].text, url: 'd/fx/voice/welcome.mp3' });
   assert.equal(voice.length, 18);

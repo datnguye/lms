@@ -32,7 +32,7 @@ for (const [before, after, narrower] of [
   test(`isNarrower(${before} → ${after}) is ${narrower}`, () => assert.equal(isNarrower(before, after), narrower));
 }
 
-for (const [page, slot] of [['catalog', null], ['module', '22'], ['result', null], ['study', '44'], ['sim', '55'], ['drive', null], ['exam', null], ['review', null], ['privacy', null], ['empty', null], ['missing', null]]) {
+for (const [page, slot] of [['catalog', null], ['module', '22'], ['day', '22'], ['theory', null], ['result', null], ['study', '44'], ['sim', '55'], ['lesson', '55'], ['rehearse', null], ['exam', null], ['review', null], ['privacy', null], ['empty', null], ['missing', null]]) {
   test(`adSlot(${page})`, () => {
     assert.equal(adSlot(page, ADS, 'standard'), slot);
     assert.equal(adSlot(page, ADS, 'none'), null);
@@ -42,7 +42,7 @@ for (const [page, slot] of [['catalog', null], ['module', '22'], ['result', null
 }
 
 for (const [page, ads, choice, shown] of [
-  ['catalog', ADS, null, true], ['privacy', ADS, null, true], ['exam', ADS, null, false], ['review', ADS, null, false], ['drive', ADS, null, false], ['sim', ADS, null, true],
+  ['catalog', ADS, null, true], ['privacy', ADS, null, true], ['exam', ADS, null, false], ['review', ADS, null, false], ['rehearse', ADS, null, false], ['sim', ADS, null, true],
   ['catalog', ADS, 'none', false], ['catalog', null, null, false],
 ]) {
   test(`showConsentBar(${page}, ${ads ? 'ads' : 'no ads'}, ${choice}) is ${shown}`, () => assert.equal(showConsentBar(page, ads, choice), shown));

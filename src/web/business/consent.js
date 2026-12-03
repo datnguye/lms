@@ -2,9 +2,9 @@
 
 export const CHOICES = ['personalized', 'standard', 'none'];
 const KEY = 'lms:consent';
-/** Only pages whose main content is the site's own text (exam guide, question bank, course and fault tables); AdSense refuses ads on navigation or score screens. */
-const SLOT_PAGES = ['module', 'study', 'sim'];
-const FOCUS_PAGES = ['exam', 'review', 'drive'];
+/** Only pages whose main content is the site's own text (exam guides, question bank, course, lessons, exam day), by the config slot each uses; AdSense refuses ads on navigation or score screens. */
+const SLOT_OF = { module: 'module', day: 'module', study: 'study', sim: 'sim', lesson: 'sim' };
+const FOCUS_PAGES = ['exam', 'review', 'rehearse'];
 
 export function createConsent({ storage, now }) {
   const record = () => {
@@ -31,8 +31,8 @@ export const adsEnabled = (ads) => typeof ads?.client === 'string' && ads.client
 
 /** The AdSense slot id for a page, or null where ads are off, not chosen, refused or never allowed. */
 export function adSlot(page, ads, choice) {
-  if (!adsEnabled(ads) || !choice || choice === 'none' || !SLOT_PAGES.includes(page)) return null;
-  return ads.slots?.[page] ?? null;
+  if (!adsEnabled(ads) || !choice || choice === 'none' || !SLOT_OF[page]) return null;
+  return ads.slots?.[SLOT_OF[page]] ?? null;
 }
 
 /** The bar shows until a choice is made, or when the learner reopens it, never on focus pages. */

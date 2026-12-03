@@ -1,3 +1,4 @@
+import { askGoogleUrl } from '../business/ask.js';
 import { currentRuleSet, failReason, resultReason, score, timeTaken, upcomingRuleSets } from '../business/exam.js';
 import { isValidAttempt, ruleById } from '../business/progress.js';
 import { MASTERY_STREAK } from '../business/weak.js';
@@ -324,6 +325,11 @@ export function resultView(ctx, m, key) {
     </section></div>`;
 }
 
+function askGoogleLink(ctx, m, { question, chosen }) {
+  const image = question.image && new URL(ctx.imageUrl(ctx.catalog.base, m.id, question.image), document.baseURI).href;
+  return `<a class="btn" id="ask-google" href="${esc(askGoogleUrl(question, chosen, image))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai (mở tab mới)">${ICON.spark}Hỏi Google</a><span class="grow"></span>`;
+}
+
 export function reviewIndexes(ui, result) {
   const all = result.rows.map((_, i) => i);
   const wrong = all.filter((i) => !result.rows[i].right);
@@ -346,9 +352,10 @@ export function reviewView(ctx, m, key) {
         <div class="q-body" tabindex="0"><div class="row" style="margin-bottom:6px">${row.right ? '<span class="tag ok">✓ Đúng</span>' : '<span class="tag bad">✕ Sai</span>'}${row.chosen ? '' : '<span class="tag">Bỏ trống</span>'}${row.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="tag">Câu ${row.question.id} trong bộ ${m.questions.length}</span></div>
         ${questionHtml(ctx, m, row.question, `Câu ${at + 1}/${exam.ids.length}`)}${optionsHtml(row.question, row.chosen, 'review')}${MORE_BELOW}</div>
         <div class="q-actions">
-          <button id="rv-prev" ${pos <= 0 ? 'disabled' : ''}>← ${ui.onlyWrong ? 'Câu sai trước' : 'Câu trước'}</button>
+          <button id="rv-prev" ${pos <= 0 ? 'disabled' : ''}>← <span class="lbl">${ui.onlyWrong ? 'Câu sai trước' : 'Câu trước'}</span></button>
           <span class="grow"></span>
-          <button id="rv-next" class="primary" ${pos >= shown.length - 1 ? 'disabled' : ''}>${ui.onlyWrong ? 'Câu sai sau' : 'Câu sau'} →</button>
+          ${row.right ? '' : askGoogleLink(ctx, m, row)}
+          <button id="rv-next" class="primary" ${pos >= shown.length - 1 ? 'disabled' : ''}><span class="lbl">${ui.onlyWrong ? 'Câu sai sau' : 'Câu sau'}</span> →</button>
         </div>
       </section>
       <aside class="panel" aria-labelledby="h-rgrid">
@@ -436,8 +443,9 @@ export function consentBar() {
 
 export function privacyView(ctx) {
   return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
-    <p><b>Tiến độ và đáp án</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Code của trang không gửi chúng đi đâu.</p>
+    <p><b>Tiến độ và đáp án</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Code của trang không gửi chúng đi đâu, trừ câu bạn bấm <b>Hỏi Google</b>.</p>
     <p><b>Ảnh kết quả</b> để chia sẻ được vẽ ngay trong trình duyệt; ảnh chỉ rời máy khi bạn tự chia sẻ hay tải về.</p>
+    <p><b>Hỏi Google</b>: khi bạn bấm nút này ở một câu sai, câu đó và đáp án bạn chọn được gửi cho Google.</p>
     <p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://adssettings.google.com">Cài đặt quảng cáo của Google</a>.</p>
     <p><b>Rút lại đồng ý</b> bất cứ lúc nào${ctx.catalog.ads ? ': <button id="ads-settings">Cài đặt quảng cáo</button>' : '.'}</p>
     <p><b>Dữ liệu câu hỏi và hình</b> lấy từ <a href="https://github.com/datnguye/lms-data">lms-data</a>. Liên hệ chủ trang qua <a href="https://github.com/datnguye">GitHub</a>.</p></div>`;

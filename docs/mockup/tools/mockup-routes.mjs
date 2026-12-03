@@ -20,6 +20,7 @@ export const VIEWS = [
   ['result-fail-score', 'result-fail-score', '', []],
   ['result-fail-critical', 'result-fail-critical', '', []],
   ['review', 'review', '', []],
+  ['review-image', 'review-image', '', []],
   ['review-only-wrong', 'review', '', ['#only-wrong']],
   ['study', 'study', '', []],
   ['study-critical', 'study-critical', '', ['#reveal-all']],

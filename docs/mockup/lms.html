@@ -184,7 +184,7 @@ main.exam-page { flex: 1; min-height: 0; width: 100%; display: flex; flex-direct
   .option input + .key, .option .key { flex: none; }
   .exam-page .q-body { padding: 12px 12px 6px; }
   .exam-page .q-actions { padding: 8px 12px; flex-wrap: nowrap; gap: 6px; }
-  .exam-page .q-actions button { padding: 6px 10px; font-size: .88rem; }
+  .exam-page .q-actions :is(button, .btn) { padding: 6px 10px; font-size: .88rem; }
   .exam-page .q-actions .grow { display: block; }
   .exam-page .q-body .option { padding: calc(8px * var(--fit)) 10px; }
   .exam-page .q-body .q-img { max-height: calc(24vh * var(--fit)); }
@@ -222,7 +222,8 @@ dialog.zoom { max-width: 96vw; width: auto; padding: 12px; }
 .site-foot { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
 .study-head .chips { max-width: 100%; }
 .option .key + span { flex: 1 1 0; min-width: 0; }
-.exam-page .q-actions button { white-space: nowrap; }
+.exam-page .q-actions :is(button, .btn) { white-space: nowrap; }
+@media (max-width: 560px) { .exam-page .q-actions:has(#ask-google) { gap: 4px; padding-inline: 12px; } }
 .wrong-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
 @media (max-height: 500px) {
   #app:has(main.exam-page) header.top { display: none; }
@@ -233,7 +234,7 @@ dialog.zoom { max-width: 96vw; width: auto; padding: 12px; }
   .tag, .fact span, .study-head .chips .btn, .option .verdict { font-size: .875rem; }
 }
 @media (max-width: 390px) {
-  .exam-page .q-actions button { padding: 6px 8px; }
+  .exam-page .q-actions :is(button, .btn) { padding: 6px 8px; }
 }
 .exam-page .q-body { --fit: 1; font-size: calc(1rem * var(--fit)); position: relative; }
 .exam-page .q-body .q-text { font-size: 1.1em; margin-bottom: calc(16px * var(--fit)); }
@@ -470,7 +471,7 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 .text-in { font: inherit; font-size: 1.1rem; background: var(--panel-2); color: var(--text); border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; width: 100%; min-height: 44px; }
 .err { color: var(--bad); font-weight: 600; margin: 0; }
 .err[hidden] { display: none; }
-@media (max-width: 520px) {
+@media (max-width: 520px), (max-height: 500px) {
   #app:has(.exam-bar #submit) header.top { display: none; }
   main.exam-page:has(.exam-bar #submit) { padding: 6px 0 0; }
   .exam-page .exam-bar:has(#submit) { padding: 0 10px; gap: 10px; flex-wrap: nowrap; margin-bottom: 6px; }
@@ -491,6 +492,7 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
   .exam-page:has(.exam-bar #submit) #next { grid-area: next; }
   .exam-page:has(.exam-bar #submit) .nav-wrap { grid-area: strip; margin-right: 6px; }
   .exam-page:has(.exam-bar #submit) .q-actions button { padding: 0; justify-content: center; min-width: 44px; }
+  #rv-prev, #rv-next { justify-content: center; min-width: 44px; }
   .exam-page .q-body .q-img { max-height: calc(20vh * var(--fit)); }
 }
 .intro ul, .guide ul { margin: 8px 0 0; padding-left: 20px; }
@@ -1175,6 +1177,7 @@ const SCENARIOS = [
   ['result-fail-score', 'Kết quả: trượt vì điểm'],
   ['result-fail-critical', 'Kết quả: trượt vì câu điểm liệt'],
   ['review', 'Xem lại bài'],
+  ['review-image', 'Xem lại bài, câu sai có hình'],
   ['study', 'Ôn tập theo chương'],
   ['study-critical', 'Ôn câu điểm liệt'],
   ['sim', 'Sa hình: học và diễn tập'],
@@ -1314,7 +1317,7 @@ function scenario(name) {
     'result-pass': `#/m/${m.id}/result`, 'result-fail-score': `#/m/${m.id}/result`, 'result-fail-critical': `#/m/${m.id}/result`,
     'ads-consent': '#/', 'ads-module': `#/m/${m.id}`, 'ads-study': `#/m/${m.id}/study/${m.chapters[0].id}`, privacy: '#/privacy',
     weak: `#/m/${m.id}/weak`, 'weak-drilled': `#/m/${m.id}/weak`, 'weak-empty': `#/m/${m.id}/weak`,
-    review: `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
+    review: `#/m/${m.id}/review`, 'review-image': `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
   };
   Object.assign(routes, { sim: `#/m/${m.id}/sim` });
   Object.assign(routes, { 'sim-ex3': `#/m/${m.id}/sim/3`, 'sim-ex7': `#/m/${m.id}/sim/7`, 'sim-ex10-auto': `#/m/${m.id}/sim/10`, rehearse: `#/m/${m.id}/sim/rehearse`, 'rehearse-wrong': `#/m/${m.id}/sim/rehearse`, 'rehearse-done': `#/m/${m.id}/sim/rehearse`, 'sim-day': `#/m/${m.id}/day`, 'ads-sim': `#/m/${m.id}/sim/3`, 'rehearse-fail': `#/m/${m.id}/sim/rehearse` });
@@ -1331,10 +1334,16 @@ function scenario(name) {
     exam.current = name === 'exam-image' ? Math.max(imageAt, 0) : 11;
     if (name === 'exam-time-low') exam.secondsLeft = 45;
   }
-  if (name.startsWith('result') || name === 'review') {
+  S.reviewAt = 0;
+  if (name.startsWith('result') || name.startsWith('review')) {
     S.exam = exam;
     fillAnswers(m, exam, name === 'result-fail-score' ? 5 : 2, name === 'result-fail-critical');
     exam.secondsLeft = ruleById(m, exam.rule).minutes * 60 - (name === 'result-fail-score' ? 1105 : 754);
+    if (name === 'review-image') {
+      S.reviewAt = exam.ids.findIndex((id) => qById(m, id).image && !qById(m, id).critical);
+      const q = qById(m, exam.ids[S.reviewAt]);
+      exam.answers[q.id] = (q.answer % q.options.length) + 1;
+    }
     exam.submitted = true;
   }
 }
@@ -1388,8 +1397,9 @@ function consentBar() {
 }
 function privacyView() {
   return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
-    <p><b>Tiến độ, đáp án, lịch sử và điểm sa hình</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Trang không gửi chúng đi đâu.</p>
+    <p><b>Tiến độ, đáp án, lịch sử và điểm sa hình</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Trang không gửi chúng đi đâu, trừ câu bạn bấm <b>Hỏi Google</b>.</p>
     <p><b>Ảnh kết quả</b> để chia sẻ được vẽ ngay trong trình duyệt; ảnh chỉ rời máy khi bạn tự chia sẻ hay tải về.</p>
+    <p><b>Hỏi Google</b>: khi bạn bấm nút này ở một câu sai, câu đó và đáp án bạn chọn được gửi cho Google.</p>
     <p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://adssettings.google.com">Cài đặt quảng cáo của Google</a>.</p>
     <p><b>Rút lại đồng ý</b> bất cứ lúc nào: ${S.ads ? '<button id="ads-settings">Cài đặt quảng cáo</button>' : 'bấm <b>Cài đặt quảng cáo</b>.'}</p>
     <p><b>Dữ liệu câu hỏi và hình</b> lấy từ <a href="https://github.com/datnguye/lms-data">lms-data</a>. Liên hệ chủ trang qua <a href="https://github.com/datnguye">GitHub</a>.</p></div>`;
@@ -1613,11 +1623,16 @@ function reviewView(m) {
       <section class="panel" aria-labelledby="qt-${x.q.id}">
         <div class="q-body" tabindex="0"><div class="row" style="margin-bottom:6px">${x.chosen ? '' : '<span class="tag">Bỏ trống</span>'}${x.right ? '<span class="tag ok">✓ Đúng</span>' : '<span class="tag bad">✕ Sai</span>'}${e.criticalIds.includes(x.q.id) ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="tag">Câu ${x.q.id} trong bộ ${m.questions.length}</span></div>
         ${questionHtml(m, x.q, `Câu ${at + 1}/${e.ids.length}`)}${optionsHtml(m, x.q, x.chosen, 'review')}<button class="more-below" id="more-below" hidden></button></div>
-        <div class="q-actions"><button id="rv-prev" ${pos <= 0 ? 'disabled' : ''}>← ${S.study.onlyWrong ? 'Câu sai trước' : 'Câu trước'}</button><span class="grow"></span><button id="rv-next" class="primary" ${pos >= shown.length - 1 ? 'disabled' : ''}>${S.study.onlyWrong ? 'Câu sai sau' : 'Câu sau'} →</button></div>
+        <div class="q-actions"><button id="rv-prev" ${pos <= 0 ? 'disabled' : ''}>← <span class="lbl">${S.study.onlyWrong ? 'Câu sai trước' : 'Câu trước'}</span></button><span class="grow"></span>${x.right ? '' : `<a class="btn" id="ask-google" href="${esc(askGoogleUrl(m, x.q, x.chosen))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai (mở tab mới)">${ICON.spark}Hỏi Google</a><span class="grow"></span>`}<button id="rv-next" class="primary" ${pos >= shown.length - 1 ? 'disabled' : ''}><span class="lbl">${S.study.onlyWrong ? 'Câu sai sau' : 'Câu sau'}</span> →</button></div>
       </section>
       <aside class="panel" aria-labelledby="h-rgrid"><h2 id="h-rgrid" style="font-size:1rem">Đúng sai từng câu</h2>
         <div class="nav-wrap">${navGrid(m, { ...e, current: at }, 'review')}</div><div class="legend"><span>✓ đúng</span><span>✕ sai</span></div></aside>
     </div>`;
+}
+function askGoogleUrl(m, q, chosen) {
+  const prompt = [`Tôi đang ôn thi lý thuyết bằng lái xe ở Việt Nam và làm sai câu này${q.image ? ' (hình kèm theo)' : ''}.`, `Câu hỏi: ${q.text}`, ...q.options.map((text, i) => `${i + 1}. ${text}`), `${chosen ? `Tôi chọn: ${chosen}` : 'Tôi bỏ trống'}. Đáp án đúng: ${q.answer}.`, `Giải thích vì sao đáp án đúng là đúng, vì sao các đáp án còn lại sai, dựa vào ${q.image ? 'hình và ' : ''}luật giao thông đường bộ Việt Nam hiện hành (nêu điều khoản), rồi cho một mẹo dễ nhớ.`].join('\n');
+  const image = q.image && `https://raw.githubusercontent.com/datnguye/lms-data/main/${m.id}/images/${q.image}`;
+  return image ? `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(image)}&q=${encodeURIComponent(prompt)}` : `https://www.google.com/search?q=${encodeURIComponent(prompt)}`;
 }
 function reviewIndexes(r) {
   const all = r.rows.map((_, i) => i);

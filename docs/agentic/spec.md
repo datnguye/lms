@@ -17,7 +17,7 @@
 - **SPA tĩnh**: HTML, CSS, ES module thuần, không build, chạy dưới mọi đường dẫn gốc của mọi static host ([0002](decisions/0002-static-spa.md)). Node ≥ 22.12 chỉ để test và công cụ dev.
 - **Phát hành**: GitHub Pages tại <https://thibanglai.datnguye.me> khi `main` đổi và mọi kiểm tra xanh ([0007](decisions/0007-github-pages.md)). Dev: `npm start` phục vụ `src/web/` trên `127.0.0.1:4321`, dữ liệu từ bản clone `../lms-data`.
 - **Dữ liệu** ở repo riêng [lms-data](https://github.com/datnguye/lms-data); trang nạp từ URL trong `src/web/config.json`, mặc định `https://raw.githubusercontent.com/datnguye/lms-data/main/` ([0009](decisions/0009-data-repo.md)). Câu hỏi nguyên văn bản chính thức của Cục CSGT ([0005](decisions/0005-official-question-bank.md)).
-- **Tiến độ** chỉ trong `localStorage`; đáp án không rời trình duyệt ([0004](decisions/0004-progress-in-the-browser.md)).
+- **Tiến độ** chỉ trong `localStorage`; đáp án không rời trình duyệt, trừ câu người học bấm **Hỏi Google** ([0013](decisions/0013-hoi-google-bang-link.md)) ([0004](decisions/0004-progress-in-the-browser.md)).
 - **Quảng cáo** Google AdSense khi `config.json` có `ads`, chỉ sau khi người học chọn ở **Thanh hỏi ý quảng cáo** ([0011](decisions/0011-adsense-with-consent.md)).
 - **Giao diện**: tiếng Việt, Montserrat (400–800, đóng gói kèm, SIL OFL). Đỏ đen vintage, nhạt: đỏ son trầm trên nền đen ấm (tối) hoặc giấy ngà (sáng). Màu trạng thái luôn kèm chữ và ký hiệu (✓ ✕ ⚠ ⚑). Nút và nhãn dùng icon SVG nét (`ICON`, màu theo chữ), không dùng emoji. Giao diện đã duyệt: `docs/mockup/lms.html`.
 - **Hình thương hiệu**: logo là con dê giơ tấm bằng lái, vẽ nét (`src/web/assets/brand/goat-licence.svg`, cũng là favicon). Thẻ module có huy hiệu mặt dê hai màu theo `art`: `car` (vô lăng, hai móng giữ lái) hoặc `motorbike` (mũ bảo hiểm, ghi-đông, hai móng giữ lái); vô lăng hay ghi-đông lắc nhẹ, đứng yên khi người dùng chọn giảm chuyển động.
@@ -131,7 +131,7 @@ Chỉ khi `config.json` có `ads`; `ads: null` thì không có thanh hỏi ý, k
 
 ### Quyền riêng tư `#/privacy`
 
-Tiếng Việt, đọc được không cần đồng ý: tiến độ, đáp án và lịch sử thi chỉ ở trong trình duyệt và trang không gửi đi; không có tài khoản, không đăng ký; khi có quảng cáo, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo (cá nhân hóa chỉ khi đồng ý), kèm link [Cài đặt quảng cáo của Google](https://adssettings.google.com) và cách người học rút lại đồng ý (nút **Cài đặt quảng cáo** ngay trên trang này); ảnh kết quả để chia sẻ được vẽ ngay trong trình duyệt, chỉ rời máy khi người học tự chia sẻ hay tải về; dữ liệu và hình ở lms-data; liên hệ chủ trang qua GitHub. Khi có quảng cáo, trang này có nút **Cài đặt quảng cáo** của riêng nó.
+Tiếng Việt, đọc được không cần đồng ý: tiến độ, đáp án và lịch sử thi chỉ ở trong trình duyệt và trang không gửi đi; không có tài khoản, không đăng ký; khi có quảng cáo, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo (cá nhân hóa chỉ khi đồng ý), kèm link [Cài đặt quảng cáo của Google](https://adssettings.google.com) và cách người học rút lại đồng ý (nút **Cài đặt quảng cáo** ngay trên trang này); ảnh kết quả để chia sẻ được vẽ ngay trong trình duyệt, chỉ rời máy khi người học tự chia sẻ hay tải về; bấm **Hỏi Google** thì câu đó và đáp án đã chọn được gửi cho Google; dữ liệu và hình ở lms-data; liên hệ chủ trang qua GitHub. Khi có quảng cáo, trang này có nút **Cài đặt quảng cáo** của riêng nó.
 
 ### Danh mục `#/`
 
@@ -192,6 +192,13 @@ Mỗi bài nộp là một **lần thi** lưu trong lịch sử (bộ luật, c�
 ### Xem lại bài `#/m/<id>/h/<lần thi>/review`
 
 Cùng bố cục vừa khít như trang thi, mỗi lần một câu: *✓ Đúng* / *✕ Sai*, *⚠ Điểm liệt* nếu có, số câu trong bộ, nội dung, hình, đáp án với *✓ Đáp án đúng* và *✕ Bạn chọn*. **← Câu trước** / **Câu sau →** (và `←` `→`), lưới **Đúng sai từng câu** (✓ ✕ kèm chữ), điểm `28/30 đúng`, **Chỉ câu sai (n)** (tắt khi không sai câu nào; bật thì chỉ đi qua câu sai), **Về kết quả**.
+
+**Hỏi Google** (chỉ ở câu sai, kể cả bỏ trống; giữa hai nút chuyển câu; trên điện thoại hai nút đó chỉ hiện **←** / **→** như trang thi, tên đầy đủ vẫn đọc được bằng trình đọc màn hình): link mở Google ở tab mới (`rel="noopener noreferrer"`) với lời nhắc đã điền sẵn ([0013](decisions/0013-hoi-google-bang-link.md)). Câu có hình: `https://lens.google.com/uploadbyurl?url={hình}&q={lời nhắc}`; không hình: `https://www.google.com/search?q={lời nhắc}`. `{hình}` là URL tuyệt đối của hình, từ URL dữ liệu trong `config.json`; cả hai tham số được mã hóa URL. Lời nhắc, theo thứ tự:
+
+- *Tôi đang ôn thi lý thuyết bằng lái xe ở Việt Nam và làm sai câu này.* (có hình: *… câu này (hình kèm theo).*)
+- *Câu hỏi: {nội dung}* và mọi đáp án đánh số, nguyên văn.
+- *Tôi chọn: {số}. Đáp án đúng: {số}.* (bỏ trống: *Tôi bỏ trống. Đáp án đúng: {số}.*)
+- *Giải thích vì sao đáp án đúng là đúng, vì sao các đáp án còn lại sai, dựa vào luật giao thông đường bộ Việt Nam hiện hành (nêu điều khoản), rồi cho một mẹo dễ nhớ.* (có hình: *… dựa vào hình và luật …*)
 
 ### Ôn tập `#/m/<id>/study/<chương>` và `…/study/critical`
 
@@ -259,5 +266,5 @@ Phân tích cá nhân từ **Lịch sử thi**, tính hoàn toàn trong trình d
 
 - Không có máy chủ của sản phẩm, không tài khoản; `npm start` chỉ phục vụ trên `127.0.0.1`.
 - Không tài nguyên từ xa ngoài URL dữ liệu trong `config.json`, script Google AdSense chỉ sau khi người học đồng ý ([0011](decisions/0011-adsense-with-consent.md)).
-- Code của trang không gửi đáp án hay tiến độ đi đâu (trừ ảnh kết quả người học tự chia sẻ hay tải về); bên thứ ba chạy trong trang chỉ có script quảng cáo (sau khi đồng ý).
+- Code của trang không gửi đáp án hay tiến độ đi đâu (trừ ảnh kết quả người học tự chia sẻ hay tải về, và câu người học bấm **Hỏi Google**); bên thứ ba chạy trong trang chỉ có script quảng cáo (sau khi đồng ý).
 - Nội dung câu hỏi tới HTML chỉ qua `escape()`.

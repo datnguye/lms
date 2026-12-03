@@ -168,7 +168,7 @@ main.exam-page { flex: 1; min-height: 0; width: 100%; display: flex; flex-direct
   .option input + .key, .option .key { flex: none; }
   .exam-page .q-body { padding: 12px 12px 6px; }
   .exam-page .q-actions { padding: 8px 12px; flex-wrap: nowrap; gap: 6px; }
-  .exam-page .q-actions button { padding: 6px 10px; font-size: .88rem; }
+  .exam-page .q-actions :is(button, .btn) { padding: 6px 10px; font-size: .88rem; }
   .exam-page .q-actions .grow { display: block; }
   .exam-page .q-body .option { padding: calc(8px * var(--fit)) 10px; }
   .exam-page .q-body .q-img { max-height: calc(24vh * var(--fit)); }
@@ -206,7 +206,8 @@ dialog.zoom { max-width: 96vw; width: auto; padding: 12px; }
 .site-foot { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
 .study-head .chips { max-width: 100%; }
 .option .key + span { flex: 1 1 0; min-width: 0; }
-.exam-page .q-actions button { white-space: nowrap; }
+.exam-page .q-actions :is(button, .btn) { white-space: nowrap; }
+@media (max-width: 560px) { .exam-page .q-actions:has(#ask-google) { gap: 4px; padding-inline: 12px; } }
 .wrong-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
 @media (max-height: 500px) {
   #app:has(main.exam-page) header.top { display: none; }
@@ -217,7 +218,7 @@ dialog.zoom { max-width: 96vw; width: auto; padding: 12px; }
   .tag, .fact span, .study-head .chips .btn, .option .verdict { font-size: .875rem; }
 }
 @media (max-width: 390px) {
-  .exam-page .q-actions button { padding: 6px 8px; }
+  .exam-page .q-actions :is(button, .btn) { padding: 6px 8px; }
 }
 .exam-page .q-body { --fit: 1; font-size: calc(1rem * var(--fit)); position: relative; }
 .exam-page .q-body .q-text { font-size: 1.1em; margin-bottom: calc(16px * var(--fit)); }
@@ -264,6 +265,7 @@ button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit
   .exam-page:has(.exam-bar #submit) #next { grid-area: next; }
   .exam-page:has(.exam-bar #submit) .nav-wrap { grid-area: strip; margin-right: 6px; }
   .exam-page:has(.exam-bar #submit) .q-actions button { padding: 0; justify-content: center; min-width: 44px; }
+  #rv-prev, #rv-next { justify-content: center; min-width: 44px; }
   .exam-page .q-body .q-img { max-height: calc(20vh * var(--fit)); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

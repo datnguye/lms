@@ -17,9 +17,9 @@ Những gì một thay đổi trong `src/` hay `.claude/hooks/` phải làm đú
 8. **Lỗi cụ thể.** `catch` kiểm thứ nó bắt (`error.code`, `instanceof`) và ném lại phần còn lại; không nuốt mọi lỗi.
 9. **Tác dụng phụ được tiêm vào** lớp nghiệp vụ và dữ liệu (`now`, `random`, `storage`, `fetch`) để test nhanh, kín, có seed và không chạm mạng.
 10. **Văn bản được escape.** Nội dung câu hỏi, đáp án, tên module tới HTML chỉ qua `escape()` hoặc `textContent`.
-11. **Tĩnh và đường dẫn tương đối.** Trang chạy được dưới mọi đường dẫn gốc của static host; không URL tuyệt đối trong code, không tài nguyên từ xa ngoài dữ liệu ở URL của `config.json`, và script AdSense theo [0011](../decisions/0011-adsense-with-consent.md) sau khi người học đồng ý.
+11. **Tĩnh và đường dẫn tương đối.** Trang chạy được dưới mọi đường dẫn gốc của static host; không URL tuyệt đối trong code (trừ link ra ngoài), không tài nguyên từ xa ngoài dữ liệu ở URL của `config.json`, và script AdSense theo [0011](../decisions/0011-adsense-with-consent.md) sau khi người học đồng ý.
 12. **Luật thi là dữ liệu có ngày.** Số câu, điểm đạt, thời gian, câu điểm liệt nằm trong các bộ luật của `module.json`; code đọc bộ luật của đề, không viết cứng, không giả định chỉ có một bộ. Ngày hôm nay luôn là `now` tiêm vào.
-13. **Đáp án không rời trình duyệt.** Code của trang không gửi gì đi; tiến độ chỉ trong `localStorage`. Script AdSense ([0011](../decisions/0011-adsense-with-consent.md)) là ngoại lệ duy nhất, chỉ tải sau khi người học đồng ý.
+13. **Đáp án không rời trình duyệt.** Code của trang không gửi gì đi; tiến độ chỉ trong `localStorage`. Script AdSense ([0011](../decisions/0011-adsense-with-consent.md)) là bên thứ ba duy nhất chạy trong trang, chỉ tải sau khi người học đồng ý; link **Hỏi Google** ([0013](../decisions/0013-hoi-google-bang-link.md)) chỉ gửi câu đang xem khi người học bấm.
 
 ## Test
 

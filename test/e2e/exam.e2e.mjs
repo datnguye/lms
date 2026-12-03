@@ -182,6 +182,50 @@ test('review shows one question at a time with the right answer, fits the window
   assert.ok(size[0] <= size[1] + 1, `review page is ${size[0]} tall in ${size[1]}`);
 });
 
+test('a missed question asks Google in a new tab with its picture and words; a right one does not', async () => {
+  const page = await freshPage({ viewport: { width: 320, height: 700 } });
+  const exam = await startExam(page);
+  const [pictured, plain] = [true, false].map((want) => exam.ids.find((id) => Boolean(QUESTIONS[id - 1].image) === want));
+  const right = exam.ids.find((id) => ![pictured, plain].includes(id));
+  await setExam(page, { answers: { ...rightAnswers(exam, [pictured, plain]), [pictured]: wrongAnswer(pictured) } });
+  await submit(page);
+  await page.click('a.btn[href$="/review"]');
+  const open = (id) => page.click(`[data-goto="${exam.ids.indexOf(id)}"]`);
+  const asked = [];
+  await page.context().route(/google\.com/, (route) => { asked.push(route.request()); return route.fulfill({ body: 'ok' }); });
+  const ask = async (id) => {
+    await open(id);
+    const [tab] = await Promise.all([page.context().waitForEvent('page'), page.click('#ask-google')]);
+    await tab.waitForLoadState();
+    const url = await tab.evaluate(() => location.href);
+    assert.equal(await tab.evaluate(() => document.referrer), '');
+    await tab.close();
+    return { host: new globalThis.URL(url).host, ...Object.fromEntries(new globalThis.URL(url).searchParams) };
+  };
+  const lens = await ask(pictured);
+  assert.equal(lens.host, 'lens.google.com');
+  assert.equal(lens.url, await page.locator('.q-img').evaluate((img) => img.src));
+  assert.ok(lens.q.includes(QUESTIONS[pictured - 1].text) && lens.q.includes(`Tôi chọn: ${wrongAnswer(pictured)}.`));
+  const search = await ask(plain);
+  assert.equal(search.host, 'www.google.com');
+  assert.ok(search.q.includes(QUESTIONS[plain - 1].text) && search.q.includes('Tôi bỏ trống.'));
+  assert.equal(asked.length, 2);
+  await page.click('#only-wrong');
+  for (const width of [320, 360, 390, 521, 1024]) {
+    await page.setViewportSize({ width, height: 700 });
+    const [panel, prev, next, link] = await Promise.all(['.exam > section', '#rv-prev', '#rv-next', '#ask-google'].map((sel) => page.locator(sel).boundingBox()));
+    assert.ok(next.x + next.width <= panel.x + panel.width && next.width >= 44, `next fits at ${width}`);
+    assert.ok(Math.abs(next.y - link.y) < 2 && link.x + link.width <= next.x, `one row at ${width}`);
+    assert.equal(width <= 520, prev.width < 60 && next.width < 60, `arrows only on phones, at ${width}`);
+  }
+  await page.setViewportSize({ width: 390, height: 700 });
+  assert.equal(await page.getByRole('button', { name: /Câu sai trước/ }).count(), 1);
+  await page.click('#only-wrong');
+  await open(right);
+  assert.equal(await page.locator('#ask-google').count(), 0);
+  assert.deepEqual(page.errors, []);
+});
+
 test('the result can be shared as a 1080x1080 picture with the site address', async () => {
   const page = await freshPage();
   await page.addInitScript(() => {
@@ -470,7 +514,7 @@ test('the privacy page explains data use and offers the ad settings', async () =
   const page = await adsPage({ viewport: { width: 390, height: 844 } });
   await page.click('.consent-bar a[href="#/privacy"]');
   await page.waitForSelector('.privacy');
-  assert.match(await page.textContent('.privacy'), /chỉ nằm trong trình duyệt[\s\S]*Ảnh kết quả[\s\S]*tự chia sẻ hay tải về[\s\S]*cookie[\s\S]*Rút lại đồng ý/);
+  assert.match(await page.textContent('.privacy'), /chỉ nằm trong trình duyệt[\s\S]*Ảnh kết quả[\s\S]*tự chia sẻ hay tải về[\s\S]*Hỏi Google[\s\S]*gửi cho Google[\s\S]*cookie[\s\S]*Rút lại đồng ý/);
   assert.ok(await page.isVisible('.privacy #ads-settings'));
   const size = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
   assert.ok(size[0] <= size[1] + 1);

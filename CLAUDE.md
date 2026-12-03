@@ -1,10 +1,10 @@
 # LMS
 
-LMS (repo `lms-driver`): a static single-page learning app (plain HTML, CSS and ES modules, no build, any static host). Each **module** is a folder of data with a **theory exam** and, when the subject needs hands, a **sa hình walkthrough** (watch-only: the learner does not drive on the page). The first module is `b`, *Thi sát hạch bằng lái xe hạng B* (theory shared by manual and automatic): the official 600-question bank with mock exams, then a watch-only sa hình walkthrough (course, exercises, fault tables, an auto-driven exam with guidance).
+LMS (repo `lms-driver`): a static single-page learning app (plain HTML, CSS and ES modules, no build, any static host). Each **module** is a folder of data with a **theory exam** and, when the subject needs hands, a **sa hình** part (the learner does not drive on the page). The first module is `b`, *Thi sát hạch bằng lái xe hạng B* (theory shared by manual and automatic): the official 600-question bank with mock exams, then sa hình (Beta): a lesson card per exercise with the manual/automatic steps on a 2D course figure, a rehearsal quiz scored with the real fault table, and an exam-day page; a module hub picks Lý thuyết or Sa hình.
 
 - **Contract:** `docs/agentic/spec.md` (behaviour), `docs/agentic/ontology.md` (words: Term in UI, Identifier in code; retired terms are banned), `docs/agentic/decisions/` (why), `docs/agentic/proposals/` (changes on the way in), `docs/agentic/practices/` (code and UI checklists every review walks). The approved look: `docs/mockup/lms.html` (open it in a browser; the *Kịch bản* select jumps between states).
 - **Spec first.** A `src/` change comes with a contract change and a test change; the Stop hook and `spec-guard` enforce it. A change a person sees updates the mockup first. Contributor flow: `CONTRIBUTING.md`.
-- **Status:** the theory exam SPA (`src/web/`) is built and folded into the spec (modules `b` and `a1`); `.github/workflows/pages.yml` deploys it to <https://thibanglai.datnguye.me>. The sa hình walkthrough is a proposal (e4a8) with an approved mockup, not built yet.
+- **Status:** the theory exam SPA (`src/web/`) is built and folded into the spec (modules `b` and `a1`); `.github/workflows/pages.yml` deploys it to <https://thibanglai.datnguye.me>. Sa hình ([0012](docs/agentic/decisions/0012-sa-hinh-on-bang-the-bai.md): lessons and rehearsal, no 3D) is built and ships labelled Beta (`simulator.beta` in `lms-data`).
 
 ## Commands
 

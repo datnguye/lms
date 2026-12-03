@@ -137,7 +137,6 @@ dialog.share { max-width: 560px; }
 .lamps .icon, .tut-list .icon { width: 12px; height: 12px; vertical-align: -1px; }
 .tc button .icon { width: 22px; height: 22px; }
 .timer-sm .icon, .toast .icon, .ex-meta .icon, .notice .icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
-#drive-go { min-height: 44px; }
 .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .share-img { display: block; width: 100%; height: auto; border-radius: 10px; margin: 0 0 10px; }
 dialog::backdrop { background: rgb(0 0 0 / .55); }
@@ -403,7 +402,7 @@ a.path-card:hover { border-color: var(--accent); }
 a.path-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .path-card h2 { margin: 0; }
 .path-card p { margin: 0; }
-.path-card.off { opacity: .6; }
+.path-card.off { color: var(--muted); border-style: dashed; }
 .path-ico { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--panel-2); color: var(--accent); flex: none; }
 .path-ico .icon { width: 22px; height: 22px; }
 .path-state { font-size: .92rem; }
@@ -753,7 +752,7 @@ const EX_CARDS = {
     { t: 'Nhả phanh tay; xe nhích lên thì nhả côn thêm. Không dùng phanh tay: giữ phanh chân, nhả côn tới khi xe rung, chuyển nhanh chân phanh sang ga', a: 'Nhả phanh tay, xe nhích lên dốc. Không dùng phanh tay: nhả phanh chân, đạp ga ngay', at: [62, 118] },
     { t: 'Qua đỉnh dốc, xuống dốc chậm, chân sẵn trên phanh', at: [80, 118] },
   ], look: ['Mốc dừng giống bài 2: bánh sau vừa qua vạch vàng.', 'Nửa côn: tiếng máy trầm xuống, thân xe rung nhẹ. Vòng tua bao nhiêu thì mỗi trường dạy một số (tham khảo).'], traps: [
-    ['Nhả phanh tay khi chưa có nửa côn, xe tụt dốc', 'Tụt quá 50 cm là bị loại. Chưa thấy xe rung thì chưa nhả phanh tay.'],
+    ['Nhả phanh tay khi chưa có nửa côn, xe tụt dốc', 'Tụt quá 50 cm là bị đình chỉ. Chưa thấy xe rung thì chưa nhả phanh tay.'],
     ['Nhả côn quá nhanh, chết máy', 'Bị trừ 5 điểm, chưa trượt, nhưng 30 giây vẫn đang tính: đạp côn, phanh, kéo phanh tay, nổ máy lại rồi làm lại từ bước nửa côn.'],
     ['Lúng túng quá 30 giây', 'Tập ở sân tập tới khi khởi hành ngang dốc thành phản xạ: phanh tay giữ xe, bạn có đủ thời gian.'],
   ] },
@@ -775,7 +774,7 @@ const EX_CARDS = {
     { t: 'Đèn xanh: nhả côn đi thẳng, qua vạch cuối ngã tư trong 20 giây', a: 'Đèn xanh: nhả phanh đi thẳng, qua vạch cuối ngã tư trong 20 giây', at: [126, 62], light: 'green' },
   ], look: ['Mốc dừng như bài 2: bánh sau vừa qua vạch vàng.', 'Đèn xanh khi bạn tới vạch: đi luôn, không cần dừng. Đi chậm, nhìn đèn; đèn chuyển đỏ khi mũi xe chưa qua vạch dừng thì dừng. Từ 01/03/2027: đèn vàng mà chưa tới vạch dừng cũng phải dừng.'], traps: [
     ['Đèn đỏ mà vẫn đi', 'Trừ 10 điểm. Đèn đỏ thì dừng, không vội.'],
-    ['Đèn xanh rồi mà còn ngập ngừng', 'Quá 20 giây trừ 5 điểm, quá 30 giây bị loại. Xanh là đi.'],
+    ['Đèn xanh rồi mà còn ngập ngừng', 'Quá 20 giây trừ 5 điểm, quá 30 giây bị đình chỉ. Xanh là đi.'],
   ] },
   6: { goal: 'Qua đường cong chữ S không để bánh xe đè vạch.', steps: [
     { t: 'Bánh trước qua vạch vàng: vào bài; đi số 1, chậm đều, không đạp ga', at: [114, 62], sound: 'chime' },
@@ -795,7 +794,7 @@ const EX_CARDS = {
     { t: 'Vào số 1, tiến ra, qua vạch kết thúc bài', a: 'Chuyển cần số sang D, tiến ra, qua vạch kết thúc bài', at: m7(3, 0, 1) },
   ], look: ['Mốc đánh lái: vai bạn ngang vạch cuối chuồng thi.', 'Lùi: hai gương thấy hai vạch chuồng cách đều thân xe là xe đã thẳng.'], traps: [
     ['Lùi tiếp khi đã nghe «tút»', 'Đuôi xe cán ống hơi cuối chuồng: đè vạch, trừ 5 điểm.'],
-    ['Tiến ra khi chưa nghe «tút»', 'Trừ 5 điểm, hoặc bị loại nếu chưa lần nào cả xe nằm trong khu ghép.'],
+    ['Tiến ra khi chưa nghe «tút»', 'Trừ 5 điểm, hoặc bị đình chỉ nếu chưa lần nào cả xe nằm trong khu ghép.'],
   ] },
   8: { goal: 'Lùi xe vào chuồng ngang bên phải, xe song song lề, nghe «tút» rồi tiến ra.', steps: [
     { t: 'Bánh trước qua vạch vàng: vào bài. Chạy sát hốc, cách khoảng 1 m', at: [97, 19], sound: 'chime' },
@@ -908,8 +907,8 @@ const DAY = {
   bring: ['Căn cước, CCCD hoặc hộ chiếu (bản gốc); từ 01/01/2027 có thể phải xác thực bằng VNeID tại trung tâm, hỏi trung tâm', 'Giấy phép lái xe cũ, nếu bạn thi để cấp lại giấy phép quá hạn', 'Giày đế mềm, ôm chân (không dép lê, không cao gót)', 'Nước uống, ăn sáng nhẹ', 'Để điện thoại ở ngoài: mang vào phòng thi hay xe thi là bị đình chỉ, hủy kết quả'],
   car: ['Chỉnh ghế: chân đạp hết côn mà gối còn hơi gập', 'Chỉnh gương trong và hai gương bên: thấy đuôi xe và vạch hai bên', 'Thắt dây an toàn trước khi nổ máy', 'Thử côn, phanh, cần số khi xe đứng yên', 'Chờ câu chào «Xe số …», rồi chờ «Bắt đầu thi»'],
   calm: [
-    ['Bị trừ điểm', 'Không sao: bạn có 20 điểm để mất. Làm tiếp bài sau cho đúng.'],
-    ['Chết máy', 'Chỉ trừ 5 điểm, không bị loại. Đạp côn, phanh (trên dốc: kéo phanh tay), nổ lại rồi đi tiếp (cách các trường hay dạy).'],
+    ['Bị trừ điểm', 'Không sao: còn từ điểm đạt trở lên là đậu. Làm tiếp bài sau cho đúng.'],
+    ['Chết máy', 'Chỉ bị trừ điểm, không bị đình chỉ. Đạp côn, phanh (trên dốc: kéo phanh tay), nổ lại rồi đi tiếp (cách các trường hay dạy).'],
     ['Nghe máy đọc lỗi', 'Máy đọc để báo, không phải bảo bạn dừng: sửa lái rồi đi tiếp. Chỉ khi máy báo đình chỉ thì dừng xe.'],
     ['Quên bài tiếp theo', 'Máy đọc tên bài trước khi tới; nhìn biển bên phải đường.'],
     ['Tim đập nhanh khi lên xe', 'Hít sâu 3 lần trong lúc chỉnh ghế. Nghĩ tới bước tiếp theo, đừng nghĩ «phải đậu».'],
@@ -1006,7 +1005,8 @@ function exView(m, no) {
     </div>
     <section class="panel" style="margin-top:16px" aria-labelledby="h-faults"><h2 id="h-faults">Lỗi bị trừ ở bài ${no}</h2>${skip ? `<p class="muted">${AUTO_SKIP}</p>` : ''}<table class="fault-table" ${skip ? 'hidden' : ''}><tbody>${faults.map(([t, p]) => `<tr><td>${esc(t)}</td><td class="num ${p.includes('Đình chỉ') ? 'stop' : ''}">${esc(p)}</td></tr>`).join('')}</tbody></table>
       <div class="row" style="margin-top:8px">${no >= 2 ? `<button class="btn-sm" data-play="next-${no}">${ICON.sound}Nghe máy đọc tên bài</button>` : `<button class="btn-sm" data-play="start">${ICON.sound}Nghe «Bắt đầu thi»</button>`}${steps.some((s) => s.sound === 'chime') ? `<button class="btn-sm" data-play="chime">${ICON.sound}Tính tong</button>` : ''}${steps.some((s) => s.sound === 'tut') ? `<button class="btn-sm" data-play="tut">${ICON.sound}Tút</button>` : ''}</div></section>
-    <div class="row ex-foot"><a class="btn primary" href="#/m/${m.id}/sim/rehearse/${no}">${ICON.play}Diễn tập bài ${no}</a>${no < 11 ? `<a class="btn" href="#/m/${m.id}/sim/${no + 1}">Học bài ${no + 1}${ICON.right}</a>` : `<a class="btn" href="#/m/${m.id}/sim/rehearse">${ICON.play}Diễn tập 11 bài</a>`}<a class="btn" href="#/m/${m.id}/sim">${ICON.back}Về sa hình</a></div>`;
+    <div class="row ex-foot"><a class="btn primary" href="#/m/${m.id}/sim/rehearse/${no}">${ICON.play}Diễn tập bài ${no}</a>${no < 11 ? `<a class="btn" href="#/m/${m.id}/sim/${no + 1}">Học bài ${no + 1}${ICON.right}</a>` : `<a class="btn" href="#/m/${m.id}/sim/rehearse">${ICON.play}Diễn tập 11 bài</a>`}<a class="btn" href="#/m/${m.id}/sim">${ICON.back}Về sa hình</a></div>
+    ${adSlot()}`;
 }
 const pts = (p) => (p === 'Đình chỉ' ? Infinity : Number(p.replace('−', '')) || 0);
 function rehearsalList(no, auto) { return REHEARSAL.filter((q) => (!no || q.no === no) && !(auto && q.manual)); }
@@ -1104,7 +1104,7 @@ function simClick(t) {
   if (t.id === 'step-play') { S.cardPlay = !S.cardPlay; if (S.cardPlay && (S.card?.step ?? 0) >= exSteps(m, no).length - 1) S.card = { no, step: 0 }; custom(); render(); document.getElementById('step-play').focus(); autoStep(); return true; }
   if (t.dataset.pick && S.reh) {
     const R = S.reh; const q = rehearsalList(R.no, gearbox(m) === 'automatic')[R.i]; const k = Number(t.dataset.pick); R.picked = k; const f = q.opts[k][1];
-    if (f) { R.score = Math.max(0, R.score - (pts(f[1]) === Infinity ? 0 : pts(f[1]))); R.log.push({ no: q.no, fault: f[0], p: f[1] }); if (f[1] === 'Đình chỉ' && !R.stopped) R.stopped = f[0]; sound('tut'); const clip = Object.entries(VOICE.faults).find(([key]) => f[0].startsWith(key)); if (clip) say(clip[1], true, FAULT_IDS[clip[1]]); }
+    if (f) { R.score = Math.max(0, R.score - (pts(f[1]) === Infinity ? 0 : pts(f[1]))); R.log.push({ no: q.no, fault: f[0], p: f[1] }); if (f[1] === 'Đình chỉ' && !R.stopped) R.stopped = f[0]; const clip = Object.entries(VOICE.faults).find(([key]) => f[0].startsWith(key)); if (clip) say(clip[1], true, FAULT_IDS[clip[1]]); }
     custom(); render(); document.getElementById('reh-next')?.focus(); announce(f ? `Sai. Máy chấm ${f[1]}: ${f[0]}` : 'Đúng'); return true;
   }
   if (t.id === 'reh-next' && S.reh) { const R = S.reh; R.i += 1; R.picked = null; if (R.i >= rehearsalList(R.no, gearbox(m) === 'automatic').length) { R.done = true; if (!R.no) S.rehLast = { score: R.score, pass: R.score >= 80 && !R.stopped }; say(VOICE[R.score >= 80 && !R.stopped ? 'pass' : 'fail'], true, R.score >= 80 && !R.stopped ? 'pass' : 'fail'); } custom(); render(); const q = rehearsalList(R.no, gearbox(m) === 'automatic')[R.i]; if (q?.hear) playClip(q.hear); document.querySelector(R.done ? '#h-rr' : '#reh-h')?.setAttribute('tabindex', '-1'); document.querySelector(R.done ? '#h-rr' : '#reh-h')?.focus(); return true; }
@@ -1182,10 +1182,11 @@ const SCENARIOS = [
   ['sim-ex7', 'Sa hình: bài 7, ghép dọc'],
   ['sim-ex10-auto', 'Sa hình: bài 10, số tự động'],
   ['rehearse', 'Diễn tập: câu hỏi'],
-  ['rehearse-wrong', 'Diễn tập: chọn sai bị loại'],
+  ['rehearse-wrong', 'Diễn tập: chọn sai bị đình chỉ'],
   ['rehearse-done', 'Diễn tập: kết quả'],
   ['rehearse-fail', 'Diễn tập: kết quả trượt'],
   ['sim-day', 'Chuẩn bị ngày thi'],
+  ['ads-sim', 'Quảng cáo: thẻ bài sa hình'],
   ['share', 'Chia sẻ ảnh kết quả'],
   ['weak', 'Câu hay sai'],
   ['weak-drilled', 'Câu hay sai: vừa luyện lại'],
@@ -1211,12 +1212,9 @@ const ICON = {
   play: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>',
   left: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-8 7 8 7z"/></svg>',
   right: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l8 7-8 7z"/></svg>',
-  power: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M7.5 6.5a7 7 0 1 0 9 0"/></svg>',
-  parking: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/></svg>',
   pause: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>',
   info: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
   sound: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
-  mute: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
   belt: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><path d="M8 21v-8a4 4 0 0 1 8 0v8M9 9l7 11"/></svg>',
   lock: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
   rotate: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M8 3h5a5 5 0 0 1 5 4M18 7l1.5-2.5M18 7l-2.6-1"/></svg>',
@@ -1306,7 +1304,7 @@ function fakeWeak(m) {
 
 function scenario(name) {
   const m = MODULES[0];
-  S.ads = name.startsWith('ads') || name === 'privacy'; S.consent = name === 'ads-module' || name === 'ads-study' ? 'standard' : null; S.scenario = name; S.today = name === 'module-after-change' ? '2027-03-02' : '2026-12-01'; S.pick = {}; S.exam = null; S.history = []; S.historyShown = 10; S.study = { reveal: new Set(), onlyWrong: false };
+  S.ads = name.startsWith('ads') || name === 'privacy'; S.consent = ['ads-module', 'ads-study', 'ads-sim'].includes(name) ? 'standard' : null; S.scenario = name; S.today = name === 'module-after-change' ? '2027-03-02' : '2026-12-01'; S.pick = {}; S.exam = null; S.history = []; S.historyShown = 10; S.study = { reveal: new Set(), onlyWrong: false };
   if (!m) { S.route = '#/'; return; }
   const exam = drawExam(m, m.rules[0], seeded(7));
   const imageAt = exam.ids.findIndex((id) => qById(m, id).image);
@@ -1319,7 +1317,7 @@ function scenario(name) {
     review: `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
   };
   Object.assign(routes, { sim: `#/m/${m.id}/sim` });
-  Object.assign(routes, { 'sim-ex3': `#/m/${m.id}/sim/3`, 'sim-ex7': `#/m/${m.id}/sim/7`, 'sim-ex10-auto': `#/m/${m.id}/sim/10`, rehearse: `#/m/${m.id}/sim/rehearse`, 'rehearse-wrong': `#/m/${m.id}/sim/rehearse`, 'rehearse-done': `#/m/${m.id}/sim/rehearse`, 'sim-day': `#/m/${m.id}/day`, 'rehearse-fail': `#/m/${m.id}/sim/rehearse` });
+  Object.assign(routes, { 'sim-ex3': `#/m/${m.id}/sim/3`, 'sim-ex7': `#/m/${m.id}/sim/7`, 'sim-ex10-auto': `#/m/${m.id}/sim/10`, rehearse: `#/m/${m.id}/sim/rehearse`, 'rehearse-wrong': `#/m/${m.id}/sim/rehearse`, 'rehearse-done': `#/m/${m.id}/sim/rehearse`, 'sim-day': `#/m/${m.id}/day`, 'ads-sim': `#/m/${m.id}/sim/3`, 'rehearse-fail': `#/m/${m.id}/sim/rehearse` });
   simScenario(name);
   S.route = routes[name];
   if (!['module-empty', 'catalog', 'ads-consent', 'privacy', 'weak-empty', 'hub-new'].includes(name)) S.history = fakeHistory(m);
@@ -1380,11 +1378,11 @@ function header() {
 }
 
 function adSlot() {
-  if (!S.ads || !S.consent || S.consent === 'none' || S.route.endsWith('/drive')) return '';
+  if (!S.ads || !S.consent || S.consent === 'none' || /\/rehearse(\/\d+)?$/.test(S.route)) return '';
   return `<aside class="ad-slot" aria-label="Quảng cáo"><span class="ad-label">Quảng cáo</span><div class="ad-box">Ô quảng cáo Google AdSense${S.consent === 'standard' ? ' (không cá nhân hóa)' : ''} · mockup</div></aside>`;
 }
 function consentBar() {
-  if (!S.ads || S.consent || /\/(exam|review|drive)$/.test(S.route)) return '';
+  if (!S.ads || S.consent || /\/(exam|review)$|\/rehearse(\/\d+)?$/.test(S.route)) return '';
   return `<section class="consent-bar" aria-labelledby="consent-title"><p id="consent-title"><b>Trang miễn phí nhờ quảng cáo của Google.</b> Bạn chọn:</p>
     <div class="consent-actions"><button data-consent="personalized">Đồng ý quảng cáo phù hợp với tôi</button><button data-consent="standard">Chỉ quảng cáo thông thường</button><button data-consent="none">Không hiện quảng cáo</button></div><p class="muted" style="margin:8px 0 0"><a href="#/privacy">Quyền riêng tư</a></p></section>`;
 }
@@ -1438,7 +1436,7 @@ function ruleLine(m, sim) {
 }
 function simGuide(m) {
   return `<div class="guide">
-    <p>Bạn lái <b>11 bài liên hoàn</b> trên sân, theo thứ tự trung tâm bố trí, trong <b>18 phút</b>. Xe gắn thiết bị chấm: bắt đầu <b>100 điểm</b>, mỗi lỗi bị trừ, còn từ <b>80 điểm</b> là đạt. Mắc một lỗi <b>đình chỉ</b> (như tụt dốc quá 50 cm, đi sai hình) là trượt ngay. Phải đạt lý thuyết mới được thi sa hình, đạt sa hình mới được thi đường trường.</p>
+    <p>Bạn lái <b>11 bài liên hoàn</b> trên sân, theo thứ tự trung tâm bố trí, trong <b>18 phút</b>. Xe gắn thiết bị chấm: bắt đầu <b>100 điểm</b>, mỗi lỗi bị trừ, còn từ <b>80 điểm</b> là đạt. Mắc một lỗi <b>đình chỉ</b> là trượt ngay. Phải đạt lý thuyết mới được thi sa hình, đạt sa hình mới được thi đường trường.</p>
     <ul>
       <li><b>Học từng bài trước.</b> Mỗi bài có các bước theo thứ tự, mốc căn và lỗi hay mắc.</li>
       <li><b>Diễn tập tới khi đạt đều.</b> Nghe khẩu lệnh như thi thật, chọn việc phải làm; chọn sai bị trừ điểm như máy chấm.</li>
@@ -1450,7 +1448,8 @@ function nextStep(m) {
   if (S.exam && !S.exam.submitted) return [ICON.play, 'Bạn đang có một đề chưa nộp.', 'Làm tiếp đề đang thi', `#/m/${m.id}/exam`];
   if (!S.history.length) return [ICON.book, 'Bắt đầu với lý thuyết: ôn một chương rồi thi thử một đề để biết mình đang ở đâu.', 'Vào lý thuyết', `#/m/${m.id}/theory`];
   if (passes < 4 && S.weak.rows.length) return [ICON.target, `Lý thuyết: bạn đạt ${passes}/${recent.length} đề gần nhất. Luyện lại ${S.weak.rows.length} câu hay sai trước khi thi tiếp.`, 'Luyện câu hay sai', `#/m/${m.id}/weak`];
-  if (hasSim(m) && seenCount() < 11) return [ICON.wheel, `Lý thuyết đã khá vững. Học tiếp sa hình: còn ${11 - seenCount()} bài chưa xem.`, `Học bài ${seenCount() + 1}`, `#/m/${m.id}/sim/${seenCount() + 1}`];
+  const unseen = EXERCISES.find((e) => !S.seen?.[e.no])?.no;
+  if (hasSim(m) && unseen) return [ICON.wheel, `Lý thuyết đã khá vững. Học tiếp sa hình: còn ${11 - seenCount()} bài chưa xem.`, `Học bài ${unseen}`, `#/m/${m.id}/sim/${unseen}`];
   if (hasSim(m) && !S.rehLast?.pass) return [ICON.play, 'Bạn đã xem đủ 11 bài. Diễn tập trọn bài thi sa hình tới khi đạt.', 'Diễn tập sa hình', `#/m/${m.id}/sim/rehearse`];
   return [ICON.calendar, 'Bạn đã sẵn sàng. Xem lại những việc cần làm trong ngày thi.', 'Chuẩn bị ngày thi', `#/m/${m.id}/day`];
 }
@@ -1480,8 +1479,8 @@ function hubView(m) {
     </div>
     <h2 class="section-h">Hướng dẫn</h2>
     <div class="guide-grid">
-      <details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.book}</span><span><b>Cách thi lý thuyết</b><span class="muted">${rule.questions} câu, ${rule.minutes} phút, những điều cần nhớ</span></span>${ICON.down}</summary>${guideHtml(m, rule)}</details>
-      ${hasSim(m) ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${BETA}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${simGuide(m)}</details>` : ''}
+      <details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.book}</span><span><b>Cách thi lý thuyết ${esc(m.short)}</b><span class="muted">${rule.questions} câu, ${rule.minutes} phút, những điều cần nhớ</span></span>${ICON.down}</summary>${guideHtml(m, rule)}</details>
+      ${hasSim(m) ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${BETA}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${simGuide(m)}</details>` : ''}
       <a class="panel guide-card" href="#/m/${m.id}/day"><span class="path-ico" aria-hidden="true">${ICON.calendar}</span><span><b>Chuẩn bị ngày thi</b><span class="muted">Thứ tự, mang theo gì, giữ bình tĩnh</span></span>${ICON.chev}</a>
     </div>
     <details class="panel rules-card"><summary><b>Bộ luật thi</b><span class="muted">${esc(rule.name)} · ${ruleStatus(m, rule)}</span>${ICON.down}</summary>
@@ -1505,7 +1504,7 @@ function moduleView(m) {
     <div class="grid-2">
       <div class="stack-col"><section class="panel" aria-labelledby="h-exam"><h2 id="h-exam">Thi thử lý thuyết</h2>
         <p class="muted">Đề ngẫu nhiên từ bộ ${m.questions.length} câu, rút theo cấu trúc đề của ${esc(rule.name)}. Trượt nếu ${rule.criticalFails ? 'sai câu điểm liệt hoặc ' : ''}đúng dưới ${rule.passMark} câu.</p>
-        ${rule.draw ? `<button class="primary" id="start-exam">${ICON.play}Thi đề mới${rule.effective > S.today ? ' theo luật mới' : ''}</button>` : `<button class="primary" disabled aria-describedby="no-draw">${ICON.play}Thi đề mới</button><p id="no-draw" class="muted" style="margin-top:8px">Cơ quan chưa công bố cấu trúc đề theo ${esc(rule.name)}. Ôn tập vẫn dùng được.</p>`}</section>
+        ${S.exam && !S.exam.submitted ? `<a class="btn primary" href="#/m/${m.id}/exam" style="margin-right:8px">${ICON.play}Làm tiếp đề đang thi</a>` : ''}${rule.draw ? `<button class="${S.exam && !S.exam.submitted ? '' : 'primary'}" id="start-exam">${ICON.play}Thi đề mới${rule.effective > S.today ? ' theo luật mới' : ''}</button>` : `<button class="primary" disabled aria-describedby="no-draw">${ICON.play}Thi đề mới</button><p id="no-draw" class="muted" style="margin-top:8px">Cơ quan chưa công bố cấu trúc đề theo ${esc(rule.name)}. Ôn tập vẫn dùng được.</p>`}</section>
 <section class="panel weak-card"  aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>
       ${S.history.length ? `<p><b>${S.weak.rows.length} câu</b> bạn hay sai · ${S.weak.mastered} câu đã thuộc. Một câu thuộc khi 2 lần trả lời gần nhất đều đúng.</p><div class="row"><a class="btn primary" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a></div>` : '<p class="muted">Phân tích câu hay sai có sau bài thi đầu tiên.</p>'}</section></div>
       <section class="panel" aria-labelledby="h-hist"><h2 id="h-hist">Lịch sử thi${S.history.length ? ` (${S.history.length} lần)` : ''}</h2>${history}</section>
@@ -1515,7 +1514,7 @@ function moduleView(m) {
       <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Số câu</th><th class="num hide-sm">Trong đề</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${m.chapters.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${m.questions.filter((q) => q.chapter === c.id).length}</td><td class="num hide-sm">${rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—'}</td><td><a href="#/m/${m.id}/study/${c.id}" aria-label="Ôn ${esc(c.name)}">Ôn tập</a></td></tr>`).join('')}
       <tr><td><span class="tag crit">⚠ Câu điểm liệt</span></td><td class="num">${crit}</td><td class="num hide-sm">${critCount(rule)}</td><td><a href="#/m/${m.id}/study/critical" aria-label="Ôn câu điểm liệt">Ôn tập</a></td></tr>
-      </tbody></table></div></section>${adSlot()}`;
+      </tbody></table></div></section>`;
 }
 
 function optionsHtml(m, q, chosen, mode) {
@@ -1788,7 +1787,7 @@ document.addEventListener('click', (ev) => {
   if (t.tagName === 'A' && S.exam && !S.exam.submitted && S.route.endsWith('/exam') && t.getAttribute('href')?.startsWith('#')) {
     ev.preventDefault();
     const dlg = document.getElementById('dlg');
-    dlg.className = ""; dlg.innerHTML = `<h2 id="dlg-title">Rời bài đang thi?</h2><p>Bài vẫn tính giờ khi bạn rời đi; quay lại bằng <b>Làm tiếp đề đang thi</b> ở trang module. Hết giờ thì bài tự nộp.</p><div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.back}Ở lại làm bài</button><button class="primary" id="dlg-leave" data-href="${esc(t.getAttribute('href'))}">${ICON.close}Rời trang</button></div>`;
+    dlg.className = ""; dlg.innerHTML = `<h2 id="dlg-title">Rời bài đang thi?</h2><p>Bài vẫn tính giờ khi bạn rời đi; quay lại bằng <b>Làm tiếp đề đang thi</b> ở trang lý thuyết. Hết giờ thì bài tự nộp.</p><div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.back}Ở lại làm bài</button><button class="primary" id="dlg-leave" data-href="${esc(t.getAttribute('href'))}">${ICON.close}Rời trang</button></div>`;
     dlg.showModal(); document.getElementById('dlg-cancel').focus(); return;
   }
   if (simClick(t)) return;

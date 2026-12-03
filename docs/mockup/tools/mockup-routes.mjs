@@ -33,6 +33,7 @@ export const VIEWS = [
   ['sim-rehearse-done', 'rehearse-done', '', []],
   ['sim-rehearse-fail', 'rehearse-fail', '', []],
   ['sim-day', 'sim-day', '', []],
+  ['ads-sim', 'ads-sim', '', []],
   ['share-pass', 'result-pass', '', ['#share-result']],
   ['share-critical', 'result-fail-critical', '', ['#share-result']],
   ['weak', 'weak', '', []],

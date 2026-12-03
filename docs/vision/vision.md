@@ -13,3 +13,12 @@ Sơ đồ thật của từng trung tâm (thứ tự bài 2–10 do trung tâm b
 ## Kỹ thuật
 
 - Hình nhìn ngang cho bài dốc (thấy xe tụt) ở thẻ bài 3.
+
+## Chưa kiểm chứng
+
+Cần hỏi trung tâm sát hạch, Cục CSGT hay luật sư; trang chưa khẳng định điều nào dưới đây.
+
+- Máy chấm bài 10 với xe số tự động ra sao; có kêu *tút* khi dừng chưa tới vạch không; dừng lại lần hai ở bài 9 có bị chấm nữa không.
+- Thời gian bảo lưu kết quả các phần đã đạt, và mức xác thực VNeID từ 01/01/2027.
+- Sân mẫu chưa khớp hẳn QCVN 15:2026: bán kính quanh co (bài 6), tổng chiều dài tuyến dưới 0,8 km, độ sâu góc vuông (bài 4).
+- Quảng cáo: chủ trang cá nhân có thuộc diện *kinh doanh dịch vụ quảng cáo* của Luật Bảo vệ dữ liệu cá nhân không; bản ghi đồng ý chỉ trong trình duyệt có đủ để chứng minh không.

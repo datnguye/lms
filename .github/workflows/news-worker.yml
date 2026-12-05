@@ -24,6 +24,11 @@ jobs:
         run: echo "ready=$([ -n "$TOKEN" ] && [ -n "$ACCOUNT" ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         if: steps.ready.outputs.ready == 'yes'
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ready == 'yes'
+        with:
+          repository: datnguye/lms-data
+          path: lms-data
       - uses: actions/setup-node@v4
         if: steps.ready.outputs.ready == 'yes'
         with:
@@ -31,6 +36,8 @@ jobs:
           cache: npm
       - name: Test before deploying
         if: steps.ready.outputs.ready == 'yes'
+        env:
+          LMS_DATA: lms-data
         run: npm ci && npm test
       - name: Deploy the news server
         if: steps.ready.outputs.ready == 'yes'

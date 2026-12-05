@@ -16,6 +16,8 @@ const QUESTIONS = [
   { id: 6, chapter: 2, answer: 2, critical: true },
 ];
 const byId = new Map(QUESTIONS.map((q) => [q.id, q]));
+const reportOf = (missed, seen) => ({ questions: missed.map((id) => ({ question: byId.get(id) })), seen: new Map(seen) });
+const NO_HISTORY = reportOf([], []);
 
 for (const [today, current, upcoming, selectable] of [
   ['2024-01-01', 'old', ['old', 'next', 'blank'], ['old', 'next']],
@@ -34,7 +36,7 @@ for (const [today, current, upcoming, selectable] of [
 test('drawExam follows the draw, never repeats, keeps chapter draws off critical questions', () => {
   const criticalPositions = new Set();
   for (let seed = 1; seed <= 50; seed += 1) {
-    const { ids, criticalIds } = drawExam(OLD, QUESTIONS, seeded(seed));
+    const { ids, criticalIds } = drawExam(OLD, QUESTIONS, NO_HISTORY, seeded(seed));
     assert.equal(ids.length, OLD.questions);
     assert.equal(new Set(ids).size, ids.length);
     assert.equal(criticalIds.length, 1);
@@ -48,11 +50,30 @@ test('drawExam follows the draw, never repeats, keeps chapter draws off critical
 });
 
 test('drawExam is reproducible with the same seed', () => {
-  assert.deepEqual(drawExam(OLD, QUESTIONS, seeded(9)), drawExam(OLD, QUESTIONS, seeded(9)));
+  assert.deepEqual(drawExam(OLD, QUESTIONS, NO_HISTORY, seeded(9)), drawExam(OLD, QUESTIONS, NO_HISTORY, seeded(9)));
+});
+
+for (const [name, step, missed, seen, expected] of [
+  ['weak questions before unseen ones', { chapter: 1, count: 2 }, [2, 3], [[2, 5], [3, 5]], [2, 3]],
+  ['the least answered when none is weak', { chapter: 1, count: 2 }, [], [[2, 1], [3, 3]], [2, 4]],
+  ['the least answered weak questions when they outnumber the places', { chapter: 1, count: 2 }, [2, 3, 4], [[2, 4], [3, 1], [4, 2]], [3, 4]],
+  ['a weak critical question first', { from: 'critical', count: 1 }, [6], [[6, 9]], [6]],
+]) {
+  test(`drawExam picks ${name}`, () => {
+    for (let seed = 1; seed <= 20; seed += 1) {
+      assert.deepEqual(drawExam({ ...OLD, draw: [step] }, QUESTIONS, reportOf(missed, seen), seeded(seed)).ids.sort(), expected);
+    }
+  });
+}
+
+test('drawExam picks at random among equally needed questions', () => {
+  const rule = { ...OLD, draw: [{ chapter: 1, count: 1 }] };
+  const drawn = new Set(Array.from({ length: 50 }, (_, seed) => drawExam(rule, QUESTIONS, NO_HISTORY, seeded(seed)).ids[0]));
+  assert.deepEqual([...drawn].sort(), [2, 3, 4]);
 });
 
 test('drawExam refuses a rule set with no published draw', () => {
-  assert.throws(() => drawExam(BLANK, QUESTIONS, seeded(1)), /no published draw/);
+  assert.throws(() => drawExam(BLANK, QUESTIONS, NO_HISTORY, seeded(1)), /no published draw/);
 });
 
 const EXAM = { ids: [1, 2, 3, 5], criticalIds: [1] };

@@ -1513,7 +1513,7 @@ function moduleView(m) {
     ${ruleLine(m)}
     <div class="grid-2">
       <div class="stack-col"><section class="panel" aria-labelledby="h-exam"><h2 id="h-exam">Thi thử lý thuyết</h2>
-        <p class="muted">Đề ngẫu nhiên từ bộ ${m.questions.length} câu, rút theo cấu trúc đề của ${esc(rule.name)}. Trượt nếu ${rule.criticalFails ? 'sai câu điểm liệt hoặc ' : ''}đúng dưới ${rule.passMark} câu.</p>
+        <p class="muted">Đề rút từ bộ ${m.questions.length} câu theo cấu trúc đề của ${esc(rule.name)}, ưu tiên câu bạn hay sai và câu ít làm. Trượt nếu ${rule.criticalFails ? 'sai câu điểm liệt hoặc ' : ''}đúng dưới ${rule.passMark} câu.</p>
         ${S.exam && !S.exam.submitted ? `<a class="btn primary" href="#/m/${m.id}/exam" style="margin-right:8px">${ICON.play}Làm tiếp đề đang thi</a>` : ''}${rule.draw ? `<button class="${S.exam && !S.exam.submitted ? '' : 'primary'}" id="start-exam">${ICON.play}Thi đề mới${rule.effective > S.today ? ' theo luật mới' : ''}</button>` : `<button class="primary" disabled aria-describedby="no-draw">${ICON.play}Thi đề mới</button><p id="no-draw" class="muted" style="margin-top:8px">Cơ quan chưa công bố cấu trúc đề theo ${esc(rule.name)}. Ôn tập vẫn dùng được.</p>`}</section>
 <section class="panel weak-card"  aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>
       ${S.history.length ? `<p><b>${S.weak.rows.length} câu</b> bạn hay sai · ${S.weak.mastered} câu đã thuộc. Một câu thuộc khi 2 lần trả lời gần nhất đều đúng.</p><div class="row"><a class="btn primary" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a></div>` : '<p class="muted">Phân tích câu hay sai có sau bài thi đầu tiên.</p>'}</section></div>

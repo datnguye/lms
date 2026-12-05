@@ -8,7 +8,7 @@ function answers(module, attempts, drills) {
   return [...fromExams, ...drills.filter((d) => module.questions[d.id - 1])].sort((a, b) => a.at - b.at);
 }
 
-/** The learner's weak questions and miss rate by chapter, from valid saved exams (`{ at, exam }`) and drill answers (`{ id, chosen, at }`). */
+/** The learner's weak questions, answer count by question id (`seen`) and miss rate by chapter, from valid saved exams (`{ at, exam }`) and drill answers (`{ id, chosen, at }`). */
 export function weakReport(module, attempts, drills, streak = MASTERY_STREAK) {
   const byQuestion = new Map();
   const chapters = module.chapters.map((c) => ({ id: c.id, name: c.name, short: c.short, seen: 0, wrong: 0 }));
@@ -30,5 +30,6 @@ export function weakReport(module, attempts, drills, streak = MASTERY_STREAK) {
     .map(({ recent, ...row }) => ({ ...row, mastered: recent.length === streak && recent.every(Boolean) }));
   const questions = missed.filter((row) => !row.mastered)
     .sort((a, b) => b.wrong - a.wrong || b.wrong / b.seen - a.wrong / a.seen || b.lastWrongAt - a.lastWrongAt || a.question.id - b.question.id);
-  return { questions, missed, chapters, critical, mastered: missed.length - questions.length };
+  const seen = new Map([...byQuestion].map(([id, row]) => [id, row.seen]));
+  return { questions, missed, seen, chapters, critical, mastered: missed.length - questions.length };
 }

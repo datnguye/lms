@@ -146,6 +146,19 @@ test('practise records drill answers in the bank only, and weak reads exams and 
   assert.equal(progress.weak(MODULE).questions.find((row) => row.question.id === 2).seen, 3);
 });
 
+test('start draws by need: from drills, and from an exam that has just run out', () => {
+  const module = { ...MODULE, rules: [{ ...CURRENT, draw: [{ chapter: 1, count: 1 }] }], questions: [...QUESTIONS, ...Array.from({ length: 20 }, (_, i) => ({ ...QUESTIONS[2], id: i + 4 }))] };
+  const { progress, clock } = setup();
+  progress.practise(module, 3, 2);
+  assert.deepEqual(progress.start(module).ids, [3]);
+  progress.practise(module, 3, 1);
+  progress.practise(module, 3, 1);
+  const { ids } = progress.start(module);
+  assert.notDeepEqual(ids, [3]);
+  clock.t += 61_000;
+  assert.deepEqual(progress.start(module).ids, ids);
+});
+
 test('clearHistory, which also drops drills, and theme', () => {
   const { progress, backend } = setup();
   progress.start(MODULE);

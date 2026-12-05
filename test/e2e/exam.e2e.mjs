@@ -114,6 +114,7 @@ test('a reload resumes the exam and the timer submits when time runs out', async
   assert.match(await page.textContent('#main'), /20:00✕ Không đạt.*(Dưới 27 câu đúng|Sai câu điểm liệt)/);
   assert.ok(await page.$eval('#h-weak', (weak) => Boolean(weak.compareDocumentPosition(document.querySelector('#h-study')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'Câu hay sai comes before the chapters');
   assert.equal(await page.locator('.guide').count(), 0, 'the guides live on the module page');
+  assert.match(await page.textContent('[aria-labelledby="h-exam"]'), /ưu tiên câu bạn hay sai và câu ít làm/);
 });
 
 for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {

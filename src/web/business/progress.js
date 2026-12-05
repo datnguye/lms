@@ -131,7 +131,7 @@ export function createProgress({ storage, now, random }) {
     start(module) {
       if (guard(module) === 'running') storage.drop(key(module, 'exam'));
       const rule = selectedRule(module);
-      const started = { rule: rule.id, ...drawExam(rule, module.questions, random), answers: {}, flagged: [], current: 0, startedAt: now(), submitted: false };
+      const started = { rule: rule.id, ...drawExam(rule, module.questions, weak(module), random), answers: {}, flagged: [], current: 0, startedAt: now(), submitted: false };
       storage.set(key(module, 'exam'), started);
       return started;
     },

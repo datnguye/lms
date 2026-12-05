@@ -24,13 +24,19 @@ function shuffled(items, random) {
   return copy;
 }
 
-/** Draw question ids per the rule set, then shuffle them so a question's position never gives away its draw; chapter draws skip critical questions. */
-export function drawExam(rule, questions, random) {
+/** Random order, with the learner's weak questions first, then the least answered; `report` comes from `weakReport()`. */
+function byNeed(pool, { questions, seen }, random) {
+  const weak = new Set(questions.map((row) => row.question.id));
+  return shuffled(pool, random).sort((a, b) => weak.has(b.id) - weak.has(a.id) || (seen.get(a.id) ?? 0) - (seen.get(b.id) ?? 0));
+}
+
+/** Draw question ids per the rule set, the most needed first, then shuffle them so a question's position never gives away its draw; chapter draws skip critical questions. */
+export function drawExam(rule, questions, report, random) {
   if (!rule.draw) throw new Error(`rule set ${rule.id} has no published draw`);
   const criticalIds = [];
   const ids = rule.draw.flatMap((step) => {
     const pool = questions.filter((q) => (step.from === 'critical' ? q.critical : q.chapter === step.chapter && !q.critical));
-    const picked = shuffled(pool, random).slice(0, step.count).map((q) => q.id);
+    const picked = byNeed(pool, report, random).slice(0, step.count).map((q) => q.id);
     if (step.from === 'critical') criticalIds.push(...picked);
     return picked;
   });

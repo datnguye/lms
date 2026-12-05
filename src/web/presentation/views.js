@@ -215,7 +215,7 @@ export function theoryView(ctx, m) {
     <div class="row rule-line"><p class="muted">${esc(rule.name)} · ${rule.questions} câu · ${rule.minutes} phút · đạt từ ${rule.passMark}/${rule.questions}</p>${rulePick(ctx, m)}</div>
     <div class="grid-2">
       <div class="stack-col"><section class="panel" aria-labelledby="h-exam"><h2 id="h-exam">Thi thử lý thuyết</h2>
-        <p class="muted">Đề ngẫu nhiên từ bộ ${m.questions.length} câu, rút theo cấu trúc đề của ${esc(rule.name)}. Trượt nếu ${rule.criticalFails ? 'sai câu điểm liệt hoặc ' : ''}đúng dưới ${rule.passMark} câu. Nộp bài xong mới biết kết quả.</p>
+        <p class="muted">Đề rút từ bộ ${m.questions.length} câu theo cấu trúc đề của ${esc(rule.name)}, ưu tiên câu bạn hay sai và câu ít làm. Trượt nếu ${rule.criticalFails ? 'sai câu điểm liệt hoặc ' : ''}đúng dưới ${rule.passMark} câu. Nộp bài xong mới biết kết quả.</p>
         <div class="row">${start}</div></section>
       <section class="panel weak-card" aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>${weakCard(ctx, m)}</section></div>
       <section class="panel" aria-labelledby="h-hist"><h2 id="h-hist">Lịch sử thi${progress.history(m).length ? ` (${progress.history(m).length} lần)` : ''}</h2>${historyHtml(ctx, m)}</section>

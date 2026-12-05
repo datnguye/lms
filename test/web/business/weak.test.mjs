@@ -62,6 +62,11 @@ test('chapters and critical questions sum every answer', () => {
   assert.deepEqual(report.critical, { seen: 1, wrong: 1 });
 });
 
+test('seen counts every answered question, missed or not', () => {
+  const report = weakReport(MODULE, [attempt(10, { 1: 1, 2: 1 }, [1, 2])], [{ id: 2, chosen: 2, at: 20 }]);
+  assert.deepEqual([...report.seen], [[1, 1], [2, 2]]);
+});
+
 test('drills for questions outside the bank are ignored', () => {
   assert.deepEqual(weakReport(MODULE, [], [{ id: 99, chosen: 1, at: 7 }]).chapters.map((c) => c.seen), [0, 0]);
 });

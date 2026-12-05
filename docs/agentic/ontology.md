@@ -28,7 +28,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Điểm đạt | `RuleSet.passMark` | Số câu đúng tối thiểu để đạt. |
 | Thi thử | `#/m/<id>/exam` | Làm một đề có giờ, như thi thật. |
 | Đề | `Exam` (`rule`, `ids`, `criticalIds`, `answers`, `flagged`, `current`, `startedAt`, `submitted`) | Một bộ câu rút theo cấu trúc đề của một bộ luật, kèm id bộ luật, câu điểm liệt của đề, đáp án đã chọn, đánh dấu, câu đang xem, giờ bắt đầu, đã nộp chưa. |
-| Thi đề mới | `startExam` | Rút một đề mới và bắt đầu tính giờ. |
+| Thi đề mới | `startExam` | Rút một đề mới, ưu tiên **Câu hay sai** rồi câu ít làm, và bắt đầu tính giờ. |
 | Đánh dấu | `Exam.flagged` | Câu người học muốn quay lại; không ảnh hưởng điểm. |
 | Danh sách câu | `navGrid` | Lưới mọi câu trong đề, trạng thái từng câu, bấm để nhảy. |
 | Nộp bài | `submitExam` | Kết thúc đề và chấm điểm; không sửa được nữa. |

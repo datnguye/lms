@@ -1150,6 +1150,12 @@ test('Cài lên điện thoại shows the steps for this device, a Cài ngay car
   await pixel.click('#install-app');
   assert.ok(await pixel.evaluate(() => window.prompted));
   assert.equal(await pixel.locator('#install-app').count(), 0, 'offered once');
+  const wide = await freshPage({ index: ['b', 'a1'], viewport: { width: 1280, height: 900 } });
+  await wide.evaluate(() => { const offer = new Event('beforeinstallprompt', { cancelable: true }); offer.prompt = async () => {}; dispatchEvent(offer); });
+  await wide.click('a.card-link[href="#/m/b"]');
+  await wide.waitForSelector('.guide-grid .install-now');
+  const tops = await wide.$$eval('.guide-grid > :not(.wide)', (cards) => cards.map((c) => Math.round(c.getBoundingClientRect().top)));
+  assert.equal(tops[2], tops[0], `the install card lines up with its row: ${tops}`);
   await pixel.click('a.card-link[href="#/m/b"]');
   await pixel.waitForSelector('.guide-grid');
   assert.equal(await pixel.locator('.guide-grid .install-card').count(), 1);

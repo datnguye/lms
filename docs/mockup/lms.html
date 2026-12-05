@@ -1181,7 +1181,9 @@ function simClick(t) {
 
 </script>
 <script>
-const MODULES = window.LMS_MODULES || [];
+const RAW = window.LMS_MODULES || [];
+const ownQuestions = (m) => RAW.find((x) => x.id === m.bank).questions.filter((q) => !m.pool || m.pool.includes(q.id)).map((q) => (m.critical ? { ...q, critical: m.critical.includes(q.id) } : q));
+const MODULES = RAW.map((m) => (m.bank ? { ...m, questions: ownQuestions(m) } : m));
 const HAPPY_GOAT = `<svg class="mascot-goat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="confetti"><path d="M8 10 11 13M56 8 53 12M6 40 10 39M58 42 54 40M14 54 17 51M50 56 47 52"/></g><path d="M24 14 21 7M40 14 43 7M17 24 9 26M47 24 55 26"/><circle cx="32" cy="27" r="13" fill="var(--panel)"/><path d="M25 25Q27 22 29 25M35 25Q37 22 39 25"/><path d="M25 31Q32 38 39 31Z" fill="currentColor"/><path d="M30.5 40 32 45 33.5 40"/></svg>`;
 const SAD_GOAT = `<svg class="mascot-goat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 14 21 7M40 14 43 7M17 24 9 26M47 24 55 26"/><circle cx="32" cy="27" r="13" fill="var(--panel)"/><circle cx="27" cy="25" r="1.6" fill="currentColor" stroke="none"/><circle cx="37" cy="25" r="1.6" fill="currentColor" stroke="none"/><path d="M24.5 21.5 29 23M39.5 21.5 35 23"/><path d="M27 35Q32 30.5 37 35"/><path class="tear" d="M23.5 29Q21.5 32 23.5 33.5Q25.5 32 23.5 29Z" fill="currentColor" stroke-width="1"/><path d="M30.5 40 32 45 33.5 40"/></svg>`;
 const CHEERS = [
@@ -1220,12 +1222,13 @@ const CRITICAL_COMFORTS = [
 ];
 const pickFor = (list, seed) => list[Math.abs(Number(seed) || 0) % list.length];
 
-const IMG = (m, file) => `${window.LMS_DATA_BASE}${m.id}/images/${file}`;
+const IMG = (m, file) => `${window.LMS_DATA_BASE}${m.bank ?? m.id}/images/${file}`;
 const SCENARIOS = [
   ['catalog', 'Danh mục'],
   ['catalog-pins', 'Danh mục: đã ghim hạng B và C1'],
   ['catalog-search', 'Danh mục: tìm "xe tải"'],
   ['catalog-none', 'Danh mục: tìm không thấy'],
+  ['catalog-soon', 'Danh mục: chỉ B và A1 có dữ liệu (hạng Sắp có)'],
   ['ads-consent', 'Quảng cáo: thanh hỏi ý'],
   ['ads-module', 'Quảng cáo: trang module'],
   ['ads-study', 'Quảng cáo: ôn tập'],
@@ -1356,7 +1359,7 @@ function upcomingNotice(m) {
 function drawExam(m, rule, random) {
   const criticalIds = [];
   const ids = rule.draw.flatMap((d) => {
-    const pool = m.questions.filter((q) => (d.from === 'critical' ? q.critical : q.chapter === d.chapter && !(rule.criticalFails && q.critical)));
+    const pool = m.questions.filter((q) => (d.from === 'critical' ? q.critical : [d.chapter].flat().includes(q.chapter) && !(rule.criticalFails && q.critical)));
     const picked = pick(pool, d.count, random).map((q) => q.id);
     if (d.from === 'critical') criticalIds.push(...picked);
     return picked;
@@ -1404,7 +1407,7 @@ function scenario(name) {
   const exam = drawExam(m, m.rules[0], seeded(7));
   const imageAt = exam.ids.findIndex((id) => qById(m, id).image);
   const routes = {
-    catalog: '#/', 'catalog-pins': '#/', 'catalog-search': '#/', 'catalog-none': '#/', hub: `#/m/${m.id}`, 'hub-new': `#/m/${m.id}`, module: `#/m/${m.id}/theory`, 'module-empty': `#/m/${m.id}/theory`, 'module-after-change': `#/m/${m.id}/theory`,
+    catalog: '#/', 'catalog-pins': '#/', 'catalog-search': '#/', 'catalog-none': '#/', 'catalog-soon': '#/', hub: `#/m/${m.id}`, 'hub-new': `#/m/${m.id}`, module: `#/m/${m.id}/theory`, 'module-empty': `#/m/${m.id}/theory`, 'module-after-change': `#/m/${m.id}/theory`,
     exam: `#/m/${m.id}/exam`, 'exam-image': `#/m/${m.id}/exam`, 'exam-time-low': `#/m/${m.id}/exam`, 'exam-confirm': `#/m/${m.id}/exam`,
     'result-pass': `#/m/${m.id}/result`, 'result-fail-score': `#/m/${m.id}/result`, 'result-fail-critical': `#/m/${m.id}/result`,
     'ads-consent': '#/', 'ads-module': `#/m/${m.id}`, 'ads-study': `#/m/${m.id}/study/${m.chapters[0].id}`, privacy: '#/privacy', news: '#/news', 'news-latest': '#/news', 'news-loading': '#/news', 'news-error': '#/news', 'news-empty': '#/news',
@@ -1417,6 +1420,7 @@ function scenario(name) {
   S.route = routes[name];
   if (!['module-empty', 'catalog', 'ads-consent', 'privacy', 'weak-empty', 'hub-new', 'learn', 'learn-stage', 'learn-right', 'learn-wrong', 'learn-done', 'learn-plain'].includes(name)) S.history = fakeHistory(m);
   S.weak = fakeWeak(m);
+  S.soon = name === 'catalog-soon';
   S.pins = new Set(name === 'catalog-pins' ? ['b', 'c1'] : []); S.query = { 'catalog-search': 'xe tải', 'catalog-none': 'máy bay' }[name] ?? '';
   S.seenIds = new Set(S.history.length ? m.questions.filter((q) => q.critical || (q.id * 7) % 10 < [9, 6, 8, 10, 4, 5][q.chapter - 1]).map((q) => q.id) : []);
   learnScenario(m, name);
@@ -1542,7 +1546,7 @@ function privacyView() {
 const plain = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('đ', 'd');
 const className = (text) => plain(text).trim().replace(/^((giay phep lai xe|gplx|bang( lai( xe)?)?|hang|xe(?=\s+(hang\s+)?[a-e]\d?e?$))\b\s*)+/, '');
 function classCard(c) {
-  const m = mod(c.id);
+  const m = S.soon && !['b', 'a1'].includes(c.id) ? null : mod(c.id);
   const on = S.pins.has(c.id);
   const group = window.LMS_CLASSES.groups.find((g) => g.id === c.group).name;
   return `<li class="panel class-card ${m ? '' : 'off'}" data-name="${c.id}" data-old="${esc(plain(c.old.join(' ')))}" data-search="${esc(plain(`hang ${c.name} ${c.covers} ${group} ${c.keywords} ${c.old.join(' ')}`))}">
@@ -1575,9 +1579,16 @@ function catalogView() {
 }
 
 /** A short guide to the theory exam, written from the module's own rule so it stays true when the rule changes. */
+/** How many questions of chapter `c` an exam of `rule` takes; a step shared by several chapters says so. */
+const inDraw = (rule, c) => {
+  if (!rule.draw) return '—';
+  const step = rule.draw.find((d) => [d.chapter].flat().includes(c.id));
+  return Array.isArray(step?.chapter) ? `${step.count} (chung chương ${step.chapter.join(', ')})` : step?.count ?? 0;
+};
+
 function guideHtml(m, rule) {
   const critical = m.questions.filter((q) => q.critical).length;
-  const parts = rule.draw ? rule.draw.map((d) => (d.from === 'critical' ? `${d.count} câu điểm liệt` : `${d.count} câu ${esc(m.chapters.find((c) => c.id === d.chapter)?.short ?? '')}`)) : [];
+  const parts = rule.draw ? rule.draw.map((d) => (d.from === 'critical' ? `${d.count} câu điểm liệt` : `${d.count} câu ${esc(m.chapters.filter((c) => [d.chapter].flat().includes(c.id)).map((c) => c.short).join(' hoặc '))}`)) : [];
   return `<div class="guide">
     <p>Đề gồm <b>${rule.questions} câu</b> rút ngẫu nhiên từ bộ ${m.questions.length} câu hỏi chính thức${parts.length ? ` (${parts.join(', ')}${rule.provisional ? '; số câu mỗi phần là tạm tính' : ''})` : ''}, làm trong <b>${rule.minutes} phút</b> trên máy tính ở trung tâm sát hạch. Đúng từ <b>${rule.passMark} câu</b> trở lên là đạt${rule.criticalFails ? `; sai bất kỳ câu điểm liệt nào là trượt, dù đủ điểm` : ''}.</p>
     <ul>
@@ -1680,7 +1691,7 @@ function moduleView(m) {
     <section class="panel" style="margin-top:16px" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>
       ${coverSummary(m)}
       <div class="table-wrap"><table class="cover-table"><thead><tr><th>Chương</th><th class="num hide-sm">Số câu</th><th class="num hide-sm">Trong đề${rule.provisional ? ' (tạm tính)' : ''}</th><th class="cover-col">Đã làm</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
-      ${m.chapters.map((c) => `<tr><td>${esc(c.short)}</td><td class="num hide-sm">${m.questions.filter((q) => q.chapter === c.id).length}</td><td class="num hide-sm">${rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—'}</td><td class="cover-col">${coverCell(m.questions.filter((q) => q.chapter === c.id), c.short)}</td><td><a href="#/m/${m.id}/study/${c.id}" aria-label="Ôn ${esc(c.name)}">Ôn tập</a></td></tr>`).join('')}
+      ${m.chapters.map((c) => `<tr><td>${esc(c.short)}</td><td class="num hide-sm">${m.questions.filter((q) => q.chapter === c.id).length}</td><td class="num hide-sm">${inDraw(rule, c)}</td><td class="cover-col">${coverCell(m.questions.filter((q) => q.chapter === c.id), c.short)}</td><td><a href="#/m/${m.id}/study/${c.id}" aria-label="Ôn ${esc(c.name)}">Ôn tập</a></td></tr>`).join('')}
       <tr><td><span class="tag crit">⚠ Câu điểm liệt</span></td><td class="num hide-sm">${crit}</td><td class="num hide-sm">${critCount(rule) || '—'}</td><td class="cover-col">${coverCell(m.questions.filter((q) => q.critical), 'câu điểm liệt')}</td><td><a href="#/m/${m.id}/study/critical" aria-label="Ôn câu điểm liệt">Ôn tập</a></td></tr>
       </tbody></table></div></section>`;
 }
@@ -1699,7 +1710,7 @@ function coverSummary(m) {
   const { total, seen, right } = coverOf(m.questions);
   const rule = selectedRule(m);
   const done = new Set([...S.seenIds, ...S.learned]);
-  const exams = rule.draw ? Math.max(...rule.draw.map((d) => Math.ceil(m.questions.filter((q) => (d.from === 'critical' ? q.critical : q.chapter === d.chapter && !(rule.criticalFails && q.critical)) && !done.has(q.id)).length / d.count))) : 0;
+  const exams = rule.draw ? Math.max(...rule.draw.map((d) => Math.ceil(m.questions.filter((q) => (d.from === 'critical' ? q.critical : [d.chapter].flat().includes(q.chapter) && !(rule.criticalFails && q.critical)) && !done.has(q.id)).length / d.count))) : 0;
   const toGo = exams ? ` Còn khoảng <b>${exams} đề</b> nữa (ước tính) thì gặp đủ mọi câu.` : '';
   return seen ? `<p>${seen < total ? `Bạn đã làm qua <b>${seen}/${total}</b> câu, đã học ${right}; còn <b>${total - seen} câu</b> chưa gặp lần nào.${toGo}` : `✓ Bạn đã làm qua mọi ${total} câu, đã học ${right}.`} Tính từ đề thi thử, các chặng đã học và các lần luyện.</p>` : `<p class="muted">Chưa làm câu nào.${toGo} Học từ đầu hoặc thi thử để thấy mỗi chương đã làm được bao nhiêu.</p>`;
 }
@@ -1808,7 +1819,7 @@ function reviewView(m) {
 }
 function askGoogleUrl(m, q, chosen) {
   const prompt = [`Tôi đang ôn thi lý thuyết bằng lái xe ở Việt Nam và làm sai câu này${q.image ? ' (hình kèm theo)' : ''}.`, `Câu hỏi: ${q.text}`, ...q.options.map((text, i) => `${i + 1}. ${text}`), `${chosen ? `Tôi chọn: ${chosen}` : 'Tôi bỏ trống'}. Đáp án đúng: ${q.answer}.`, `Giải thích vì sao đáp án đúng là đúng, vì sao các đáp án còn lại sai, dựa vào ${q.image ? 'hình và ' : ''}luật giao thông đường bộ Việt Nam hiện hành (nêu điều khoản), rồi cho một mẹo dễ nhớ.`].join('\n');
-  const image = q.image && `https://raw.githubusercontent.com/datnguye/lms-data/main/${m.id}/images/${q.image}`;
+  const image = q.image && `https://raw.githubusercontent.com/datnguye/lms-data/main/${m.bank ?? m.id}/images/${q.image}`;
   return image ? `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(image)}&q=${encodeURIComponent(prompt)}` : `https://www.google.com/search?q=${encodeURIComponent(prompt)}`;
 }
 function reviewIndexes(r) {

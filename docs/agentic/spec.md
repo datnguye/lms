@@ -6,11 +6,19 @@
 |---|---|---|---|---|
 | `b` | Thi sát hạch bằng lái xe hạng B (số sàn và số tự động thi chung lý thuyết) | 600 câu, 60 điểm liệt | 30 câu, 20 phút, đạt 27, 1 câu điểm liệt | 50 câu, 33 phút, đạt 45, bỏ điểm liệt; chưa công bố cấu trúc đề |
 | `a1` | Thi sát hạch bằng lái xe máy hạng A1 | 250 câu chọn từ bộ 600, 20 điểm liệt | 25 câu, 19 phút, đạt 21, 1 câu điểm liệt | 40 câu, 27 phút, đạt 36, bỏ điểm liệt; chưa công bố cấu trúc đề |
+| `a` | Hạng A (mô tô) | 250 câu của `a1` | 25 câu, 19 phút, đạt 23, 1 câu điểm liệt | 40 câu, 27 phút, đạt 36 |
+| `b1` | Hạng B1 (mô tô ba bánh) | 300 câu của `b` (Phụ lục 2), 30 điểm liệt | 25 câu, 19 phút, đạt 23, 1 câu điểm liệt; một câu rút chung chương 3 và 4 | 50 câu, 33 phút, đạt 45 |
+| `c1` | Hạng C1 | 600 câu của `b` | 35 câu, 22 phút, đạt 32, 1 câu điểm liệt | 60 câu, 40 phút, đạt 54 |
+| `c` | Hạng C | 600 câu của `b` | 40 câu, 24 phút, đạt 36, 1 câu điểm liệt | 70 câu, 47 phút, đạt 63 |
+| `d1`, `d2`, `d` | Hạng D1, D2, D | 600 câu của `b` | 45 câu, 26 phút, đạt 41, 1 câu điểm liệt | 80 câu, 53 phút, đạt 72 |
+| `be`, `c1e`, `ce`, `d1e`, `d2e`, `de` | Hạng BE, C1E, CE, D1E, D2E, DE | 600 câu của `b` | 45 câu, 26 phút, đạt 41, 1 câu điểm liệt | 90 câu, 60 phút, đạt 81 |
+
+Từ 01/03/2027 mọi hạng bỏ điểm liệt và chưa có cấu trúc đề công bố, nên luật mới là **tạm tính** ([0014](decisions/0014-luat-moi-tam-tinh.md)): mỗi lượt làm tròn theo tỉ lệ đề hiện nay (câu điểm liệt tính vào chương 1; số .5 làm tròn về số chẵn), lượt cuối bù phần lệch; A dùng đúng `draw` tạm tính của A1. Nguồn: Công văn 2262/CSGT-P5, Thông tư 12/2025/TT-BCA Phụ lục II–VI, Thông tư 108/2026/TT-BCA Phụ lục I–V.
 
 | Module | Sa hình (tới 28/02/2027, Thông tư 12/2025) | Từ 01/03/2027 (Thông tư 108/2026) |
 |---|---|---|
 | `b` | Sân mẫu loại 2, 11 bài liên hoàn, 18 phút, 100 điểm, đạt từ 80; số sàn hoặc số tự động | Cùng 11 bài và con số; thêm 3 lỗi chung −5; ngã tư dừng cách vạch tới 1000 mm; luật đèn vàng |
-| `a1` | Chưa có | Chưa có |
+| `a1` và 13 hạng còn lại | Chưa có | Chưa có |
 
 ## Nền tảng
 
@@ -49,24 +57,25 @@ src/worker/                     máy chủ tin (Cloudflare Worker): index.js, fe
 lms-data/
   index.json                    danh sách id module
   classes.json                  15 hạng bằng của luật
-  <id>/                         module.json, questions.json, images/, course.json và voice/*.mp3 (khi có sa hình)
+  <id>/                         module.json, questions.json và images/ (trừ module có `bank`), course.json và voice/*.mp3 (khi có sa hình)
 ```
 
-Trình bày gọi nghiệp vụ có dữ liệu qua `createServices` (sa hình qua `services.sim`); hàm thuần của `business/` không I/O, không trạng thái (luật đề, `answerRehearsal`, `rehearsalPassed`, `limitText`) thì trình bày import thẳng. Chỉ `services.js` nối nghiệp vụ với dữ liệu, nhận `fetch`, `localStorage`, đồng hồ và `random` từ trang. Trang tải `course.json` cùng module khi `simulator` khác `null`; tệp âm thanh chỉ tải khi phát, nên trang lý thuyết không tải âm thanh. Bản phát hành (`npm run site` → `_site/`) là nội dung `src/web/`, không kèm dữ liệu.
+Trình bày gọi nghiệp vụ có dữ liệu qua `createServices` (sa hình qua `services.sim`); hàm thuần của `business/` không I/O, không trạng thái (luật đề, `answerRehearsal`, `rehearsalPassed`, `limitText`) thì trình bày import thẳng. Chỉ `services.js` nối nghiệp vụ với dữ liệu, nhận `fetch`, `localStorage`, đồng hồ và `random` từ trang. Trang tải `questions.json` của module `bank` khi module ghi `bank`, và `course.json` cùng module khi `simulator` khác `null`; tệp âm thanh chỉ tải khi phát, nên trang lý thuyết không tải âm thanh. Bản phát hành (`npm run site` → `_site/`) là nội dung `src/web/`, không kèm dữ liệu.
 
 ## Module
 
 `lms-data/<id>/`, `id` là slug chữ thường:
 
-- `module.json`: `order`, `name`, `short`, `summary`, `source`, `chapters` `[{ id, short, name }]`, `rules` (các **bộ luật thi**, xem dưới), `simulator` (**sa hình**, xem dưới, hoặc `null`), `day` (**ngày thi**, xem *Ngày thi*, hoặc `null`), `journey` (**lộ trình lấy bằng**, xem *Lộ trình lấy bằng*, hoặc `null`).
-- `questions.json`: `[{ id, chapter, text, options, answer, critical, image }]`. `id` liên tục từ 1; `answer` là số thứ tự (từ 1) trong `options`; `image` là tệp trong `images/` (xuất ở 2x, hiển thị ở nửa kích thước điểm ảnh, không bao giờ phóng to) hoặc `null`. Hai trường không bắt buộc, do trang soạn chứ không thuộc bản chính thức: `group` (id **nhóm** trong `groups` của chương) và `explain` `{ why, tip, source }` (**giải thích**: vì sao đáp án đúng; mẹo nhớ hoặc `null`; điều luật đã kiểm chứng, hoặc `null` khi câu chỉ là kỹ thuật lái). Chương có thể có `groups` `[{ id, short, name }]`; khi đó mọi câu của chương có `group`. Chương biển báo chia theo QCVN 41:2024: cấm, nguy hiểm và cảnh báo, hiệu lệnh, chỉ dẫn, thêm vạch kẻ đường. Câu lấy từ bộ khác giữ số gốc ở trường riêng (`source600` trong `a1`).
+- `module.json`: `order`, `name`, `short`, `summary`, `source`, `chapters` `[{ id, short, name }]`, `rules` (các **bộ luật thi**, xem dưới), `simulator` (**sa hình**, xem dưới, hoặc `null`), `day` (**ngày thi**, xem *Ngày thi*, hoặc `null`), `journey` (**lộ trình lấy bằng**, xem *Lộ trình lấy bằng*, hoặc `null`). Ba trường không bắt buộc cho hạng dùng chung câu với module khác: `bank` (id module có `questions.json` và `images/` mà module này đọc, không chép; mỗi lần nạp tải bộ câu gốc một lần), `pool` (số câu của bộ câu gốc mà hạng dùng; thiếu là mọi câu) và `critical` (số các câu điểm liệt của hạng, thay dấu `critical` của bộ câu gốc; thiếu là giữ nguyên). Câu của module giữ số của bộ câu gốc (B1 có *Câu 412*). Xem [0016](decisions/0016-bo-cau-goc.md).
+- `questions.json`: `[{ id, chapter, text, options, answer, critical, image }]`. `id` liên tục từ 1 (module có `pool` thì số câu đứt quãng, vì giữ số của bộ câu gốc); `answer` là số thứ tự (từ 1) trong `options`; `image` là tệp trong `images/` (xuất ở 2x, hiển thị ở nửa kích thước điểm ảnh, không bao giờ phóng to) hoặc `null`. Hai trường không bắt buộc, do trang soạn chứ không thuộc bản chính thức: `group` (id **nhóm** trong `groups` của chương) và `explain` `{ why, tip, source }` (**giải thích**: vì sao đáp án đúng; mẹo nhớ hoặc `null`; điều luật đã kiểm chứng, hoặc `null` khi câu chỉ là kỹ thuật lái). Chương có thể có `groups` `[{ id, short, name }]`; khi đó mọi câu của chương có `group`. Chương biển báo chia theo QCVN 41:2024: cấm, nguy hiểm và cảnh báo, hiệu lệnh, chỉ dẫn, thêm vạch kẻ đường. Câu lấy từ bộ khác giữ số gốc ở trường riêng (`source600` trong `a1`).
 
-Một bộ luật thi: `{ id, name, effective, source, questions, minutes, passMark, criticalFails, draw, provisional }`. `effective` là ngày hiệu lực `YYYY-MM-DD`; `source` là văn bản ban hành; `criticalFails` nói sai câu điểm liệt có trượt không; `draw` là các lượt rút `{ chapter, count }` hoặc `{ from: "critical", count }`, hoặc `null` khi chưa có. `provisional: true`: `draw` là **tạm tính** theo tỉ lệ đề hiện nay vì cơ quan chưa công bố cấu trúc đề ([0014](decisions/0014-luat-moi-tam-tinh.md)). Luật đổi là thêm bộ mới, không sửa bộ cũ (trừ `draw` tạm tính, thay bằng bản chính thức khi có).
+Một bộ luật thi: `{ id, name, effective, source, questions, minutes, passMark, criticalFails, draw, provisional }`. `effective` là ngày hiệu lực `YYYY-MM-DD`; `source` là văn bản ban hành; `criticalFails` nói sai câu điểm liệt có trượt không; `draw` là các lượt rút `{ chapter, count }` (`chapter` là một chương hoặc danh sách chương rút chung) hoặc `{ from: "critical", count }`, hoặc `null` khi chưa có. `provisional: true`: `draw` là **tạm tính** theo tỉ lệ đề hiện nay vì cơ quan chưa công bố cấu trúc đề ([0014](decisions/0014-luat-moi-tam-tinh.md)). Luật đổi là thêm bộ mới, không sửa bộ cũ (trừ `draw` tạm tính, thay bằng bản chính thức khi có).
 
 Trang kiểm tra mọi module khi nạp và **từ chối** module hỏng kèm lý do (`lms-data/<id>: câu 302 có answer 5 nhưng chỉ 2 đáp án`), không hiện nửa vời. `npm test` kiểm tra mọi module thật, kể cả tệp hình:
 
 - `id` câu liên tục từ 1; 2 đến 4 đáp án; `answer` trong `options`; `chapter` có trong `chapters`; `group` có trong `groups` của chương, và chương có `groups` thì câu nào cũng có `group` (chỉ `npm test` bắt; trong trình duyệt hai tệp có thể lệch phiên bản vài phút, khi đó trang bỏ nhóm của chương đó); `explain` có `why` là chữ, `tip` và `source` là chữ hoặc `null`; `image` có tệp. Mọi câu điểm liệt của module thật có `explain`.
 - `journey` có `checked` là ngày và `steps` không rỗng; mỗi bước có `title`, `summary`, `source` là chữ và `items` các mục có `label`, `text`; `exam` (không bắt buộc) là `theory` hoặc `sim`, `sim` cần `simulator`; `from`, `until` của mục (không bắt buộc) là ngày.
+- `bank` là slug (chữ thường, số), và (chỉ `npm test` bắt) là module không có `bank`; trong trình duyệt module gốc không có `questions.json` thì module bị từ chối vì không tải được; `pool` và `critical` là danh sách số không rỗng; câu trong `pool` có trong bộ câu gốc, câu trong `critical` có trong câu của module. Kiểm tra câu chạy trên bộ câu gốc, kiểm tra luật trên câu của module.
 - `rules` không rỗng, `id` duy nhất, `effective` tăng dần; `passMark` từ 1 đến `questions`; `minutes` > 0.
 - Bộ có `draw`: tổng `count` bằng `questions`; có lượt `critical` thì `criticalFails`; mỗi lượt có đủ câu. Bộ có `criticalFails`: lượt `chapter` chỉ rút câu **không** điểm liệt; bộ không có thì rút từ mọi câu của chương. Lượt `critical` rút từ mọi câu điểm liệt (Công văn 2262 không nói rõ; cách hiểu này giữ mỗi đề đúng một câu điểm liệt).
 
@@ -158,7 +167,7 @@ Tiếng Việt, đọc được không cần đồng ý: tiến độ, đáp án
 
 Chân trang ghi công (bắt buộc theo giấy phép code), ở mọi trang trừ thi và xem lại bài: *Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · github.com/datnguye · Hình minh họa © datnguye (CC BY-ND 4.0)*, kèm link **Quyền riêng tư** và (khi có quảng cáo) **Cài đặt quảng cáo**.
 
-Trang hiện **đủ 15 hạng bằng** của luật, đọc từ `lms-data/classes.json`: `{ source, groups: [{ id, name }], classes: [{ id, name, group, covers, age, old, keywords }] }`; `old` là hạng cũ tương đương (trước 01/01/2025), `keywords` là từ chỉ để tìm (*xe con*, *oto*). Tệp thiếu hoặc hỏng thì trang nói lý do và vẫn hiện các module; module ngoài danh sách nằm ở nhóm **Khác**. Hạng có module cùng `id` thì học được; chưa có thì **Sắp có**. Thêm module là hạng đó tự mở.
+Trang hiện **đủ 15 hạng bằng** của luật, đọc từ `lms-data/classes.json`: `{ source, groups: [{ id, name }], classes: [{ id, name, group, covers, age, old, keywords }] }`; `old` là hạng cũ tương đương (trước 01/01/2025), `keywords` là từ chỉ để tìm (*xe con*, *oto*). Tệp thiếu hoặc hỏng thì trang nói lý do và vẫn hiện các module; module ngoài danh sách nằm ở nhóm **Khác**. Hạng có module cùng `id` thì học được; chưa có, hoặc module bị từ chối, thì **Sắp có**. Thêm module là hạng đó tự mở.
 
 - **Tìm hạng bằng**: lọc ngay khi gõ, không cần dấu, theo tên hạng, loại xe, số chỗ, trọng tải, bỏ chữ *bằng lái xe*, *giấy phép lái xe*, *gplx*, *hạng* ở đầu; mọi từ phải khớp đầu một từ của thẻ. Một từ khớp đầu tên hạng (*b*, *hạng c1*) thì chỉ lọc theo tên hạng, kể cả tên cũ đúng y vậy (*b1* ra cả B1 và B). Không khớp: *Không có hạng nào khớp.* kèm **Xóa tìm kiếm**. Không lưu. Dùng trọn bằng bàn phím: `Ctrl K` / `⌘K` vào ô tìm (máy có chuột hiện gợi ý phím này), `↓` `↑` đi giữa ô tìm và các hạng đang hiện, `Enter` trong ô tìm mở hạng đúng tên vừa gõ, không có thì hạng đầu tiên học được (hạng *Sắp có* thì chỉ chuyển tới nút ghim), `Escape` xóa tìm kiếm và về lại ô. Đang gõ dấu bằng bộ gõ thì các phím này không chạy.
 - **Ghim** (`lms:pins`, mọi hạng, kể cả *Sắp có*): hạng đã ghim chuyển lên nhóm **Đã ghim** đầu trang; bấm lại để bỏ ghim.

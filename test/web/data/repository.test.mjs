@@ -17,6 +17,15 @@ test('load reads config, index and every module, keeping per-module failures', a
   assert.deepEqual(entries[2], { id: 'c', error: `${DATA}/c/module.json: HTTP 404` });
 });
 
+test('a module naming a bank reads that module\'s questions', async () => {
+  const bank = [{ id: 1 }];
+  const fetch = fakeFetch(table({ [`${DATA}/c/module.json`]: { order: 3, bank: 'a' }, [`${DATA}/a/questions.json`]: bank }));
+  const read = [];
+  const { entries } = await createRepository((url) => { read.push(url); return fetch(url); }).load();
+  assert.deepEqual(entries[2], { id: 'c', module: { order: 3, bank: 'a' }, questions: bank, course: null });
+  assert.equal(read.filter((url) => url === `${DATA}/a/questions.json`).length, 1, 'a shared bank is fetched once per load');
+});
+
 test('load reads the licence classes, or why they cannot be read', async () => {
   const classes = { groups: [], classes: [] };
   assert.deepEqual((await createRepository(fakeFetch(table({ [`${DATA}/classes.json`]: classes }))).load()).classes, classes);

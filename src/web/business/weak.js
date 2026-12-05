@@ -1,3 +1,5 @@
+import { questionOf } from './exam.js';
+
 /** Answers in a row that make a missed question count as learned. */
 export const MASTERY_STREAK = 2;
 
@@ -5,7 +7,7 @@ export const MASTERY_STREAK = 2;
 function answers(module, attempts, drills) {
   const fromExams = attempts
     .flatMap((entry) => entry.exam.ids.map((id) => ({ id, chosen: entry.exam.answers[id] ?? null, at: entry.at })));
-  return [...fromExams, ...drills.filter((d) => module.questions[d.id - 1])].sort((a, b) => a.at - b.at);
+  return [...fromExams, ...drills.filter((d) => questionOf(module, d.id))].sort((a, b) => a.at - b.at);
 }
 
 /** The learner's weak questions, answer count (`seen`) and last answer time (`lastAt`) by question id, the ids ever answered right (`learned`) and miss rate by chapter, from valid saved exams (`{ at, exam }`) and drill answers (`{ id, chosen, at }`). */
@@ -14,7 +16,7 @@ export function weakReport(module, attempts, drills, streak = MASTERY_STREAK) {
   const chapters = module.chapters.map((c) => ({ id: c.id, name: c.name, short: c.short, seen: 0, wrong: 0 }));
   const critical = { seen: 0, wrong: 0 };
   for (const { id, chosen, at } of answers(module, attempts, drills)) {
-    const question = module.questions[id - 1];
+    const question = questionOf(module, id);
     const right = chosen === question.answer;
     const row = byQuestion.get(id) ?? { question, learned: false, seen: 0, wrong: 0, lastChosen: null, lastWrongAt: 0, recent: [] };
     Object.assign(row, { seen: row.seen + 1, lastAt: at, learned: row.learned || right });

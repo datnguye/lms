@@ -11,9 +11,11 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Danh mục | `catalog`, `#/` | Mọi hạng bằng, theo loại xe; hạng có module thì học được. |
 | Module | `Module`, `modules/<id>/` | Một môn học: bộ câu hỏi, luật thi, hình, và có thể phần sa hình. |
 | Hạng B | `b` | Module đầu tiên: thi sát hạch bằng lái xe hạng B; phần lý thuyết dùng chung cho xe số sàn và số tự động. |
-| Hạng A1 (xe máy) | `a1` | Thi sát hạch bằng lái xe máy hạng A1 (≤125 cm³); bộ 250 câu và cấu trúc đề dùng chung cho hạng A, chỉ khác điểm đạt tới 28/02/2027. |
+| Hạng A1 (xe máy) | `a1` | Thi sát hạch bằng lái xe máy hạng A1 (≤125 cm³); bộ 250 câu và cấu trúc đề dùng chung cho hạng A (module `a` đọc bộ câu của `a1`), chỉ khác điểm đạt tới 28/02/2027. |
+| Hạng A, B1, C1, C, D1, D2, D, BE, C1E, CE, D1E, D2E, DE | `a`, `b1`, `c1`, `c`, `d1`, `d2`, `d`, `be`, `c1e`, `ce`, `d1e`, `d2e`, `de` | Module lý thuyết của các hạng còn lại; đọc **bộ câu gốc** `b` (A đọc `a1`), có luật thi riêng. |
 | Chương | `Chapter` | Một nhóm câu hỏi trong bộ, theo cách bộ chính thức chia. |
 | Bộ câu hỏi | `questions.json` | Mọi câu hỏi của module; với `b` là bộ 600 câu chính thức. |
+| Bộ câu gốc | `Module.bank`, `ownQuestions()` | Module có bộ câu và hình mà hạng khác đọc chung; hạng lấy cả bộ hay một phần (`pool`), với câu điểm liệt riêng (`critical`). |
 | Câu hỏi | `Question` | Nội dung, 2–4 đáp án, đáp án đúng, có thể kèm hình. |
 | Đáp án | `Question.options[i]` | Một lựa chọn của câu hỏi, đánh số từ 1. |
 | Đáp án đúng | `Question.answer` | Số thứ tự (từ 1) của đáp án đúng. |

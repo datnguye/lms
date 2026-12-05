@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { NO_CLASSES } from '../../../src/web/business/classes.js';
-import { buildCatalog, courseProblems, moduleProblems, voiceCatalogue } from '../../../src/web/business/catalog.js';
+import { buildCatalog, courseProblems, moduleProblems, ownQuestions, voiceCatalogue } from '../../../src/web/business/catalog.js';
 import { DATA, dataIds, fixtureSimModule, readData, realSimModule } from '../../helpers.mjs';
 
 const RULE = { id: 'r1', effective: '2025-06-01', questions: 2, minutes: 20, passMark: 2, criticalFails: true, draw: [{ from: 'critical', count: 1 }, { chapter: 1, count: 1 }] };
@@ -79,8 +79,38 @@ for (const [name, module, questions, fragment] of [
 test('every critical question of lms-data is explained, and a1 repeats what b says', { skip: !dataIds.length }, () => {
   const bank = readData('b', 'questions.json');
   const a1 = readData('a1', 'questions.json');
-  assert.deepEqual([...bank, ...a1].filter((q) => q.critical && !q.explain), []);
+  for (const id of dataIds) {
+    const module = readData(id, 'module.json');
+    assert.deepEqual(ownQuestions(module, readData(module.bank ?? id, 'questions.json')).filter((q) => q.critical && !q.explain).map((q) => q.id), [], id);
+  }
   for (const q of a1) assert.deepEqual([q.group, q.explain], [bank[q.source600 - 1].group, bank[q.source600 - 1].explain], `a1 câu ${q.id}`);
+});
+
+const BANK = [...QUESTIONS, { id: 3, chapter: 1, text: 'c', options: ['x', 'y'], answer: 2, critical: true, image: null }];
+
+test('a module reading a bank keeps its pool and its own critical questions', () => {
+  assert.deepEqual(ownQuestions({ pool: [1, 3], critical: [3] }, BANK).map((q) => [q.id, q.critical]), [[1, false], [3, true]]);
+  assert.equal(ownQuestions({}, BANK), BANK);
+  assert.deepEqual(moduleProblems({ ...MODULE, bank: 'b', pool: [2, 3], critical: [3] }, BANK, IMAGES), []);
+});
+
+for (const [name, patch, fragment] of [
+  ['a bank that is not an id', { bank: 3 }, 'bank phải'],
+  ['a bank that is not a slug', { bank: '../x' }, 'bank phải'],
+  ['an empty pool', { pool: [] }, 'pool và critical'],
+  ['critical ids that are not numbers', { critical: ['1'] }, 'pool và critical'],
+  ['a pool question the bank lacks', { pool: [1, 9] }, 'pool có câu 9'],
+  ['a critical question outside the pool', { pool: [2, 3], critical: [1] }, 'critical có câu 1'],
+]) {
+  test(`moduleProblems refuses ${name}`, () => assert.ok(moduleProblems({ ...MODULE, ...patch }, BANK, IMAGES).some((p) => p.includes(fragment))));
+}
+
+test('a draw step may take one question from two chapters together', () => {
+  const two = { ...MODULE, chapters: [{ id: 1, name: 'C1' }, { id: 2, name: 'C2' }] };
+  const bank = [...QUESTIONS, { id: 3, chapter: 2, text: 'c', options: ['x', 'y'], answer: 1, critical: false, image: null }];
+  const rule = (count) => ({ ...RULE, questions: count + 1, passMark: 1, draw: [{ from: 'critical', count: 1 }, { chapter: [1, 2], count }] });
+  assert.deepEqual(moduleProblems({ ...two, rules: [rule(2)] }, bank, IMAGES), []);
+  assert.ok(moduleProblems({ ...two, rules: [rule(3)] }, bank, IMAGES).some((p) => p.includes('chương 1 và 2, nhưng chỉ có 2')));
 });
 
 test('a rule set with no published draw is allowed', () => {
@@ -95,8 +125,10 @@ test('the lms-data checkout is present (set LMS_DATA or clone it beside this rep
 for (const id of dataIds) {
   test(`lms-data/${id} is well-formed`, () => {
     const module = readData(id, 'module.json');
+    const bank = module.bank ?? id;
+    assert.equal(readData(bank, 'module.json').bank, undefined, 'a bank reads no other bank');
     const course = module.simulator ? readData(id, module.simulator.course) : null;
-    assert.deepEqual(moduleProblems(module, readData(id, 'questions.json'), fs.readdirSync(path.join(DATA, id, 'images')), course), []);
+    assert.deepEqual(moduleProblems(module, readData(bank, 'questions.json'), fs.readdirSync(path.join(DATA, bank, 'images')), course), []);
   });
 }
 

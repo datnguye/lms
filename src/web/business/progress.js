@@ -1,5 +1,5 @@
 import { isTable } from './catalog.js';
-import { drawExam, failReason, score, secondsLeft as left, selectableRuleSets } from './exam.js';
+import { drawExam, failReason, questionOf, score, secondsLeft as left, selectableRuleSets } from './exam.js';
 import { stageLeft, stagesOf } from './stages.js';
 import { weakReport } from './weak.js';
 
@@ -18,7 +18,7 @@ const LAST_EXERCISE = 11;
 
 /** An exam or saved attempt still matches the module: its rule set exists and every question id is in the bank. */
 export function isValidAttempt(module, exam) {
-  return Boolean(exam && ruleById(module, exam.rule) && Array.isArray(exam.ids) && exam.ids.every((id) => module.questions[id - 1])
+  return Boolean(exam && ruleById(module, exam.rule) && Array.isArray(exam.ids) && exam.ids.every((id) => questionOf(module, id))
     && Array.isArray(exam.criticalIds) && exam.answers && typeof exam.answers === 'object');
 }
 
@@ -148,7 +148,7 @@ export function createProgress({ storage, now, random }) {
     },
     answer(module, choice) {
       const saved = running(module);
-      const question = saved && module.questions[saved.ids[saved.current] - 1];
+      const question = saved && questionOf(module, saved.ids[saved.current]);
       if (!question || choice < 1 || choice > question.options.length) return null;
       return update(module, (e) => { e.answers[question.id] = choice; });
     },
@@ -205,7 +205,7 @@ export function createProgress({ storage, now, random }) {
     },
     /** Record one drill answer on the Câu hay sai page; null when the question or choice is not in the bank. */
     practise(module, questionId, choice) {
-      const question = module.questions[questionId - 1];
+      const question = questionOf(module, questionId);
       if (!question || choice < 1 || choice > question.options.length) return null;
       storage.set(key(module, 'drill'), [...drills(module), { id: questionId, chosen: choice, at: now() }]);
       return { right: choice === question.answer };

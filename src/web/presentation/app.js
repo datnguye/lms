@@ -1,5 +1,5 @@
 import { adSlot, isNarrower, showConsentBar } from '../business/consent.js';
-import { score } from '../business/exam.js';
+import { questionOf, score } from '../business/exam.js';
 import { ruleById } from '../business/progress.js';
 import { createServices } from '../business/services.js';
 import { NO_CLASSES, findClasses } from '../business/classes.js';
@@ -397,7 +397,7 @@ function drill(m, id, choice) {
   ui.drill[id] = { chosen: choice, mastered };
   render();
   document.querySelector(`#qt-${id}`)?.focus();
-  announce(outcome.right ? `Đúng${mastered ? ', đã thuộc' : ''}` : `Sai, đáp án đúng là ${m.questions[id - 1].answer}`);
+  announce(outcome.right ? `Đúng${mastered ? ', đã thuộc' : ''}` : `Sai, đáp án đúng là ${questionOf(m, id).answer}`);
 }
 
 /** Fetch Tin tức once per visit; a late answer after the learner left is dropped. */
@@ -420,7 +420,7 @@ function learn(m, id, choice) {
   ui.learn = { id, chosen: choice };
   render();
   $('learn-next').focus();
-  announce(outcome.right ? 'Đúng' : `Sai, đáp án đúng là ${m.questions[id - 1].answer}`);
+  announce(outcome.right ? 'Đúng' : `Sai, đáp án đúng là ${questionOf(m, id).answer}`);
 }
 
 function learnNext() {

@@ -6,7 +6,7 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 |---|---|---|
 | [0001](0001-spec-first-quality-gates.md) | Hợp đồng đi trước, mọi thay đổi qua cổng | Chấp nhận, thu hẹp bởi 0008 |
 | [0002](0002-static-spa.md) | Một SPA tĩnh, không máy chủ | Chấp nhận |
-| [0003](0003-modules-are-folders.md) | Module là một thư mục dữ liệu | Chấp nhận |
+| [0003](0003-modules-are-folders.md) | Module là một thư mục dữ liệu | Chấp nhận, thu hẹp bởi 0016 |
 | [0004](0004-progress-in-the-browser.md) | Tiến độ người học nằm trong trình duyệt | Chấp nhận |
 | [0005](0005-official-question-bank.md) | Dùng nguyên văn bộ 600 câu chính thức | Chấp nhận |
 | [0006](0006-dated-rule-sets.md) | Luật thi là các bộ có ngày hiệu lực | Chấp nhận |
@@ -19,3 +19,4 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0013](0013-hoi-google-bang-link.md) | Hỏi Google bằng một link người học tự bấm (thu hẹp 0004) | Chấp nhận |
 | [0014](0014-luat-moi-tam-tinh.md) | Luyện luật mới với cấu trúc đề tạm tính (thu hẹp 0006) | Chấp nhận |
 | [0015](0015-may-chu-tin.md) | Máy chủ tin nhỏ cho trang Tin tức (thu hẹp 0002) | Chấp nhận |
+| [0016](0016-bo-cau-goc.md) | Hạng dùng chung bộ câu gốc (thu hẹp 0003) | Chấp nhận |

@@ -1,5 +1,5 @@
 import { askGoogleUrl } from '../business/ask.js';
-import { currentRuleSet, examsToCover, failReason, resultReason, score, timeTaken, upcomingRuleSets } from '../business/exam.js';
+import { currentRuleSet, examsToCover, failReason, questionOf, resultReason, score, timeTaken, upcomingRuleSets } from '../business/exam.js';
 import { isValidAttempt, ruleById } from '../business/progress.js';
 import { MASTERY_STREAK, coverage } from '../business/weak.js';
 import { ICON, esc, fmtDate, fmtDateTime, mmss } from './format.js';
@@ -101,10 +101,17 @@ function historyHtml(ctx, m, report) {
       <div class="row" style="margin-top:12px">${history.length > ctx.ui.historyShown ? `<button id="history-more">${ICON.down}Xem thêm ${Math.min(HISTORY_PAGE, history.length - ctx.ui.historyShown)} lần</button>` : ''}<button id="clear-history">${ICON.trash}Xóa lịch sử</button></div>`;
 }
 
+/** How many questions of chapter `c` an exam of `rule` takes; a step shared by several chapters says so. */
+const inDraw = (rule, c) => {
+  if (!rule.draw) return '—';
+  const step = rule.draw.find((d) => [d.chapter].flat().includes(c.id));
+  return Array.isArray(step?.chapter) ? `${step.count} (chung chương ${step.chapter.join(', ')})` : step?.count ?? 0;
+};
+
 /** A short guide to the theory exam, written from the module's own rule so it stays true when the rule changes. */
 function guideHtml(m, rule) {
   const critical = m.questions.filter((q) => q.critical).length;
-  const parts = rule.draw ? rule.draw.map((d) => (d.from === 'critical' ? `${d.count} câu điểm liệt` : `${d.count} câu ${esc(m.chapters.find((c) => c.id === d.chapter)?.short ?? '')}`)) : [];
+  const parts = rule.draw ? rule.draw.map((d) => (d.from === 'critical' ? `${d.count} câu điểm liệt` : `${d.count} câu ${esc(m.chapters.filter((c) => [d.chapter].flat().includes(c.id)).map((c) => c.short).join(' hoặc '))}`)) : [];
   return `<div class="guide">
     <p>Đề gồm <b>${rule.questions} câu</b> rút ngẫu nhiên từ bộ ${m.questions.length} câu hỏi chính thức${parts.length ? ` (${parts.join(', ')}${rule.provisional ? '; số câu mỗi phần là tạm tính' : ''})` : ''}, làm trong <b>${rule.minutes} phút</b> trên máy tính ở trung tâm sát hạch. Đúng từ <b>${rule.passMark} câu</b> trở lên là đạt${rule.criticalFails ? `; sai bất kỳ câu điểm liệt nào là trượt, dù đủ điểm` : ''}.</p>
     <ul>
@@ -245,7 +252,7 @@ export function theoryView(ctx, m) {
     </div>
     <section class="panel" style="margin-top:16px" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>${coverSummary(m, report, rule)}
       <div class="table-wrap"><table class="cover-table"><thead><tr><th>Chương</th><th class="num hide-sm">Số câu</th><th class="num hide-sm">Trong đề${rule.provisional ? ' (tạm tính)' : ''}</th><th class="cover-col">Đã làm</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
-      ${m.chapters.map((c) => chapterCoverRow(report, `<td>${esc(c.short)}</td>`, m.questions.filter((q) => q.chapter === c.id), rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—', c.short, `#/m/${m.id}/study/${c.id}`, `Ôn ${esc(c.name)}`)).join('')}
+      ${m.chapters.map((c) => chapterCoverRow(report, `<td>${esc(c.short)}</td>`, m.questions.filter((q) => q.chapter === c.id), inDraw(rule, c), c.short, `#/m/${m.id}/study/${c.id}`, `Ôn ${esc(c.name)}`)).join('')}
       ${chapterCoverRow(report, '<td><span class="tag crit">⚠ Câu điểm liệt</span></td>', m.questions.filter((q) => q.critical), critCount(rule) || '—', 'câu điểm liệt', `#/m/${m.id}/study/critical`, 'Ôn câu điểm liệt')}
       </tbody></table></div></section>`;
 }
@@ -289,7 +296,7 @@ export function optionsHtml(q, chosen, mode) {
 }
 
 export function questionHtml(ctx, m, q, label) {
-  const url = q.image && ctx.imageUrl(ctx.catalog.base, m.id, q.image);
+  const url = q.image && ctx.imageUrl(ctx.catalog.base, m.bank ?? m.id, q.image);
   return `${label ? `<div class="q-num">${label}</div>` : ''}<p class="q-text" id="qt-${q.id}" tabindex="-1">${esc(q.text)}</p>${url ? `<button class="q-img-btn" data-zoom aria-label="Phóng to hình câu ${q.id}"><img class="q-img" srcset="${url} 2x" src="${url}" alt="Hình minh họa cho câu ${q.id}"><span class="zoom-hint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg></span></button>` : ''}`;
 }
 
@@ -298,7 +305,7 @@ export const flagLabel = (flagged) => (flagged ? '⚑<span class="lbl"> Bỏ đ�
 
 export function navGrid(m, exam, mode) {
   return `<ol class="nav-grid">${exam.ids.map((id, i) => {
-    const right = exam.answers[id] === m.questions[id - 1].answer;
+    const right = exam.answers[id] === questionOf(m, id).answer;
     const flagged = exam.flagged.includes(id);
     const state = mode === 'review' ? `${right ? 'right' : 'wrong'}${i === exam.current ? ' current' : ''}` : [exam.answers[id] ? 'answered' : '', flagged ? 'flagged' : '', i === exam.current ? 'current' : ''].join(' ');
     const word = mode === 'review' ? (right ? 'đúng' : 'sai') : `${exam.answers[id] ? 'đã trả lời' : 'chưa trả lời'}${flagged ? ', đánh dấu' : ''}`;
@@ -309,7 +316,7 @@ export function navGrid(m, exam, mode) {
 export function examView(ctx, m) {
   const exam = ctx.progress.running(m);
   if (!exam) return `<div class="empty">Không có bài thi đang làm. <a href="#/m/${m.id}/theory">Về lý thuyết</a></div>`;
-  const q = m.questions[exam.ids[exam.current] - 1];
+  const q = questionOf(m, exam.ids[exam.current]);
   const left = ctx.progress.secondsLeft(m, exam);
   const answered = exam.ids.filter((id) => exam.answers[id]).length;
   const last = exam.current === exam.ids.length - 1;
@@ -367,7 +374,7 @@ export function resultView(ctx, m, key) {
 }
 
 export function askGoogleLink(ctx, m, { question, chosen }) {
-  const image = question.image && new URL(ctx.imageUrl(ctx.catalog.base, m.id, question.image), document.baseURI).href;
+  const image = question.image && new URL(ctx.imageUrl(ctx.catalog.base, m.bank ?? m.id, question.image), document.baseURI).href;
   return `<a class="btn" id="ask-google" href="${esc(askGoogleUrl(question, chosen, image))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai (mở tab mới)">${ICON.spark}Hỏi Google</a>`;
 }
 

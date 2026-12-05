@@ -1,6 +1,6 @@
 # 0003. Module là một thư mục dữ liệu
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Chấp nhận, thu hẹp bởi [0016](0016-bo-cau-goc.md)
 - Ngày: 2026-12-01
 
 ## Bối cảnh

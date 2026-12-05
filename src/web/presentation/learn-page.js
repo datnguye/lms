@@ -1,3 +1,4 @@
+import { questionOf } from '../business/exam.js';
 import { journeySteps } from '../business/journey.js';
 import { ICON, esc, fmtDate } from './format.js';
 import { meter } from './sim-page.js';
@@ -43,7 +44,7 @@ export function stageView(ctx, m, no) {
     return `${bar}<section class="panel" style="margin-top:16px" aria-labelledby="h-done"><h2 id="h-done" tabindex="-1">✓ Xong chặng ${no}</h2><p>Bạn đã trả lời đúng cả ${stage.ids.length} câu. Câu từng sai sẽ được ưu tiên trong đề thi thử.</p>
       <div class="row">${toStage(m, unfinished(stages.slice(no)) ?? unfinished(stages))}<a class="btn" href="#/m/${m.id}/learn">${ICON.back}Xem các chặng</a></div></section>`;
   }
-  const question = m.questions[(now?.id ?? stage.left[0]) - 1];
+  const question = questionOf(m, now?.id ?? stage.left[0]);
   return `${bar}<section class="panel" style="margin-top:16px" aria-labelledby="qt-${question.id}">
       <div class="row" style="margin-bottom:6px"><span class="tag">Câu ${question.id}</span>${question.critical && rule.criticalFails ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}</div>
       ${questionHtml(ctx, m, question, '')}${now ? answeredHtml(ctx, m, question, now.chosen, stage.left.length) : `<fieldset class="options"><legend class="sr-only">Chọn đáp án câu ${question.id}</legend>${question.options.map((text, i) => `<button class="option drill" data-learn="${question.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(text)}</span></button>`).join('')}</fieldset>`}</section>`;

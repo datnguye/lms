@@ -129,6 +129,19 @@ test('starting again while time is left discards the old exam without a history 
   assert.equal(progress.history(MODULE).length, 0);
 });
 
+test('a module with a pool keeps the bank numbers: exams, answers, drills and the weak report find questions by id', () => {
+  const { progress } = setup();
+  const pooled = { ...MODULE, questions: QUESTIONS.map((q) => ({ ...q, id: q.id * 10 })) };
+  const exam = progress.start(pooled);
+  assert.deepEqual([...exam.ids].sort(), [10, 20, 30]);
+  assert.ok(isValidAttempt(pooled, progress.running(pooled)));
+  progress.answer(pooled, 2);
+  assert.equal(Object.keys(progress.running(pooled).answers).length, 1);
+  assert.deepEqual(progress.practise(pooled, 20, 1), { right: false });
+  assert.equal(progress.practise(pooled, 2, 1), null);
+  assert.deepEqual(progress.weak(pooled).questions.map((row) => row.question.id), [20]);
+});
+
 test('practise records drill answers in the bank only, and weak reads exams and drills together', () => {
   const { progress, backend, clock } = setup({ 'lms:m:drill': '"x"', 'lms:m:history': JSON.stringify([{ at: 1, exam: { rule: 'gone', ids: [1], criticalIds: [], answers: {} } }]) });
   assert.deepEqual(progress.weak(MODULE).questions, []);

@@ -25,8 +25,9 @@ after(async () => {
   server.kill();
 });
 
-async function freshPage(options = {}) {
+async function freshPage({ index, ...options } = {}) {
   const context = await browser.newContext(options);
+  if (index) await context.route('**/index.json', (route) => route.fulfill({ json: index }));
   if (options.now) await context.addInitScript(`{ const T = ${options.now}; const R = Date; globalThis.Date = class extends R { constructor(...a) { super(...(a.length ? a : [T + (R.now() - START)])); } static now() { return T + (R.now() - START); } }; var START = R.now(); }`);
   const page = await context.newPage();
   const errors = [];
@@ -957,8 +958,41 @@ test('the exam day plays the welcome line and keeps a tick with its own item', a
 
 const shownClasses = (page) => page.$$eval('.class-card', (all) => all.filter((card) => !card.hidden).map((card) => card.dataset.class).join(' '));
 
-test('the catalogue shows all 15 classes, finds one by keyboard without accents, and keeps pins', async () => {
+test('every class opens: its own exam from the bank it shares, with that bank\'s pictures', async () => {
   const page = await freshPage();
+  assert.equal(await page.locator('.class-card.off').count(), 0);
+  assert.match(await page.textContent('[data-class="b1"]'), /300 câu lý thuyết/);
+  await page.goto(`${URL}#/m/c1/theory`);
+  await page.click('#start-exam');
+  await page.waitForSelector('.q-text');
+  assert.equal(await page.locator('.nav-grid li').count(), 35);
+  await page.goto(`${URL}#/m/de/study/6`);
+  await page.waitForSelector('.q-img');
+  assert.match(await page.getAttribute('.q-img', 'src'), /\/b\/images\//);
+  assert.ok(await page.$eval('.q-img', (img) => img.complete && img.naturalWidth > 0));
+  assert.deepEqual(page.errors, []);
+});
+
+test('b1 keeps the bank numbers: its guide and table name the shared chapter 3–4 step, an answer sticks, a stage shows its own question', async () => {
+  const page = await freshPage();
+  await page.goto(`${URL}#/m/b1`);
+  assert.match(await page.textContent('.guide'), /1 câu [^,]+ hoặc /, 'the step over chapters 3 and 4 names both');
+  await page.goto(`${URL}#/m/b1/theory`);
+  assert.match(await page.textContent('.cover-table'), /1 \(chung chương 3, 4\)/);
+  await page.click('#start-exam');
+  await page.waitForSelector('.q-text');
+  assert.equal(await page.locator('.nav-grid li').count(), 25);
+  await page.click('[data-answer="1"]');
+  assert.ok(await page.isChecked('[data-answer="1"]'), 'an answer on b1, whose ids skip numbers, is kept');
+  await page.goto(`${URL}#/m/b1/learn/1`);
+  await page.waitForSelector('[data-learn]');
+  const asked = Number(await page.getAttribute('[data-learn]', 'data-learn'));
+  assert.match(await page.textContent('.q-text'), new RegExp(QUESTIONS[asked - 1].text.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'the stage shows the question it asks about');
+  assert.deepEqual(page.errors, []);
+});
+
+test('the catalogue shows all 15 classes, finds one by keyboard without accents, and keeps pins', async () => {
+  const page = await freshPage({ index: ['b', 'a1'] });
   assert.equal(await page.locator('.class-card').count(), 15);
   assert.equal(await page.locator('.class-card.off .card-link').count(), 0, 'a class with no data cannot be opened');
   await page.keyboard.press('Control+k');

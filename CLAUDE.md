@@ -4,7 +4,7 @@ LMS (repo `lms-driver`): a static single-page learning app (plain HTML, CSS and 
 
 - **Contract:** `docs/agentic/spec.md` (behaviour), `docs/agentic/ontology.md` (words: Term in UI, Identifier in code; retired terms are banned), `docs/agentic/decisions/` (why), `docs/agentic/proposals/` (changes on the way in), `docs/agentic/practices/` (code and UI checklists every review walks). The approved look: `docs/mockup/lms.html` (open it in a browser; the *Kịch bản* select jumps between states).
 - **Spec first.** A `src/` change comes with a contract change and a test change; the Stop hook and `spec-guard` enforce it. A change a person sees updates the mockup first. Contributor flow: `CONTRIBUTING.md`.
-- **Status:** the theory exam SPA (`src/web/`) is built and folded into the spec (modules `b` and `a1`); `.github/workflows/pages.yml` deploys it to <https://thibanglai.datnguye.me>. Sa hình ([0012](docs/agentic/decisions/0012-sa-hinh-on-bang-the-bai.md): lessons and rehearsal, no 3D) is built and ships labelled Beta (`simulator.beta` in `lms-data`).
+- **Status:** the theory exam SPA (`src/web/`) is built and folded into the spec (all 15 licence classes: `b` and `a1` hold the question banks, the other 13 read one through `bank`); `.github/workflows/pages.yml` deploys it to <https://thibanglai.datnguye.me>. Sa hình ([0012](docs/agentic/decisions/0012-sa-hinh-on-bang-the-bai.md): lessons and rehearsal, no 3D) is built and ships labelled Beta (`simulator.beta` in `lms-data`).
 
 ## Commands
 

@@ -1,6 +1,7 @@
 /** Check one module's data against the spec; every problem is a Vietnamese sentence for the page, an empty list means well-formed. */
 import { NO_CLASSES, classProblems, isText } from './classes.js';
 import { samplePath } from './course.js';
+import { stepPool } from './exam.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const EVERY = ['once', '3s', '5s', '120s'];
@@ -44,8 +45,8 @@ function drawProblems(rule, questions) {
   const problems = total === rule.questions ? [] : [`bộ luật ${rule.id}: draw cộng lại ${total}, không phải ${rule.questions}`];
   for (const step of rule.draw) {
     const critical = step.from === 'critical';
-    const pool = questions.filter((q) => (critical ? q.critical : q.chapter === step.chapter && !(rule.criticalFails && q.critical))).length;
-    if (pool < step.count) problems.push(`bộ luật ${rule.id}: rút ${step.count} câu từ ${critical ? 'câu điểm liệt' : `chương ${step.chapter}`}, nhưng chỉ có ${pool}`);
+    const pool = stepPool(rule, step, questions).length;
+    if (pool < step.count) problems.push(`bộ luật ${rule.id}: rút ${step.count} câu từ ${critical ? 'câu điểm liệt' : `chương ${[step.chapter].flat().join(' và ')}`}, nhưng chỉ có ${pool}`);
     if (critical && !rule.criticalFails) problems.push(`bộ luật ${rule.id}: có lượt rút điểm liệt thì criticalFails phải là true`);
   }
   return problems;
@@ -287,9 +288,26 @@ function simulatorProblems(module, course) {
   return [...rules, ...voiceProblems(module.simulator), ...courseProblems(course), ...(rules.length ? [] : lessonsProblems(module.simulator, course))];
 }
 
-/** `imageNames` is null in the browser, which cannot list a folder and may hold files of different ages; the tests pass the real list, which also makes sign groups strict. `course` is the module's course.json when it has a simulator. */
+/** A module's own questions out of the bank it reads: only those in `pool` when given, critical exactly when in `critical` when given. */
+export function ownQuestions({ pool, critical }, bank) {
+  const kept = pool ? bank.filter((q) => pool.includes(q.id)) : bank;
+  return critical ? kept.map((q) => ({ ...q, critical: critical.includes(q.id) })) : kept;
+}
+
+const isIds = (value) => value === undefined || (Array.isArray(value) && value.length > 0 && value.every(Number.isInteger));
+
+function poolProblems({ bank, pool, critical }, questions) {
+  if (!(bank === undefined || (isText(bank) && /^[a-z0-9]+$/.test(bank))) || !isIds(pool) || !isIds(critical)) return ['bank phải là id một module; pool và critical là danh sách số câu không rỗng'];
+  const ids = new Set(questions.map((q) => q.id));
+  const own = new Set(pool ?? ids);
+  return [...(pool ?? []).filter((id) => !ids.has(id)).map((id) => `pool có câu ${id}, bộ câu không có`), ...(critical ?? []).filter((id) => !own.has(id)).map((id) => `critical có câu ${id}, không có trong câu của module`)];
+}
+
+/** `questions` is the bank the module reads (its own, or `bank`'s); `imageNames` is null in the browser, which cannot list a folder and may hold files of different ages; the tests pass the real list, which also makes sign groups strict. `course` is the module's course.json when it has a simulator. */
 export function moduleProblems(module, questions, imageNames, course = null) {
-  return [...questionProblems(module, questions, imageNames), ...ruleProblems(module.rules, questions), ...dayProblems(module.day), ...journeyProblems(module), ...simulatorProblems(module, course)];
+  const pool = poolProblems(module, questions);
+  if (pool.length) return pool;
+  return [...questionProblems(module, questions, imageNames), ...ruleProblems(module.rules, ownQuestions(module, questions)), ...dayProblems(module.day), ...journeyProblems(module), ...simulatorProblems(module, course)];
 }
 
 /** A module whose data has the wrong shape somewhere the checks read is refused, not the whole catalog. */
@@ -317,7 +335,7 @@ export function buildCatalog(dataset) {
   for (const entry of dataset.entries) {
     const problems = entry.error ? [entry.error] : checked(entry);
     if (problems.length) refused.push({ id: entry.id, problems });
-    else modules.push({ ...entry.module, chapters: matchedChapters(entry.module, entry.questions), id: entry.id, questions: entry.questions, course: entry.course ?? null });
+    else modules.push({ ...entry.module, chapters: matchedChapters(entry.module, entry.questions), id: entry.id, questions: ownQuestions(entry.module, entry.questions), course: entry.course ?? null });
   }
   const problems = classProblems(dataset.classes);
   if (problems.length) refused.push({ id: 'classes.json', problems });

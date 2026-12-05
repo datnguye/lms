@@ -15,6 +15,12 @@ export function selectableRuleSets(rules, today) {
   return [currentRuleSet(rules, today), ...upcomingRuleSets(rules, today).filter((rule) => rule.draw)];
 }
 
+/** The module's question with this id; ids keep the bank's numbers, so a module with a `pool` has gaps. */
+export const questionOf = (module, id) => module.questions.find((q) => q.id === id);
+
+/** The questions one draw step picks from: every critical question, or the step's chapter (or chapters) without the critical ones while missing one fails the exam. */
+export const stepPool = (rule, step, questions) => questions.filter((q) => (step.from === 'critical' ? q.critical : [step.chapter].flat().includes(q.chapter) && !(rule.criticalFails && q.critical)));
+
 function shuffled(items, random) {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i -= 1) {
@@ -35,7 +41,7 @@ export function drawExam(rule, questions, report, random) {
   if (!rule.draw) throw new Error(`rule set ${rule.id} has no published draw`);
   const criticalIds = [];
   const ids = rule.draw.flatMap((step) => {
-    const pool = questions.filter((q) => (step.from === 'critical' ? q.critical : q.chapter === step.chapter && !(rule.criticalFails && q.critical)));
+    const pool = stepPool(rule, step, questions);
     const picked = byNeed(pool, report, random).slice(0, step.count).map((q) => q.id);
     if (step.from === 'critical') criticalIds.push(...picked);
     return picked;
@@ -47,7 +53,7 @@ export function drawExam(rule, questions, report, random) {
 export function examsToCover(rule, questions, seen) {
   if (!rule.draw) return null;
   return Math.max(...rule.draw.map((step) => {
-    const pool = questions.filter((q) => (step.from === 'critical' ? q.critical : q.chapter === step.chapter && !(rule.criticalFails && q.critical)));
+    const pool = stepPool(rule, step, questions);
     return Math.ceil(pool.filter((q) => !seen.has(q.id)).length / step.count);
   }));
 }

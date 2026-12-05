@@ -2,9 +2,9 @@
 
 **Học để thi, thi như thật.** LMS là một SPA tĩnh để học và thi thử, chạy trên bất kỳ static host nào: mỗi môn là một module với bộ câu hỏi, đề thi thử rút đúng cấu trúc đề thật, phần ôn tập, và khi môn học cần tay chân thì một mô phỏng.
 
-Module đầu tiên: **Thi sát hạch bằng lái xe hạng B**, dùng chung cho xe số sàn và số tự động, với bộ 600 câu chính thức (Cục CSGT, từ 01/06/2025), đề 30 câu trong 20 phút, trượt nếu sai câu điểm liệt hoặc đúng dưới 27 câu. Sa hình (xem sân, bảng lỗi và một lần thi tự động có hướng dẫn từng bài, không lái trên trang) đang ở đề xuất, chờ tới lượt lăn bánh.
+Đủ **15 hạng bằng** của luật, từ xe máy A1 tới xe kéo rơ moóc DE, mỗi hạng một module với bộ câu chính thức (Cục CSGT, từ 01/06/2025) và đề thi thử đúng cấu trúc của hạng đó, cả luật hiện nay lẫn luật từ 01/03/2027 (tạm tính tới khi cơ quan công bố cấu trúc đề). Các hạng ô tô đọc chung bộ 600 câu của hạng B, nên không ai phải chép 600 câu tới 13 lần. Hạng B có thêm sa hình (*Beta*): thẻ bài, diễn tập và trang ngày thi; trang không bắt bạn lái xe bằng chuột, chuyện đó để dành cho sân tập.
 
-> **Trạng thái:** hợp đồng, bộ câu hỏi và mockup bấm được đã có; `src/` được xây theo từng đề xuất. Chạy `npm run mockup-data` rồi mở `docs/mockup/lms.html` trong trình duyệt là thi thử được ngay, không cần chờ ai xây xong server.
+> **Trạng thái:** đã phát hành tại <https://thibanglai.datnguye.me>. Chạy `npm run mockup-data` rồi mở `docs/mockup/lms.html` trong trình duyệt là xem được giao diện đã duyệt.
 
 ## Tài liệu
 

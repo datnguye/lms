@@ -118,10 +118,16 @@ test('a reload resumes the exam and the timer submits when time runs out', async
   assert.match(await page.textContent('[aria-labelledby="h-exam"]'), /ưu tiên câu bạn hay sai và câu ít làm/);
 });
 
-for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
-  test(`the exam page fits a ${width}x${height} window on every question`, async () => {
+const LONGEST = [...QUESTIONS].sort((a, b) => (b.image ? 400 : 0) + b.text.length + b.options.join('').length - ((a.image ? 400 : 0) + a.text.length + a.options.join('').length)).slice(0, 30).map((q) => q.id);
+
+for (const [width, height, longest] of [[1440, 900], [1024, 768], [1024, 768, true], [390, 844], [390, 844, true]]) {
+  test(`the exam page fits a ${width}x${height} window on every ${longest ? 'one of the 30 longest questions' : 'question'}`, async () => {
     const page = await freshPage({ viewport: { width, height } });
-    const exam = await startExam(page);
+    let exam = await startExam(page);
+    if (longest) {
+      await setExam(page, { ids: LONGEST, criticalIds: [], current: 0 });
+      exam = { ...exam, ids: LONGEST };
+    }
     for (let i = 0; i < exam.ids.length; i += 1) {
       const scroll = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight, document.documentElement.scrollWidth, innerWidth]);
       assert.ok(scroll[0] <= scroll[1] + 1 && scroll[2] <= scroll[3] + 1, `question ${i + 1}: page is ${scroll[2]}x${scroll[0]} in ${scroll[3]}x${scroll[1]}`);

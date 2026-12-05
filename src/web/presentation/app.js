@@ -175,10 +175,12 @@ function fitQuestion() {
   markHidden(body);
 }
 
+/** Point at the answers below the fold, counting the space the pointer itself takes once shown. */
 function markHidden(body) {
   const more = $('more-below');
-  const bottom = body.getBoundingClientRect().bottom - (more.hidden ? 0 : more.offsetHeight + 8);
-  const hidden = [...body.querySelectorAll('.option')].map((option, i) => [option, i + 1]).filter(([option]) => option.getBoundingClientRect().bottom > bottom + 1).map(([, n]) => n);
+  const below = (reserve) => [...body.querySelectorAll('.option')].map((option, i) => [option, i + 1]).filter(([option]) => option.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom - reserve + 1).map(([, n]) => n);
+  more.hidden = false;
+  const hidden = below(0).length ? below(more.offsetHeight + 8) : [];
   more.hidden = !hidden.length;
   more.innerHTML = `${ICON.down}Còn đáp án ${hidden.join(', ')} bên dưới`;
 }

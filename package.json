@@ -1,6 +1,6 @@
 {
   "name": "lms-driver",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "A self-hosted learning platform: modules with theory exams and hands-on simulators, first up the Vietnamese class B manual driving licence.",
   "type": "module",

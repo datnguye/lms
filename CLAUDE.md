@@ -10,7 +10,7 @@ LMS (repo `lms-driver`): a static single-page learning app (plain HTML, CSS and 
 
 | Command | What it does |
 |---|---|
-| `npm start` | Dev static server on `127.0.0.1:4321`: `src/web/`, with `../lms-data` served at `/data/` |
+| `npm start` | Dev static server on `127.0.0.1:4321`: `src/web/`, with `../lms-data` served at `/lms-data/` and `config.json` pointed at it |
 | `npm run e2e` | Playwright journeys against `npm start` (exam, critical fail, score fail, reload, time out) |
 | `npm run site` | Assemble `_site/` (with `.nojekyll`, and `CNAME` from `config.json`'s `site`) plus the pages for Google from `../lms-data`; CI force-pushes it to the `gh-pages` branch, also daily |
 | `git clone https://github.com/datnguye/lms-data ../lms-data` | Data for dev, tests and the mockup (`LMS_DATA` overrides the path) |

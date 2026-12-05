@@ -39,10 +39,12 @@ test('the news server comes from config.json, null when absent, and is read as J
   assert.deepEqual(await repository.news('https://news.example/'), { items: [] });
 });
 
-test('the site address comes from config.json, null when absent', async () => {
-  assert.equal((await createRepository(fakeFetch(table({ 'config.json': { data: DATA, site: 'example.org' } }))).load()).site, 'example.org');
-  assert.equal((await createRepository(fakeFetch(table())).load()).site, null);
-});
+for (const [key, value] of [['site', 'example.org'], ['feedback', 'https://form.example/?m={module}'], ['donate', 'assets/donate-qr.png']]) {
+  test(`${key} comes from config.json, null when absent`, async () => {
+    assert.equal((await createRepository(fakeFetch(table({ 'config.json': { data: DATA, [key]: value } }))).load())[key], value);
+    assert.equal((await createRepository(fakeFetch(table())).load())[key], null);
+  });
+}
 
 test('ads come from config.json when set', async () => {
   const ads = { client: 'ca-pub-1', slots: { catalog: '1' } };

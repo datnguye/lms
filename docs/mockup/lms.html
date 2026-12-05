@@ -297,6 +297,8 @@ button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit
 .fault-items li { padding: 4px 0; }
 dialog:has(.share-img) { max-width: 560px; }
 .share-img { display: block; width: 100%; height: auto; border-radius: 10px; margin: 0 0 10px; }
+.share-img.donate-img { max-width: 320px; margin: 0 auto 10px; }
+#report-question { display: inline-flex; align-items: center; min-height: 24px; }
 .voice-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px 16px; }
 .voice-list li { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; }
 .voice-list .play { width: 44px; min-width: 44px; height: 44px; justify-content: center; padding: 0; }
@@ -1640,6 +1642,7 @@ function privacyView() {
     <p><b>Ảnh kết quả</b> để chia sẻ được vẽ ngay trong trình duyệt; ảnh chỉ rời máy khi bạn tự chia sẻ hay tải về.</p>
     <p><b>Tin tức</b>: trang lấy tin qua máy chủ tin của trang; ảnh nhỏ tải thẳng từ báo gốc nên báo thấy địa chỉ IP của bạn, như khi bạn mở báo.</p>
     <p><b>Hỏi Google</b>: khi bạn bấm nút này ở một câu sai, câu đó và đáp án bạn chọn được gửi cho Google.</p>
+    <p><b>Báo lỗi câu hỏi</b>: mở Google Form của chủ trang, hạng và số câu nằm trong link nên Google thấy ngay khi mở (không có đáp án bạn chọn). <b>Góp ý</b> mở form trống. Google nhận thêm những gì bạn tự gõ.</p>
     <p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://adssettings.google.com">Cài đặt quảng cáo của Google</a>.</p>
     <p><b>Rút lại đồng ý</b> bất cứ lúc nào: ${S.ads ? '<button id="ads-settings">Cài đặt quảng cáo</button>' : 'bấm <b>Cài đặt quảng cáo</b>.'}</p>
     <p><b>Dữ liệu câu hỏi và hình</b> lấy từ <a href="https://github.com/datnguye/lms-data">lms-data</a>. Liên hệ chủ trang qua <a href="https://github.com/datnguye">GitHub</a>.</p></div>`;
@@ -1690,7 +1693,7 @@ function catalogView() {
     ${section('pinned', 'Đã ghim', pinned)}${groups.map((g) => section(g.id, g.name, classes.filter((c) => c.group === g.id && !S.pins.has(c.id)))).join('')}
     <div class="empty" id="class-none" hidden>Không có hạng nào khớp. <button id="class-clear">${ICON.close}Xóa tìm kiếm</button></div>
     ${installGuide(true)}
-    <footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0) · <a href="#/privacy">Quyền riêng tư</a>${S.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''}</footer>`;
+    <footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0) · <a href="#/privacy">Quyền riêng tư</a>${S.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''} · <a id="feedback" href="${esc(feedbackUrl())}" target="_blank" rel="noopener noreferrer">Góp ý<span class="sr-only"> (mở tab mới)</span></a></footer>`;
 }
 
 /** A short guide to the theory exam, written from the module's own rule so it stays true when the rule changes. */
@@ -1903,6 +1906,7 @@ function resultView(m) {
       <p class="score">${r.correct}/${e.ids.length} câu đúng</p>
       <p class="muted">Làm trong <b>${mmss(taken(m, e))}</b></p>
       <p>${esc(reason)}</p>
+      ${r.passed ? `<p class="muted small">Nếu trang giúp được bạn, <button class="linkish" id="donate-open" aria-haspopup="dialog"><b>mời mình ly cà phê</b></button> nhé.</p>` : ''}
       <div class="mascot ${r.passed ? 'happy' : 'sad'}">${r.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(pickFor(r.passed ? CHEERS : r.criticalMissed.length ? CRITICAL_COMFORTS : COMFORTS, e.ids[0]))}</p></div>
       <div class="row" style="justify-content:center"><a class="btn primary" href="#/m/${m.id}/review">${ICON.eye}Xem lại bài</a><button id="start-exam">${ICON.play}Thi đề mới</button><a class="btn" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button></div>
     </section>
@@ -1926,13 +1930,23 @@ function reviewView(m) {
       <div class="chips"><span class="tag">${r.correct}/${e.ids.length} đúng</span><button id="only-wrong" aria-pressed="${S.study.onlyWrong}" ${r.correct === r.rows.length ? 'disabled' : ''}>Chỉ câu sai (${r.rows.length - r.correct})</button><a class="btn" href="#/m/${m.id}/result">${ICON.back}Về kết quả</a></div></div>
     <div class="exam">
       <section class="panel" aria-labelledby="qt-${x.q.id}">
-        <div class="q-body" tabindex="0"><div class="row" style="margin-bottom:6px">${x.chosen ? '' : '<span class="tag">Bỏ trống</span>'}${x.right ? '<span class="tag ok">✓ Đúng</span>' : '<span class="tag bad">✕ Sai</span>'}${e.criticalIds.includes(x.q.id) ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="tag">Câu ${x.q.id} trong bộ ${m.questions.length}</span></div>
+        <div class="q-body" tabindex="0"><div class="row" style="margin-bottom:6px">${x.chosen ? '' : '<span class="tag">Bỏ trống</span>'}${x.right ? '<span class="tag ok">✓ Đúng</span>' : '<span class="tag bad">✕ Sai</span>'}${e.criticalIds.includes(x.q.id) ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="tag">Câu ${x.q.id} trong bộ ${m.questions.length}</span><a id="report-question" class="small" href="${esc(feedbackUrl(m.id, x.q.id))}" target="_blank" rel="noopener noreferrer">Báo lỗi câu hỏi<span class="sr-only"> (mở tab mới)</span></a></div>
         ${questionHtml(m, x.q, `Câu ${at + 1}/${e.ids.length}`)}${optionsHtml(m, x.q, x.chosen, 'review')}${explainHtml(x.q)}<button class="more-below" id="more-below" hidden></button></div>
         <div class="q-actions"><button id="rv-prev" ${pos <= 0 ? 'disabled' : ''}>← <span class="lbl">${S.study.onlyWrong ? 'Câu sai trước' : 'Câu trước'}</span></button><span class="grow"></span>${x.right ? '' : `<a class="btn" id="ask-google" href="${esc(askGoogleUrl(m, x.q, x.chosen))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai (mở tab mới)">${ICON.spark}Hỏi Google</a><span class="grow"></span>`}<button id="rv-next" class="primary" ${pos >= shown.length - 1 ? 'disabled' : ''}><span class="lbl">${S.study.onlyWrong ? 'Câu sai sau' : 'Câu sau'}</span> →</button></div>
       </section>
       <aside class="panel" aria-labelledby="h-rgrid"><h2 id="h-rgrid" style="font-size:1rem">Đúng sai từng câu</h2>
         <div class="nav-wrap">${navGrid(m, { ...e, current: at }, 'review')}</div><div class="legend"><span>✓ đúng</span><span>✕ sai</span></div></aside>
     </div>`;
+}
+const FEEDBACK = 'https://docs.google.com/forms/d/e/1FAIpQLScarL5h0YpM_RCTbvl2QuxoTAVWlHx5mRApesgKSragTnfjrQ/viewform?usp=pp_url&entry.2013322924={module}&entry.553974513={question}';
+const DONATE = 'donate-qr.png';
+const feedbackUrl = (module = '', question = '') => FEEDBACK.replace('{module}', encodeURIComponent(module)).replace('{question}', encodeURIComponent(question));
+function openDonate() {
+  const dlg = document.getElementById('dlg'); dlg.className = '';
+  dlg.innerHTML = `<h2 id="dlg-title">Mời cà phê</h2><img class="share-img donate-img" src="${DONATE}" alt="Mã VietQR chuyển tiền cho chủ trang, quét bằng MoMo hoặc app ngân hàng">
+    <p class="muted">Quét mã bằng MoMo hoặc app ngân hàng. Đang dùng điện thoại: tải ảnh mã về, rồi mở app › <b>Quét mã</b> › chọn ảnh vừa tải. Cảm ơn bạn!</p>
+    <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.close}Đóng</button><a class="btn primary" id="donate-download" href="${DONATE}" download="moi-ca-phe.png">${ICON.download}Tải ảnh mã</a></div>`;
+  dlg.showModal(); document.getElementById('donate-download').focus();
 }
 function askGoogleUrl(m, q, chosen) {
   const prompt = [`Tôi đang ôn thi lý thuyết bằng lái xe ở Việt Nam và làm sai câu này${q.image ? ' (hình kèm theo)' : ''}.`, `Câu hỏi: ${q.text}`, ...q.options.map((text, i) => `${i + 1}. ${text}`), `${chosen ? `Tôi chọn: ${chosen}` : 'Tôi bỏ trống'}. Đáp án đúng: ${q.answer}.`, `Giải thích vì sao đáp án đúng là đúng, vì sao các đáp án còn lại sai, dựa vào ${q.image ? 'hình và ' : ''}luật giao thông đường bộ Việt Nam hiện hành (nêu điều khoản), rồi cho một mẹo dễ nhớ.`].join('\n');
@@ -2188,6 +2202,7 @@ document.addEventListener('click', (ev) => {
     dlg.showModal(); document.getElementById('dlg-cancel').focus(); return;
   }
   if (simClick(t)) return;
+  if (t.id === 'donate-open') { openDonate(); return; }
   if (t.id === 'share-result') { openShare(mod(S.route.split('/')[2]) ?? MODULES[0]); return; }
   if (t.id === 'share-link') { S.shareNote = 'Đã chép link, dán vào Zalo hay nhóm lớp để gửi.'; render(); return; }
   if (t.id === 'share-native' && S.shareFile) { navigator.share({ files: [S.shareFile] }).catch((error) => { if (error.name !== 'AbortError') announce('Không mở được bảng chia sẻ; tải ảnh về để chia sẻ.'); }); return; }

@@ -1,5 +1,5 @@
 import { isMotorbike } from '../business/catalog.js';
-import { askGoogleUrl } from '../business/ask.js';
+import { askGoogleUrl, feedbackUrl } from '../business/ask.js';
 import { currentRuleSet, examsToCover, failReason, questionOf, resultReason, score, timeTaken, upcomingRuleSets } from '../business/exam.js';
 import { isValidAttempt, ruleById } from '../business/progress.js';
 import { MASTERY_STREAK, coverage } from '../business/weak.js';
@@ -390,6 +390,7 @@ export function resultView(ctx, m, key) {
       <p class="score">${result.correct}/${exam.ids.length} câu đúng</p>
       <p class="muted">Làm trong <b>${mmss(timeTaken(rule, exam.startedAt, exam.at))}</b></p>
       <p>${esc(reason)}</p>
+      ${result.passed && ctx.catalog.donate ? '<p class="muted small">Nếu trang giúp được bạn, <button class="linkish" id="donate-open" aria-haspopup="dialog"><b>mời mình ly cà phê</b></button> nhé.</p>' : ''}
       <div class="mascot ${result.passed ? 'happy' : 'sad'}">${result.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(goatLine(result, exam.startedAt))}</p></div>
       <div class="row" style="justify-content:center"><a class="btn primary" href="${attemptHref(m, exam)}/review" data-review="0">${ICON.eye}Xem lại bài</a>${ctx.progress.selectedRule(m).draw ? `<button id="start-exam">${ICON.play}Thi đề mới</button>` : ''}<a class="btn" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button></div>
     </section>
@@ -427,7 +428,7 @@ export function reviewView(ctx, m, key) {
       <div class="chips"><span class="tag">${result.correct}/${exam.ids.length} đúng</span><button id="only-wrong" aria-pressed="${ui.onlyWrong}" ${result.correct === result.rows.length ? 'disabled' : ''}>${ICON.close}Chỉ câu sai (${result.rows.length - result.correct})</button><a class="btn" href="${attemptHref(m, exam)}">${ICON.back}Về kết quả</a></div></div>
     <div class="exam">
       <section class="panel" aria-labelledby="qt-${row.question.id}">
-        <div class="q-body" tabindex="0"><div class="row" style="margin-bottom:6px">${row.right ? '<span class="tag ok">✓ Đúng</span>' : '<span class="tag bad">✕ Sai</span>'}${row.chosen ? '' : '<span class="tag">Bỏ trống</span>'}${row.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="tag">Câu ${row.question.id} trong bộ ${m.questions.length}</span></div>
+        <div class="q-body" tabindex="0"><div class="row" style="margin-bottom:6px">${row.right ? '<span class="tag ok">✓ Đúng</span>' : '<span class="tag bad">✕ Sai</span>'}${row.chosen ? '' : '<span class="tag">Bỏ trống</span>'}${row.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="tag">Câu ${row.question.id} trong bộ ${m.questions.length}</span>${feedbackLink(ctx, 'report-question', 'Báo lỗi câu hỏi', m.id, row.question.id)}</div>
         ${questionHtml(ctx, m, row.question, `Câu ${at + 1}/${exam.ids.length}`)}${optionsHtml(row.question, row.chosen, 'review')}${explainHtml(row.question)}${MORE_BELOW}</div>
         <div class="q-actions">
           <button id="rv-prev" ${pos <= 0 ? 'disabled' : ''}>← <span class="lbl">${ui.onlyWrong ? 'Câu sai trước' : 'Câu trước'}</span></button>
@@ -529,13 +530,26 @@ export function privacyView(ctx) {
     <p><b>Tiến độ và đáp án</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Code của trang không gửi chúng đi đâu, trừ câu bạn bấm <b>Hỏi Google</b>.</p>
     <p><b>Ảnh kết quả</b> để chia sẻ được vẽ ngay trong trình duyệt; ảnh chỉ rời máy khi bạn tự chia sẻ hay tải về.</p>
     ${ctx.catalog.news ? '<p><b>Tin tức</b>: trang lấy tin qua máy chủ tin của trang; ảnh nhỏ tải thẳng từ báo gốc nên báo thấy địa chỉ IP của bạn, như khi bạn mở báo.</p>\n    ' : ''}<p><b>Hỏi Google</b>: khi bạn bấm nút này ở một câu sai, câu đó và đáp án bạn chọn được gửi cho Google.</p>
+    ${ctx.catalog.feedback ? '<p><b>Báo lỗi câu hỏi</b>: mở Google Form của chủ trang, hạng và số câu nằm trong link nên Google thấy ngay khi mở (không có đáp án bạn chọn). <b>Góp ý</b> mở form trống. Google nhận thêm những gì bạn tự gõ.</p>' : ''}
     <p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://adssettings.google.com">Cài đặt quảng cáo của Google</a>.</p>
     <p><b>Rút lại đồng ý</b> bất cứ lúc nào${ctx.catalog.ads ? ': <button id="ads-settings">Cài đặt quảng cáo</button>' : '.'}</p>
     <p><b>Dữ liệu câu hỏi và hình</b> lấy từ <a href="https://github.com/datnguye/lms-data">lms-data</a>. Liên hệ chủ trang qua <a href="https://github.com/datnguye">GitHub</a>.</p></div>`;
 }
 
 export function siteFooter(ctx) {
-  return `${CREDIT} · <a href="#/privacy">Quyền riêng tư</a>${ctx.catalog.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''}`;
+  const feedback = feedbackLink(ctx, 'feedback', 'Góp ý');
+  return `${CREDIT} · <a href="#/privacy">Quyền riêng tư</a>${ctx.catalog.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''}${feedback && ` · ${feedback}`}`;
+}
+
+function feedbackLink(ctx, id, label, moduleId, questionId) {
+  const url = feedbackUrl(ctx.catalog.feedback, moduleId, questionId);
+  return url ? `<a id="${id}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}<span class="sr-only"> (mở tab mới)</span></a>` : '';
+}
+
+export function donateDialog(src) {
+  return `<h2 id="dlg-title">Mời cà phê</h2><img class="share-img donate-img" src="${esc(src)}" alt="Mã VietQR chuyển tiền cho chủ trang, quét bằng MoMo hoặc app ngân hàng">
+    <p class="muted">Quét mã bằng MoMo hoặc app ngân hàng. Đang dùng điện thoại: tải ảnh mã về, rồi mở app › <b>Quét mã</b> › chọn ảnh vừa tải. Cảm ơn bạn!</p>
+    ${dialogButtons(`<button id="dlg-cancel">${ICON.close}Đóng</button>`, `<a class="btn primary" id="donate-download" href="${esc(src)}" download="moi-ca-phe.png">${ICON.download}Tải ảnh mã</a>`)}`;
 }
 
 export function zoomDialog(src, alt) {

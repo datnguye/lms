@@ -10,3 +10,8 @@ export function askGoogleUrl(question, chosen, imageUrl) {
   const q = encodeURIComponent(prompt);
   return imageUrl ? `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(imageUrl)}&q=${q}` : `https://www.google.com/search?q=${q}`;
 }
+
+/** The owner's Google Form with the module and question filled in; empty slots when not given, null when there is no form. */
+export function feedbackUrl(template, moduleId = '', questionId = '') {
+  return template && template.replace('{module}', encodeURIComponent(moduleId)).replace('{question}', encodeURIComponent(questionId));
+}

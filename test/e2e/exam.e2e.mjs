@@ -26,9 +26,10 @@ after(async () => {
   server.kill();
 });
 
-async function freshPage({ index, ...options } = {}) {
+async function freshPage({ index, config, ...options } = {}) {
   const context = await browser.newContext(options);
   if (index) await context.route('**/index.json', (route) => route.fulfill({ json: index }));
+  if (config) await context.route('**/config.json', (route) => route.fulfill({ json: { data: 'lms-data/', ...config } }));
   if (options.now) await context.addInitScript(`{ const T = ${options.now}; const R = Date; globalThis.Date = class extends R { constructor(...a) { super(...(a.length ? a : [T + (R.now() - START)])); } static now() { return T + (R.now() - START); } }; var START = R.now(); }`);
   const page = await context.newPage();
   const errors = [];
@@ -99,6 +100,54 @@ test('26 right fails on score', async () => {
   const misses = exam.ids.filter((id) => !exam.criticalIds.includes(id)).slice(0, 4);
   await setExam(page, { answers: rightAnswers(exam, misses) });
   assert.match(await submit(page), /KHÔNG ĐẠT[\s\S]*26\/30[\s\S]*cần ít nhất 27/);
+});
+
+const FORM = 'https://docs.google.com/forms/d/e/X/viewform?usp=pp_url&entry.1={module}&entry.2={question}';
+const formValues = async (page, selector) => {
+  const link = page.locator(selector);
+  assert.deepEqual([await link.getAttribute('target'), await link.getAttribute('rel')], ['_blank', 'noopener noreferrer']);
+  assert.match(await link.textContent(), /\(mở tab mới\)$/);
+  const url = new globalThis.URL(await link.getAttribute('href'));
+  assert.equal(url.href.split('?')[0], FORM.split('?')[0]);
+  return [...url.searchParams.entries()].filter(([key]) => key.startsWith('entry.')).map(([, value]) => value);
+};
+
+test('Góp ý opens the empty form, Báo lỗi câu hỏi fills in the class and question; a pass invites a coffee, a fail does not', async () => {
+  const page = await freshPage({ config: { feedback: FORM, donate: 'assets/donate-qr.png' } });
+  assert.deepEqual(await formValues(page, '#tail-foot #feedback'), ['', '']);
+  const exam = await startExam(page);
+  await setExam(page, { answers: rightAnswers(exam) });
+  await submit(page);
+  await page.click('#donate-open');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'donate-download');
+  assert.equal(await page.getAttribute('#donate-download', 'download'), 'moi-ca-phe.png');
+  assert.ok(await page.locator('#dlg .donate-img').evaluate((img) => img.decode().then(() => img.naturalWidth > 0)));
+  assert.match(await page.textContent('#dlg'), /Mời cà phê[\s\S]*Quét mã bằng MoMo hoặc app ngân hàng/);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'donate-open');
+  await page.click('a.btn[href$="/review"]');
+  assert.deepEqual(await formValues(page, '#report-question'), ['b', String(exam.ids[0])]);
+  await page.click('#rv-next');
+  assert.deepEqual(await formValues(page, '#report-question'), ['b', String(exam.ids[1])]);
+  await page.click('.exam-bar a.btn[href*="/h/"]');
+  await page.click('#start-exam');
+  await page.waitForSelector('.q-text');
+  const again = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY);
+  await setExam(page, { answers: rightAnswers(again, again.ids.slice(0, 5)) });
+  await submit(page);
+  assert.equal(await page.locator('#donate-open').count(), 0);
+  await page.goto(`${URL}#/privacy`);
+  assert.match(await page.textContent('.privacy'), /Báo lỗi câu hỏi[\s\S]*không có đáp án bạn chọn[\s\S]*Góp ý/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('without a form or a QR picture there is no Góp ý, no Báo lỗi câu hỏi and no coffee line, even on a pass', async () => {
+  const page = await freshPage({ config: { feedback: null, donate: null } });
+  const exam = await startExam(page);
+  await setExam(page, { answers: rightAnswers(exam) });
+  assert.match(await submit(page), /✓ ĐẠT/);
+  await page.click('a.btn[href$="/review"]');
+  assert.equal(await page.locator('#feedback, #report-question, #donate-open').count(), 0);
 });
 
 test('a reload resumes the exam and the timer submits when time runs out', async () => {
@@ -542,6 +591,8 @@ test('the privacy page explains data use and offers the ad settings', async () =
   await page.waitForSelector('.privacy');
   assert.match(await page.textContent('.privacy'), /chỉ nằm trong trình duyệt[\s\S]*Ảnh kết quả[\s\S]*tự chia sẻ hay tải về[\s\S]*Hỏi Google[\s\S]*gửi cho Google[\s\S]*cookie[\s\S]*Rút lại đồng ý/);
   assert.ok(await page.isVisible('.privacy #ads-settings'));
+  assert.equal(await page.locator('#feedback').count(), 0);
+  assert.doesNotMatch(await page.textContent('.privacy'), /Báo lỗi câu hỏi/);
   const size = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
   assert.ok(size[0] <= size[1] + 1);
 });

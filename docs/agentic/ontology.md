@@ -46,8 +46,11 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Kết quả | `Result`, `#/m/<id>/h/<startedAt>` | Đạt hay không đạt, số câu đúng, lý do, các câu sai. |
 | Đạt | `Result.passed` | Đúng ≥ điểm đạt và, nếu bộ luật có `criticalFails`, không sai câu điểm liệt nào của đề. |
 | Không đạt | `!Result.passed`, `failReason(result)` (`critical`, `score`) | Sai câu điểm liệt, hoặc đúng dưới điểm đạt. |
+| Mời cà phê | `config.json` › `donate`, `#donate-open` | Dòng nhỏ ở trang kết quả khi đạt; mở hộp thoại có mã VietQR của chủ trang và **Tải ảnh mã**. |
 | Xem lại bài | `#/m/<id>/h/<startedAt>/review` | Từng câu của đề đã nộp với đáp án chọn và đáp án đúng. |
 | Hỏi Google | `askGoogleUrl()`, `#ask-google` | Link ở một câu sai khi xem lại bài, mở Google với câu hỏi, hình và lời nhắc điền sẵn để hỏi vì sao sai. |
+| Góp ý | `feedbackUrl()`, `config.json` › `feedback`, `#feedback` | Link ở chân trang mở Google Form của chủ trang, không điền sẵn gì. |
+| Báo lỗi câu hỏi | `feedbackUrl()`, `#report-question` | Link ở mỗi câu khi xem lại bài, mở cùng Google Form với module và số câu điền sẵn. |
 | Ôn tập | `#/m/<id>/study/<chapter>` | Đọc câu hỏi theo chương hoặc theo câu điểm liệt, hiện đáp án khi muốn. |
 | Lịch sử thi | `lms:<id>:history` | Các lần thi đã nộp của module trên trình duyệt này, mới nhất trước. |
 | Xem thêm lần thi | `#history-more`, `HISTORY_PAGE` | Nút dưới **Lịch sử thi** hiện thêm 10 lần thi cũ hơn; chỉ trong lúc ở trang lý thuyết. |

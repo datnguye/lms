@@ -68,6 +68,7 @@ export const VIEWS = [
   ['ads-sim', 'ads-sim', '', []],
   ['share-pass', 'result-pass', '', ['#share-result']],
   ['share-critical', 'result-fail-critical', '', ['#share-result']],
+  ['donate', 'result-pass', '', ['#donate-open']],
   ['weak', 'weak', '', []],
   ['weak-drilled', 'weak-drilled', '', []],
   ['weak-empty', 'weak-empty', '', []],

@@ -36,7 +36,7 @@ export function createRepository(fetch, configUrl = 'config.json') {
       const ids = await getJson(`${base}index.json`);
       const banks = new Map();
       const [classes, ...entries] = await Promise.all([readable(() => getJson(`${base}classes.json`)), ...ids.map((id) => readable(() => loadModule(base, id, banks)))]);
-      return { base, site: config.site ?? null, ads: config.ads ?? null, news: config.news ?? null, classes, entries: entries.map((entry, i) => ({ id: ids[i], ...entry })) };
+      return { base, site: config.site ?? null, ads: config.ads ?? null, news: config.news ?? null, feedback: config.feedback ?? null, donate: config.donate ?? null, classes, entries: entries.map((entry, i) => ({ id: ids[i], ...entry })) };
     },
     /** What the news server sends; it reads the sources, the page only reads it. */
     news: (url) => getJson(url),

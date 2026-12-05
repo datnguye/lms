@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { askGoogleUrl } from '../../../src/web/business/ask.js';
+import { askGoogleUrl, feedbackUrl } from '../../../src/web/business/ask.js';
 
 const QUESTION = { text: 'Đi 50% & rẽ #1 + dừng?', options: ['Được.', 'Không được.'], answer: 2 };
 const IMAGE = 'https://data.test/b/images/0 1.webp';
@@ -25,5 +25,20 @@ for (const [name, chosen, image, page, params, opening, choice, basis] of CASES)
       `${choice} Đáp án đúng: 2.`,
       `Giải thích vì sao đáp án đúng là đúng, vì sao các đáp án còn lại sai, ${basis} giao thông đường bộ Việt Nam hiện hành (nêu điều khoản), rồi cho một mẹo dễ nhớ.`,
     ]);
+  });
+}
+
+const FORM = 'https://docs.google.com/forms/d/e/X/viewform?usp=pp_url&entry.1={module}&entry.2={question}';
+const FEEDBACK = [
+  ['no form gives no link', null, 'b', 7, null],
+  ['a question fills both slots', FORM, 'b', 85, { usp: 'pp_url', 'entry.1': 'b', 'entry.2': '85' }],
+  ['the footer leaves both slots empty', FORM, undefined, undefined, { usp: 'pp_url', 'entry.1': '', 'entry.2': '' }],
+  ['values are URL-encoded', FORM, 'Hạng & B', '1#2', { usp: 'pp_url', 'entry.1': 'Hạng & B', 'entry.2': '1#2' }],
+];
+
+for (const [name, template, moduleId, questionId, params] of FEEDBACK) {
+  test(`feedback link: ${name}`, () => {
+    const url = feedbackUrl(template, moduleId, questionId);
+    assert.deepEqual(url && Object.fromEntries(new URL(url).searchParams), params);
   });
 }

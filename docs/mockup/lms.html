@@ -191,9 +191,9 @@ main.exam-page { flex: 1; min-height: 0; width: 100%; display: flex; flex-direct
   .option .verdict { order: -1; flex-basis: 100%; margin-left: 0; }
   .option input + .key, .option .key { flex: none; }
   .exam-page .q-body { padding: 12px 12px 6px; }
-  :is(.exam-page, .review-page) .q-actions { padding: 8px 12px; flex-wrap: nowrap; gap: 6px; }
-  :is(.exam-page, .review-page) .q-actions :is(button, .btn) { padding: 6px 10px; font-size: .88rem; }
-  :is(.exam-page, .review-page) .q-actions .grow { display: block; }
+  .exam-page .q-actions { padding: 8px 12px; flex-wrap: nowrap; gap: 6px; }
+  .exam-page .q-actions :is(button, .btn) { padding: 6px 10px; font-size: .88rem; }
+  .exam-page .q-actions .grow { display: block; }
   .exam-page .q-body .option { padding: calc(8px * var(--fit)) 10px; }
   .exam-page .q-body .q-img { max-height: calc(24vh * var(--fit)); }
 }
@@ -230,8 +230,8 @@ dialog.zoom { max-width: 96vw; width: auto; padding: 12px; }
 .site-foot { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
 .study-head .chips { max-width: 100%; }
 .option .key + span { flex: 1 1 0; min-width: 0; }
-:is(.exam-page, .review-page) .q-actions :is(button, .btn) { white-space: nowrap; }
-@media (max-width: 560px) { :is(.exam-page, .review-page) .q-actions:has(#ask-google) { gap: 4px; padding-inline: 12px; } }
+.exam-page .q-actions :is(button, .btn) { white-space: nowrap; }
+@media (max-width: 560px) { .exam-page .q-actions:has(#ask-google) { gap: 4px; padding-inline: 12px; } }
 .wrong-link { display: inline-flex; align-items: flex-start; justify-content: center; min-width: 44px; min-height: 44px; }
 @media (max-height: 500px) {
   #app:has(main.exam-page) header.top { display: none; }
@@ -242,9 +242,26 @@ dialog.zoom { max-width: 96vw; width: auto; padding: 12px; }
   .tag, .fact span, .study-head .chips .btn, .option .verdict { font-size: .875rem; }
 }
 @media (max-width: 360px) { .exam-page .exam-bar:has(#submit) .lbl-sm { display: none; } .rate-bar { width: 32px; } }
-@media (max-width: 520px) { .review-page .exam-bar { position: static; } .rate-bar { width: 44px; } .review-page .q-actions { position: sticky; bottom: 0; z-index: 2; background: var(--panel); margin: 12px 0 0; padding: 8px 0; border-top: 1px solid var(--line); } }
+@media (max-width: 520px) {
+  .rate-bar { width: 44px; }
+  .review-page .exam-bar { position: static; padding: 0; margin-bottom: 12px; }
+  .review-page .exam-bar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .review-page .exam { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .review-page .exam > section { padding: 0; }
+  .review-page .q-body { padding: 12px 12px 6px; }
+  .review-page .more-below { display: none !important; }
+  .review-page .q-actions { position: sticky; bottom: 0; z-index: 2; background: var(--panel); margin: 0; padding: 8px 12px; flex-wrap: nowrap; gap: 6px; border-top: 1px solid var(--line); }
+  .review-page .q-actions :is(button, .btn) { padding: 6px 10px; font-size: .88rem; white-space: nowrap; }
+  .review-page .q-actions .grow { display: block; }
+  .review-page .q-actions .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .review-page .exam > aside { display: flex; gap: 10px; align-items: center; padding: 8px 10px; }
+  .review-page .exam > aside h2, .review-page .legend { display: none; }
+  .review-page .nav-wrap { flex: 1; min-width: 0; overflow-x: auto; }
+  .review-page .nav-grid { display: flex; margin: 0; padding: 4px 2px; }
+  .review-page .nav-grid button { width: 40px; flex: none; }
+}
 @media (max-width: 390px) {
-  :is(.exam-page, .review-page) .q-actions :is(button, .btn) { padding: 6px 8px; }
+  .exam-page .q-actions :is(button, .btn) { padding: 6px 8px; }
 }
 .exam-page .q-body { --fit: 1; font-size: calc(1rem * var(--fit)); position: relative; }
 .exam-page .q-body .q-text { font-size: 1.1em; margin-bottom: calc(16px * var(--fit)); }
@@ -269,7 +286,7 @@ dialog.zoom { max-width: 96vw; width: auto; padding: 12px; }
 button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .option:active { transform: scale(.995); }
 .icon-btn { width: 44px; min-width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 1.2rem; }
-#me-link[aria-current="page"] { border-color: var(--accent); background: var(--sel); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+#me-link[aria-current] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 
 :root, [data-theme="dark"] { --grass: #23301f; --tree: #2e4428; --building: #3b3430; --asphalt: #4a4542; --paint: #f4efe6; --slope: #6d625a; --rail: #c9c2b8; --rail-bed: #6b5a48; --sign: #3d7bd9; --hazard: #f0b43c; --car: #c8433a; --glass: #2a2f38; --tyre: #111; --light-red: #ff4b3e; }
 [data-theme="light"] { --grass: #b9cda6; --tree: #8fae78; --building: #d8ccbb; --asphalt: #5a5552; --paint: #ffffff; --slope: #7b706a; --rail: #e6e1d9; --rail-bed: #8a735c; --sign: #2f6ec4; --hazard: #e09b12; --car: #b3352c; --glass: #2a2f38; --tyre: #111; --light-red: #e0281c; }
@@ -586,7 +603,7 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
   .exam-page .exam-bar:has(#submit) #submit { padding: 6px 12px; white-space: nowrap; }
   .exam-page .exam-bar:has(#submit) .muted { white-space: nowrap; }
   .exam-back { display: block; line-height: 44px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .exam-page .exam-bar .lbl, :is(.exam-page, .review-page) .q-actions .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .exam-page .exam-bar .lbl, .exam-page .q-actions .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .exam-page .exam-bar .lbl-sm { display: inline; }
   .exam-page .exam-bar:has(#submit) #submit .icon { display: none; }
   .exam-page .exam-bar:has(#submit) .muted { font-size: .9rem; }
@@ -772,25 +789,43 @@ function bikeGlyph([x, y, h]) {
   const tyres = [0.7, -0.7].map((t) => `<rect x="${t - 0.27}" y="-.08" width=".54" height=".16" rx=".06" fill="var(--tyre)" stroke="var(--paint)" stroke-width=".05"/>`).join('');
   return `<g class="car" transform="translate(${x} ${y}) rotate(${h})">${tyres}<rect x="-.72" y="-.22" width="1.36" height=".44" rx=".18" fill="var(--car)" stroke="var(--paint)" stroke-width=".08"/><path d="M.45 -.4 .45 .4" stroke="var(--paint)" stroke-width=".12" stroke-linecap="round"/><path d="M.66 -.2 .98 0 .66 .2" fill="var(--paint)"/><circle cx="-.3" r=".24" fill="var(--glass)" stroke="var(--paint)" stroke-width=".07"/></g>`;
 }
-/** Where the bike stands at a step: its `at` point once the course has a path, its `mark` until then; heading toward the next place it goes. */
-function bikePose(steps, i) {
-  const p = (s) => (Array.isArray(s.at) ? s.at : s.mark);
-  const [x, y] = p(steps[i]);
-  const next = steps.slice(i + 1).map(p).find(([a, b]) => a !== x || b !== y);
-  const prev = steps.slice(0, i).map(p).reverse().find(([a, b]) => a !== x || b !== y);
-  const h = next ? Math.atan2(next[1] - y, next[0] - x) : prev ? Math.atan2(y - prev[1], x - prev[0]) : 0;
-  return [x, y, (h * 180) / Math.PI];
+const BIKE_PATHS = new Map();
+/** The motorbike course's sample path (course.json `path`) as poses every 0.2 m, heading along the path, like business/path.js; `marks` are where each segment starts. */
+function bikePath(m) {
+  if (BIKE_PATHS.has(m.id)) return BIKE_PATHS.get(m.id);
+  const poses = []; const marks = [];
+  m.course.path.segments.forEach(({ dir, pieces }, seg) => {
+    marks.push(poses.length);
+    pieces.forEach((piece) => { const pts = sampleRoute(piece.d, 0.2); const joins = poses.length && Math.hypot(pts[0][0] - poses.at(-1).x, pts[0][1] - poses.at(-1).y) <= 0.01; poses.push(...pts.slice(joins ? 1 : 0).map(([x, y]) => ({ x, y, dir, seg }))); });
+  });
+  poses.forEach((p, i) => { const a = poses[i - 1]?.seg === p.seg ? poses[i - 1] : p; const b = poses[i + 1]?.seg === p.seg ? poses[i + 1] : p; p.h = Math.atan2(b.y - a.y, b.x - a.x) + (p.dir < 0 ? Math.PI : 0); });
+  BIKE_PATHS.set(m.id, { poses, marks });
+  return BIKE_PATHS.get(m.id);
+}
+/** The pose index of a step's or question's `at`: a point (nearest pose), `{ segment, frac, back }` or "end". */
+function bikeIdx(m, at) {
+  const { poses, marks } = bikePath(m);
+  if (at === 'end') return poses.length - 1;
+  if (Array.isArray(at)) return poses.reduce((best, p, i) => ((p.x - at[0]) ** 2 + (p.y - at[1]) ** 2 < (poses[best].x - at[0]) ** 2 + (poses[best].y - at[1]) ** 2 ? i : best), 0);
+  const from = marks[at.segment]; const to = marks[at.segment + 1] ?? poses.length;
+  return from + Math.round((to - from) * (at.frac ?? 0)) - (at.back ?? 0);
+}
+/** The bike `f` poses along the path, interpolated: [x, y, heading in degrees]. */
+function bikePoseAt(m, f) {
+  const { poses } = bikePath(m); const k = Math.max(0, Math.min(poses.length - 1, f)); const i = Math.floor(k);
+  const a = poses[i]; const b = poses[Math.min(poses.length - 1, i + 1)]; const u = k - i;
+  const turn = Math.atan2(Math.sin(b.h - a.h), Math.cos(b.h - a.h));
+  return [a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, ((a.h + turn * u) * 180) / Math.PI];
 }
 function moveBike(m, no, from, to) {
   const g = document.querySelector('#step-fig .car'); const steps = motoSteps(m, no);
   cancelAnimationFrame(carAnim);
-  if (!g || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const a = bikePose(steps, from); const b = bikePose(steps, to);
-  const turn = ((b[2] - a[2] + 540) % 360) - 180; const len = Math.min(2200, 300 + Math.hypot(b[0] - a[0], b[1] - a[1]) * 150);
-  if (len <= 300) return;
-  const t0 = performance.now();
-  const frame = (now) => { const u = Math.min(1, (now - t0) / len); g.setAttribute('transform', `translate(${a[0] + (b[0] - a[0]) * u} ${a[1] + (b[1] - a[1]) * u}) rotate(${a[2] + turn * u})`); if (u < 1) carAnim = requestAnimationFrame(frame); };
-  g.setAttribute('transform', `translate(${a[0]} ${a[1]}) rotate(${a[2]})`);
+  const a = bikeIdx(m, steps[from].at); const b = bikeIdx(m, steps[to].at);
+  if (!g || matchMedia('(prefers-reduced-motion: reduce)').matches || a === b) return;
+  const t0 = performance.now(); const len = Math.min(2200, 300 + Math.abs(b - a) * 12);
+  const place = (f) => { const [x, y, h] = bikePoseAt(m, f); g.setAttribute('transform', `translate(${x} ${y}) rotate(${h})`); };
+  const frame = (now) => { const u = Math.min(1, (now - t0) / len); place(a + (b - a) * u); if (u < 1) carAnim = requestAnimationFrame(frame); };
+  place(a);
   carAnim = requestAnimationFrame(frame);
 }
 function motoSvg(m, view, label, mark, bike) {
@@ -834,7 +869,7 @@ function motoExView(m, no) {
   return `<div class="ex-head"><h1><span class="ex-no big" aria-hidden="true">${no}</span>Bài ${no} · ${esc(ex.name)}</h1><div class="row">${no > 1 ? `<a class="btn" href="#/m/${m.id}/sim/${no - 1}">${ICON.left}Bài ${no - 1}</a>` : ''}${no < m.course.exercises.length ? `<a class="btn" href="#/m/${m.id}/sim/${no + 1}">Bài ${no + 1}${ICON.right}</a>` : ''}</div></div>
     <p class="lead">${esc(goal)}</p>
     <div class="ex-grid">
-      <section class="panel" aria-labelledby="h-watch"><h2 id="h-watch">Xem từng bước</h2><div class="step-fig" id="step-fig">${motoSvg(m, e.view, `Bài ${no}, bước ${at + 1}: ${steps[at].text}`, steps[at].mark, bikePose(steps, at))}</div>
+      <section class="panel" aria-labelledby="h-watch"><h2 id="h-watch">Xem từng bước</h2><div class="step-fig" id="step-fig">${motoSvg(m, e.view, `Bài ${no}, bước ${at + 1}: ${steps[at].text}`, steps[at].mark, bikePoseAt(m, bikeIdx(m, steps[at].at)))}</div>
         <p class="step-now" aria-live="polite"><b>Bước ${at + 1}/${steps.length}</b> · ${esc(steps[at].text)}</p>
         <div class="row step-ctl"><button id="step-prev" ${at === 0 ? 'disabled' : ''}>${ICON.left}Bước trước</button><button id="step-play" class="${at === steps.length - 1 ? '' : 'primary'}" ${S.cardPlay ? `>${ICON.pause}Tạm dừng` : `>${ICON.play}Tự chạy`}</button><button id="step-next" ${at === steps.length - 1 ? 'disabled' : ''}>Bước sau${ICON.right}</button></div>
         <p class="muted fig-key"><span class="key-car" aria-hidden="true"></span> xe thi · <svg class="lg" viewBox="-2 -2 4 4" aria-hidden="true"><circle r="1.6" fill="none" stroke="#f0c419" stroke-width=".35"/><circle r=".35" fill="#f0c419"/></svg> chỗ cần căn</p></section>
@@ -854,7 +889,7 @@ function motoRehView(m) {
   const ex = r.exercises[q.no - 1];
   const e = m.course.exercises.find((x) => x.no === q.no);
   return `<div class="reh-bar"><h1>Diễn tập ${m.course.exercises.length} bài</h1><span class="muted">Câu 1/${asked.length}</span><b class="reh-score"><small>Điểm </small>${r.start}<small>/${r.start}</small></b></div>
-    <div class="reh-grid"><div class="panel reh-fig"><p class="reh-where"><span class="ex-no" aria-hidden="true">${q.no}</span><span><b>Bài ${q.no}</b> · ${esc(ex.name)}</span></p>${motoSvg(m, e.view, `Bài ${q.no}: ${ex.name}`, null, Array.isArray(q.at) ? [...q.at, 0] : bikePose(motoSteps(m, q.no), 0))}</div>
+    <div class="reh-grid"><div class="panel reh-fig"><p class="reh-where"><span class="ex-no" aria-hidden="true">${q.no}</span><span><b>Bài ${q.no}</b> · ${esc(ex.name)}</span></p>${motoSvg(m, e.view, `Bài ${q.no}: ${ex.name}`, null, bikePoseAt(m, bikeIdx(m, q.at)))}</div>
       <section class="panel reh-q" aria-labelledby="reh-h"><p class="reh-scene">${esc(q.scene)}</p><h2 id="reh-h" tabindex="-1">Bạn làm gì tiếp?</h2>
         <div class="reh-opts">${q.options.map((o, k) => `<button class="reh-opt"><span class="opt-k">${'ABC'[k]}</span><span>${esc(o.text)}</span></button>`).join('')}</div></section></div>`;
 }
@@ -902,7 +937,7 @@ function courseSvg({ view, car, faults = [], label, light }) {
     ${roadSvg()}
     <rect x="132.8" y="59.8" width="4.4" height="4.4" fill="var(--asphalt)"/>
     ${stations}
-    <rect x="50" y="116" width="38" height="4" fill="url(#slope)" opacity=".55"/><text x="69" y="114.2" class="c-label" text-anchor="middle">Dốc 10%</text>
+    <rect x="50" y="116" width="38" height="4" fill="url(#slope)" opacity=".55"/><text x="88" y="115.4" class="c-label" text-anchor="end">Dốc 10%</text>
     <defs><linearGradient id="slope"><stop offset="0" stop-color="var(--asphalt)"/><stop offset=".45" stop-color="var(--slope)"/><stop offset=".6" stop-color="var(--slope)"/><stop offset="1" stop-color="var(--asphalt)"/></linearGradient></defs>
     ${zebra}
     <rect x="26.9" y="116" width=".2" height="4" fill="var(--paint)"/>${view ? '<text x="24.6" y="118" class="c-small" transform="rotate(90 24.6 118)" text-anchor="middle">XUẤT PHÁT</text>' : ''}
@@ -1130,19 +1165,6 @@ const REHEARSAL = [
     ['Qua vạch luôn cho nhanh', ['Không bật xi nhan phải khi qua vạch kết thúc', '−5']],
   ], why: 'Bài cuối vẫn chấm xi nhan. Đang 80 điểm mà mất 5 là trượt.' },
 ];
-const DAY = {
-  order: [['Lý thuyết', 'Trên máy tính. Đạt mới được thi sa hình (Thông tư 108/2026).'], ['Sa hình', '11 bài liên hoàn trên sân, xe gắn thiết bị chấm. Đạt mới được thi đường trường.'], ['Đường trường', 'Lái trên đường giao thông, có giám khảo.']],
-  bring: ['Căn cước, CCCD hoặc hộ chiếu (bản gốc); từ 01/01/2027 có thể phải xác thực bằng VNeID tại trung tâm, hỏi trung tâm', 'Giấy phép lái xe cũ, nếu bạn thi để cấp lại giấy phép quá hạn', 'Giày đế mềm, ôm chân (không dép lê, không cao gót)', 'Nước uống, ăn sáng nhẹ', 'Để điện thoại ở ngoài: mang vào phòng thi hay xe thi là bị đình chỉ, hủy kết quả'],
-  car: ['Chỉnh ghế: chân đạp hết côn mà gối còn hơi gập', 'Chỉnh gương trong và hai gương bên: thấy đuôi xe và vạch hai bên', 'Thắt dây an toàn trước khi nổ máy', 'Thử côn, phanh, cần số khi xe đứng yên', 'Chờ câu chào «Xe số …», rồi chờ «Bắt đầu thi»'],
-  calm: [
-    ['Bị trừ điểm', 'Không sao: còn từ điểm đạt trở lên là đậu. Làm tiếp bài sau cho đúng.'],
-    ['Chết máy', 'Chỉ bị trừ điểm, không bị đình chỉ. Đạp côn, phanh (trên dốc: kéo phanh tay), nổ lại rồi đi tiếp (cách các trường hay dạy).'],
-    ['Nghe máy đọc lỗi', 'Máy đọc để báo, không phải bảo bạn dừng: sửa lái rồi đi tiếp. Chỉ khi máy báo đình chỉ thì dừng xe.'],
-    ['Quên bài tiếp theo', 'Máy đọc tên bài trước khi tới; nhìn biển bên phải đường.'],
-    ['Tim đập nhanh khi lên xe', 'Hít sâu 3 lần trong lúc chỉnh ghế. Nghĩ tới bước tiếp theo, đừng nghĩ «phải đậu».'],
-    ['Lỡ trượt', 'Xem mình sai ở bài nào, tập đúng bài đó rồi thi lại.'],
-  ],
-};
 let AUTO_P = null;
 const autoPath = () => (AUTO_P ??= buildAutoPath());
 const stepIdx = (at) => { const P = autoPath(); return typeof at === 'function' ? at(P) : P.at(at); };
@@ -1270,6 +1292,7 @@ function rehearsalView(m, no) {
     </div>`;
 }
 function dayView(m) {
+  if (!m.day) return `<div class="empty">Module này chưa có trang ngày thi. <a href="#/m/${m.id}">Về ${esc(m.short)}</a></div>`;
   const r = SIM_RULES[simRuleId(m)] ?? SIM_RULES['tt12-2025'];
   const all = FAULTS(r.crossTol);
   const stops = [...EXERCISES.flatMap((e) => all[e.no].filter(([, p]) => p === 'Đình chỉ').map(([t]) => [e.no, t])), ...[...SIM_RULES['tt12-2025'].general, ...(r.extra ?? [])].filter(([, p]) => p === 'Đình chỉ').map(([t]) => [0, t])];
@@ -1277,12 +1300,12 @@ function dayView(m) {
   const check = (list, key) => `<ul class="check-list">${list.map((t, i) => `<li><label><input type="checkbox" data-check="${key}-${i}" ${S.checks?.[`${key}-${i}`] ? 'checked' : ''}> ${esc(t)}</label></li>`).join('')}</ul>`;
   return `<h1>Chuẩn bị ngày thi</h1><p class="lead">Biết trước cả buổi thi sẽ diễn ra thế nào, để lúc lên xe bạn chỉ còn việc lái.</p>
     <div class="ex-grid">
-      <section class="panel" aria-labelledby="h-order"><h2 id="h-order">Thứ tự trong ngày</h2><ol class="timeline">${DAY.order.map(([a, b], i) => `<li><b>${esc(a)}</b><span class="muted">${esc(b)}</span></li>`).join('')}</ol><p class="muted small">Theo Thông tư 108/2026 (từ 01/07/2026) phải đạt phần trước mới được thi phần sau; hạng B không còn phần mô phỏng. Giờ giấc và cách gọi tên khác nhau giữa các trung tâm: xem giấy hẹn của bạn.</p></section>
-      <section class="panel" aria-labelledby="h-bring"><h2 id="h-bring">Mang theo</h2>${check(DAY.bring, 'bring')}</section>
+      <section class="panel" aria-labelledby="h-order"><h2 id="h-order">Thứ tự trong ngày</h2><ol class="timeline">${m.day.order.map(([a, b], i) => `<li><b>${esc(a)}</b><span class="muted">${esc(b)}</span></li>`).join('')}</ol><p class="muted small">${esc(m.day.note)}</p></section>
+      <section class="panel" aria-labelledby="h-bring"><h2 id="h-bring">Mang theo</h2>${check(m.day.bring, 'bring')}</section>
     </div>
     <div class="ex-grid" style="margin-top:16px">
-      <section class="panel" aria-labelledby="h-car"><h2 id="h-car">Lên xe sa hình</h2>${check(DAY.car, 'car')}<div class="row"><button class="btn-sm" data-play="welcome">${ICON.sound}Nghe câu chào</button><button class="btn-sm" data-play="start">${ICON.sound}Nghe «Bắt đầu thi»</button></div></section>
-      <section class="panel" aria-labelledby="h-calm"><h2 id="h-calm">Giữ bình tĩnh</h2><dl class="traps">${DAY.calm.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></section>
+      <section class="panel" aria-labelledby="h-car"><h2 id="h-car">Lên xe sa hình</h2>${check(m.day.car, 'car')}<div class="row"><button class="btn-sm" data-play="welcome">${ICON.sound}Nghe câu chào</button><button class="btn-sm" data-play="start">${ICON.sound}Nghe «Bắt đầu thi»</button></div></section>
+      <section class="panel" aria-labelledby="h-calm"><h2 id="h-calm">Giữ bình tĩnh</h2><dl class="traps">${m.day.calm.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></section>
     </div>
     <section class="panel" style="margin-top:16px" aria-labelledby="h-stop"><h2 id="h-stop">Lỗi đình chỉ</h2><p class="muted">Mắc một lỗi đình chỉ là bài thi dừng ngay, dù còn bao nhiêu điểm. Biết trước để tránh, các lỗi khác chỉ bị trừ điểm.</p>
       <ul class="miss-list">${groups.map(([t, nos]) => `<li><span class="num stop">Đình chỉ</span><span>${esc(t)} · ${nos.length ? nos.map((no) => `<a href="#/m/${m.id}/sim/${no}">bài ${no}</a>`).join(', ') : 'mọi nơi trên sân'}</span></li>`).join('')}</ul></section>
@@ -1346,17 +1369,17 @@ let playTimer = 0;
 function autoStep() {
   clearTimeout(playTimer);
   if (!S.cardPlay) return;
-  playTimer = setTimeout(() => { const m = mod(S.route.split('/')[2]); const no = Number(S.route.split('/')[4]); if (!S.cardPlay || !no) return; goStep(m, no, S.card.step + 1); autoStep(); }, 2600);
+  playTimer = setTimeout(() => { const m = mod(S.route.split('/')[2]); const no = Number(S.route.split('/')[4]); if (!S.cardPlay || !no) return; goStep(m, no, (S.card?.no === no ? S.card.step : 0) + 1); autoStep(); }, 2600);
 }
 function simClick(t) {
   const m = mod(S.route.split('/')[2]) ?? MODULES[0];
   const no = Number(S.route.split('/')[4]) || 0;
   if (t.dataset.ex) { go(`#/m/${m.id}/sim/${t.dataset.ex}`); return true; }
   if (t.dataset.play) { playClip(t.dataset.play); return true; }
-  if (t.id === 'step-next') { goStep(m, no, (S.card?.step ?? 0) + 1, '#step-next:not([disabled]), #step-prev'); return true; }
-  if (t.id === 'step-prev') { goStep(m, no, (S.card?.step ?? 0) - 1, '#step-prev:not([disabled]), #step-next'); return true; }
+  if (t.id === 'step-next') { goStep(m, no, (S.card?.no === no ? S.card.step : 0) + 1, '#step-next:not([disabled]), #step-prev'); return true; }
+  if (t.id === 'step-prev') { goStep(m, no, (S.card?.no === no ? S.card.step : 0) - 1, '#step-prev:not([disabled]), #step-next'); return true; }
   if (t.dataset.step) { goStep(m, no, Number(t.dataset.step), `[data-step="${t.dataset.step}"]`); if (matchMedia('(max-width: 900px)').matches) document.getElementById('step-fig')?.scrollIntoView({ block: 'nearest' }); return true; }
-  if (t.id === 'step-play') { S.cardPlay = !S.cardPlay; if (S.cardPlay && (S.card?.step ?? 0) >= exSteps(m, no).length - 1) S.card = { no, step: 0 }; custom(); render(); document.getElementById('step-play').focus(); autoStep(); return true; }
+  if (t.id === 'step-play') { S.cardPlay = !S.cardPlay; if (S.cardPlay && (S.card?.no === no ? S.card.step : 0) >= exSteps(m, no).length - 1) S.card = { no, step: 0 }; custom(); render(); document.getElementById('step-play').focus(); autoStep(); return true; }
   if (t.dataset.pick && S.reh) {
     const R = S.reh; const q = rehearsalList(R.no, gearbox(m) === 'automatic')[R.i]; const k = Number(t.dataset.pick); R.picked = k; const f = q.opts[k][1];
     if (f) { R.score = Math.max(0, R.score - (pts(f[1]) === Infinity ? 0 : pts(f[1]))); R.log.push({ no: q.no, fault: f[0], p: f[1] }); if (f[1] === 'Đình chỉ' && !R.stopped) R.stopped = f[0]; const clip = Object.entries(VOICE.faults).find(([key]) => f[0].startsWith(key)); if (clip) say(clip[1], true, FAULT_IDS[clip[1]]); }
@@ -1418,6 +1441,7 @@ const SCENARIOS = [
   ['catalog-search', 'Danh mục: tìm "xe tải"'],
   ['catalog-none', 'Danh mục: tìm không thấy'],
   ['catalog-soon', 'Danh mục: chỉ B và A1 có dữ liệu (hạng Sắp có)'],
+  ['catalog-no-news', 'Danh mục: trang không bật Tin tức (không có menu)'],
   ['install', 'Danh mục: Cài lên điện thoại, trình duyệt cho cài ngay'],
   ['install-ios', 'Danh mục: Cài lên điện thoại trên iPhone'],
   ['install-android', 'Danh mục: Cài lên điện thoại trên Android'],
@@ -1483,6 +1507,7 @@ const SCENARIOS = [
   ['stats-few', 'Phân tích: mới thi 3 đề'],
   ['stats-learned', 'Phân tích: đã học chặng 1, chưa thi'],
   ['stats-empty', 'Phân tích: chưa có dữ liệu'],
+  ['stats-other-rule', 'Phân tích: luyện theo luật mới, mọi lần thi theo luật hiện tại'],
   ['me', 'Cá nhân: có tiến độ'],
   ['me-empty', 'Cá nhân: chưa có tiến độ'],
   ['me-restored', 'Cá nhân: vừa khôi phục'],
@@ -1619,11 +1644,11 @@ function scenario(name) {
   const exam = drawExam(m, m.rules[0], seeded(7));
   const imageAt = exam.ids.findIndex((id) => qById(m, id).image);
   const routes = {
-    catalog: '#/', 'catalog-pins': '#/', 'catalog-learning': '#/', 'catalog-search': '#/', 'catalog-none': '#/', 'catalog-soon': '#/', install: '#/', 'install-ios': '#/', 'install-android': '#/', hub: `#/m/${m.id}`, 'hub-new': `#/m/${m.id}`, module: `#/m/${m.id}/theory`, 'module-empty': `#/m/${m.id}/theory`, 'module-after-change': `#/m/${m.id}/theory`,
+    catalog: '#/', 'catalog-pins': '#/', 'catalog-learning': '#/', 'catalog-search': '#/', 'catalog-none': '#/', 'catalog-soon': '#/', 'catalog-no-news': '#/', install: '#/', 'install-ios': '#/', 'install-android': '#/', hub: `#/m/${m.id}`, 'hub-new': `#/m/${m.id}`, module: `#/m/${m.id}/theory`, 'module-empty': `#/m/${m.id}/theory`, 'module-after-change': `#/m/${m.id}/theory`,
     exam: `#/m/${m.id}/exam`, 'exam-image': `#/m/${m.id}/exam`, 'exam-time-low': `#/m/${m.id}/exam`, 'exam-confirm': `#/m/${m.id}/exam`,
     'result-pass': `#/m/${m.id}/result`, 'result-fail-score': `#/m/${m.id}/result`, 'result-fail-critical': `#/m/${m.id}/result`,
     'ads-consent': '#/', 'ads-module': `#/m/${m.id}`, 'ads-study': `#/m/${m.id}/study/${m.chapters[0].id}`, privacy: '#/privacy', news: '#/news', 'news-latest': '#/news', 'news-loading': '#/news', 'news-error': '#/news', 'news-empty': '#/news',
-    stats: `#/m/${m.id}/stats`, 'stats-ready': `#/m/${m.id}/stats`, 'stats-few': `#/m/${m.id}/stats`, 'stats-empty': `#/m/${m.id}/stats`, 'stats-learned': `#/m/${m.id}/stats`, me: '#/me', 'me-empty': '#/me', 'me-restored': '#/me', 'me-bad-file': '#/me',
+    stats: `#/m/${m.id}/stats`, 'stats-ready': `#/m/${m.id}/stats`, 'stats-few': `#/m/${m.id}/stats`, 'stats-empty': `#/m/${m.id}/stats`, 'stats-other-rule': `#/m/${m.id}/stats`, 'stats-learned': `#/m/${m.id}/stats`, me: '#/me', 'me-empty': '#/me', 'me-restored': '#/me', 'me-bad-file': '#/me',
     weak: `#/m/${m.id}/weak`, 'weak-drilled': `#/m/${m.id}/weak`, 'weak-done': `#/m/${m.id}/weak`, 'weak-empty': `#/m/${m.id}/weak`,
     review: `#/m/${m.id}/review`, 'review-image': `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-resume': `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
   };
@@ -1639,8 +1664,8 @@ function scenario(name) {
   S.seenIds = new Set(S.history.length ? m.questions.filter((q) => q.critical || (q.id * 7) % 10 < [9, 6, 8, 10, 4, 5][q.chapter - 1]).map((q) => q.id) : []);
   learnScenario(m, name);
   statsScenario(m, name);
-  S.news = { news: 'ok', 'news-latest': 'latest', 'news-loading': 'loading', 'news-error': 'error', 'news-empty': 'empty' }[name] ?? 'ok'; S.newsSource = '';
-  if (name.endsWith('-new-rule')) MODULES.forEach((x) => { S.pick[x.id] = x.rules.at(-1).id; });
+  S.news = { news: 'ok', 'news-latest': 'latest', 'news-loading': 'loading', 'news-error': 'error', 'news-empty': 'empty', 'catalog-no-news': 'off' }[name] ?? 'ok'; S.newsSource = '';
+  if (name.endsWith('-new-rule') || name === 'stats-other-rule') MODULES.forEach((x) => { S.pick[x.id] = x.rules.at(-1).id; });
   S.drill = {}; S.drillAt = 0;
   S.studyResume = name === 'study-resume' ? { route: `#/m/${m.id}/study/${m.chapters[0].id}`, id: m.questions.filter((q) => q.chapter === m.chapters[0].id)[11].id } : null;
   if (name === 'weak-drilled') { const [a, b] = S.weak.rows; S.drill[a.q.id] = { chosen: a.q.answer, streak: 2 }; S.drill[b.q.id] = { chosen: (b.q.answer % b.q.options.length) + 1, streak: 0 }; S.drillAt = 1; }
@@ -1710,6 +1735,7 @@ function crumbs(parts, m) {
 }
 /** Menu: the two sections of the site; the one being read is marked. */
 function menu() {
+  if (S.news === 'off') return '';
   const news = S.route.startsWith('#/news');
   const item = (href, icon, label, here) => `<a href="${href}" class="${here ? 'here' : ''}" ${here && (S.route === href || (href === '#/' && S.route === '#/')) ? 'aria-current="page"' : ''}>${icon}${label}</a>`;
   return `<nav class="menu" aria-label="Menu">${item('#/', ICON.grid, 'Danh mục', !news && !['#/privacy', '#/me'].includes(S.route))}${item('#/news', ICON.news, 'Tin tức', news)}</nav>`;
@@ -1730,6 +1756,9 @@ function header() {
   </header>`;
 }
 
+function siteFooter() {
+  return `<footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0) · <a href="#/privacy">Quyền riêng tư</a>${S.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''} · <a id="feedback" href="${esc(feedbackUrl())}" target="_blank" rel="noopener noreferrer">Góp ý<span class="sr-only"> (mở tab mới)</span></a></footer>`;
+}
 function adSlot() {
   if (!S.ads || !S.consent || S.consent === 'none' || /\/rehearse(\/\d+)?$/.test(S.route)) return '';
   return `<aside class="ad-slot" aria-label="Quảng cáo"><span class="ad-label">Quảng cáo</span><div class="ad-box">Ô quảng cáo Google AdSense${S.consent === 'standard' ? ' (không cá nhân hóa)' : ''} · mockup</div></aside>`;
@@ -1768,14 +1797,15 @@ function newsView() {
 
 function privacyView() {
   return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
-    <p><b>Tiến độ, đáp án, lịch sử và điểm sa hình</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Trang không gửi chúng đi đâu, trừ câu bạn bấm <b>Hỏi Google</b>.</p>
+    <p><b>Tiến độ, đáp án, lịch sử thi và điểm sa hình</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Code của trang không gửi chúng đi đâu, trừ câu bạn bấm <b>Hỏi Google</b>.</p>
     <p><b>Ảnh kết quả</b> để chia sẻ được vẽ ngay trong trình duyệt; ảnh chỉ rời máy khi bạn tự chia sẻ hay tải về.</p>
     <p><b>Bản sao lưu</b> cũng vậy: tạo và đọc trong trình duyệt, chỉ rời máy khi bạn tự gửi tệp.</p>
     <p><b>Tin tức</b>: trang lấy tin qua máy chủ tin của trang; ảnh nhỏ tải thẳng từ báo gốc nên báo thấy địa chỉ IP của bạn, như khi bạn mở báo.</p>
     <p><b>Hỏi Google</b>: khi bạn bấm nút này ở một câu sai, câu đó và đáp án bạn chọn được gửi cho Google.</p>
     <p><b>Báo lỗi câu hỏi</b>: mở Google Form của chủ trang, hạng và số câu nằm trong link nên Google thấy ngay khi mở (không có đáp án bạn chọn). <b>Góp ý</b> mở form trống. Google nhận thêm những gì bạn tự gõ.</p>
     <p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://adssettings.google.com">Cài đặt quảng cáo của Google</a>.</p>
-    <p><b>Rút lại đồng ý</b> bất cứ lúc nào: ${S.ads ? '<button id="ads-settings">Cài đặt quảng cáo</button>' : 'bấm <b>Cài đặt quảng cáo</b>.'}</p>
+    <p><b>Mời cà phê</b>: trên điện thoại, nút mở trang MoMo của chủ trang; trang không gửi gì kèm.</p>
+    ${S.ads ? '<p><b>Rút lại đồng ý</b> bất cứ lúc nào: <button id="ads-settings">Cài đặt quảng cáo</button></p>' : ''}
     <p><b>Dữ liệu câu hỏi và hình</b> lấy từ <a href="https://github.com/datnguye/lms-data">lms-data</a>. Liên hệ chủ trang qua <a href="https://github.com/datnguye">GitHub</a>.</p></div>`;
 }
 /** Cá nhân: a Phân tích row per class being learnt, then Sao lưu tiến độ (download, restore and the result of the last restore). */
@@ -1784,7 +1814,7 @@ function meView() {
   const learning = MODULES.filter((m) => m.id === MODULES[0].id && (exams || S.learned.size));
   const row = (m) => { const r = readiness(m, selectedRule(m)); const word = r.n < 5 ? 'Chưa đủ 5 đề' : r.miss ? 'Chưa sẵn sàng' : '<span class="ok-t">✓ Sẵn sàng</span>'; return `<li><a class="panel guide-card" href="#/m/${m.id}/stats"><span class="path-ico" aria-hidden="true">${ICON.chart}</span><span><b>${esc(m.short)}</b><span class="muted">${word} · ${exams ? `Lần gần nhất ${S.history[0].correct}/${S.history[0].total}` : 'Chưa thi lần nào'}</span></span>${ICON.chev}</a></li>`; };
   const summary = exams ? `<p><b>${exams} lần thi, ${drills} lần luyện ở 1 hạng</b></p>` : '<p class="muted">Chưa có tiến độ nào để sao lưu.</p>';
-  const msg = !S.restore ? '' : S.restore.ok ? `✓ Đã khôi phục: thêm ${S.restore.exams} lần thi và ${S.restore.drills} lần luyện. Tiến độ đang có được giữ nguyên.` : '✕ Tệp này không phải bản sao lưu của Ôn thi bằng lái.';
+  const msg = !S.restore ? '' : S.restore.ok ? `✓ Đã khôi phục: thêm ${S.restore.exams} lần thi và ${S.restore.drills} lần luyện. Tiến độ đang có được giữ nguyên.` : '✕ Tệp này không phải bản sao lưu của Ôn thi bằng lái. Tiến độ không đổi.';
   return `<h1>Cá nhân</h1>
     <section class="me-sec" aria-labelledby="h-me-stats"><h2 id="h-me-stats">Phân tích kết quả</h2>${learning.length ? `<ul class="me-classes">${learning.map(row).join('')}</ul>` : '<div class="empty">Chưa có hạng nào có tiến độ. Chọn một hạng ở <a href="#/">Danh mục</a> để bắt đầu.</div>'}</section>
     <section class="me-sec" aria-labelledby="h-me-backup"><h2 id="h-me-backup">Sao lưu tiến độ</h2><p class="muted">Tiến độ chỉ nằm trong trình duyệt này. Muốn ôn tiếp trên máy hay trình duyệt khác: tải bản sao lưu, gửi tệp sang máy kia (Zalo, email, Drive), rồi khôi phục ở đó.</p>
@@ -1842,8 +1872,8 @@ function catalogView() {
     <div class="class-search"><label class="sr-only" for="class-q">Tìm hạng bằng</label>${ICON.search}<input id="class-q" type="search" placeholder="Tìm: B, xe tải, 16 chỗ…" value="${esc(S.query)}" autocomplete="off" aria-describedby="class-keys" aria-keyshortcuts="Control+K Meta+K"><kbd aria-hidden="true">${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd><span class="sr-only" id="class-keys">Mũi tên lên xuống để đi giữa các hạng, Enter để mở hạng vừa tìm, Escape để xóa.</span></div>
     ${section('pinned', 'Đã ghim', pinned)}${section('learning', 'Đang học', learning)}${groups.map((g) => section(g.id, g.name, classes.filter((c) => c.group === g.id && !S.pins.has(c.id) && !learning.includes(c)))).join('')}
     <div class="empty" id="class-none" hidden>Không có hạng nào khớp. <button id="class-clear">${ICON.close}Xóa tìm kiếm</button></div>
-    ${installGuide(true)}
-    <footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0) · <a href="#/privacy">Quyền riêng tư</a>${S.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''} · <a id="feedback" href="${esc(feedbackUrl())}" target="_blank" rel="noopener noreferrer">Góp ý<span class="sr-only"> (mở tab mới)</span></a></footer>`;
+    ${installGuide(true)}`;
+
 }
 
 /** A short guide to the theory exam, written from the module's own rule so it stays true when the rule changes. */
@@ -1952,7 +1982,7 @@ function moduleView(m) {
     ${ruleLine(m)}
     <div class="grid-2">
       <div class="stack-col">${learnCard(m)}<section class="panel" aria-labelledby="h-exam"><h2 id="h-exam">Thi thử lý thuyết</h2>
-        <p class="muted">Đề rút từ bộ ${m.questions.length} câu theo cấu trúc đề của ${esc(rule.name)}, ưu tiên câu bạn hay sai và câu ít làm.${rule.provisional ? ' <b>Số câu mỗi chương là tạm tính</b> theo tỉ lệ đề hiện nay, vì cơ quan chưa công bố cấu trúc đề và bộ câu hỏi mới; đề thật có thể có nội dung mới.' : ''} Trượt nếu ${rule.criticalFails ? 'sai câu điểm liệt hoặc ' : ''}đúng dưới ${rule.passMark} câu.</p>
+        <p class="muted">Đề rút từ bộ ${m.questions.length} câu theo cấu trúc đề của ${esc(rule.name)}, ưu tiên câu bạn hay sai và câu ít làm.${rule.provisional ? ' <b>Số câu mỗi chương là tạm tính</b> theo tỉ lệ đề hiện nay, vì cơ quan chưa công bố cấu trúc đề và bộ câu hỏi mới; đề thật có thể có nội dung mới.' : ''} Trượt nếu ${rule.criticalFails ? 'sai câu điểm liệt hoặc ' : ''}đúng dưới ${rule.passMark} câu. Nộp bài xong mới biết kết quả.</p>
         ${S.exam && !S.exam.submitted ? `<a class="btn primary" href="#/m/${m.id}/exam" style="margin-right:8px">${ICON.play}Làm tiếp đề đang thi</a>` : ''}${rule.draw ? `<button class="${(S.exam && !S.exam.submitted) || !S.history.length ? '' : 'primary'}" id="start-exam">${ICON.play}Thi đề mới${rule.effective > S.today ? ' theo luật mới' : ''}</button>` : `<button class="primary" disabled aria-describedby="no-draw">${ICON.play}Thi đề mới</button><p id="no-draw" class="muted" style="margin-top:8px">Cơ quan chưa công bố cấu trúc đề theo ${esc(rule.name)}. Ôn tập vẫn dùng được.</p>`}</section>
 <section class="panel weak-card"  aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>
       ${S.history.length || S.learned.size ? `<p><b>${S.weak.rows.length} câu</b> bạn hay sai · ${S.weak.mastered} câu đã thuộc. Một câu thuộc khi 2 lần trả lời gần nhất đều đúng.</p><div class="row"><a class="btn primary" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a></div>` : '<p class="muted">Phân tích câu hay sai có sau bài thi hoặc chặng đầu tiên.</p>'}</section></div>
@@ -2079,7 +2109,7 @@ function reviewView(m) {
   const x = r.rows[at];
   const pos = shown.indexOf(at);
   return `<div class="exam-bar"><h1 class="grow" style="margin:0;font-size:1.2rem">Xem lại bài · ${r.correct}/${e.ids.length}</h1>
-      <div class="chips"><span class="tag">${r.correct}/${e.ids.length} đúng</span><button id="only-wrong" aria-pressed="${S.study.onlyWrong}" ${r.correct === r.rows.length ? 'disabled' : ''}>Chỉ câu sai (${r.rows.length - r.correct})</button><a class="btn" href="#/m/${m.id}/result">${ICON.back}Về kết quả</a></div></div>
+      <div class="chips"><span class="tag">${r.correct}/${e.ids.length} đúng</span><button id="only-wrong" aria-pressed="${S.study.onlyWrong}" ${r.correct === r.rows.length ? 'disabled' : ''}>${ICON.close}Chỉ câu sai (${r.rows.length - r.correct})</button><a class="btn" href="#/m/${m.id}/result">${ICON.back}Về kết quả</a></div></div>
     <div class="exam">
       <section class="panel" aria-labelledby="qt-${x.q.id}">
         <div class="q-body" tabindex="0"><div class="row" style="margin-bottom:6px">${x.chosen ? '' : '<span class="tag">Bỏ trống</span>'}${x.right ? '<span class="tag ok">✓ Đúng</span>' : '<span class="tag bad">✕ Sai</span>'}${e.criticalIds.includes(x.q.id) ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="tag">Câu ${x.q.id} trong bộ ${m.questions.length}</span><a id="report-question" class="small" href="${esc(feedbackUrl(m.id, x.q.id))}" target="_blank" rel="noopener noreferrer">Báo lỗi câu hỏi<span class="sr-only"> (mở tab mới)</span></a></div>
@@ -2111,18 +2141,20 @@ function reviewMove(step) {
 }
 
 const STAGE_SIZE = 20;
+/** The same split as business/stages.js: about 20 a stage, the first stages of a section take the extra question. */
 function stagesOf(m) {
   const plain = (c) => m.questions.filter((q) => q.chapter === c.id && !q.critical);
   const sections = [
     { name: 'Câu điểm liệt', critical: true, opening: true, questions: m.questions.filter((q) => q.critical) },
     ...m.chapters.flatMap((c, i) => (c.groups
       ? c.groups.map((g) => ({ name: `${c.short}: ${g.short}`, questions: plain(c).filter((q) => q.group === g.id) }))
-      : [{ name: c.short, opening: i === 0, questions: plain(c) }])),
+      : [{ name: c.short, questions: plain(c) }]).map((x) => ({ ...x, critical: false, opening: i === 0 }))),
   ].filter((x) => x.questions.length);
   let no = 0;
   return sections.flatMap((x) => {
     const parts = Math.max(1, Math.round(x.questions.length / STAGE_SIZE));
-    return Array.from({ length: parts }, (_, i) => ({ no: (no += 1), name: x.name, part: i + 1, parts, opening: x.opening, critical: x.critical, ids: x.questions.slice(Math.round((i * x.questions.length) / parts), Math.round(((i + 1) * x.questions.length) / parts)).map((q) => q.id) }));
+    const size = Math.floor(x.questions.length / parts); const longer = x.questions.length % parts;
+    return Array.from({ length: parts }, (_, i) => { const from = i * size + Math.min(i, longer); return { no: (no += 1), name: x.name, part: i + 1, parts, opening: x.opening, critical: x.critical, ids: x.questions.slice(from, from + size + (i < longer ? 1 : 0)).map((q) => q.id) }; });
   });
 }
 const stageLeft = (stage) => stage.ids.filter((id) => !S.learned.has(id));
@@ -2200,7 +2232,7 @@ function weakView(m) {
       ${done ? `<div class="reh-verdict ${right ? '' : 'bad'}"><p>${tag}</p>${explainHtml(q)}${end ? `<p><b>✓ Xong lượt luyện</b></p><button class="primary" id="drill-again">${ICON.refresh}Làm lại từ đầu</button>` : `<button class="primary" id="drill-next">Câu tiếp theo${ICON.chev}</button>`}</div>` : ''}</div>`;
   };
   return `<h1>Câu hay sai · ${esc(m.short)}</h1>
-    <p class="muted">Từ ${S.history.length} bài thi đã lưu trên trình duyệt này và các lần luyện ở đây. Một câu <b>thuộc</b> khi 2 lần trả lời gần nhất đều đúng.</p>
+    <p class="muted">Từ ${S.history.length} bài thi đã lưu trên trình duyệt này, các chặng đã học và các lần luyện ở đây. Một câu <b>thuộc</b> khi 2 lần trả lời gần nhất đều đúng.</p>
     <section class="panel" aria-labelledby="h-weaklist"><div class="row"><h2 id="h-weaklist" style="margin:0">Câu hay sai (${rows.length})</h2>${rows.length ? `<button id="drill-reset" style="margin-left:auto">${ICON.refresh}Làm lại từ đầu</button>` : ''}</div>
       ${rows.length ? `<p class="muted" style="margin:6px 0 12px">Từng câu một: bấm một đáp án để luyện lại; đáp án đúng hiện ngay.</p>${drillHtml()}` : '<p>✓ Bạn đã thuộc mọi câu từng sai.</p>'}</section>
     <section class="panel" style="margin-top:16px" aria-labelledby="h-chap"><h2 id="h-chap">Sai theo chương</h2>
@@ -2218,10 +2250,9 @@ function studyView(m, key, groupId) {
   const qs = m.questions.filter((q) => (critical ? q.critical : q.chapter === chapter.id) && (!group || q.group === group.id));
   const title = critical ? 'Câu điểm liệt' : (group ? `${chapter.short}: ${group.short}` : chapter.short);
   const resume = S.studyResume?.route === S.route ? S.studyResume.id : null;
-  return `<div class="exam-bar"><h1 style="margin:0;flex:1 1 100%">Ôn tập · ${esc(title)}</h1><span class="muted grow" id="study-pos">Câu 1/${qs.length}</span><button id="reveal-all">${S.study.reveal.size ? `${ICON.eyeOff}Ẩn mọi đáp án` : `${ICON.eye}Hiện mọi đáp án`}</button></div>
-    ${critical ? '' : `<p class="muted" style="margin:0 0 12px">${esc(chapter.name)}${group ? ` · ${esc(group.name ?? group.short)}` : ''}</p>`}
-    <nav class="chips" aria-label="Chương" style="margin-bottom:16px">${m.chapters.map((c) => `<a class="btn" href="#/m/${m.id}/study/${c.id}" ${chapter && chapter.id === c.id ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>${esc(c.short)}</a>`).join('')}<a class="btn" href="#/m/${m.id}/study/critical" ${critical ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>⚠ Điểm liệt</a></nav>
-    ${groups.length ? `<nav class="chips" aria-label="Nhóm" style="margin-bottom:16px">${[{ short: 'Mọi nhóm' }, ...groups].map((g) => `<a class="btn" href="#/m/${m.id}/study/${chapter.id}${g.id ? `/${g.id}` : ''}" ${g.id === group?.id ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>${esc(g.short)}</a>`).join('')}</nav>` : ''}
+  return `<div class="exam-bar study-head"><div class="row"><h1>Ôn tập · ${esc(title)} <span class="muted" id="study-pos" style="font-weight:600;font-size:.9rem;white-space:nowrap" aria-live="off">Câu 1/${qs.length}</span></h1><button id="reveal-all">${S.study.reveal.size ? `${ICON.eyeOff}Ẩn mọi đáp án` : `${ICON.eye}Hiện mọi đáp án`}</button></div>
+    <nav class="chips nav-wrap" aria-label="Chương">${m.chapters.map((c) => `<a class="btn" href="#/m/${m.id}/study/${c.id}" ${chapter && chapter.id === c.id ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>${esc(c.short)}</a>`).join('')}<a class="btn" href="#/m/${m.id}/study/critical" ${critical ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>⚠ Điểm liệt</a></nav>${groups.length ? `<nav class="chips nav-wrap" aria-label="Nhóm">${[{ short: 'Mọi nhóm' }, ...groups].map((g) => `<a class="btn" href="#/m/${m.id}/study/${chapter.id}${g.id ? `/${g.id}` : ''}" ${g.id === group?.id ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>${esc(g.short)}</a>`).join('')}</nav>` : ''}</div>
+    ${critical ? '' : `<p class="muted">${esc(chapter.name)}${group ? ` · ${esc(group.name ?? group.short)}` : ''}</p>`}
     <ol class="study-list panel">${qs.map((q, i) => {
       const shown = S.study.reveal.has(q.id);
       return `<li data-q="${q.id}">${q.id === resume ? `<p class="notice resume" role="status">Đang đọc tiếp từ câu ${resume} <button class="btn-sm" id="study-top">${ICON.up}Về đầu chương</button></p>` : ''}<div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}</div>
@@ -2230,6 +2261,7 @@ function studyView(m, key, groupId) {
     }).join('')}</ol>${adSlot()}`;
 }
 
+/** Phones review as one scrolling page (as the app does), so the review is not a fitted exam page there. */
 const PHONE = matchMedia('(max-width: 520px)');
 PHONE.addEventListener('change', () => { if (S.route.endsWith('/review')) render(); });
 /** Phân tích: readiness, the score chart, accuracy by chapter and time, all from this browser's progress for the selected rule. */
@@ -2237,31 +2269,36 @@ function statsView(m) {
   const head = `<h1>Phân tích · ${esc(m.short)}</h1>`;
   if (!S.history.length && !S.learned.size) return `${head}<div class="empty">Chưa có dữ liệu. Phân tích có sau bài thi hoặc chặng đầu tiên. <a class="nowrap" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a></div>`;
   const rule = selectedRule(m);
-  return `${head}<p class="muted">Theo ${esc(rule.name)}, từ các lần thi, chặng và lần luyện trên trình duyệt này.</p><div class="stats">${tilesHtml(m, rule)}<div class="grid-2">${readinessHtml(m, rule)}${timeHtml(rule)}</div>${scoreChartHtml(rule)}${chapterAccuracyHtml(m)}</div>`;
+  const elsewhere = S.history.length - ruleRuns(rule).length;
+  const moved = elsewhere && !ruleRuns(rule).length ? `<p class="notice" role="note">${ICON.info}Bạn có ${elsewhere} lần thi theo luật khác, không tính ở đây. Đổi <b>Luyện theo</b> để xem.</p>` : '';
+  return `${head}<div class="row rule-line"><p class="muted">Theo ${esc(rule.name)}, từ các lần thi, chặng và lần luyện trên trình duyệt này.</p>${rulePick(m)}</div>${moved}<div class="stats">${tilesHtml(m, rule)}<div class="grid-2">${readinessHtml(m, rule)}${timeHtml(rule)}</div>${scoreChartHtml(rule)}${chapterAccuracyHtml(m)}</div>`;
 }
+const ruleRuns = (rule) => S.history.filter((h) => h.rule === rule.name);
 /** Six headline tiles: label with a ✓/✕ status tag, the number in text colour, a line saying what it counts and the bar it is held to. */
 function tilesHtml(m, rule) {
-  const recent = S.history.slice(0, 5); const n = recent.length; const p = recent.filter((h) => h.passed).length;
+  const runs = ruleRuns(rule);
+  const recent = runs.slice(0, 5); const n = recent.length; const p = recent.filter((h) => h.passed).length;
   const avg = n ? recent.reduce((a, h) => a + h.correct, 0) / n : 0;
   const { total, seen } = coverOf(m.questions); const x = Math.floor((seen / total) * 100);
-  const allPassed = S.history.filter((h) => h.passed).length; const last10 = S.history.slice(0, 10); const perExam = last10.reduce((a, h) => a + h.taken, 0) / (last10.length || 1);
+  const allPassed = runs.filter((h) => h.passed).length; const last10 = runs.slice(0, 10); const perExam = last10.reduce((a, h) => a + h.taken, 0) / (last10.length || 1);
   const mark = (ok) => (ok === null ? '' : ok ? '<span class="tag ok">✓<span class="sr-only"> đạt mức</span></span>' : '<span class="tag bad">✕<span class="sr-only"> chưa đạt mức</span></span>');
   const tile = (label, ok, value, sub, href) => `<${href ? `a href="${href}"` : 'div'} class="panel tile"><span class="tile-head"><span class="tile-label">${label}</span>${mark(ok)}${href ? ICON.chev : ''}</span><span class="tile-value">${value}</span><span class="tile-sub">${sub}</span></${href ? 'a' : 'div'}>`;
   return `<section class="tiles" aria-label="Tóm tắt">
     ${tile('Đạt gần nhất', n ? p >= 4 : null, n ? `${p}/${n}` : '—', n ? 'đề gần nhất · cần 4/5' : 'Chưa thi lần nào')}
     ${tile('Điểm TB', n ? avg >= rule.passMark : null, n ? `${avg.toFixed(1).replace('.', ',')}/${rule.questions}` : '—', n ? `${n} đề gần nhất · đạt từ ${rule.passMark}` : 'Chưa thi lần nào')}
     ${tile('Đã làm qua', x >= 90, `${x}%`, `${seen}/${total} câu · cần 90%`)}
-    ${tile('Đề đã thi', null, S.history.length, S.history.length ? `${allPassed} lần đạt · tỉ lệ đạt ${Math.round((allPassed / S.history.length) * 100)}%` : 'Chưa thi lần nào')}
+    ${tile('Đề đã thi', null, runs.length, runs.length ? `${allPassed} lần đạt · tỉ lệ đạt ${Math.round((allPassed / runs.length) * 100)}%` : 'Chưa thi lần nào')}
     ${tile('Câu hay sai', null, S.weak.rows.length, 'câu chưa thuộc', `#/m/${m.id}/weak`)}
     ${tile('Tốc độ làm bài', null, last10.length ? `${Math.round(perExam / rule.questions)} <small>giây/câu</small>` : '—', last10.length ? `${mmss(Math.round(perExam))} mỗi đề · đề cho ${Math.round((rule.minutes * 60) / rule.questions)} giây/câu` : 'Chưa thi lần nào')}
   </section>`;
 }
 /** The three Mức sẵn sàng lines, each [met, text, next-step button], and the first one not met. */
 function readiness(m, rule) {
-  const recent = S.history.slice(0, 5); const n = recent.length; const p = recent.filter((h) => h.passed).length;
+  const recent = ruleRuns(rule).slice(0, 5); const n = recent.length; const p = recent.filter((h) => h.passed).length;
   const { total, seen } = coverOf(m.questions); const x = Math.floor((seen / total) * 100);
-  const lines = [[p >= 4, `Đạt ${p}/${n} đề gần nhất (cần 4/5)`, `<button class="primary" id="start-exam">${ICON.play}Thi đề mới</button>`], [x >= 90, `Đã làm qua ${x}% bộ câu (cần 90%)`, `<a class="btn primary" href="#/m/${m.id}/learn">${ICON.cap}Học từ đầu</a>`]];
-  if (rule.criticalFails) lines.push([n > 0 && !recent.some((h) => h.reason === 'Sai câu điểm liệt'), `Không sai câu điểm liệt trong ${n} đề gần nhất`, `<a class="btn primary" href="#/m/${m.id}/study/critical">${ICON.book}Ôn câu điểm liệt</a>`]);
+  const lines = [[p >= 4, n ? `Đạt ${p}/${n} đề gần nhất (cần 4/5)` : 'Chưa thi đề nào theo luật này (cần đạt 4/5 đề gần nhất)', `<button class="primary" id="start-exam">${ICON.play}Thi đề mới</button>`], [x >= 90, `Đã làm qua ${x}% bộ câu (cần 90%)`, `<a class="btn primary" href="#/m/${m.id}/learn">${ICON.cap}Học từ đầu</a>`]];
+  const k = recent.filter((h) => h.reason === 'Sai câu điểm liệt').length;
+  if (rule.criticalFails) lines.push([n > 0 && !k, !n ? 'Chưa thi đề nào để biết có sai câu điểm liệt không' : k ? `Sai câu điểm liệt ${k} lần trong ${n} đề gần nhất` : `Không sai câu điểm liệt trong ${n} đề gần nhất`, `<a class="btn primary" href="#/m/${m.id}/study/critical">${ICON.book}Ôn câu điểm liệt</a>`]);
   return { n, lines, miss: lines.find(([ok]) => !ok) };
 }
 function readinessHtml(m, rule) {
@@ -2274,7 +2311,7 @@ function readinessHtml(m, rule) {
 }
 /** Điểm các lần thi: correct answers per attempt, oldest left, each a ✓ / ✕ dot, the pass mark dashed; the y axis starts just under the lowest score or the pass mark; the lines stretch, dots and labels keep their size; a table says the same to screen readers. */
 function scoreChartHtml(rule) {
-  const runs = S.history.slice(0, 20).reverse();
+  const runs = ruleRuns(rule).slice(0, 20).reverse();
   const title = '<h2 id="h-score">Điểm các lần thi</h2>';
   if (!runs.length) return `<section class="panel" aria-labelledby="h-score">${title}<p class="muted">Chưa có lần thi nào theo ${esc(rule.name)}.</p></section>`;
   const total = rule.questions;
@@ -2288,7 +2325,7 @@ function scoreChartHtml(rule) {
   const axis = [total, rule.passMark, floor].map((v) => `<span class="axis" style="top:${y(v).toFixed(2)}%">${v}</span>`).join('');
   return `<section class="panel" aria-labelledby="h-score">${title}<div class="chart" role="img" aria-label="${esc(label)}"><div class="chart-area" aria-hidden="true">${axis}
       <svg class="score-chart" viewBox="0 0 100 100" preserveAspectRatio="none"><line class="pass-line" x1="0" x2="100" y1="${y(rule.passMark)}" y2="${y(rule.passMark)}"/><line class="base" x1="0" x2="100" y1="100" y2="100"/>${line}</svg>${dots}</div></div>
-    <p class="muted small chart-key">Cũ bên trái, mới bên phải · <span class="dot-key pass" aria-hidden="true">✓</span> đạt · <span class="dot-key fail" aria-hidden="true">✕</span> không đạt${rule.criticalFails ? ' (✕ từ vạch đạt trở lên: sai câu điểm liệt)' : ''} · <span class="dash-key" aria-hidden="true"></span> điểm đạt ${rule.passMark}</p>
+    <p class="muted small chart-key">Cũ bên trái, mới bên phải · <span class="dot-key pass" aria-hidden="true">✓</span> đạt · <span class="dot-key fail" aria-hidden="true">✕</span> không đạt · <span class="dash-key" aria-hidden="true"></span> điểm đạt ${rule.passMark}${rule.criticalFails ? ' (✕ từ vạch đạt trở lên: sai câu điểm liệt)' : ''}</p>
     <div class="sr-only"><table><caption>${esc(label)}</caption><thead><tr><th>Lần</th><th>Ngày</th><th>Điểm</th><th>Kết quả</th></tr></thead><tbody>${runs.map((h, i) => `<tr><td>${i + 1}</td><td>${esc(h.at)}</td><td>${h.correct}/${total}</td><td>${h.passed ? 'Đạt' : `Không đạt: ${esc(h.reason)}`}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 function chapterAccuracyHtml(m) {
@@ -2299,7 +2336,7 @@ function chapterAccuracyHtml(m) {
     <div class="table-wrap"><table class="acc-table"><thead><tr><th>Chương</th><th>Đúng</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>${rows.sort((a, b) => acc(a) - acc(b)).map(line).join('')}</tbody></table></div></section>`;
 }
 function timeHtml(rule) {
-  const t = S.history.slice(0, 10).map((h) => h.taken);
+  const t = ruleRuns(rule).slice(0, 10).map((h) => h.taken);
   const body = t.length ? `<p>Trung bình <b>${mmss(Math.round(t.reduce((a, b) => a + b, 0) / t.length))}</b> mỗi đề, đề cho ${rule.minutes} phút</p><p class="muted" style="margin:0">Nhanh nhất ${mmss(Math.min(...t))}, chậm nhất ${mmss(Math.max(...t))}</p>` : `<p class="muted" style="margin:0">Chưa có lần thi nào theo ${esc(rule.name)}.</p>`;
   return `<section class="panel" aria-labelledby="h-time"><h2 id="h-time">Thời gian làm bài</h2>${body}</section>`;
 }
@@ -2318,7 +2355,7 @@ function render() {
     if (!m) body = `<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>`;
     else body = { undefined: hubView, theory: moduleView, day: dayView, journey: journeyView, exam: examView, result: resultView, review: reviewView, weak: weakView, stats: statsView, learn: (mm) => (parts[3] ? stageView(mm, Number(parts[3])) : learnView(mm)), study: (mm) => studyView(mm, parts[3], parts[4]) }[parts[2]]?.(m) ?? hubView(m);
   }
-  document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) ? 'exam-page' : parts[2] === 'review' && S.exam?.submitted ? (PHONE.matches ? 'review-page' : 'exam-page') : ''}">${consentBar()}${body}</main>`;
+  document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) ? 'exam-page' : parts[2] === 'review' && S.exam?.submitted ? (PHONE.matches ? 'review-page' : 'exam-page') : ''}">${consentBar()}${body}${['exam', 'review'].includes(parts[2]) ? '' : siteFooter()}</main>`;
   if (document.getElementById('class-q')) filterClasses();
   if (S.scenario === 'share' && !document.getElementById('dlg').open) openShare(MODULES[0]);
   if (S.scenario === 'exam-confirm' && S.exam && !S.exam.submitted && !document.getElementById('dlg').open) openConfirm();

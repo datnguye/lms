@@ -31,7 +31,7 @@ function shuffled(items, random) {
 }
 
 /** Random order, with the learner's weak questions first, then the least answered; `report` comes from `weakReport()`. */
-function byNeed(pool, { questions, seen }, random) {
+export function byNeed(pool, { questions, seen }, random) {
   const weak = new Set(questions.map((row) => row.question.id));
   return shuffled(pool, random).sort((a, b) => weak.has(b.id) - weak.has(a.id) || (seen.get(a.id) ?? 0) - (seen.get(b.id) ?? 0));
 }

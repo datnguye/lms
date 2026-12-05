@@ -34,9 +34,9 @@ export function averageScore(history, rule) {
   return { average: Math.round((last.reduce((sum, h) => sum + h.correct, 0) * 10) / last.length) / 10, total: last[0].total, count: last.length };
 }
 
-/** Điểm các lần thi: up to 20 attempts under `rule`, oldest first. */
+/** Điểm các lần thi: up to 20 attempts under `rule`, oldest first, each with why it failed. */
 export function scoreSeries(history, rule) {
-  return under(history, rule).slice(0, SERIES).reverse().map(({ at, correct, total, passed }) => ({ at, correct, total, passed }));
+  return under(history, rule).slice(0, SERIES).reverse().map(({ at, correct, total, passed, failReason }) => ({ at, correct, total, passed, failReason }));
 }
 
 /** Theo chương: right answers per chapter and for the critical questions, weakest first; chapters never answered last. */

@@ -216,6 +216,16 @@ export function createProgress({ storage, now, random }) {
       const saved = storage.get(key(module, 'gearbox'), null);
       return GEARBOXES.includes(saved) ? saved : 'manual';
     },
+    /** Trò chơi (`lms:<id>:game`): the best score and the Âm thanh off / Chờ tôi đọc xong choices, cleaned here; every other mode's sub-key kept as saved (each mode cleans its own); a `patch` is merged in and saved. */
+    game(module, patch) {
+      const saved = storage.get(key(module, 'game'), {});
+      const ok = isTable(saved) ? saved : {};
+      const current = { ...ok, best: Number.isFinite(ok.best) && ok.best > 0 ? ok.best : 0, muted: ok.muted === true, untimed: ok.untimed === true };
+      if (!patch) return current;
+      const next = { ...current, ...patch };
+      storage.set(key(module, 'game'), next);
+      return next;
+    },
     /** Chỗ đang đọc: the question at the top of a study page last time, per module and page; null forgets it. */
     studyAt(module, page, id) {
       const saved = storage.get(key(module, 'study'), {});

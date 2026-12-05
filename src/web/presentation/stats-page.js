@@ -1,10 +1,12 @@
 import { attemptsTaken, averageScore, chapterAccuracy, READY, readiness, scoreSeries, timeSummary } from '../business/stats.js';
 import { coverage } from '../business/weak.js';
 import { ICON, esc, fmtDateTime, mmss } from './format.js';
-import { rulePick } from './views.js';
+import { FAIL_TEXT, rulePick } from './views.js';
 
 
-const tick = (ok) => (ok ? '<span class="tag ok">✓</span>' : '<span class="tag bad">✕</span>');
+const tick = (ok) => (ok ? '<span class="ok-t" aria-hidden="true">✓</span><span class="sr-only">Đạt: </span>' : '<span class="bad-t" aria-hidden="true">✕</span><span class="sr-only">Chưa đạt: </span>');
+const mark = (ok) => (ok ? '<span class="tag ok">✓<span class="sr-only"> đạt mức</span></span>' : '<span class="tag bad">✕<span class="sr-only"> chưa đạt mức</span></span>');
+const phrases = (...parts) => parts.map((part) => `<span class="nowrap">${part}</span>`).join(' · ');
 
 function checkText(check) {
   if (check.id === 'passes') return check.total ? `Đạt ${check.passes}/${check.total} đề gần nhất (cần ${READY.passes}/${READY.recent})` : `Chưa thi đề nào theo luật này (cần đạt ${READY.passes}/${READY.recent} đề gần nhất)`;
@@ -22,8 +24,7 @@ function nextAction(m, next, rule) {
 const decimal = (n) => String(n).replace('.', ',');
 
 function tile({ label, value, sub, ok, href }) {
-  const mark = ok === undefined ? '' : ok ? '<span class="tag ok">✓</span>' : '<span class="tag bad">✕</span>';
-  const body = `<span class="tile-head"><span class="tile-label">${label}</span>${mark}</span><span class="tile-value">${value}</span><span class="tile-sub">${sub}</span>`;
+  const body = `<span class="tile-head"><span class="tile-label">${label}</span>${ok === undefined ? '' : mark(ok)}${href ? ICON.chev : ''}</span><span class="tile-value">${value}</span><span class="tile-sub">${sub}</span>`;
   return href ? `<a class="panel stat-tile" href="${href}">${body}</a>` : `<div class="panel stat-tile">${body}</div>`;
 }
 
@@ -32,21 +33,22 @@ function tilesHtml(m, { verdict, average, cover, taken, weak, rule, time }) {
   const [passes, covered] = verdict.checks;
   const none = 'Chưa thi lần nào';
   return `<div class="stat-tiles">${[
-    passes.total ? tile({ label: 'Đạt gần nhất', value: `${passes.passes}/${passes.total}`, sub: `đề gần nhất · cần ${READY.passes}/${READY.recent}`, ok: passes.ok }) : tile({ label: 'Đạt gần nhất', value: '—', sub: none }),
-    average ? tile({ label: 'Điểm TB', value: `${decimal(average.average)}/${average.total}`, sub: `${average.count} đề gần nhất · đạt từ ${rule.passMark}`, ok: average.average >= rule.passMark }) : tile({ label: 'Điểm TB', value: '—', sub: none }),
-    tile({ label: 'Đã làm qua', value: `${covered.percent}%`, sub: `${cover.seen}/${cover.total} câu · cần ${READY.coverage}%`, ok: covered.ok }),
-    tile({ label: 'Đề đã thi', value: String(taken.total), sub: taken.total ? `${taken.passes} lần đạt · tỉ lệ đạt ${Math.round((taken.passes * 100) / taken.total)}%` : none }),
+    passes.total ? tile({ label: 'Đạt gần nhất', value: `${passes.passes}/${passes.total}`, sub: phrases('đề gần nhất', `cần ${READY.passes}/${READY.recent}`), ok: passes.ok }) : tile({ label: 'Đạt gần nhất', value: '—', sub: none }),
+    average ? tile({ label: 'Điểm TB', value: `${decimal(average.average)}/${average.total}`, sub: phrases(`${average.count} đề gần nhất`, `đạt từ ${rule.passMark}`), ok: average.average >= rule.passMark }) : tile({ label: 'Điểm TB', value: '—', sub: none }),
+    tile({ label: 'Đã làm qua', value: `${covered.percent}%`, sub: phrases(`${cover.seen}/${cover.total} câu`, `cần ${READY.coverage}%`), ok: covered.ok }),
+    tile({ label: 'Đề đã thi', value: String(taken.total), sub: taken.total ? phrases(`${taken.passes} lần đạt`, `tỉ lệ đạt ${Math.round((taken.passes * 100) / taken.total)}%`) : none }),
     tile({ label: 'Câu hay sai', value: String(weak), sub: 'câu chưa thuộc', href: `#/m/${m.id}/weak` }),
-    time ? tile({ label: 'Tốc độ làm bài', value: `${Math.round(time.average / rule.questions)}<span class="tile-unit"> giây/câu</span>`, sub: `${mmss(time.average)} mỗi đề · đề cho ${Math.round((rule.minutes * 60) / rule.questions)} giây/câu` }) : tile({ label: 'Tốc độ làm bài', value: '—', sub: none }),
+    time ? tile({ label: 'Tốc độ làm bài', value: `${Math.round(time.average / rule.questions)}<span class="tile-unit"> giây/câu</span>`, sub: phrases(`${mmss(time.average)} mỗi đề`, `đề cho ${Math.round((rule.minutes * 60) / rule.questions)} giây/câu`) }) : tile({ label: 'Tốc độ làm bài', value: '—', sub: none }),
   ].join('')}</div>`;
 }
 
 function readinessHtml(m, verdict, rule, attempts) {
   const head = verdict.ready ? '<p class="ready-verdict ok"><b>✓ Bạn sẵn sàng đi thi lý thuyết.</b></p>'
-    : verdict.enough ? '<p class="ready-verdict"><b>Chưa sẵn sàng</b></p>'
+    : verdict.enough ? '<p class="ready-verdict wait"><b>Chưa sẵn sàng</b></p>'
       : `<p class="ready-verdict"><b>Thi đủ ${READY.recent} đề để biết mức sẵn sàng (đã thi ${attempts}).</b></p>`;
   return `${head}<ul class="ready-checks">${verdict.checks.map((c) => `<li>${tick(c.ok)}<span>${checkText(c)}</span></li>`).join('')}</ul>
-    ${verdict.ready ? '' : `<div class="row">${nextAction(m, verdict.next, rule)}</div>`}`;
+    ${verdict.ready ? '' : `<div class="row">${nextAction(m, verdict.next, rule)}</div>`}
+    <p class="muted small ready-note">Ngưỡng ${READY.passes}/${READY.recent} và ${READY.coverage}% là lựa chọn của trang, không phải luật thi.</p>`;
 }
 
 /** Điểm các lần thi: correct answers per attempt, oldest left, each a ✓ / ✕ dot, the pass mark dashed; the y axis starts just under the lowest score or the pass mark; the lines stretch, dots and labels keep their size; a table says the same to screen readers. */
@@ -64,15 +66,15 @@ function chartHtml(series, rule) {
   return `<div class="chart" role="img" aria-label="${label}"><div class="chart-area" aria-hidden="true">${axis}
       <svg class="score-chart" viewBox="0 0 100 100" preserveAspectRatio="none"><line class="pass-line" x1="0" x2="100" y1="${y(rule.passMark)}" y2="${y(rule.passMark)}"/><line class="base" x1="0" x2="100" y1="100" y2="100"/>${line}</svg>${dots}</div></div>
     <p class="muted small chart-key">Cũ bên trái, mới bên phải · <span class="dot-key pass" aria-hidden="true">✓</span> đạt · <span class="dot-key fail" aria-hidden="true">✕</span> không đạt · <span class="dash-key" aria-hidden="true"></span> điểm đạt ${rule.passMark}${rule.criticalFails ? ' (✕ từ vạch đạt trở lên: sai câu điểm liệt)' : ''}</p>
-    <div class="sr-only"><table><caption>${label}</caption><thead><tr><th>Lần</th><th>Ngày</th><th>Điểm</th><th>Kết quả</th></tr></thead><tbody>${series.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(fmtDateTime(s.at))}</td><td>${esc(s.correct)}/${esc(s.total)}</td><td>${s.passed ? 'Đạt' : 'Không đạt'}</td></tr>`).join('')}</tbody></table></div>`;
+    <div class="sr-only"><table><caption>${label}</caption><thead><tr><th>Lần</th><th>Ngày</th><th>Điểm</th><th>Kết quả</th></tr></thead><tbody>${series.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(fmtDateTime(s.at))}</td><td>${esc(s.correct)}/${esc(s.total)}</td><td>${s.passed ? 'Đạt' : esc(['Không đạt', Object.hasOwn(FAIL_TEXT, s.failReason) ? FAIL_TEXT[s.failReason](rule) : ''].filter(Boolean).join(': '))}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function chaptersHtml(m, rows) {
-  return `<div class="table-wrap"><table class="accuracy"><thead><tr><th>Chương</th><th>Đúng</th><th class="num hide-sm">Lần trả lời</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>${rows.map((r) => {
+  return `<div class="table-wrap"><table class="accuracy"><thead><tr><th>Chương</th><th>Đúng</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>${rows.map((r) => {
     const href = r.id === 'critical' ? `#/m/${m.id}/study/critical` : `#/m/${m.id}/study/${r.id}`;
     const name = r.id === 'critical' ? '⚠ Câu điểm liệt' : esc(r.short);
     const rate = r.seen ? `<span class="rate"><span class="rate-bar good" aria-hidden="true"><i style="width:${r.percent}%"></i></span>${r.percent}%</span>` : '<span class="muted">Chưa làm</span>';
-    return `<tr><td>${name}</td><td>${rate}</td><td class="num hide-sm">${r.seen ? `${r.right}/${r.seen}` : '—'}</td><td><a href="${href}" aria-label="Ôn ${esc(r.name)}">Ôn tập</a></td></tr>`;
+    return `<tr><td>${name}${r.seen ? `<span class="muted small answered">${r.right}/${r.seen} lần trả lời</span>` : ''}</td><td>${rate}</td><td><a href="${href}" aria-label="Ôn ${esc(r.name)}">Ôn tập</a></td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
 
@@ -80,7 +82,7 @@ function chaptersHtml(m, rows) {
 export function statsView(ctx, m) {
   const title = `<h1>Phân tích · ${esc(m.short)}</h1>`;
   const report = ctx.progress.weak(m);
-  if (!report.seen.size) return `${title}<div class="empty">Chưa có dữ liệu. Phân tích có sau bài thi hoặc chặng đầu tiên. <a href="#/m/${m.id}/theory">Về lý thuyết</a></div>`;
+  if (!report.seen.size) return `${title}<div class="empty">Chưa có dữ liệu. Phân tích có sau bài thi hoặc chặng đầu tiên. <a class="nowrap" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a></div>`;
   const rule = ctx.progress.selectedRule(m);
   const history = ctx.progress.history(m);
   const series = scoreSeries(history, rule);
@@ -93,8 +95,8 @@ export function statsView(ctx, m) {
     ${tilesHtml(m, { verdict, average: averageScore(history, rule), cover, taken: attemptsTaken(history, rule), weak: report.questions.length, rule, time })}
     <div class="grid-2">
       <section class="panel" aria-labelledby="h-ready"><h2 id="h-ready">Mức sẵn sàng</h2>${readinessHtml(m, verdict, rule, series.length)}</section>
-      <section class="panel" aria-labelledby="h-time"><h2 id="h-time">Thời gian làm bài</h2>${time ? `<p>Trung bình <b>${mmss(time.average)}</b> mỗi đề, đề cho ${rule.minutes} phút.</p><p class="muted">Nhanh nhất ${mmss(time.fastest)}, chậm nhất ${mmss(time.slowest)} (${time.count} lần thi gần nhất).</p>` : `<p class="muted">Chưa có lần thi nào theo ${esc(rule.name)}.</p>`}</section>
+      <section class="panel" aria-labelledby="h-time"><h2 id="h-time">Thời gian làm bài</h2>${time ? `<p>Trung bình <b>${mmss(time.average)}</b> mỗi đề, đề cho ${rule.minutes} phút</p><p class="muted">Nhanh nhất ${mmss(time.fastest)}, chậm nhất ${mmss(time.slowest)}</p>` : `<p class="muted">Chưa có lần thi nào theo ${esc(rule.name)}.</p>`}</section>
     </div>
     <section class="panel" style="margin-top:16px" aria-labelledby="h-scores"><h2 id="h-scores">Điểm các lần thi</h2>${series.length ? chartHtml(series, rule) : `<p class="muted">Chưa có lần thi nào theo ${esc(rule.name)}.</p>`}</section>
-    <section class="panel" style="margin-top:16px" aria-labelledby="h-acc"><h2 id="h-acc">Theo chương</h2><p class="muted">Yếu nhất trước, tính từ mọi câu đã trả lời.</p>${chaptersHtml(m, chapterAccuracy(report))}</section>`;
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-acc"><h2 id="h-acc">Theo chương</h2><p class="muted small">Yếu nhất trước. Tính từ mọi lần thi, chặng và lần luyện.</p>${chaptersHtml(m, chapterAccuracy(report))}</section>`;
 }

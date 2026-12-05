@@ -243,6 +243,7 @@ function stopPlay() {
 }
 
 function leavePage() {
+  announce('');
   sound.stop();
   stopPlay();
   Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, weakAt: 0, drill: {}, card: null, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false, restored: null });
@@ -269,7 +270,7 @@ function moveCar(m, fromAt, toAt) {
 /** Show step `to` of exercise `no`: the car runs there, its sound plays, focus stays on the control used. */
 function goStep(m, no, to, focus) {
   const { steps } = sim.lesson(m, no);
-  const from = ui.card?.no === no ? ui.card.step : 0;
+  const from = cardStep(no);
   const at = Math.max(0, Math.min(steps.length - 1, to));
   if (at === steps.length - 1) stopPlay();
   ui.card = { no, step: at };
@@ -287,7 +288,7 @@ function autoStep(m, no) {
   clearTimeout(playTimer);
   if (!ui.cardPlay) return;
   playTimer = setTimeout(() => {
-    goStep(m, no, (ui.card?.step ?? 0) + 1);
+    goStep(m, no, cardStep(no) + 1);
     autoStep(m, no);
   }, STEP_EVERY);
 }
@@ -380,8 +381,8 @@ function stillRunning(m) {
   const status = progress.guard(m);
   if (status === 'running') return true;
   if (status === 'expired') {
-    announce('Hết giờ, bài đã được nộp');
     go(attemptHref(m, progress.exam(m)), 'h-verdict');
+    announce('Hết giờ, bài đã được nộp');
   } else render();
   return false;
 }
@@ -581,6 +582,9 @@ function shareFailed(error) {
   $('share-download')?.focus();
 }
 
+/** The step being shown on thẻ bài `no`: a step remembered for another exercise counts as the first. */
+const cardStep = (no) => (ui.card?.no === no ? ui.card.step : 0);
+
 function onClick(event) {
   const zoom = event.target.closest('[data-zoom]');
   if (zoom) { const image = zoom.querySelector('img'); openDialog(zoomDialog(image.currentSrc || image.src, image.alt), 'dlg-close', 'zoom'); return; }
@@ -606,7 +610,7 @@ function onClick(event) {
   if (t.id === 'reh-again') { const { keep, no, state } = rehearsal(m); keep(sim.rehearse(m, no, state)); render(); playHear(m); $('reh-h').focus(); return; }
   if (t.id === 'step-next' || t.id === 'step-prev' || t.dataset.step) {
     const no = Number(route()[3]);
-    const to = t.dataset.step ? Number(t.dataset.step) : (ui.card?.step ?? 0) + (t.id === 'step-next' ? 1 : -1);
+    const to = t.dataset.step ? Number(t.dataset.step) : cardStep(no) + (t.id === 'step-next' ? 1 : -1);
     const other = t.id === 'step-next' ? 'step-prev' : 'step-next';
     goStep(m, no, to, t.dataset.step ? `[data-step="${t.dataset.step}"]` : `#${t.id}:not([disabled])`);
     if (!t.dataset.step && document.activeElement === document.body) $(other)?.focus();
@@ -616,7 +620,7 @@ function onClick(event) {
   if (t.id === 'step-play') {
     const no = Number(route()[3]);
     ui.cardPlay = !ui.cardPlay;
-    if (ui.cardPlay && (ui.card?.step ?? 0) >= sim.lesson(m, no).steps.length - 1) ui.card = { no, step: 0 };
+    if (ui.cardPlay && cardStep(no) >= sim.lesson(m, no).steps.length - 1) ui.card = { no, step: 0 };
     render();
     $('step-play').focus();
     autoStep(m, no);

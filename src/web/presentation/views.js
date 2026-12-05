@@ -41,7 +41,7 @@ export const goatLine = (result, startedAt) => pickFor(result.passed ? CHEERS : 
 export const HISTORY_PAGE = 3;
 export const HISTORY_MORE = 10;
 const MORE_BELOW = '<button class="more-below" id="more-below" hidden></button>';
-const FAIL_TEXT = { critical: () => 'Sai câu điểm liệt', score: (h) => `Dưới ${h.passMark} câu đúng` };
+export const FAIL_TEXT = { critical: () => 'Sai câu điểm liệt', score: (h) => `Dưới ${h.passMark} câu đúng` };
 
 const PAGE_NAMES = { exam: 'Thi thử', h: 'Kết quả', study: 'Ôn tập', weak: 'Câu hay sai', learn: 'Học từ đầu', stats: 'Phân tích' };
 
@@ -237,7 +237,7 @@ export function hubView(ctx, m) {
         ${meter(state.seen.length, total, `Đã học ${state.seen.length}/${total} bài`)}<p class="path-state">Đã học <b>${state.seen.length}/${total}</b> bài${state.rehearsal ? ` · diễn tập ${esc(state.rehearsal.score)}/${sim.start}` : ''}</p>
         <span class="path-go">Học từng bài, diễn tập bài thi ${ICON.chev}</span></a>` : `<div class="panel path-card off"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2>Sa hình</h2><p class="muted">Sắp có</p></div>`}
     </div>
-    <p class="hub-stats"><a href="#/m/${m.id}/stats">${ICON.chart}Phân tích kết quả ôn thi lý thuyết${ICON.chev}</a></p>
+    <p class="stats-link hub-stats"><a href="#/m/${m.id}/stats">${ICON.chart}Phân tích kết quả ôn thi lý thuyết${ICON.chev}</a></p>
     <h2 class="section-h">Hướng dẫn</h2>
     <div class="guide-grid">
       ${m.journey ? `<a class="panel guide-card wide" href="#/m/${m.id}/journey"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><span><b>Lộ trình lấy bằng ${esc(m.short)}</b><span class="muted">Từ chọn trường, học, đăng ký thi tới từng phần thi và nhận bằng</span></span>${ICON.chev}</a>` : ''}
@@ -287,7 +287,7 @@ export function theoryView(ctx, m) {
       ${chapterCoverRow(report, '<td><span class="tag crit">⚠ Câu điểm liệt</span></td>', m.questions.filter((q) => q.critical), critCount(rule) || '—', 'câu điểm liệt', `#/m/${m.id}/study/critical`, 'Ôn câu điểm liệt')}
       </tbody></table></div></section>
     </div>
-    <section class="panel" style="margin-top:16px" aria-labelledby="h-hist"><div class="row"><h2 id="h-hist" tabindex="-1" style="margin:0">Lịch sử thi${progress.history(m).length ? ` (${progress.history(m).length} lần)` : ''}</h2><a class="btn" id="stats-link" href="#/m/${m.id}/stats" style="margin-left:auto">${ICON.chart}Phân tích</a></div>${historyHtml(ctx, m, report)}</section>`;
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-hist"><div class="hist-head"><h2 id="h-hist" tabindex="-1">Lịch sử thi${progress.history(m).length ? ` <span class="nowrap">(${progress.history(m).length} lần)</span>` : ''}</h2><p class="stats-link"><a id="stats-link" href="#/m/${m.id}/stats">${ICON.chart}Phân tích</a></p></div>${historyHtml(ctx, m, report)}</section>`;
 }
 
 /** Đã làm for one row: a bar and n/total (✓ when every question was met), and how many were right. */
@@ -459,9 +459,8 @@ function chapterRow(name, tally, href, label) {
 }
 
 function drillVerdict(q, done) {
-  if (!done) return '';
-  if (done.chosen !== q.answer) return `<span class="tag bad">✕ Sai, đáp án đúng là ${q.answer}</span>`;
-  return done.mastered ? '<span class="tag ok">✓ Đã thuộc</span>' : '<span class="tag ok">✓ Đúng</span>';
+  if (done.chosen !== q.answer) return `✕ Sai, đáp án đúng là ${q.answer}`;
+  return done.mastered ? '✓ Đã thuộc' : '✓ Đúng';
 }
 
 export function weakView(ctx, m) {
@@ -476,10 +475,10 @@ export function weakView(ctx, m) {
     const { question: q, wrong, seen, lastChosen } = rows[at];
     const done = ctx.ui.drill[q.id];
     const last = at === rows.length - 1;
-    const next = last ? `<p class="drill-end"><b>✓ Xong lượt luyện</b></p><button class="primary" id="drill-again">${ICON.refresh}Làm lại từ đầu</button>` : `<button class="primary" id="weak-next">Câu tiếp theo${ICON.chev}</button>`;
+    const next = last ? `<p><b>✓ Xong lượt luyện</b></p><button class="primary" id="drill-again">${ICON.refresh}Làm lại từ đầu</button>` : `<button class="primary" id="weak-next">Câu tiếp theo${ICON.chev}</button>`;
     return `<p class="muted" style="margin:6px 0 12px">Từng câu một: bấm một đáp án để luyện lại; đáp án đúng hiện ngay.</p>
-      <div class="weak-drill"><div class="row" style="margin-bottom:6px"><span class="tag">Câu ${at + 1}/${rows.length}</span><span class="tag">Câu ${q.id}</span><span class="tag bad">Sai ${wrong}/${seen} lần</span>${q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="muted">${lastChosen ? `Lần trước bạn chọn ${lastChosen}` : 'Lần trước bạn bỏ trống'}</span>${drillVerdict(q, done)}</div>
-        ${questionHtml(ctx, m, q, '')}${done ? optionsHtml(q, done.chosen, 'review') : `<fieldset class="options"><legend class="sr-only">Luyện lại câu ${q.id}</legend>${q.options.map((text, i) => `<button class="option drill" data-drill="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(text)}</span></button>`).join('')}</fieldset>`}${done ? `${explainHtml(q)}<div class="row" style="margin-top:12px">${next}</div>` : ''}</div>`;
+      <div class="weak-drill"><p class="q-num">Câu ${at + 1}/${rows.length}</p><div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span><span class="tag bad">Sai ${wrong}/${seen} lần</span>${q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="muted">${lastChosen ? `Lần trước bạn chọn ${lastChosen}` : 'Lần trước bạn bỏ trống'}</span></div>
+        ${questionHtml(ctx, m, q, '')}${done ? optionsHtml(q, done.chosen, 'review') : `<fieldset class="options"><legend class="sr-only">Luyện lại câu ${q.id}</legend>${q.options.map((text, i) => `<button class="option drill" data-drill="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(text)}</span></button>`).join('')}</fieldset>`}${done ? `<div class="reh-verdict ${done.chosen === q.answer ? '' : 'bad'}"><p><b>${drillVerdict(q, done)}</b></p>${explainHtml(q)}${next}</div>` : ''}</div>`;
   };
   return `${title}<p class="muted">Từ ${attempts} bài thi đã lưu trên trình duyệt này, các chặng đã học và các lần luyện ở đây. Một câu <b>thuộc</b> khi ${MASTERY_STREAK} lần trả lời gần nhất đều đúng.</p>
     <section class="panel" aria-labelledby="h-weaklist"><div class="row"><h2 id="h-weaklist" style="margin:0">Câu hay sai (${rows.length})</h2>${rows.length ? `<button id="drill-reset" style="margin-left:auto">${ICON.refresh}Làm lại từ đầu</button>` : ''}</div>
@@ -515,7 +514,7 @@ export function studyView(ctx, m, key, groupId) {
     ${critical ? '' : `<p class="muted">${esc(group?.name ?? chapter.name)}</p>`}
     <ol class="study-list panel">${questions.map((q) => {
       const shown = reveal.has(q.id);
-      return `<li id="sq-${q.id}" data-q="${q.id}">${q.id === resume ? `<p class="notice row" id="study-resume" role="note">Đang đọc tiếp từ câu ${resume}. <button id="study-top">${ICON.back}Về đầu chương</button></p>` : ''}<div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}</div>
+      return `<li id="sq-${q.id}" data-q="${q.id}">${q.id === resume ? `<p class="notice row" id="study-resume" role="note">Đang đọc tiếp từ câu ${resume} <button id="study-top">${ICON.up}Về đầu chương</button></p>` : ''}<div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}</div>
         ${questionHtml(ctx, m, q, '')}${optionsHtml(q, null, shown ? 'review' : 'study')}${shown ? explainHtml(q) : ''}
         <button data-reveal="${q.id}" aria-expanded="${shown}" style="margin-top:10px">${shown ? `${ICON.eyeOff}Ẩn đáp án` : `${ICON.eye}Hiện đáp án`}</button></li>`;
     }).join('')}</ol>`;
@@ -544,12 +543,14 @@ export function consentBar() {
 
 export function privacyView(ctx) {
   return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
-    <p><b>Tiến độ và đáp án</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Code của trang không gửi chúng đi đâu, trừ câu bạn bấm <b>Hỏi Google</b>.</p>
+    <p><b>Tiến độ, đáp án, lịch sử thi và điểm sa hình</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Code của trang không gửi chúng đi đâu, trừ câu bạn bấm <b>Hỏi Google</b>.</p>
     <p><b>Ảnh kết quả</b> để chia sẻ được vẽ ngay trong trình duyệt; ảnh chỉ rời máy khi bạn tự chia sẻ hay tải về.</p>
+    <p><b>Bản sao lưu</b> cũng vậy: tạo và đọc trong trình duyệt, chỉ rời máy khi bạn tự gửi tệp.</p>
     ${ctx.catalog.news ? '<p><b>Tin tức</b>: trang lấy tin qua máy chủ tin của trang; ảnh nhỏ tải thẳng từ báo gốc nên báo thấy địa chỉ IP của bạn, như khi bạn mở báo.</p>\n    ' : ''}<p><b>Hỏi Google</b>: khi bạn bấm nút này ở một câu sai, câu đó và đáp án bạn chọn được gửi cho Google.</p>
     ${ctx.catalog.feedback ? '<p><b>Báo lỗi câu hỏi</b>: mở Google Form của chủ trang, hạng và số câu nằm trong link nên Google thấy ngay khi mở (không có đáp án bạn chọn). <b>Góp ý</b> mở form trống. Google nhận thêm những gì bạn tự gõ.</p>' : ''}
     <p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://adssettings.google.com">Cài đặt quảng cáo của Google</a>.</p>
-    <p><b>Rút lại đồng ý</b> bất cứ lúc nào${ctx.catalog.ads ? ': <button id="ads-settings">Cài đặt quảng cáo</button>' : '.'}</p>
+    ${ctx.catalog.donate?.link ? '<p><b>Mời cà phê</b>: trên điện thoại, nút mở trang MoMo của chủ trang; trang không gửi gì kèm.</p>' : ''}
+    ${ctx.catalog.ads ? '<p><b>Rút lại đồng ý</b> bất cứ lúc nào: <button id="ads-settings">Cài đặt quảng cáo</button></p>' : ''}
     <p><b>Dữ liệu câu hỏi và hình</b> lấy từ <a href="https://github.com/datnguye/lms-data">lms-data</a>. Liên hệ chủ trang qua <a href="https://github.com/datnguye">GitHub</a>.</p></div>`;
 }
 

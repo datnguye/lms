@@ -195,6 +195,27 @@ test('the gearbox is manual until chosen, remembered per module, and a stored od
   assert.equal(progress.gearbox(MODULE), 'manual');
 });
 
+test('saving one game sub-key keeps every other mode\'s sub-key', () => {
+  const { progress, backend } = setup({ 'lms:m:game': JSON.stringify({ best: 5, daily: { date: '2026-12-05' }, maps: { 'pho-co': { best: 1 } } }) });
+  progress.game(MODULE, { muted: true });
+  assert.deepEqual(stored(backend, 'game'), { best: 5, muted: true, untimed: false, daily: { date: '2026-12-05' }, maps: { 'pho-co': { best: 1 } } });
+});
+
+test('the game keeps its best score and choices per module, merges a patch, and reads oddities as the defaults', () => {
+  const { progress, backend } = setup();
+  const DEFAULTS = { best: 0, muted: false, untimed: false };
+  assert.deepEqual(progress.game(MODULE), DEFAULTS);
+  assert.deepEqual(progress.game(MODULE, { best: 900 }), { ...DEFAULTS, best: 900 });
+  assert.deepEqual(progress.game(MODULE, { muted: true }), { best: 900, muted: true, untimed: false });
+  assert.deepEqual(stored(backend, 'game'), { best: 900, muted: true, untimed: false });
+  progress.clearHistory(MODULE);
+  assert.equal(progress.game(MODULE).best, 900, 'Xóa lịch sử keeps the best score');
+  for (const odd of ['[1]', '"x"', '{"best":-5,"muted":"yes","untimed":1}', '{"best":"9"}']) {
+    backend.setItem('lms:m:game', odd);
+    assert.deepEqual(progress.game(MODULE), DEFAULTS, odd);
+  }
+});
+
 test('Đang học lists the modules with an attempt or a drill kept, nothing else', () => {
   const { progress } = setup();
   const other = { ...MODULE, id: 'other' };

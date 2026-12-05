@@ -145,7 +145,8 @@ test('Góp ý opens the empty form, Báo lỗi câu hỏi fills in the class and
   await submit(page);
   assert.equal(await page.locator('#donate-open').count(), 0);
   await page.goto(`${URL}#/privacy`);
-  assert.match(await page.textContent('.privacy'), /Báo lỗi câu hỏi[\s\S]*không có đáp án bạn chọn[\s\S]*Góp ý/);
+  assert.match(await page.textContent('.privacy'), /Báo lỗi câu hỏi[\s\S]*không có đáp án bạn chọn[\s\S]*Góp ý[\s\S]*Mời cà phê: trên điện thoại, nút mở trang MoMo của chủ trang; trang không gửi gì kèm\./);
+  assert.doesNotMatch(await page.textContent('.privacy'), /Rút lại đồng ý/, 'no consent to take back without ads');
   assert.deepEqual(page.errors, []);
 });
 
@@ -187,8 +188,10 @@ test('Cá nhân lists the classes being learnt with their readiness, saves the p
   await page.waitForSelector('#backup-download');
   assert.equal(await page.getAttribute('#me-link', 'aria-current'), 'page');
   assert.match(await page.textContent('h1'), /Cá nhân/);
-  assert.match(await page.textContent('.me-list a[href="#/m/b/stats"]'), /Hạng B[\s\S]*Chưa đủ 5 đề · Lần gần nhất 26\/30/);
-  assert.match(await page.textContent('[aria-labelledby="h-save"]'), /1 lần thi, 0 lần luyện ở 1 hạng/);
+  assert.match(await page.textContent('.me-classes a.guide-card[href="#/m/b/stats"]'), /Hạng B[\s\S]*Chưa đủ 5 đề · Lần gần nhất 26\/30/);
+  assert.equal(await page.textContent('[aria-labelledby="h-save"] p b'), '1 lần thi, 0 lần luyện ở 1 hạng');
+  assert.match(await page.textContent('[aria-labelledby="h-restore"]'), /Chọn tệp sao lưu từ máy kia\. Trang gộp vào tiến độ đang có, không xóa gì\./);
+  assert.equal(await page.textContent('.me-note'), 'Tệp chỉ tạo và đọc trong trình duyệt, không gửi đi đâu.');
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#backup-download')]);
   assert.match(download.suggestedFilename(), /^on-thi-bang-lai-\d{4}-\d{2}-\d{2}\.json$/);
   const file = await download.path();
@@ -213,25 +216,33 @@ test('Phân tích shows readiness, the scores, chapters weakest first and the ti
   const empty = await phone();
   await visit(empty, '#/m/b/stats', '.empty');
   assert.match(await empty.textContent('.empty'), /Chưa có dữ liệu/);
+  assert.equal(await empty.locator('.empty a[href="#/m/b/theory"]:has(svg.icon)').textContent(), 'Về lý thuyết');
   const page = await freshPage({ viewport: { width: 320, height: 640 } });
   await failExam(page);
   await page.click('a.btn[href="#/m/b/theory"]');
+  assert.equal(await page.locator('#stats-link.btn').count(), 0, 'Phân tích is a text link, not a button');
+  const [link, head] = await Promise.all(['#stats-link', '.hist-head'].map((s) => page.locator(s).boundingBox()));
+  assert.ok(Math.abs(link.x + link.width - (head.x + head.width)) < 2, 'Phân tích sits at the right of Lịch sử thi');
   await page.click('#stats-link');
   await page.waitForSelector('#h-ready');
-  const tiles = await page.locator('.stat-tile').evaluateAll((all) => all.map((t) => [t.querySelector('.tile-head').textContent, t.querySelector('.tile-value').textContent]));
-  assert.deepEqual(tiles.map(([label]) => label.replace(/[✓✕]/, '')), ['Đạt gần nhất', 'Điểm TB', 'Đã làm qua', 'Đề đã thi', 'Câu hay sai', 'Tốc độ làm bài']);
-  assert.deepEqual(tiles.slice(0, 2), [['Đạt gần nhất✕', '0/1'], ['Điểm TB✕', '26/30']]);
+  const tiles = await page.locator('.stat-tile').evaluateAll((all) => all.map((t) => [t.querySelector('.tile-label').textContent, t.querySelector('.tile-head .tag')?.textContent ?? '', t.querySelector('.tile-value').textContent]));
+  assert.deepEqual(tiles.map(([label]) => label), ['Đạt gần nhất', 'Điểm TB', 'Đã làm qua', 'Đề đã thi', 'Câu hay sai', 'Tốc độ làm bài']);
+  assert.deepEqual(tiles.slice(0, 2), [['Đạt gần nhất', '✕ chưa đạt mức', '0/1'], ['Điểm TB', '✕ chưa đạt mức', '26/30']]);
+  assert.equal(await page.locator('a.stat-tile[href="#/m/b/weak"] .tile-head svg.icon').count(), 1, 'Câu hay sai carries a ›');
+  assert.deepEqual(await page.locator('.stat-tile').nth(0).locator('.tile-sub .nowrap').allTextContents(), ['đề gần nhất', 'cần 4/5']);
   const labels = await page.locator('.tile-label').evaluateAll((all) => all.map((l) => l.getBoundingClientRect().height));
   assert.ok(labels.every((h) => h < 24), `every label on one line at 320px: ${labels}`);
   assert.equal(await page.locator('.tile-label').evaluateAll((all) => all.filter((l) => l.scrollWidth > l.clientWidth).length), 0, 'no label cut');
-  assert.deepEqual(tiles[3], ['Đề đã thi', '1']);
+  assert.deepEqual(tiles[3], ['Đề đã thi', '', '1']);
   assert.match(await page.locator('.stat-tile').nth(3).textContent(), /0 lần đạt · tỉ lệ đạt 0%/);
-  assert.equal(tiles[4][1], '4');
+  assert.equal(tiles[4][2], '4');
   assert.match(await page.locator('.stat-tile').nth(5).textContent(), /\d+ giây\/câu[\s\S]*\d\d:\d\d mỗi đề · đề cho 40 giây\/câu/);
   assert.equal(await page.locator('.stat-tile').nth(4).getAttribute('href'), '#/m/b/weak');
   assert.match(await page.textContent('.ready-verdict'), /Thi đủ 5 đề để biết mức sẵn sàng \(đã thi 1\)/);
   assert.equal(await page.locator('.ready-checks li').count(), 3);
-  assert.match(await page.textContent('.ready-checks'), /✕\s*Đạt 0\/1 đề gần nhất \(cần 4\/5\)[\s\S]*Đã làm qua \d+% bộ câu \(cần 90%\)[\s\S]*điểm liệt/);
+  assert.match(await page.textContent('.ready-checks'), /✕Chưa đạt: Đạt 0\/1 đề gần nhất \(cần 4\/5\)[\s\S]*Đã làm qua \d+% bộ câu \(cần 90%\)[\s\S]*điểm liệt/);
+  assert.equal(await page.textContent('.ready-note'), 'Ngưỡng 4/5 và 90% là lựa chọn của trang, không phải luật thi.');
+  assert.equal(await page.textContent('.chart ~ .sr-only tbody td:last-child'), 'Không đạt: Dưới 27 câu đúng');
   assert.equal(await page.locator('.chart .dot.fail').count(), 1);
   assert.equal(await page.textContent('.chart .dot.fail'), '✕');
   assert.ok((await page.locator('.chart-area').boundingBox()).height >= 150, 'the chart keeps its height on a phone');
@@ -240,8 +251,14 @@ test('Phân tích shows readiness, the scores, chapters weakest first and the ti
   assert.ok(rates.length >= 2, `rates read: ${rates}`);
   assert.deepEqual(rates, [...rates].sort((a, b) => a - b), 'weakest first');
   assert.ok(await page.locator('.accuracy').evaluate((t) => t.parentElement.scrollWidth <= t.parentElement.clientWidth), 'Theo chương fits at 320px, Ôn tập included');
-  assert.match(await page.textContent('[aria-labelledby="h-time"]'), /Trung bình \d\d:\d\d mỗi đề, đề cho 20 phút/);
+  assert.ok(await page.locator('.accuracy tbody tr .answered').first().isVisible(), 'đúng/lần trả lời shows on a phone too');
+  assert.match(await page.locator('.accuracy tbody tr .answered').first().textContent(), /^\d+\/\d+ lần trả lời$/);
+  assert.equal(await page.textContent('#h-acc + p'), 'Yếu nhất trước. Tính từ mọi lần thi, chặng và lần luyện.');
+  assert.match(await page.textContent('[aria-labelledby="h-time"]'), /^Thời gian làm bàiTrung bình \d\d:\d\d mỗi đề, đề cho 20 phútNhanh nhất \d\d:\d\d, chậm nhất \d\d:\d\d$/);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 320);
+  const [pick, select] = await Promise.all(['.rule-pick', '#rule-pick'].map((s) => page.locator(s).boundingBox()));
+  assert.ok(select.y > pick.y + 10 && Math.abs(select.width - pick.width) < 1, 'on a phone Luyện theo sits above a full-width select');
+  assert.ok(await page.locator('#rule-pick').evaluate((el) => el.scrollWidth <= el.clientWidth), 'the option is not cut');
   await page.selectOption('#rule-pick', { label: 'Luật mới (thi từ 01/03/2027)' });
   await page.waitForFunction(() => /1 lần thi theo luật khác/.test(document.querySelector('.notice')?.textContent));
   assert.match(await page.textContent('.ready-checks'), /Chưa thi đề nào theo luật này/);
@@ -262,6 +279,7 @@ test('on a phone a failed result leads to Ôn lại các câu sai, stacks its bu
   const labels = await card.locator('td[data-label]').evaluateAll((all) => all.map((td) => [getComputedStyle(td, '::before').content, td.getBoundingClientRect().top]));
   assert.deepEqual(labels.map(([content]) => content), ['"Bạn chọn "', '"· Đáp án "']);
   assert.equal(labels[0][1], labels[1][1], 'Bạn chọn and Đáp án share one line under the question');
+  assert.equal(await page.locator('.wrong-link').first().evaluate((a) => getComputedStyle(a).alignItems), 'flex-start', 'the number sits on the first text line');
   assert.match(await card.innerText(), new RegExp(`${exam.ids.indexOf(exam.ids[0]) + 1}`));
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390);
 });
@@ -278,6 +296,21 @@ test('the theory page puts chapter study before the history, and the catalogue k
   await page.waitForSelector('#g-learning');
   assert.deepEqual(await page.locator('[aria-labelledby="g-learning"] .class-card').evaluateAll((all) => all.map((c) => c.dataset.class)), ['b']);
   assert.equal(await page.locator('.class-card[data-class="b"]').count(), 1);
+});
+
+test('at 320px the Luyện theo select shows its whole option text', async () => {
+  const page = await freshPage({ viewport: { width: 320, height: 640 } });
+  await visit(page, '#/m/b/theory', '#rule-pick');
+  const fit = await page.locator('#rule-pick').evaluate((select) => {
+    const probe = Object.assign(document.createElement('span'), { textContent: select.selectedOptions[0].textContent });
+    const style = getComputedStyle(select);
+    Object.assign(probe.style, { font: style.font, position: 'absolute', whiteSpace: 'nowrap' });
+    document.body.append(probe);
+    const text = probe.getBoundingClientRect().width;
+    probe.remove();
+    return [text, select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 16];
+  });
+  assert.ok(fit[0] <= fit[1], `option text ${fit[0]}px in ${fit[1]}px`);
 });
 
 test('at 320px nothing scrolls sideways on the theory, Câu hay sai, Ôn tập and sa hình pages', async () => {
@@ -306,8 +339,11 @@ test('Câu hay sai drills one question at a time and moves on with Câu tiếp t
   await page.waitForSelector('.weak-drill');
   assert.match(await page.textContent('.weak-drill'), /Câu 1\/4/);
   assert.ok(await page.evaluate(() => document.getElementById('h-weaklist').compareDocumentPosition(document.getElementById('h-chap')) & Node.DOCUMENT_POSITION_FOLLOWING));
+  assert.equal(await page.textContent('.weak-drill > .q-num'), 'Câu 1/4');
   await page.click('[data-drill][data-n="1"]');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'weak-next');
+  assert.match(await page.textContent('.weak-drill .reh-verdict'), /^(✓ Đúng|✕ Sai, đáp án đúng là \d)[\s\S]*Câu tiếp theo$/);
+  assert.ok(await page.evaluate(() => document.querySelector('.weak-drill .options').compareDocumentPosition(document.querySelector('.reh-verdict')) & Node.DOCUMENT_POSITION_FOLLOWING), 'the verdict sits under the options');
   await page.click('#weak-next');
   assert.match(await page.textContent('.weak-drill'), /Câu 2\/4/);
   assert.equal(await page.locator('#h-chap ~ .table-wrap th.hide-sm').first().isVisible(), false, 'Làm and Sai hide on a phone');
@@ -325,7 +361,7 @@ test('Ôn tập counts the question at the top while scrolling and picks up ther
   await visit(page, '#/m/b/theory', '#h-study');
   await page.click('#h-study ~ * a[href="#/m/b/study/1"], [aria-labelledby="h-study"] a[href="#/m/b/study/1"]');
   await page.waitForSelector('#study-resume');
-  assert.match(await page.textContent('#study-resume'), new RegExp(`Đang đọc tiếp từ câu ${kept}`));
+  assert.match(await page.textContent('#study-resume'), new RegExp(`^Đang đọc tiếp từ câu ${kept} Về đầu chương$`));
   const note = await page.locator('#study-resume').boundingBox();
   const bar = await page.locator('.study-head').boundingBox();
   assert.ok(note.y >= bar.y + bar.height - 1 && note.y + note.height <= 844, 'the resume note is on screen, under the sticky bar');
@@ -648,6 +684,7 @@ test('the history shows three attempts, then ten more at a time on demand', asyn
   await page.goto(`${URL}#/m/b/theory`);
   await page.waitForSelector('#h-hist');
   assert.equal(await rows.count(), 3);
+  assert.equal(await page.textContent('#live'), '', 'a new page starts with nothing said');
   assert.deepEqual(page.errors, []);
 });
 
@@ -786,7 +823,7 @@ test('the privacy page explains data use and offers the ad settings', async () =
   const page = await adsPage({ viewport: { width: 390, height: 844 } });
   await page.click('.consent-bar a[href="#/privacy"]');
   await page.waitForSelector('.privacy');
-  assert.match(await page.textContent('.privacy'), /chỉ nằm trong trình duyệt[\s\S]*Ảnh kết quả[\s\S]*tự chia sẻ hay tải về[\s\S]*Hỏi Google[\s\S]*gửi cho Google[\s\S]*cookie[\s\S]*Rút lại đồng ý/);
+  assert.match(await page.textContent('.privacy'), /Tiến độ, đáp án, lịch sử thi và điểm sa hình của bạn chỉ nằm trong trình duyệt[\s\S]*Ảnh kết quả[\s\S]*tự chia sẻ hay tải về[\s\S]*Bản sao lưu cũng vậy: tạo và đọc trong trình duyệt, chỉ rời máy khi bạn tự gửi tệp\.[\s\S]*Hỏi Google[\s\S]*gửi cho Google[\s\S]*cookie[\s\S]*Rút lại đồng ý/);
   assert.ok(await page.isVisible('.privacy #ads-settings'));
   assert.equal(await page.locator('#feedback').count(), 0);
   assert.doesNotMatch(await page.textContent('.privacy'), /Báo lỗi câu hỏi/);
@@ -866,6 +903,7 @@ test('the catalog card opens the module page: one next step, the two tracks, the
   assert.equal(await page.getAttribute('.next-step a.btn', 'href'), '#/m/b/learn/1');
   assert.match(await page.textContent('.crumbs'), /Danh mục › Hạng B$/);
   assert.match(await page.textContent('a.path-card[href$="/sim"]'), /Sa hình\s*Beta[\s\S]*Đã học 0\/11 bài/);
+  assert.equal(await page.locator('.hub-stats a[href="#/m/b/stats"]').evaluate((a) => getComputedStyle(a).fontWeight), '600');
   await page.click('.rules-card summary');
   assert.match(await page.textContent('.rules-card'), /Một văn bản quy định cả hai phần thi[\s\S]*Lý thuyết[\s\S]*Sa hình[\s\S]*80\/100/);
   await page.click('.guide-card summary');
@@ -882,6 +920,8 @@ test('Sa hình: the gearbox, two steps, eleven exercises with the map, the exami
   assert.equal(await page.locator('.beta-note').count(), 0);
   assert.ok(await page.isVisible('svg.course[role="img"]'));
   assert.equal(await page.locator('a.ex-pin').count(), 11);
+  const [pin, slope] = await Promise.all([page.locator('a.ex-pin', { hasText: /^3$/ }).boundingBox(), page.locator('svg.course text.c-label', { hasText: 'Dốc' }).boundingBox()]);
+  assert.ok(slope.x >= pin.x + pin.width || slope.y + slope.height <= pin.y, 'number 3 leaves Dốc 10% readable');
   assert.equal(await page.locator('.ex-links > li').count(), 11);
   assert.match(await page.textContent('main'), /Từ 01\/03\/2027 sa hình đổi: thêm 3 lỗi chung, ngã tư dừng cách vạch tới 1000 mm/);
   await page.click('.general summary');
@@ -1147,6 +1187,18 @@ test('the lesson links to the exercises around it, each opening at its top with 
   assert.equal(await page.evaluate(() => scrollY), 0);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'main');
   assert.deepEqual(page.errors, []);
+});
+
+test('a step reached on one exercise does not carry over: Bước sau on the next exercise goes to its step 2', async () => {
+  const page = await freshPage({ viewport: { width: 390, height: 700 } });
+  await visit(page, '#/m/b/sim/3', '#step-fig');
+  await page.click('#step-next');
+  await page.click('#step-next');
+  await page.click('.ex-foot a[href="#/m/b/sim/4"]');
+  await page.waitForFunction(() => /Bài 4/.test(document.querySelector('h1').textContent));
+  assert.match(await page.textContent('.step-now'), /^Bước 1\//);
+  await page.click('#step-next');
+  assert.match(await page.textContent('.step-now'), /^Bước 2\//);
 });
 
 test('with reduced motion the car jumps to the next step; without, it drives there', async () => {
@@ -1561,6 +1613,7 @@ test('the journey explains every exam part, leads to its practice, and follows t
   const road = page.locator('.journey > li').nth(7);
   await road.locator('summary').click();
   assert.match(await road.textContent(), /Thi đường trường[\s\S]*ít nhất 2 km/);
+  assert.ok((await page.locator('#rule-pick').boundingBox()).width < (await page.locator('main').boundingBox()).width / 2, 'on a wide screen the select fits its text');
   await page.selectOption('#rule-pick', { label: 'Luật mới (thi từ 01/03/2027)' });
   assert.match(await road.textContent(), /ít nhất 5 km với 12 bài/);
   assert.ok(await road.locator('dl').isVisible(), 'the open step stays open');
@@ -1644,6 +1697,7 @@ test('the menu leads to Tin tức: today and yesterday, filtered by source, each
   await page.click('.menu a[href="#/news"]');
   await page.waitForSelector('.news-card');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'main', 'focus is kept on the page when the news arrives');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('main')).outlineStyle), 'none', 'without a ring around the whole page');
   assert.deepEqual(await page.$eval('.news-card img', (img) => [img.loading, img.alt, img.referrerPolicy]), ['lazy', '', 'no-referrer']);
   assert.match(await page.textContent('.news-card h3 a'), /\(mở tab mới\)/);
   assert.equal(await page.getAttribute('.menu a.here', 'href'), '#/news');
@@ -1690,6 +1744,7 @@ test('the A1 lesson drives the motorbike to each step, and with reduced motion i
   for (const [reducedMotion, still] of [['reduce', true], ['no-preference', false]]) {
     const page = await freshPage({ reducedMotion });
     await visit(page, '#/m/a1/sim/1', '#step-fig');
+    assert.equal(await page.locator('.facts-row:empty').count(), 0, 'no empty info row');
     const bike = () => page.getAttribute('#step-fig .car', 'transform');
     assert.equal(await page.locator('#step-fig .car').count(), 1, 'the motorbike is on the figure');
     assert.equal(await page.locator('#step-fig .mark-ring').count(), 1);

@@ -132,9 +132,10 @@ export function exerciseView(ctx, m, no) {
   const course = m.course.exercises.find((e) => e.no === no);
   const fig = figure(ctx, m, course.view, { ...step, label: `Bài ${no}, bước ${at + 1}: ${step.text}` });
   const tones = [...new Set(steps.map((s) => s.sound).filter(Boolean))];
+  const facts = `${exercise.limitSeconds ? `<li>${ICON.clock}${limitText(exercise.limitSeconds)}</li>` : ''}${moto ? '' : `<li>${gearbox === 'automatic' ? 'Số tự động' : 'Số sàn'}</li>`}${stops && !skip ? `<li class="bad-t">${stops} lỗi đình chỉ</li>` : ''}${skip ? '<li><span class="tag">Không chấm với xe số tự động</span></li>' : ''}`;
   return `<div class="ex-head"><h1><span class="ex-no big" aria-hidden="true">${no}</span>Bài ${no} · ${esc(exercise.name)}</h1><div class="row">${no > 1 ? `<a class="btn" href="#/m/${m.id}/sim/${no - 1}" aria-label="Bài trước: bài ${no - 1}">${ICON.left}Bài ${no - 1}</a>` : ''}${no < last ? `<a class="btn" href="#/m/${m.id}/sim/${no + 1}" aria-label="Bài sau: bài ${no + 1}">Bài ${no + 1}${ICON.right}</a>` : ''}</div></div>
     <p class="lead">${esc(card.goal)}</p>
-    <ul class="facts-row">${exercise.limitSeconds ? `<li>${ICON.clock}${limitText(exercise.limitSeconds)}</li>` : ''}${moto ? '' : `<li>${gearbox === 'automatic' ? 'Số tự động' : 'Số sàn'}</li>`}${stops && !skip ? `<li class="bad-t">${stops} lỗi đình chỉ</li>` : ''}${skip ? '<li><span class="tag">Không chấm với xe số tự động</span></li>' : ''}</ul>
+    ${facts ? `<ul class="facts-row">${facts}</ul>` : ''}
     <div class="ex-grid">
       <section class="panel" aria-labelledby="h-watch"><h2 id="h-watch">Xem từng bước</h2>
         <div class="step-fig" id="step-fig">${fig}</div>

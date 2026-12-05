@@ -27,7 +27,7 @@ test('the score series keeps up to 20 attempts of the rule set, oldest first', (
   const rows = Array.from({ length: 23 }, (_, i) => entry(100 - i, { passed: i % 2 === 0 }));
   const series = scoreSeries([entry(200, { rule: 'other' }), ...rows], RULE);
   assert.equal(series.length, 20);
-  assert.deepEqual(series.at(-1), { at: rows[0].at, correct: 28, total: 30, passed: true });
+  assert.deepEqual(series.at(-1), { at: rows[0].at, correct: 28, total: 30, passed: true, failReason: null });
   assert.ok(series[0].at < series.at(-1).at);
 });
 

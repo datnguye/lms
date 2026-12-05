@@ -4,7 +4,7 @@ export const CHOICES = ['personalized', 'standard', 'none'];
 const KEY = 'lms:consent';
 /** Only pages whose main content is the site's own text (exam guides, question bank, course, lessons, exam day), by the config slot each uses; AdSense refuses ads on navigation or score screens. */
 const SLOT_OF = { module: 'module', day: 'module', study: 'study', sim: 'sim', lesson: 'sim' };
-const FOCUS_PAGES = ['exam', 'review', 'rehearse'];
+const FOCUS_PAGES = ['exam', 'review', 'rehearse', 'game'];
 
 export function createConsent({ storage, now }) {
   const record = () => {

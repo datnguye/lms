@@ -399,7 +399,7 @@ export function reviewView(ctx, m, key) {
     <div class="exam">
       <section class="panel" aria-labelledby="qt-${row.question.id}">
         <div class="q-body" tabindex="0"><div class="row" style="margin-bottom:6px">${row.right ? '<span class="tag ok">✓ Đúng</span>' : '<span class="tag bad">✕ Sai</span>'}${row.chosen ? '' : '<span class="tag">Bỏ trống</span>'}${row.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="tag">Câu ${row.question.id} trong bộ ${m.questions.length}</span></div>
-        ${questionHtml(ctx, m, row.question, `Câu ${at + 1}/${exam.ids.length}`)}${optionsHtml(row.question, row.chosen, 'review')}${MORE_BELOW}</div>
+        ${questionHtml(ctx, m, row.question, `Câu ${at + 1}/${exam.ids.length}`)}${optionsHtml(row.question, row.chosen, 'review')}${explainHtml(row.question)}${MORE_BELOW}</div>
         <div class="q-actions">
           <button id="rv-prev" ${pos <= 0 ? 'disabled' : ''}>← <span class="lbl">${ui.onlyWrong ? 'Câu sai trước' : 'Câu trước'}</span></button>
           <span class="grow"></span>

@@ -1815,7 +1815,7 @@ function reviewView(m) {
     <div class="exam">
       <section class="panel" aria-labelledby="qt-${x.q.id}">
         <div class="q-body" tabindex="0"><div class="row" style="margin-bottom:6px">${x.chosen ? '' : '<span class="tag">Bỏ trống</span>'}${x.right ? '<span class="tag ok">✓ Đúng</span>' : '<span class="tag bad">✕ Sai</span>'}${e.criticalIds.includes(x.q.id) ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="tag">Câu ${x.q.id} trong bộ ${m.questions.length}</span></div>
-        ${questionHtml(m, x.q, `Câu ${at + 1}/${e.ids.length}`)}${optionsHtml(m, x.q, x.chosen, 'review')}<button class="more-below" id="more-below" hidden></button></div>
+        ${questionHtml(m, x.q, `Câu ${at + 1}/${e.ids.length}`)}${optionsHtml(m, x.q, x.chosen, 'review')}${explainHtml(x.q)}<button class="more-below" id="more-below" hidden></button></div>
         <div class="q-actions"><button id="rv-prev" ${pos <= 0 ? 'disabled' : ''}>← <span class="lbl">${S.study.onlyWrong ? 'Câu sai trước' : 'Câu trước'}</span></button><span class="grow"></span>${x.right ? '' : `<a class="btn" id="ask-google" href="${esc(askGoogleUrl(m, x.q, x.chosen))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai (mở tab mới)">${ICON.spark}Hỏi Google</a><span class="grow"></span>`}<button id="rv-next" class="primary" ${pos >= shown.length - 1 ? 'disabled' : ''}><span class="lbl">${S.study.onlyWrong ? 'Câu sai sau' : 'Câu sau'}</span> →</button></div>
       </section>
       <aside class="panel" aria-labelledby="h-rgrid"><h2 id="h-rgrid" style="font-size:1rem">Đúng sai từng câu</h2>

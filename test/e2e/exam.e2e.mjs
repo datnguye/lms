@@ -175,7 +175,7 @@ test('review shows one question at a time with the right answer, fits the window
   assert.match(await page.textContent('.q-num'), /Câu 5\/30/);
   assert.equal(await page.locator('.review-item, .q-body').count(), 1);
   assert.equal(await page.locator('.option.right').count(), 1);
-  assert.equal(await page.locator('.explain').count(), 0);
+  assert.equal(await page.locator('.explain').count(), QUESTIONS[exam.ids[4] - 1].explain ? 1 : 0, 'the explanation shows when the question has one');
   assert.equal(await page.locator('.nav-grid .right').count() + await page.locator('.nav-grid .wrong').count(), 30);
   await page.click('#only-wrong');
   await page.click('#rv-prev');
@@ -183,6 +183,19 @@ test('review shows one question at a time with the right answer, fits the window
   assert.ok(await page.isDisabled('#rv-prev'));
   const size = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
   assert.ok(size[0] <= size[1] + 1, `review page is ${size[0]} tall in ${size[1]}`);
+});
+
+test('review shows the explanation of a missed question next to Hỏi Google', async () => {
+  const page = await freshPage();
+  const exam = await startExam(page);
+  const missed = exam.ids.find((id) => QUESTIONS[id - 1].explain);
+  await setExam(page, { answers: { ...rightAnswers(exam, [missed]), [missed]: wrongAnswer(missed) } });
+  await submit(page);
+  await page.click('a.btn[href$="/review"]');
+  await page.click(`[data-goto="${exam.ids.indexOf(missed)}"]`);
+  assert.match(await page.textContent('.q-body .explain'), new RegExp(`Vì sao: ${QUESTIONS[missed - 1].explain.why.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  assert.ok(await page.isVisible('#ask-google'));
+  assert.deepEqual(page.errors, []);
 });
 
 test('a missed question asks Google in a new tab with its picture and words; a right one does not', async () => {

@@ -222,7 +222,7 @@ Cho người chưa biết gì: đi hết bộ câu theo **chặng**, không tín
 - **Câu điểm liệt** được nói rõ ở danh sách và trong các chặng đó, theo bộ luật đang chọn: *Câu điểm liệt: sai một câu là trượt cả bài thi, dù đủ điểm.* hoặc *Luật mới bỏ câu điểm liệt, nhưng các câu này vẫn có thể có trong đề.* (khi đó không có nhãn *⚠ Điểm liệt*).
 - **Danh sách chặng**: *Đã học {n}/{tổng} câu*, **Học chặng {n}** (hết câu thì **Vào thi thử**), rồi mỗi chặng một link: số, tên (*Câu điểm liệt (2/3)*, *Biển báo: Cấm (1/3)*), *7/20 câu* hoặc *✓ Xong*.
 - **Trong chặng**, mỗi lần một câu chưa học: câu chưa trả lời lần nào trước, theo `id`, rồi câu trả lời lâu nhất (bằng nhau thì theo `id`; bỏ trống trong bài thi cũng là một lần trả lời); không có nút bỏ qua, rời chặng thì lần sau học tiếp; nên câu sai quay lại ở cuối chặng. Đáp án là nút bấm; bấm là lưu vào `lms:<id>:drill`, khóa lại, hiện *✓ Đúng* hoặc *✕ Sai, đáp án đúng là {n} · câu này quay lại ở cuối chặng* (đọc lên), **giải thích** nếu có (câu sai chưa có giải thích thì có link **Hỏi Google** như ở **Xem lại bài**), và **Câu tiếp theo** (câu cuối: **Xong chặng**; nhận focus). Học hết câu: *✓ Xong chặng {n}* với **Học chặng {n}** (chặng chưa xong kế tiếp, hết thì chặng chưa xong đầu tiên) và **Xem các chặng**. Phím `1`–`4` chọn đáp án như lúc thi. Số chặng không có: một dòng kèm link về danh sách.
-- **Giải thích** (*Vì sao*, *Mẹo nhớ*, *Căn cứ*) hiện sau khi trả lời ở chặng và ở **Câu hay sai**, và khi hiện đáp án ở **Ôn tập**. Không hiện trong lúc thi và ở **Xem lại bài** (đã có **Hỏi Google**).
+- **Giải thích** (*Vì sao*, *Mẹo nhớ*, *Căn cứ*) hiện sau khi trả lời ở chặng và ở **Câu hay sai**, và khi hiện đáp án ở **Ôn tập**. Ở **Xem lại bài** hiện dưới các đáp án của mọi câu có giải thích, đúng hay sai; câu sai vẫn có **Hỏi Google**. Không hiện trong lúc thi.
 - Không có ô quảng cáo.
 
 ### Thi `#/m/<id>/exam`
@@ -253,7 +253,7 @@ Mỗi bài nộp là một **lần thi** lưu trong lịch sử (bộ luật, c�
 
 ### Xem lại bài `#/m/<id>/h/<lần thi>/review`
 
-Cùng bố cục vừa khít như trang thi, mỗi lần một câu: *✓ Đúng* / *✕ Sai*, *⚠ Điểm liệt* nếu có, số câu trong bộ, nội dung, hình, đáp án với *✓ Đáp án đúng* và *✕ Bạn chọn*. **← Câu trước** / **Câu sau →** (và `←` `→`), lưới **Đúng sai từng câu** (✓ ✕ kèm chữ), điểm `28/30 đúng`, **Chỉ câu sai (n)** (tắt khi không sai câu nào; bật thì chỉ đi qua câu sai), **Về kết quả**.
+Cùng bố cục vừa khít như trang thi, mỗi lần một câu: *✓ Đúng* / *✕ Sai*, *⚠ Điểm liệt* nếu có, số câu trong bộ, nội dung, hình, đáp án với *✓ Đáp án đúng* và *✕ Bạn chọn*, rồi **giải thích** khi câu có (*Vì sao*, *Mẹo nhớ*, *Căn cứ*). **← Câu trước** / **Câu sau →** (và `←` `→`), lưới **Đúng sai từng câu** (✓ ✕ kèm chữ), điểm `28/30 đúng`, **Chỉ câu sai (n)** (tắt khi không sai câu nào; bật thì chỉ đi qua câu sai), **Về kết quả**.
 
 **Hỏi Google** (chỉ ở câu sai, kể cả bỏ trống; giữa hai nút chuyển câu; trên điện thoại hai nút đó chỉ hiện **←** / **→** như trang thi, tên đầy đủ vẫn đọc được bằng trình đọc màn hình): link mở Google ở tab mới (`rel="noopener noreferrer"`) với lời nhắc đã điền sẵn ([0013](decisions/0013-hoi-google-bang-link.md)). Câu có hình: `https://lens.google.com/uploadbyurl?url={hình}&q={lời nhắc}`; không hình: `https://www.google.com/search?q={lời nhắc}`. `{hình}` là URL tuyệt đối của hình, từ URL dữ liệu trong `config.json`; cả hai tham số được mã hóa URL. Lời nhắc, theo thứ tự:
 

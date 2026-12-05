@@ -1,5 +1,5 @@
 import { askGoogleUrl } from '../business/ask.js';
-import { currentRuleSet, failReason, resultReason, score, timeTaken, upcomingRuleSets } from '../business/exam.js';
+import { currentRuleSet, examsToCover, failReason, resultReason, score, timeTaken, upcomingRuleSets } from '../business/exam.js';
 import { isValidAttempt, ruleById } from '../business/progress.js';
 import { MASTERY_STREAK, coverage } from '../business/weak.js';
 import { ICON, esc, fmtDate, fmtDateTime, mmss } from './format.js';
@@ -47,7 +47,7 @@ const PAGE_NAMES = { exam: 'Thi thử', h: 'Kết quả', study: 'Ôn tập', we
 function crumbs(m, [top0, , page, arg, sub]) {
   const here = (text) => `<span aria-current="page">${text}</span>`;
   const top = '<a href="#/">Danh mục</a> › ';
-  if (!m) return top0 === 'privacy' ? `${top}${here('Quyền riêng tư')}` : here('Danh mục');
+  if (!m) return { privacy: `${top}${here('Quyền riêng tư')}`, news: here('Tin tức') }[top0] ?? here('Danh mục');
   if (!page) return `${top}${here(esc(m.short))}`;
   const hub = `${top}<a href="#/m/${m.id}">${esc(m.short)}</a> › `;
   if (page === 'day') return `${hub}${here('Ngày thi')}`;
@@ -59,9 +59,17 @@ function crumbs(m, [top0, , page, arg, sub]) {
   return `${hub}${leaf ? `<a href="#/m/${m.id}/${sim ? 'sim' : 'theory'}">${name}</a> › ${here(leaf)}` : here(name)}`;
 }
 
+/** Menu: Danh mục (the catalogue and every module) and Tin tức; none when the site has no news server. */
+function menu(ctx, top) {
+  if (!ctx.catalog.news) return '';
+  const item = (href, icon, label, here, page) => `<a href="${href}" class="${here ? 'here' : ''}" ${here ? `aria-current="${page ? 'page' : 'true'}"` : ''}>${icon}${label}</a>`;
+  return `<nav class="menu" aria-label="Menu">${item('#/', ICON.grid, 'Danh mục', ['', 'm'].includes(top), top === '')}${item('#/news', ICON.news, 'Tin tức', top === 'news', true)}</nav>`;
+}
+
 export function header(ctx, m, parts) {
   return `<header class="top">
     <a class="brand" href="#/">${ctx.template('logo')}Ôn thi bằng lái</a>
+    ${menu(ctx, parts[0])}
     <nav class="crumbs" aria-label="Vị trí">${crumbs(m, parts)}</nav>
     <div class="top-tools"><button id="theme" class="icon-btn" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối">${ctx.ui.theme === 'dark' ? ICON.sun : ICON.moon}</button></div>
   </header>`;
@@ -235,7 +243,7 @@ export function theoryView(ctx, m) {
       <section class="panel weak-card" aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>${weakCard(m, report)}</section></div>
       <section class="panel" aria-labelledby="h-hist"><h2 id="h-hist" tabindex="-1">Lịch sử thi${progress.history(m).length ? ` (${progress.history(m).length} lần)` : ''}</h2>${historyHtml(ctx, m, report)}</section>
     </div>
-    <section class="panel" style="margin-top:16px" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>${coverSummary(m, report)}
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>${coverSummary(m, report, rule)}
       <div class="table-wrap"><table class="cover-table"><thead><tr><th>Chương</th><th class="num hide-sm">Số câu</th><th class="num hide-sm">Trong đề${rule.provisional ? ' (tạm tính)' : ''}</th><th class="cover-col">Đã làm</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${m.chapters.map((c) => chapterCoverRow(report, `<td>${esc(c.short)}</td>`, m.questions.filter((q) => q.chapter === c.id), rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—', c.short, `#/m/${m.id}/study/${c.id}`, `Ôn ${esc(c.name)}`)).join('')}
       ${chapterCoverRow(report, '<td><span class="tag crit">⚠ Câu điểm liệt</span></td>', m.questions.filter((q) => q.critical), critCount(rule) || '—', 'câu điểm liệt', `#/m/${m.id}/study/critical`, 'Ôn câu điểm liệt')}
@@ -253,9 +261,12 @@ function chapterCoverRow(report, head, questions, inExam, name, href, label) {
   return `<tr>${head}<td class="num hide-sm">${questions.length}</td><td class="num hide-sm">${inExam}</td><td class="cover-col">${coverCell(questions, report, name)}</td><td><a href="${href}" aria-label="${label}">Ôn tập</a></td></tr>`;
 }
 
-function coverSummary(m, report) {
+/** The coverage line, with about how many more exams under the rule set being practised until every question has come up. */
+function coverSummary(m, report, rule) {
   const { total, seen, right } = coverage(m.questions, report);
-  return seen ? `<p>${seen < total ? `Bạn đã làm qua <b>${seen}/${total}</b> câu, đã học ${right}; còn <b>${total - seen} câu</b> chưa gặp lần nào.` : `✓ Bạn đã làm qua mọi ${total} câu, đã học ${right}.`} Tính từ đề thi thử, các chặng đã học và các lần luyện.</p>` : '<p class="muted">Chưa làm câu nào. Học từ đầu hoặc thi thử để thấy mỗi chương đã làm được bao nhiêu.</p>';
+  const exams = examsToCover(rule, m.questions, report.seen);
+  const toGo = exams ? ` Còn khoảng <b>${exams} đề</b> nữa (ước tính) thì gặp đủ mọi câu.` : '';
+  return seen ? `<p>${seen < total ? `Bạn đã làm qua <b>${seen}/${total}</b> câu, đã học ${right}; còn <b>${total - seen} câu</b> chưa gặp lần nào.${toGo}` : `✓ Bạn đã làm qua mọi ${total} câu, đã học ${right}.`} Tính từ đề thi thử, các chặng đã học và các lần luyện.</p>` : `<p class="muted">Chưa làm câu nào.${toGo} Học từ đầu hoặc thi thử để thấy mỗi chương đã làm được bao nhiêu.</p>`;
 }
 
 function weakCard(m, report) {
@@ -480,7 +491,7 @@ export function privacyView(ctx) {
   return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
     <p><b>Tiến độ và đáp án</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Code của trang không gửi chúng đi đâu, trừ câu bạn bấm <b>Hỏi Google</b>.</p>
     <p><b>Ảnh kết quả</b> để chia sẻ được vẽ ngay trong trình duyệt; ảnh chỉ rời máy khi bạn tự chia sẻ hay tải về.</p>
-    <p><b>Hỏi Google</b>: khi bạn bấm nút này ở một câu sai, câu đó và đáp án bạn chọn được gửi cho Google.</p>
+    ${ctx.catalog.news ? '<p><b>Tin tức</b>: trang lấy tin qua máy chủ tin của trang; ảnh nhỏ tải thẳng từ báo gốc nên báo thấy địa chỉ IP của bạn, như khi bạn mở báo.</p>\n    ' : ''}<p><b>Hỏi Google</b>: khi bạn bấm nút này ở một câu sai, câu đó và đáp án bạn chọn được gửi cho Google.</p>
     <p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://adssettings.google.com">Cài đặt quảng cáo của Google</a>.</p>
     <p><b>Rút lại đồng ý</b> bất cứ lúc nào${ctx.catalog.ads ? ': <button id="ads-settings">Cài đặt quảng cáo</button>' : '.'}</p>
     <p><b>Dữ liệu câu hỏi và hình</b> lấy từ <a href="https://github.com/datnguye/lms-data">lms-data</a>. Liên hệ chủ trang qua <a href="https://github.com/datnguye">GitHub</a>.</p></div>`;

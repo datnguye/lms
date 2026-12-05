@@ -51,6 +51,11 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Hạng bằng | `LicenceClass` (`id`, `name`, `group`, `covers`, `age`, `old`, `keywords`), `classes.json` | Một trong 15 hạng giấy phép lái xe; có module cùng `id` thì học được. |
 | Sắp có | hạng không có module | Hạng bằng hiện ở danh mục nhưng chưa có dữ liệu để học. |
 | Ghim | `lms:pins` | Đưa một hạng lên đầu danh mục. |
+| Menu | `menu()`, `nav.menu` | Hai mục ở đầu mọi trang: **Danh mục** và **Tin tức**. |
+| Tin tức | `newsPage()`, `#/news` | Tin về học và thi bằng lái hôm nay và hôm qua (không có thì 3 tin mới nhất): tiêu đề, ảnh nhỏ, đoạn mô tả, link về trang gốc. |
+| Từ khóa | `keywords` (`worker/sources.js`) | Chữ một tin RSS phải có, ở tiêu đề hay mô tả, để vào **Tin tức**; phân biệt dấu. |
+| Nguồn tin | `worker/sources.js` | Một trang hay feed (Cục CSGT, báo) mà máy chủ tin được phép đọc, có lọc từ khóa hay không. |
+| Máy chủ tin | `worker/`, `config.json` › `news` | Cloudflare Worker đọc RSS hộ trang, vì báo không cho trình duyệt đọc thẳng. |
 | Học từ đầu | `learnView()`, `#/m/<id>/learn` | Đi hết bộ câu theo từng chặng, biết đúng sai ngay, không tính giờ. |
 | Chặng | `Stage` (`no`, `name`, `part`, `parts`, `opening`, `ids`), `stagesOf()` | Khoảng 20 câu học liền nhau trong **Học từ đầu**. |
 | Phần mở đầu | `Stage.opening` | Các chặng câu điểm liệt và chương đầu tiên, học xong thì nên thi thử đề đầu tiên. |

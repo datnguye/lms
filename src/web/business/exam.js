@@ -43,6 +43,15 @@ export function drawExam(rule, questions, report, random) {
   return { ids: shuffled(ids, random), criticalIds };
 }
 
+/** About how many more exams of `rule` until every question has come up, if each exam draws the least answered first; null without a draw. */
+export function examsToCover(rule, questions, seen) {
+  if (!rule.draw) return null;
+  return Math.max(...rule.draw.map((step) => {
+    const pool = questions.filter((q) => (step.from === 'critical' ? q.critical : q.chapter === step.chapter && !(rule.criticalFails && q.critical)));
+    return Math.ceil(pool.filter((q) => !seen.has(q.id)).length / step.count);
+  }));
+}
+
 /** Score a submitted exam against its own rule set; a blank answer is wrong. */
 export function score(rule, questions, exam) {
   const byId = new Map(questions.map((q) => [q.id, q]));

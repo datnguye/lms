@@ -1,5 +1,6 @@
 {
   "data": "https://raw.githubusercontent.com/datnguye/lms-data/main/",
   "site": "thibanglai.datnguye.me",
-  "ads": null
+  "ads": null,
+  "news": "https://thibanglai-news.datnguyen-it09.workers.dev/"
 }

@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node docs/mockup/tools/serve.mjs --data ../lms-data",
     "check": "node .claude/hooks/check.mjs",
-    "test": "node --test --experimental-test-coverage --test-coverage-include='.claude/hooks/**' --test-coverage-include='src/web/business/**' --test-coverage-include='src/web/data/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 'test/**/*.test.mjs'",
+    "test": "node --test --experimental-test-coverage --test-coverage-include='.claude/hooks/**' --test-coverage-include='src/web/business/**' --test-coverage-include='src/web/data/**' --test-coverage-include='worker/**' --test-coverage-include='tools/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 'test/**/*.test.mjs'",
     "spec-guard": "node .claude/hooks/spec-guard.mjs",
     "shots": "node docs/mockup/tools/mockup-shots.mjs",
     "verify": "npm run check && npm test && npm run spec-guard",

@@ -22,12 +22,20 @@ test('loadCatalog returns usable modules and refused ones', async () => {
 
 test('loadCatalog turns an unreadable index into one refused entry', async () => {
   const catalog = await services({ 'config.json': { data: 'd' } }).loadCatalog();
-  assert.deepEqual(catalog, { base: '', site: null, ads: null, modules: [], classes: NO_CLASSES, refused: [{ id: 'index.json', problems: ['d/index.json: HTTP 404'] }] });
+  assert.deepEqual(catalog, { base: '', site: null, ads: null, news: null, modules: [], classes: NO_CLASSES, refused: [{ id: 'index.json', problems: ['d/index.json: HTTP 404'] }] });
 });
 
 test('loadCatalog rethrows what is not a read error', async () => {
   const s = createServices({ fetch: async () => { throw new RangeError('boom'); }, storage: memoryStorage(), now: () => 0, random: () => 0 });
   await assert.rejects(s.loadCatalog(), RangeError);
+});
+
+test('loadNews groups what the news server sends, null when it cannot be read, and rethrows the rest', async () => {
+  const s = createServices({ fetch: fakeFetch({ 'n/ok': { sources: [{ id: 'a', name: 'A', ok: true }], latest: false, items: [{ source: 'a', title: 'Tin', link: 'https://x.example/', image: null, summary: '', published: 0 }] } }), storage: memoryStorage(), now: () => 0, random: () => 0 });
+  assert.deepEqual((await s.loadNews('n/ok')).names, ['A']);
+  assert.equal(await s.loadNews('n/missing'), null);
+  const broken = createServices({ fetch: async () => { throw new RangeError('boom'); }, storage: memoryStorage(), now: () => 0, random: () => 0 });
+  await assert.rejects(broken.loadNews('n/ok'), RangeError);
 });
 
 test('services expose progress and image URLs', () => {

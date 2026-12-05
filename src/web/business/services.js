@@ -5,6 +5,7 @@ import { NO_CLASSES } from './classes.js';
 import { createConsent } from './consent.js';
 import { roadOutline } from './course.js';
 import { currentRuleSet } from './exam.js';
+import { newsGroups } from './news.js';
 import { buildPath, pathIndex, poseAt } from './path.js';
 import { createProgress } from './progress.js';
 import { lesson, rehearsalQuestions, startRehearsal } from './rehearsal.js';
@@ -47,13 +48,22 @@ export function createServices({ fetch, storage, now, random }) {
     consent: createConsent({ storage: store, now }),
     sim: createSim({ repository, progress, random }),
     imageUrl: repository.imageUrl,
+    /** Tin tức from the news server at `url`, grouped for the page; `null` when it cannot be read. */
+    async loadNews(url) {
+      try {
+        return newsGroups(await repository.news(url), now());
+      } catch (error) {
+        if (!repository.isReadError(error)) throw error;
+        return null;
+      }
+    },
     async loadCatalog() {
       try {
         const dataset = await repository.load();
-        return { base: dataset.base, site: dataset.site, ads: dataset.ads, ...buildCatalog(dataset) };
+        return { base: dataset.base, site: dataset.site, ads: dataset.ads, news: dataset.news, ...buildCatalog(dataset) };
       } catch (error) {
         if (!repository.isReadError(error)) throw error;
-        return { base: '', site: null, ads: null, modules: [], classes: NO_CLASSES, refused: [{ id: 'index.json', problems: [error.message] }] };
+        return { base: '', site: null, ads: null, news: null, modules: [], classes: NO_CLASSES, refused: [{ id: 'index.json', problems: [error.message] }] };
       }
     },
   };

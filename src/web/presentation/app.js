@@ -6,6 +6,7 @@ import { NO_CLASSES, findClasses } from '../business/classes.js';
 import { catalogGroups, catalogView } from './catalog-page.js';
 import { ICON, esc, mmss } from './format.js';
 import { journeyView, learnView, stageView } from './learn-page.js';
+import { newsPage } from './news-page.js';
 import { sharePicture, shareSummary } from './share.js';
 import { answerRehearsal, nextQuestion, rehearsalPassed } from '../business/rehearsal.js';
 import { poseTransform } from './course-map.js';
@@ -16,7 +17,7 @@ import { HISTORY_PAGE, clearDialog, consentBar, examView, flagLabel, header, hub
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent, sim } = services;
 const sound = createSound();
-const ui = { card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {}, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '' };
+const ui = { card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {}, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '' };
 const ctx = { ui, progress, sim, imageUrl: services.imageUrl, catalog: { base: '', modules: [], classes: NO_CLASSES, refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
 const $ = (id) => document.getElementById(id);
@@ -37,6 +38,7 @@ let carFrame = 0;
 function pageOf() {
   const [top, , page, arg, sub] = route();
   if (top === 'privacy') return 'privacy';
+  if (top === 'news') return 'news';
   if (top !== 'm') return 'catalog';
   if (page === 'sim') return arg === 'rehearse' ? 'rehearse' : arg ? 'lesson' : 'sim';
   if (page === 'h') return sub === 'review' ? 'review' : 'result';
@@ -136,6 +138,7 @@ function render() {
   const m = top === 'm' ? mod(id) : null;
   let body;
   if (top === 'privacy') body = privacyView(ctx);
+  else if (top === 'news') { if (ui.news === undefined && ctx.catalog.news) loadNews(); body = newsPage(ctx); }
   else if (top !== 'm') body = catalogView(ctx);
   else if (!m) body = '<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>';
   else if (page === 'exam') body = examView(ctx, m);
@@ -201,7 +204,7 @@ function stopPlay() {
 function leavePage() {
   sound.stop();
   stopPlay();
-  Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, drill: {}, card: null, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '' });
+  Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, drill: {}, card: null, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '' });
 }
 
 /** Drive the car along the sample path from one step's position to another's, forwards or backwards as the path goes; jump when motion is reduced. */
@@ -397,6 +400,19 @@ function drill(m, id, choice) {
   announce(outcome.right ? `Đúng${mastered ? ', đã thuộc' : ''}` : `Sai, đáp án đúng là ${m.questions[id - 1].answer}`);
 }
 
+/** Fetch Tin tức once per visit; a late answer after the learner left is dropped. */
+function loadNews() {
+  ui.news = 'loading';
+  services.loadNews(ctx.catalog.news).then((news) => {
+    if (route()[0] !== 'news' || ui.news !== 'loading') return;
+    ui.news = news;
+    const focused = document.activeElement?.id;
+    render();
+    ($(focused) ?? $('main')).focus({ preventScroll: true });
+    announce(news ? 'Đã tải tin' : 'Chưa tải được tin');
+  });
+}
+
 /** Answer a Học từ đầu question: it locks, says whether it was right, and the way on gets the focus. */
 function learn(m, id, choice) {
   const outcome = progress.practise(m, id, choice);
@@ -508,6 +524,8 @@ function onClick(event) {
   if (t.id === 'ads-settings') { ui.adSettings = true; render(); document.querySelector('[data-consent]')?.focus(); return; }
   if (t.dataset.play) { playClip(m, t.dataset.play); return; }
   if (t.dataset.pin) { togglePin(t.dataset.pin); return; }
+  if (t.dataset.source !== undefined) { ui.newsSource = t.dataset.source; render(); document.querySelector(`[data-source="${CSS.escape(ui.newsSource)}"]`).focus(); return; }
+  if (t.id === 'news-retry') { loadNews(); render(); $('main').focus({ preventScroll: true }); return; }
   if (t.id === 'class-clear') { clearSearch(); return; }
   if (t.dataset.pick) { pickOption(m, Number(t.dataset.pick)); return; }
   if (t.id === 'reh-next') { nextRehearsal(m); return; }

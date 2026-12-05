@@ -23,6 +23,13 @@ test('load reads the licence classes, or why they cannot be read', async () => {
   assert.deepEqual((await createRepository(fakeFetch(table())).load()).classes, { error: `${DATA}/classes.json: HTTP 404` });
 });
 
+test('the news server comes from config.json, null when absent, and is read as JSON', async () => {
+  assert.equal((await createRepository(fakeFetch(table())).load()).news, null);
+  const repository = createRepository(fakeFetch(table({ 'config.json': { data: DATA, news: 'https://news.example/' }, 'https://news.example/': { items: [] } })));
+  assert.equal((await repository.load()).news, 'https://news.example/');
+  assert.deepEqual(await repository.news('https://news.example/'), { items: [] });
+});
+
 test('the site address comes from config.json, null when absent', async () => {
   assert.equal((await createRepository(fakeFetch(table({ 'config.json': { data: DATA, site: 'example.org' } }))).load()).site, 'example.org');
   assert.equal((await createRepository(fakeFetch(table())).load()).site, null);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { currentRuleSet, drawExam, failReason, resultReason, score, secondsLeft, selectableRuleSets, timeTaken, upcomingRuleSets } from '../../../src/web/business/exam.js';
+import { currentRuleSet, drawExam, examsToCover, failReason, resultReason, score, secondsLeft, selectableRuleSets, timeTaken, upcomingRuleSets } from '../../../src/web/business/exam.js';
 import { seeded } from '../../helpers.mjs';
 
 const OLD = { id: 'old', effective: '2025-06-01', questions: 4, minutes: 20, passMark: 3, criticalFails: true, draw: [{ from: 'critical', count: 1 }, { chapter: 1, count: 2 }, { chapter: 2, count: 1 }] };
@@ -74,6 +74,13 @@ test('drawExam picks at random among equally needed questions', () => {
   const rule = { ...OLD, draw: [{ chapter: 1, count: 1 }] };
   const drawn = new Set(Array.from({ length: 50 }, (_, seed) => drawExam(rule, QUESTIONS, NO_HISTORY, seeded(seed)).ids[0]));
   assert.deepEqual([...drawn].sort(), [2, 3, 4]);
+});
+
+test('examsToCover is the slowest draw step: unseen questions over the questions it draws per exam', () => {
+  assert.equal(examsToCover(OLD, QUESTIONS, new Set()), 2, 'chapter 1 has three unseen questions and two places');
+  assert.equal(examsToCover(OLD, QUESTIONS, new Set([1, 2, 3, 4, 5, 6])), 0);
+  assert.equal(examsToCover(NEXT, QUESTIONS, new Set([2, 3])), 2, 'without critical fails, chapter 1 draws its critical question too; chapter 2 is the slowest');
+  assert.equal(examsToCover(BLANK, QUESTIONS, new Set()), null);
 });
 
 test('drawExam refuses a rule set with no published draw', () => {

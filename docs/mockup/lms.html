@@ -440,6 +440,18 @@ a.path-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 2p
 .class-card .pin { position: relative; z-index: 1; min-width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; background: none; }
 .class-card .pin[aria-pressed="true"] { background: var(--accent-fill); color: #fff; }
 .class-card .pin[aria-pressed="true"] .icon { fill: currentColor; }
+.menu { display: flex; gap: 4px; }
+.menu a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 10px; border-radius: 8px; color: var(--text); text-decoration: none; font-weight: 600; font-size: .92rem; border-bottom: 3px solid transparent; }
+.menu a:hover { background: var(--panel-2); }
+.menu a.here { color: var(--accent); border-bottom-color: var(--accent); border-radius: 8px 8px 0 0; }
+@media (max-width: 520px) { .menu { order: 2; flex-basis: 100%; } .menu a { flex: 1; justify-content: center; } }
+.news-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.news-card { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; padding: 12px; align-items: start; }
+.news-card h3 { margin: 0 0 4px; font-size: 1.02rem; } .news-card h3 a { color: inherit; } .news-card p { margin: 0; }
+.news-thumb { display: grid; place-items: center; width: 120px; aspect-ratio: 3 / 2; border-radius: 8px; background: var(--panel-2); color: var(--muted); object-fit: cover; }
+.news-note { margin-top: 20px; }
+.news-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px !important; }
+@media (max-width: 520px) { .news-card { grid-template-columns: 88px minmax(0, 1fr); gap: 10px; } .news-thumb { width: 88px; } }
 .journey { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 10px; }
 .journey .guide-card > summary > .stage-no { font-size: 1.3rem; min-width: 1.4em; text-align: center; }
 .journey dl, .journey .step-foot { margin: 0; padding: 0 16px 12px; }
@@ -1218,6 +1230,11 @@ const SCENARIOS = [
   ['ads-module', 'Quảng cáo: trang module'],
   ['ads-study', 'Quảng cáo: ôn tập'],
   ['privacy', 'Quyền riêng tư'],
+  ['news', 'Tin tức'],
+  ['news-latest', 'Tin tức: hai ngày không có tin, 3 tin mới nhất'],
+  ['news-loading', 'Tin tức: đang tải'],
+  ['news-error', 'Tin tức: lỗi'],
+  ['news-empty', 'Tin tức: không có tin'],
   ['hub', 'Hạng B: chọn lý thuyết hay sa hình'],
   ['hub-new', 'Hạng B: người mới, chưa học gì'],
   ['module', 'Lý thuyết, có lịch sử'],
@@ -1296,6 +1313,8 @@ const ICON = {
   truck: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17H2V6h12v11H9M14 10h4l4 4v3h-2M16 17h-2"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg>',
   bus: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 17H3V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v11h-2.5M9.5 17h5M3 11.5h18M9 5v6.5M15 5v6.5"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/></svg>',
   trailer: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 8h7v6.5H1zM8 13h3M11 14.5V7h6.5l5 4.5v3zM16.5 7v4.5h6"/><circle cx="4.5" cy="17" r="1.9"/><circle cx="13.8" cy="17" r="1.9"/><circle cx="19.8" cy="17" r="1.9"/></svg>',
+  grid: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>',
+  news: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4"/></svg>',
   pin: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1 7 3 3v2H6v-2l3-3zM12 15v6"/></svg>',
   search: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>',
   share: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9 15.8 7.1M8.2 13.1l7.6 3.8"/></svg>',
@@ -1388,7 +1407,7 @@ function scenario(name) {
     catalog: '#/', 'catalog-pins': '#/', 'catalog-search': '#/', 'catalog-none': '#/', hub: `#/m/${m.id}`, 'hub-new': `#/m/${m.id}`, module: `#/m/${m.id}/theory`, 'module-empty': `#/m/${m.id}/theory`, 'module-after-change': `#/m/${m.id}/theory`,
     exam: `#/m/${m.id}/exam`, 'exam-image': `#/m/${m.id}/exam`, 'exam-time-low': `#/m/${m.id}/exam`, 'exam-confirm': `#/m/${m.id}/exam`,
     'result-pass': `#/m/${m.id}/result`, 'result-fail-score': `#/m/${m.id}/result`, 'result-fail-critical': `#/m/${m.id}/result`,
-    'ads-consent': '#/', 'ads-module': `#/m/${m.id}`, 'ads-study': `#/m/${m.id}/study/${m.chapters[0].id}`, privacy: '#/privacy',
+    'ads-consent': '#/', 'ads-module': `#/m/${m.id}`, 'ads-study': `#/m/${m.id}/study/${m.chapters[0].id}`, privacy: '#/privacy', news: '#/news', 'news-latest': '#/news', 'news-loading': '#/news', 'news-error': '#/news', 'news-empty': '#/news',
     weak: `#/m/${m.id}/weak`, 'weak-drilled': `#/m/${m.id}/weak`, 'weak-empty': `#/m/${m.id}/weak`,
     review: `#/m/${m.id}/review`, 'review-image': `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
   };
@@ -1401,6 +1420,7 @@ function scenario(name) {
   S.pins = new Set(name === 'catalog-pins' ? ['b', 'c1'] : []); S.query = { 'catalog-search': 'xe tải', 'catalog-none': 'máy bay' }[name] ?? '';
   S.seenIds = new Set(S.history.length ? m.questions.filter((q) => q.critical || (q.id * 7) % 10 < [9, 6, 8, 10, 4, 5][q.chapter - 1]).map((q) => q.id) : []);
   learnScenario(m, name);
+  S.news = { news: 'ok', 'news-latest': 'latest', 'news-loading': 'loading', 'news-error': 'error', 'news-empty': 'empty' }[name] ?? 'ok'; S.newsSource = '';
   if (name.endsWith('-new-rule')) MODULES.forEach((x) => { S.pick[x.id] = x.rules.at(-1).id; });
   S.drill = {};
   if (name === 'weak-drilled') { const [a, b] = S.weak.rows; S.drill[a.q.id] = { chosen: a.q.answer, streak: 2 }; S.drill[b.q.id] = { chosen: (b.q.answer % b.q.options.length) + 1, streak: 0 }; }
@@ -1439,6 +1459,7 @@ function simScenario(name) {
 }
 
 function crumbs(parts, m) {
+  if (!m && parts[1] === 'news') return '<span aria-current="page">Tin tức</span>';
   if (!m) return parts[1] === 'privacy' ? '<a href="#/">Danh mục</a> › <span aria-current="page">Quyền riêng tư</span>' : '<span aria-current="page">Danh mục</span>';
   const hub = `<a href="#/">Danh mục</a> › `;
   if (!parts[3]) return `${hub}<span aria-current="page">${esc(m.short)}</span>`;
@@ -1451,11 +1472,18 @@ function crumbs(parts, m) {
   if (parts[3] === 'learn' && parts[4]) return `${top}<a href="#/m/${m.id}/learn">Học từ đầu</a> › <span aria-current="page">${sub}</span>`;
   return top + (sub ? `<a href="#/m/${m.id}/${sim ? 'sim' : 'theory'}">${name}</a> › <span aria-current="page">${sub}</span>` : `<span aria-current="page">${name}</span>`);
 }
+/** Menu: the two sections of the site; the one being read is marked. */
+function menu() {
+  const news = S.route.startsWith('#/news');
+  const item = (href, icon, label, here) => `<a href="${href}" class="${here ? 'here' : ''}" ${here && (S.route === href || (href === '#/' && S.route === '#/')) ? 'aria-current="page"' : ''}>${icon}${label}</a>`;
+  return `<nav class="menu" aria-label="Menu">${item('#/', ICON.grid, 'Danh mục', !news && S.route !== '#/privacy')}${item('#/news', ICON.news, 'Tin tức', news)}</nav>`;
+}
 function header() {
   const parts = S.route.split('/');
   const m = parts[1] === 'm' ? mod(parts[2]) : null;
   return `<header class="top">
     <a class="brand" href="#/" ><svg viewBox="0 0 32 32" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 12.5 1.8M19.5 5.5 21.5 1.8M11.2 9.2 7.6 10.4M22.8 9.2 26.4 10.4"/><circle cx="17" cy="10" r="5.8" fill="var(--logo-bg, #fff)"/><circle cx="14.9" cy="10.2" r=".95" fill="currentColor" stroke="none"/><circle cx="19.1" cy="10.2" r=".95" fill="currentColor" stroke="none"/><rect x="5" y="15.5" width="24" height="14.5" rx="2.6" fill="var(--logo-bg, #fff)"/><rect x="8.2" y="19" width="5.6" height="7.4" rx="1.1"/><path d="M17 21H26M17 24.5H23.5"/><circle cx="5.4" cy="20.5" r="1.9" fill="currentColor" stroke="none"/><circle cx="28.6" cy="20.5" r="1.9" fill="currentColor" stroke="none"/></svg>Ôn thi bằng lái</a>
+    ${menu()}
     <nav class="crumbs" aria-label="Vị trí">${crumbs(parts, m)}</nav>
     <div class="top-tools">
       <div class="scenario"><label for="scenario"><span class="long">Kịch bản </span>mockup</label>
@@ -1474,10 +1502,38 @@ function consentBar() {
   return `<section class="consent-bar" aria-labelledby="consent-title"><p id="consent-title"><b>Trang miễn phí nhờ quảng cáo của Google.</b> Bạn chọn:</p>
     <div class="consent-actions"><button data-consent="personalized">Đồng ý quảng cáo phù hợp với tôi</button><button data-consent="standard">Chỉ quảng cáo thông thường</button><button data-consent="none">Không hiện quảng cáo</button></div><p class="muted" style="margin:8px 0 0"><a href="#/privacy">Quyền riêng tư</a></p></section>`;
 }
+const NEWS_SOURCES = [['csgt-gplx', 'Cục CSGT'], ['vnexpress', 'VnExpress'], ['vietnamnet', 'VietNamNet']];
+const NEWS = [
+  ['csgt-gplx', 0, '11:00', 'Mẫu tiêu đề: phát hiện thí sinh mang thiết bị điện tử vào phòng thi sát hạch', 'Đoạn mô tả ngắn lấy từ RSS của báo, tối đa khoảng hai dòng để người đọc biết bài nói gì trước khi bấm sang báo gốc.'],
+  ['vietnamnet', 0, '07:28', 'Mẫu tiêu đề tin về đề xuất trừ điểm giấy phép lái xe', 'Phần xem trước cắt gọn, không chép nội dung bài viết.'],
+  ['vnexpress', 0, '07:41', 'Mẫu tiêu đề tin về lịch thi sát hạch cuối năm', 'Một hai câu đầu do báo tự viết trong RSS.'],
+  ['csgt-gplx', 1, '20:15', 'Mẫu tiêu đề tin hôm qua về một trung tâm sát hạch mới đủ điều kiện', 'Đoạn xem trước của tin hôm qua.'],
+  ['vietnamnet', 1, '18:02', 'Mẫu tiêu đề tin hôm qua về tài xế lớn tuổi phải kiểm tra để giữ bằng lái', 'Đoạn xem trước, có khi dài nên được cắt bớt bằng dấu ba chấm cho gọn trong hai dòng trên điện thoại…'],
+  ['vnexpress', 1, '09:30', 'Mẫu tiêu đề tin hôm qua về quy định mới cho người học lái', 'Đoạn xem trước.'],
+];
+/** A drawn stand-in for a source's thumbnail (the mockup loads nothing remote); a source without pictures gets the news icon. */
+const thumb = (src) => (src === 'vnexpress' ? `<span class="news-thumb" aria-hidden="true">${ICON.news}</span>` : `<svg class="news-thumb" viewBox="0 0 120 80" aria-hidden="true"><rect width="120" height="80" fill="#7a8b6f"/><circle cx="92" cy="20" r="10" fill="#e9d49a"/><path d="M0 80 40 38 70 62 90 46 120 70V80Z" fill="#4f5d47"/></svg>`);
+function newsView() {
+  const head = '<h1>Tin tức</h1><p class="muted">Tin về học và thi bằng lái hôm nay và hôm qua, từ Cục CSGT và các báo. Bấm để đọc bài ở trang gốc.</p>';
+  if (S.news === 'loading') return `${head}<div class="empty" role="status">Đang tải tin…</div>`;
+  if (S.news === 'error') return `${head}<div class="empty" role="alert">Chưa tải được tin lúc này. <button id="news-retry">${ICON.refresh}Thử lại</button></div>`;
+  const shown = S.news === 'empty' ? [] : NEWS.filter(([src]) => !S.newsSource || src === S.newsSource);
+  const name = (id) => NEWS_SOURCES.find(([x]) => x === id)[1];
+  const chips = S.news === 'empty' ? '' : `<div class="chips" role="group" aria-label="Nguồn tin" style="margin:12px 0">${[['', 'Mọi nguồn'], ...NEWS_SOURCES].map(([id, label]) => `<button class="btn" data-source="${id}" aria-pressed="${S.newsSource === id}">${esc(label)}</button>`).join('')}</div>`;
+  const day = (d, title) => {
+    const items = shown.filter(([, at]) => at === d);
+    return items.length ? `<section aria-labelledby="h-day-${d}"><h2 class="section-h" id="h-day-${d}">${title}</h2><ul class="news-list">${items.map(([src, , time, title, text]) => `<li class="panel news-card">${thumb(src)}<div><h3><a href="https://example.com/" target="_blank" rel="noopener noreferrer">${esc(title)}<span class="sr-only"> (mở tab mới)</span></a></h3><p class="news-text">${esc(text)}</p><p class="muted small">${esc(name(src))} · ${time}</p></div></li>`).join('')}</ul></section>` : '';
+  };
+  const latest = S.news === 'latest' ? `<section aria-labelledby="h-latest"><h2 class="section-h" id="h-latest">Tin mới nhất</h2><p class="muted">Hôm nay và hôm qua chưa có tin mới. Đây là 3 tin gần nhất.</p><ul class="news-list">${NEWS.slice(3, 6).map(([src, , time, title, text]) => `<li class="panel news-card"><span class="news-thumb" aria-hidden="true">${ICON.news}</span><div><h3><a href="https://example.com/" target="_blank" rel="noopener noreferrer">${esc(title.replace(' hôm qua', ''))}</a></h3><p class="news-text">${esc(text)}</p><p class="muted small">${esc(name(src))} · 18/11/2026 ${time}</p></div></li>`).join('')}</ul></section>` : '';
+  const body = latest || (shown.length ? `${day(0, 'Hôm nay')}${day(1, 'Hôm qua')}` : '<div class="empty">Chưa có tin nào về học và thi bằng lái.</div>');
+  return `${head}${chips}${body}<p class="muted small news-note">Trang chỉ hiện tiêu đề, ảnh nhỏ và đoạn mô tả mà nguồn tự đăng; bài viết thuộc về trang gốc.</p>`;
+}
+
 function privacyView() {
   return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
     <p><b>Tiến độ, đáp án, lịch sử và điểm sa hình</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Trang không gửi chúng đi đâu, trừ câu bạn bấm <b>Hỏi Google</b>.</p>
     <p><b>Ảnh kết quả</b> để chia sẻ được vẽ ngay trong trình duyệt; ảnh chỉ rời máy khi bạn tự chia sẻ hay tải về.</p>
+    <p><b>Tin tức</b>: trang lấy tin qua máy chủ tin của trang; ảnh nhỏ tải thẳng từ báo gốc nên báo thấy địa chỉ IP của bạn, như khi bạn mở báo.</p>
     <p><b>Hỏi Google</b>: khi bạn bấm nút này ở một câu sai, câu đó và đáp án bạn chọn được gửi cho Google.</p>
     <p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://adssettings.google.com">Cài đặt quảng cáo của Google</a>.</p>
     <p><b>Rút lại đồng ý</b> bất cứ lúc nào: ${S.ads ? '<button id="ads-settings">Cài đặt quảng cáo</button>' : 'bấm <b>Cài đặt quảng cáo</b>.'}</p>
@@ -1641,7 +1697,11 @@ function coverCell(questions, name) {
 }
 function coverSummary(m) {
   const { total, seen, right } = coverOf(m.questions);
-  return seen ? `<p>${seen < total ? `Bạn đã làm qua <b>${seen}/${total}</b> câu, đã học ${right}; còn <b>${total - seen} câu</b> chưa gặp lần nào.` : `✓ Bạn đã làm qua mọi ${total} câu, đã học ${right}.`} Tính từ đề thi thử, các chặng đã học và các lần luyện.</p>` : '<p class="muted">Chưa làm câu nào. Học từ đầu hoặc thi thử để thấy mỗi chương đã làm được bao nhiêu.</p>';
+  const rule = selectedRule(m);
+  const done = new Set([...S.seenIds, ...S.learned]);
+  const exams = rule.draw ? Math.max(...rule.draw.map((d) => Math.ceil(m.questions.filter((q) => (d.from === 'critical' ? q.critical : q.chapter === d.chapter && !(rule.criticalFails && q.critical)) && !done.has(q.id)).length / d.count))) : 0;
+  const toGo = exams ? ` Còn khoảng <b>${exams} đề</b> nữa (ước tính) thì gặp đủ mọi câu.` : '';
+  return seen ? `<p>${seen < total ? `Bạn đã làm qua <b>${seen}/${total}</b> câu, đã học ${right}; còn <b>${total - seen} câu</b> chưa gặp lần nào.${toGo}` : `✓ Bạn đã làm qua mọi ${total} câu, đã học ${right}.`} Tính từ đề thi thử, các chặng đã học và các lần luyện.</p>` : `<p class="muted">Chưa làm câu nào.${toGo} Học từ đầu hoặc thi thử để thấy mỗi chương đã làm được bao nhiêu.</p>`;
 }
 
 function optionsHtml(m, q, chosen, mode) {
@@ -1881,6 +1941,7 @@ function render() {
   const parts = S.route.replace(/^#\/?/, '').split('/');
   let body;
   if (parts[0] === 'privacy') body = privacyView();
+  else if (parts[0] === 'news') body = newsView();
   else if (parts[2] === 'sim' && mod(parts[1])) body = simRoute(mod(parts[1]), parts[3], parts[4]);
   else if (parts[0] !== 'm') body = catalogView();
   else {
@@ -2007,6 +2068,8 @@ document.addEventListener('click', (ev) => {
   if (t.id === 'more-below') { document.querySelector('.q-body .option:last-child')?.scrollIntoView({ block: 'end' }); return; }
   if (t.dataset.review) S.reviewAt = Number(t.dataset.review);
   const m = mod(S.route.split('/')[2]) ?? MODULES[0];
+  if (t.dataset.source !== undefined) { S.newsSource = t.dataset.source; custom(); render(); document.querySelector(`[data-source="${S.newsSource}"]`).focus(); return; }
+  if (t.id === 'news-retry') { S.news = 'ok'; custom(); render(); return; }
   if (t.id === 'theme') { S.theme = S.theme === 'dark' ? 'light' : 'dark'; render(); document.getElementById('theme').focus(); }
   else if (t.id === 'start-exam') startExam(m);
   else if (t.id === 'prev') move(S.exam.current - 1, '#prev');

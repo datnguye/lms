@@ -1,0 +1,41 @@
+name: news-worker
+
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: news-worker
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Skip until the Cloudflare secrets exist
+        id: ready
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: echo "ready=$([ -n "$TOKEN" ] && [ -n "$ACCOUNT" ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ready == 'yes'
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.ready == 'yes'
+        with:
+          node-version: 22
+          cache: npm
+      - name: Test before deploying
+        if: steps.ready.outputs.ready == 'yes'
+        run: npm ci && npm test
+      - name: Deploy the news server
+        if: steps.ready.outputs.ready == 'yes'
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.171.0 deploy

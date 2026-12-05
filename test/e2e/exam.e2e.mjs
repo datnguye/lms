@@ -549,7 +549,7 @@ test('weak questions gather misses across exams, drill them until mastered, and 
   await openTheory(page);
   await page.waitForSelector('#h-weak');
   assert.match(await page.textContent('#h-weak + *'), /có sau bài thi hoặc chặng đầu tiên/);
-  assert.match(await page.textContent('[aria-labelledby="h-study"]'), /Chưa làm câu nào/);
+  assert.match(await page.textContent('[aria-labelledby="h-study"]'), /Chưa làm câu nào\. Còn khoảng 60 đề nữa \(ước tính\) thì gặp đủ mọi câu\./);
   await page.click('#start-exam');
   await page.waitForSelector('.q-text');
   const exam = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY);
@@ -1019,7 +1019,7 @@ test('a beginner learns a stage: told at once, missed questions come back last, 
   await visit(page, '#/m/b/learn', '.stage-list');
   assert.match(await page.textContent('#main'), /Đã học 20\/600 câu/);
   await visit(page, '#/m/b/theory', '#h-study');
-  assert.match(await page.textContent('[aria-labelledby="h-study"]'), /Bạn đã làm qua 20\/600 câu, đã học 20; còn 580 câu chưa gặp lần nào/);
+  assert.match(await page.textContent('[aria-labelledby="h-study"]'), /Bạn đã làm qua 20\/600 câu, đã học 20; còn 580 câu chưa gặp lần nào\. Còn khoảng 47 đề nữa \(ước tính\) thì gặp đủ mọi câu\./);
   assert.match(await page.textContent('.cover-table tbody tr:last-child'), /Câu điểm liệt[\s\S]*20\/60[\s\S]*đã học 20\s·\scòn 40/);
   assert.match(await page.textContent('.cover-table tbody tr:first-child'), /20\/180/, 'the critical questions just learned belong to chapter 1');
   assert.match(await page.textContent('.cover-table tbody tr:nth-child(2)'), /Chưa làm/);
@@ -1121,4 +1121,82 @@ test('a learner who has met every question sees the chapter table say so', async
   assert.match(await page.textContent('[aria-labelledby="h-study"] p'), /✓ Bạn đã làm qua mọi 600 câu, đã học 600\./);
   assert.equal(await page.locator('.cover-n.full').count(), 7);
   assert.deepEqual(page.errors, []);
+});
+
+const NEWS_URL = 'https://news.test/';
+const NEWS_NOW = Date.parse('2026-12-05T10:00:00+07:00');
+const NEWS = {
+  sources: [{ id: 'csgt-gplx', name: 'Cục CSGT', ok: true }, { id: 'vne', name: 'VnExpress', ok: true }],
+  latest: false,
+  items: [
+    { source: 'vne', title: 'Tin hôm nay về sát hạch', link: 'https://bao.example/a', image: null, summary: 'Mô tả <b>không</b> phải HTML', published: Date.parse('2026-12-05T08:56:00+07:00') },
+    { source: 'csgt-gplx', title: 'Tin hôm qua của Cục', link: 'https://csgt.example/b', image: 'https://anh.test/b.jpg', summary: '', published: Date.parse('2026-12-04T20:15:00+07:00') },
+  ],
+};
+
+async function newsPage(reply) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await context.addInitScript(`{ const T = ${NEWS_NOW}; const R = Date; globalThis.Date = class extends R { constructor(...a) { super(...(a.length ? a : [T + (R.now() - START)])); } static now() { return T + (R.now() - START); } }; var START = R.now(); }`);
+  await context.route('**/config.json', (route) => route.fulfill({ json: { data: 'lms-data/', news: NEWS_URL, ads: ADS } }));
+  await context.route(/googlesyndication\.com|ad-frame\.test|anh\.test/, (route) => route.fulfill({ status: 204, body: '' }));
+  const calls = [];
+  await context.route(NEWS_URL, (route) => { calls.push(1); return reply(route, calls.length); });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(URL);
+  await page.waitForSelector('.loading', { state: 'detached' });
+  return Object.assign(page, { errors, calls });
+}
+
+test('the menu leads to Tin tức: today and yesterday, filtered by source, each opening the source in a new tab', async () => {
+  const page = await newsPage((route) => route.fulfill({ json: NEWS }));
+  await page.click('[data-consent="standard"]');
+  assert.equal(await page.getAttribute('.menu a.here', 'href'), '#/');
+  await visit(page, '#/m/b', '.next-step');
+  assert.equal(await page.getAttribute('.menu a.here', 'aria-current'), 'true');
+  await page.keyboard.press('Tab');
+  await page.click('.menu a[href="#/news"]');
+  await page.waitForSelector('.news-card');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'main', 'focus is kept on the page when the news arrives');
+  assert.deepEqual(await page.$eval('.news-card img', (img) => [img.loading, img.alt, img.referrerPolicy]), ['lazy', '', 'no-referrer']);
+  assert.match(await page.textContent('.news-card h3 a'), /\(mở tab mới\)/);
+  assert.equal(await page.getAttribute('.menu a.here', 'href'), '#/news');
+  assert.equal((await page.textContent('.crumbs')).trim(), 'Tin tức', 'Tin tức sits beside Danh mục in the menu, not under it');
+  assert.deepEqual(await page.$$eval('.section-h', (all) => all.map((h) => h.textContent)), ['Hôm nay', 'Hôm qua']);
+  assert.match(await page.textContent('.news-card'), /Tin hôm nay về sát hạch[\s\S]*Mô tả <b>không<\/b> phải HTML[\s\S]*VnExpress · 08:56/);
+  assert.deepEqual(await page.$$eval('[data-source]', (all) => all.map((b) => b.textContent)), ['Mọi nguồn', 'Cục CSGT', 'VnExpress']);
+  assert.deepEqual(await page.$eval('.news-card h3 a', (a) => [a.target, a.rel, a.href]), ['_blank', 'noopener noreferrer', 'https://bao.example/a']);
+  await page.click('[data-source="Cục CSGT"]');
+  assert.deepEqual(await page.$$eval('.news-card h3', (all) => all.map((h) => h.textContent)), ['Tin hôm qua của Cục (mở tab mới)']);
+  assert.equal(await page.locator('.ad-slot').count(), 0);
+  await visit(page, '#/privacy', '.privacy');
+  assert.match(await page.textContent('.privacy'), /Tin tức: trang lấy tin qua máy chủ tin của trang/);
+  await page.click('.menu a[href="#/news"]');
+  await page.waitForSelector('.news-card');
+  assert.equal(page.calls.length, 2, 'loaded again on every visit');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390);
+  assert.deepEqual(page.errors, []);
+});
+
+test('Tin tức says when it cannot load, retries, and shows the newest three when two days had none', async () => {
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  const page = await newsPage(async (route, n) => { if (n === 1) { await held; return route.fulfill({ status: 502, body: '' }); } return route.fulfill({ json: { ...NEWS, latest: true } }); });
+  await visit(page, '#/news', '[role="status"]');
+  assert.match(await page.textContent('[role="status"]'), /Đang tải tin…/);
+  release();
+  await page.waitForSelector('[role="alert"]');
+  assert.match(await page.textContent('[role="alert"]'), /Chưa tải được tin lúc này/);
+  await page.click('#news-retry');
+  await page.waitForSelector('.news-card');
+  assert.match(await page.textContent('#main'), /Tin mới nhất[\s\S]*Hôm nay và hôm qua chưa có tin mới\. Đây là 3 tin gần nhất\.[\s\S]*05\/12\/2026 08:56/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('without a news server there is no menu, and the news page says so', async () => {
+  const page = await freshPage();
+  assert.equal(await page.locator('.menu').count(), 0);
+  await visit(page, '#/news', '.empty');
+  assert.match(await page.textContent('.empty'), /Trang chưa bật tin tức/);
 });

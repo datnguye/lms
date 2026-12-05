@@ -2,19 +2,22 @@ import { adSlot, isNarrower, showConsentBar } from '../business/consent.js';
 import { score } from '../business/exam.js';
 import { ruleById } from '../business/progress.js';
 import { createServices } from '../business/services.js';
+import { NO_CLASSES, findClasses } from '../business/classes.js';
+import { catalogGroups, catalogView } from './catalog-page.js';
 import { ICON, esc, mmss } from './format.js';
+import { journeyView, learnView, stageView } from './learn-page.js';
 import { sharePicture, shareSummary } from './share.js';
 import { answerRehearsal, nextQuestion, rehearsalPassed } from '../business/rehearsal.js';
 import { poseTransform } from './course-map.js';
 import { TONES, clipLabel, dayView, exerciseView, heardText, pointsText, rehearsalView, simView } from './sim-page.js';
 import { createSound } from './sound.js';
-import { HISTORY_PAGE, catalogView, clearDialog, consentBar, examView, flagLabel, header, hubView, leaveDialog, navGrid, privacyView, resultView, reviewIndexes, reviewView, rulePick, siteFooter, studyQuestions, studyView, submitDialog, theoryView, weakView, zoomDialog } from './views.js';
+import { HISTORY_PAGE, clearDialog, consentBar, examView, flagLabel, header, hubView, leaveDialog, navGrid, privacyView, resultView, reviewIndexes, reviewView, rulePick, siteFooter, studyQuestions, studyView, submitDialog, theoryView, weakView, zoomDialog } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent, sim } = services;
 const sound = createSound();
-const ui = { card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {}, historyShown: HISTORY_PAGE };
-const ctx = { ui, progress, sim, imageUrl: services.imageUrl, catalog: { base: '', modules: [], refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
+const ui = { card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {}, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '' };
+const ctx = { ui, progress, sim, imageUrl: services.imageUrl, catalog: { base: '', modules: [], classes: NO_CLASSES, refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
 const $ = (id) => document.getElementById(id);
 const announce = (text) => { $('live').textContent = text; };
@@ -37,7 +40,7 @@ function pageOf() {
   if (top !== 'm') return 'catalog';
   if (page === 'sim') return arg === 'rehearse' ? 'rehearse' : arg ? 'lesson' : 'sim';
   if (page === 'h') return sub === 'review' ? 'review' : 'result';
-  return ['exam', 'study', 'weak', 'theory', 'day'].includes(page) ? page : 'module';
+  return ['exam', 'study', 'weak', 'theory', 'day', 'learn', 'journey'].includes(page) ? page : 'module';
 }
 
 function loadAdsScript(choice) {
@@ -119,10 +122,17 @@ function simPage(m, arg) {
   return exerciseView(ctx, m, no);
 }
 
+/** The Lộ trình steps open now, so a re-render keeps them; a fresh visit opens the first. */
+function keepOpenSteps() {
+  const steps = [...document.querySelectorAll('.journey details')];
+  ui.openSteps = ui.openSteps && steps.length ? steps.flatMap((step, i) => (step.open ? [i] : [])) : [0];
+}
+
 function render() {
+  keepOpenSteps();
   document.documentElement.dataset.theme = ui.theme;
   const parts = route();
-  const [top, id, page, arg] = parts;
+  const [top, id, page, arg, sub] = parts;
   const m = top === 'm' ? mod(id) : null;
   let body;
   if (top === 'privacy') body = privacyView(ctx);
@@ -130,7 +140,9 @@ function render() {
   else if (!m) body = '<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>';
   else if (page === 'exam') body = examView(ctx, m);
   else if (page === 'h') body = (onReview() ? reviewView : resultView)(ctx, m, arg);
-  else if (page === 'study') body = studyView(ctx, m, arg);
+  else if (page === 'study') body = studyView(ctx, m, arg, sub);
+  else if (page === 'learn') body = arg ? stageView(ctx, m, Number(arg)) : learnView(ctx, m);
+  else if (page === 'journey') body = journeyView(ctx, m);
   else if (page === 'sim') body = !m.simulator ? `<div class="empty">Module này chưa có sa hình. <a href="#/m/${m.id}">Về ${esc(m.short)}</a></div>` : simPage(m, arg);
   else if (page === 'weak') { ui.weakIds ??= progress.weak(m).questions.map((row) => row.question.id); body = weakView(ctx, m); }
   else if (page === 'theory') body = theoryView(ctx, m);
@@ -169,6 +181,8 @@ function markHidden(body) {
 }
 
 function onRendered() {
+  document.querySelectorAll('.study-head [aria-current]').forEach((chip) => chip.scrollIntoView({ block: 'nearest', inline: 'center' }));
+  if ($('class-q')) filterClasses();
   document.querySelector('.nav-wrap [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const body = document.querySelector('.exam-page .q-body');
   if (!body) return;
@@ -187,7 +201,7 @@ function stopPlay() {
 function leavePage() {
   sound.stop();
   stopPlay();
-  Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, drill: {}, card: null, historyShown: HISTORY_PAGE });
+  Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, drill: {}, card: null, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '' });
 }
 
 /** Drive the car along the sample path from one step's position to another's, forwards or backwards as the path goes; jump when motion is reduced. */
@@ -383,6 +397,73 @@ function drill(m, id, choice) {
   announce(outcome.right ? `Đúng${mastered ? ', đã thuộc' : ''}` : `Sai, đáp án đúng là ${m.questions[id - 1].answer}`);
 }
 
+/** Answer a Học từ đầu question: it locks, says whether it was right, and the way on gets the focus. */
+function learn(m, id, choice) {
+  const outcome = progress.practise(m, id, choice);
+  if (!outcome) return;
+  ui.learn = { id, chosen: choice };
+  render();
+  $('learn-next').focus();
+  announce(outcome.right ? 'Đúng' : `Sai, đáp án đúng là ${m.questions[id - 1].answer}`);
+}
+
+function learnNext() {
+  ui.learn = null;
+  render();
+  (document.querySelector('.q-text') ?? $('h-done')).focus();
+}
+
+const searchClasses = () => findClasses(catalogGroups(ctx).flatMap((group) => group.cards), ui.query);
+
+/** Hide the class cards the search leaves out, and the groups left empty; returns how many stay. */
+function filterClasses() {
+  const { ids } = searchClasses();
+  document.querySelectorAll('.class-card').forEach((card) => { card.hidden = !ids.includes(card.dataset.class); });
+  document.querySelectorAll('.class-group').forEach((group) => { group.hidden = !group.querySelector('.class-card:not([hidden])'); });
+  $('class-none').hidden = ids.length > 0;
+  return ids.length;
+}
+
+function clearSearch() {
+  ui.query = '';
+  $('class-q').value = '';
+  filterClasses();
+  $('class-q').focus();
+}
+
+function togglePin(id) {
+  progress.togglePin(id);
+  render();
+  document.querySelector(`[data-pin="${CSS.escape(id)}"]`).focus();
+  announce(progress.pins().includes(id) ? 'Đã ghim' : 'Đã bỏ ghim');
+}
+
+/** Safari sends the Enter that ends a Vietnamese composition after it, marked only by this key code. */
+const SAFARI_COMPOSING = 229;
+const cardStop = (card) => card.querySelector('.card-link') ?? card.querySelector('.pin');
+
+/** The catalogue by keyboard: Ctrl/⌘ K to search, arrows between the box and the cards, Enter opens the class found, Escape clears. */
+function onCatalogKey(event) {
+  const box = $('class-q');
+  if (!box || event.isComposing || event.keyCode === SAFARI_COMPOSING || $('dlg').open) return;
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); box.focus(); box.select(); return; }
+  const card = event.target.closest('.class-card');
+  if (event.target !== box && !card) return;
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    const cards = [...document.querySelectorAll('.class-group:not([hidden]) .class-card:not([hidden])')];
+    const at = cards.indexOf(card) + (event.key === 'ArrowDown' ? 1 : -1);
+    if (at === -1) box.focus();
+    else if (cards[at]) cardStop(cards[at]).focus();
+  } else if (event.key === 'Escape') { event.preventDefault(); clearSearch(); } else if (event.key === 'Enter' && event.target === box) {
+    event.preventDefault();
+    const { open } = searchClasses();
+    const stop = open && cardStop(document.querySelector(`[data-class="${CSS.escape(open)}"]`));
+    if (stop?.matches('a')) stop.click();
+    else stop?.focus();
+  }
+}
+
 function toggleReveal(button) {
   const id = Number(button.dataset.reveal);
   if (ui.reveal.has(id)) ui.reveal.delete(id);
@@ -392,7 +473,7 @@ function toggleReveal(button) {
 }
 
 function revealAll(m) {
-  const ids = studyQuestions(m, route()[3]).map((q) => q.id);
+  const ids = studyQuestions(m, route()[3], route()[4]).map((q) => q.id);
   ui.reveal = ids.every((id) => ui.reveal.has(id)) ? new Set() : new Set(ids);
   render();
   $('reveal-all').focus();
@@ -426,6 +507,8 @@ function onClick(event) {
   if (t.dataset.consent) { chooseAds(t.dataset.consent); return; }
   if (t.id === 'ads-settings') { ui.adSettings = true; render(); document.querySelector('[data-consent]')?.focus(); return; }
   if (t.dataset.play) { playClip(m, t.dataset.play); return; }
+  if (t.dataset.pin) { togglePin(t.dataset.pin); return; }
+  if (t.id === 'class-clear') { clearSearch(); return; }
   if (t.dataset.pick) { pickOption(m, Number(t.dataset.pick)); return; }
   if (t.id === 'reh-next') { nextRehearsal(m); return; }
   if (t.id === 'reh-again') { const { keep, no, state } = rehearsal(m); keep(sim.rehearse(m, no, state)); render(); playHear(m); $('reh-h').focus(); return; }
@@ -460,6 +543,8 @@ function onClick(event) {
   else if (t.id === 'only-wrong') { ui.onlyWrong = !ui.onlyWrong; render(); $('only-wrong').focus(); }
   else if (t.id === 'rv-prev' || t.id === 'rv-next') reviewMove(m, t.id === 'rv-next' ? 1 : -1);
   else if (t.dataset.drill) drill(m, Number(t.dataset.drill), Number(t.dataset.n));
+  else if (t.dataset.learn) learn(m, Number(t.dataset.learn), Number(t.dataset.n));
+  else if (t.id === 'learn-next') learnNext();
   else if (t.id === 'drill-reset') { ui.drill = {}; render(); $('drill-reset').focus(); }
   else if (t.dataset.reveal) toggleReveal(t);
   else if (t.id === 'reveal-all') revealAll(m);
@@ -467,7 +552,7 @@ function onClick(event) {
   else if (t.id === 'share-native' && ui.shareFile) navigator.share({ files: [ui.shareFile] }).catch(shareFailed);
   else if (t.id === 'history-more') showMoreHistory(m);
   else if (t.id === 'clear-history') openDialog(clearDialog(progress.history(m).length));
-  else if (t.id === 'dlg-clear') { progress.clearHistory(m); $('dlg').close(); render(); announce('Đã xóa lịch sử thi'); }
+  else if (t.id === 'dlg-clear') { const exams = progress.history(m).length; progress.clearHistory(m); $('dlg').close(); render(); $('h-hist').focus(); announce(exams ? 'Đã xóa lịch sử thi' : 'Đã xóa tiến độ học'); }
 }
 
 function onChange(event) {
@@ -491,6 +576,7 @@ function onKey(event) {
   const m = currentModule();
   if (!m || $('dlg').open || event.metaKey || event.ctrlKey || event.altKey || event.target.tagName === 'SELECT') return;
   if (onReview() && ['ArrowLeft', 'ArrowRight'].includes(event.key)) { event.preventDefault(); reviewMove(m, event.key === 'ArrowLeft' ? -1 : 1); return; }
+  if (route()[2] === 'learn') { document.querySelector(`[data-learn][data-n="${CSS.escape(event.key)}"]`)?.click(); return; }
   const exam = route()[2] === 'exam' && progress.running(m);
   if (!exam) return;
   if (/^[1-9]$/.test(event.key)) { event.preventDefault(); answer(m, Number(event.key)); }
@@ -518,6 +604,8 @@ ui.theme = progress.theme() ?? (matchMedia('(prefers-color-scheme: light)').matc
 document.addEventListener('click', onClick);
 document.addEventListener('change', onChange);
 document.addEventListener('keydown', onKey);
+document.addEventListener('keydown', onCatalogKey);
+document.addEventListener('input', (event) => { if (event.target.id === 'class-q') { ui.query = event.target.value; announce(`${filterClasses()} hạng`); } });
 window.addEventListener('hashchange', () => {
   const { followed } = ui;
   ui.followed = null;

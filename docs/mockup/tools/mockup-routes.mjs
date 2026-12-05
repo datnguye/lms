@@ -1,6 +1,9 @@
 /** Every mockup view to screenshot and every journey to walk: [name, scenario, route, clicks or steps]. */
 export const VIEWS = [
   ['catalog', 'catalog', '', []],
+  ['catalog-pins', 'catalog-pins', '', []],
+  ['catalog-search', 'catalog-search', '', []],
+  ['catalog-none', 'catalog-none', '', []],
   ['ads-consent', 'ads-consent', '', []],
   ['ads-module', 'ads-module', '', []],
   ['ads-study', 'ads-study', '', []],
@@ -11,6 +14,11 @@ export const VIEWS = [
   ['module-empty', 'module-empty', '', []],
   ['module-after-change', 'module-after-change', '', []],
   ['clear-history', 'module', '', ['#clear-history']],
+  ['learn', 'learn', '', []],
+  ['learn-stage', 'learn-stage', '', []],
+  ['learn-right', 'learn-right', '', []],
+  ['learn-wrong', 'learn-wrong', '', []],
+  ['learn-done', 'learn-done', '', []],
   ['exam', 'exam', '', []],
   ['exam-image', 'exam-image', '', []],
   ['image-zoom', 'exam-image', '', ['[data-zoom]']],
@@ -24,6 +32,7 @@ export const VIEWS = [
   ['review-only-wrong', 'review', '', ['#only-wrong']],
   ['study', 'study', '', []],
   ['study-critical', 'study-critical', '', ['#reveal-all']],
+  ['study-group', 'study-group', '', []],
   ['sim', 'sim', '', []],
   ['sim-auto', 'sim', '', ['input[value="automatic"]']],
   ['sim-ex3', 'sim-ex3', '', []],
@@ -34,6 +43,13 @@ export const VIEWS = [
   ['sim-rehearse-done', 'rehearse-done', '', []],
   ['sim-rehearse-fail', 'rehearse-fail', '', []],
   ['sim-day', 'sim-day', '', []],
+  ['journey', 'journey', '', []],
+  ['journey-exam', 'journey', '', ['.journey li:nth-child(7) summary']],
+  ['journey-a1', 'journey-a1', '', ['.journey li:nth-child(7) summary']],
+  ['journey-new-rule', 'journey-new-rule', '', ['.journey li:nth-child(8) summary']],
+  ['journey-a1-new-rule', 'journey-a1-new-rule', '', ['.journey li:nth-child(7) summary']],
+  ['learn-plain', 'learn-plain', '', []],
+  ['module-new-rule', 'module-new-rule', '', []],
   ['ads-sim', 'ads-sim', '', []],
   ['share-pass', 'result-pass', '', ['#share-result']],
   ['share-critical', 'result-fail-critical', '', ['#share-result']],
@@ -43,6 +59,19 @@ export const VIEWS = [
 ];
 
 export const JOURNEYS = [
+  ['pin-a-class', 'catalog', '', [
+    ['pin hạng C', '[data-pin="c"]'],
+    ['pinned group', '#g-pinned', 'see'],
+    ['unpin', '#g-pinned + ul [data-pin="c"]'],
+    ['pinned group gone', 'absent:#g-pinned'],
+  ]],
+  ['learn-from-zero', 'hub-new', '', [
+    ['start stage 1', '.next-step a.btn'],
+    ['answer', '[data-learn]'],
+    ['verdict', '.reh-verdict', 'see'],
+    ['next question', '#learn-next'],
+    ['question shows', '[data-learn]', 'see'],
+  ]],
   ['weak-questions', 'result-fail-score', '', [
     ['review wrong ones', 'a[href$="/weak"]'],
     ['chapter table', '#h-chap', 'see'],
@@ -54,7 +83,7 @@ export const JOURNEYS = [
     ['no ad before choosing', 'absent:.ad-slot'],
     ['choose standard', '[data-consent="standard"]'],
     ['no ad on the catalog', 'absent:.ad-slot'],
-    ['enter module', 'a.card-link'],
+    ['enter module', 'a.card-link[href$="/b"]'],
     ['ad appears', '.ad-slot', 'see'],
     ['back to catalog', 'a.brand'],
     ['open settings', '#ads-settings'],
@@ -63,7 +92,7 @@ export const JOURNEYS = [
     ['privacy page', 'a[href="#/privacy"]'],
   ]],
   ['take-exam', 'catalog', '', [
-    ['enter module', 'a.card-link'],
+    ['enter module', 'a.card-link[href$="/b"]'],
     ['enter theory', 'a.path-card[href$="/theory"]'],
     ['start', '#start-exam'],
     ['answer by click', 'input[data-answer="1"]'],
@@ -80,7 +109,7 @@ export const JOURNEYS = [
     ['next wrong', '#rv-next'],
   ]],
   ['sim-learn', 'catalog', '', [
-    ['enter module', 'a.card-link'],
+    ['enter module', 'a.card-link[href$="/b"]'],
     ['open sa hình', 'a.path-card[href$="/sim"]'],
     ['pick manual', 'input[value="manual"]'],
     ['open bài 3 on the map', '[data-ex="3"]'],

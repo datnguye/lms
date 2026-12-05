@@ -62,13 +62,6 @@ h1 .tag.beta { font-size: .8rem; }
 .fact { background: var(--panel-2); border-radius: 10px; padding: 10px 12px; }
 .fact b { display: block; font-size: 1.35rem; }
 .fact span { color: var(--muted); font-size: .85rem; }
-.module-card { display: grid; grid-template-columns: 140px 1fr; gap: 20px; }
-.module-card .art { background: var(--panel-2); border-radius: 12px; display: grid; place-items: center; }
-.module-card .art { --art-bg: var(--panel-2); color: var(--accent); overflow: hidden; border-radius: 12px; align-self: start; aspect-ratio: 4 / 3; background: var(--art-bg); }
-.module-card .art { display: grid; place-items: center; }
-.module-card .art svg { width: 80%; height: 80%; display: block; }
-.goat-scene .steer { transform-box: fill-box; transform-origin: 50% 30%; animation: steer 1.6s ease-in-out infinite alternate; }
-@keyframes steer { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
 table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { color: var(--muted); font-weight: 600; }
@@ -88,10 +81,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .q-img { display: block; width: auto; height: auto; object-fit: contain; max-width: 100%; max-height: 340px; margin: 0 auto 16px; border-radius: 8px; background: #fff; }
 .options { display: grid; gap: 10px; border: 0; padding: 0; margin: 0; }
 .option { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line-strong); border-radius: 10px; padding: 12px 14px; cursor: pointer; background: var(--panel); }
-@media (hover: hover) { .option:hover { border-color: var(--accent); } }
+@media (hover: hover) { .option:not(.static):hover { border-color: var(--accent); } }
 .option input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--accent-fill); flex: none; }
 .option.chosen { border-color: var(--accent); background: var(--sel); }
 .option.right { border-color: var(--ok); }
+.option.chosen.right { background: color-mix(in srgb, var(--ok) 14%, var(--panel)); }
 button.option.drill { width: 100%; text-align: left; font: inherit; color: inherit; min-height: 44px; }
 .rate { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
 .rate-bar { width: 80px; height: 8px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line-strong); overflow: hidden; }
@@ -373,6 +367,18 @@ dialog:has(.share-img) { max-width: 560px; }
 .reh-verdict { margin-top: 12px; border-left: 4px solid var(--ok); background: var(--panel-2); border-radius: 6px; padding: 8px 12px; }
 .reh-verdict.bad { border-color: var(--bad); }
 .reh-verdict p { margin: 0 0 8px; }
+.learn-bar { display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.learn-bar h1 { margin: 0; flex: 1 1 260px; font-size: 1.3rem; }
+.learn-top .row { justify-content: space-between; margin-top: 8px; }
+.stage-list { list-style: none; margin: 16px 0 0; padding: 4px 20px; }
+.stage-list li + li { border-top: 1px solid var(--line); }
+.stage-list a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; color: inherit; text-decoration: none; }
+.stage-list a:hover .stage-name { text-decoration: underline; }
+.stage-no { min-width: 1.8em; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); }
+.stage-name { flex: 1; min-width: 0; }
+.explain { border-left: 3px solid var(--line-strong); padding: 2px 0 2px 12px; margin: 10px 0; }
+.explain p { margin: 0 0 6px; }
+.reh-verdict .explain { border: 0; padding: 0; }
 .result-card.pass { border-color: var(--ok); } .result-card.fail { border-color: var(--bad); }
 .result-card h2 { font-size: 1.5rem; }
 .miss-list { list-style: none; padding: 0; margin: 0 0 12px; }
@@ -380,18 +386,12 @@ dialog:has(.share-img) { max-width: 560px; }
 .miss-list li:first-child { border-top: 0; }
 .miss-list .num { flex: none; min-width: 64px; font-weight: 700; }
 .miss-list .num.stop { color: var(--bad); }
-.module-card { position: relative; grid-template-columns: 140px 1fr 24px; align-items: center; }
-.module-card:hover { border-color: var(--accent); }
 .card-link { color: inherit; text-decoration: none; }
 .card-link::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
 .card-link:focus-visible { outline: none; }
-.module-card:has(.card-link:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 .card-tracks { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; font-size: .92rem; }
 .card-tracks li { display: flex; gap: 8px; align-items: center; }
 .card-tracks .icon { color: var(--accent); }
-.card-go { color: var(--muted); justify-self: end; }
-@media (max-width: 520px) { .module-card > div > p.muted { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } }
-.card-go .icon { width: 24px; height: 24px; }
 .next-step { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; border: 1px solid var(--accent); background: var(--sel); border-radius: 12px; padding: 14px 16px; margin: 0 0 16px; }
 .next-step > div { flex: 1 1 260px; }
 .next-step h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 2px; }
@@ -417,7 +417,32 @@ a.path-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 2p
 .guide-card > summary::-webkit-details-marker { display: none; }
 .guide-card > summary > span:nth-child(2), a.guide-card > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
 .guide-card .muted { font-size: .85rem; }
-.guide-card[open] { grid-column: 1 / -1; }
+.guide-card[open], .guide-card.wide { grid-column: 1 / -1; }
+.class-search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel); padding: 0 12px; margin: 12px 0; max-width: 480px; }
+.class-search:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.class-search input { flex: 1; min-width: 0; min-height: 44px; border: 0; outline: 0; background: none; color: inherit; font: inherit; }
+.class-search kbd { font: inherit; font-size: .8rem; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+@media (hover: none) { .class-search kbd { display: none; } }
+.class-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.class-card { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) 44px; gap: 12px; align-items: start; padding: 14px; }
+.class-card[hidden] { display: none; }
+.class-card:not(.off):hover { border-color: var(--accent); }
+.class-card:has(.card-link:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.class-card.off { border-style: dashed; background: none; }
+.class-card h3 { margin: 0; font-size: 1.05rem; } .class-card p { margin: 2px 0 0; font-size: .9rem; }
+.class-badge { display: grid; place-items: center; height: 56px; border-radius: 12px; font-weight: 800; background: var(--accent-fill); color: #fff; }
+.class-badge .icon { width: 34px; height: 34px; }
+.class-card.off .class-badge { background: var(--panel-2); color: var(--muted); }
+.class-card .pin { position: relative; z-index: 1; min-width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; background: none; }
+.class-card .pin[aria-pressed="true"] { background: var(--accent-fill); color: #fff; }
+.class-card .pin[aria-pressed="true"] .icon { fill: currentColor; }
+.journey { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 10px; }
+.journey .guide-card > summary > .stage-no { font-size: 1.3rem; min-width: 1.4em; text-align: center; }
+.journey dl, .journey .step-foot { margin: 0; padding: 0 16px 12px; }
+.journey dt { font-weight: 700; margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.journey dd { margin: 2px 0 0; }
+.journey .exam-list { margin: 4px 0 0; padding-left: 1.4em; columns: 2 220px; }
+.journey .exam-list li { padding: 4px 0; }
 .guide-card[open] > summary .icon:last-child { transform: rotate(180deg); }
 .guide-card .guide { padding: 0 16px 16px; }
 a.guide-card:hover, .guide-card > summary:hover { color: var(--accent); }
@@ -442,7 +467,7 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 .ex-sub .icon { width: 14px; height: 14px; }
 .ex-links a > .icon:last-child { color: var(--muted); }
 .ex-no.seen { background: var(--ok); border-color: var(--ok); color: #111; }
-@media (max-width: 900px) { .guide-grid { grid-template-columns: minmax(0, 1fr); } .module-card { grid-template-columns: 80px 1fr 24px; } .module-card .art { max-width: 80px; } }
+@media (max-width: 900px) { .guide-grid { grid-template-columns: minmax(0, 1fr); } }
 .sim-grid.list-first { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
 @media (max-width: 900px) { .sim-grid.list-first { grid-template-columns: minmax(0, 1fr); } }
 .stack-col { display: grid; gap: 16px; align-content: start; }
@@ -1064,6 +1089,30 @@ function dayView(m) {
     <div class="row ex-foot"><a class="btn primary" href="#/m/${m.id}/sim/rehearse">${ICON.play}Diễn tập sa hình</a><a class="btn" href="#/m/${m.id}">${ICON.back}Về ${esc(m.short)}</a></div>
     ${adSlot()}`;
 }
+/** What an exam part asks, read from the rule sets so it never repeats their numbers. */
+function examItems(m, kind) {
+  const rule = selectedRule(m);
+  if (kind === 'theory') return [{ label: 'Làm gì', text: `${rule.questions} câu trắc nghiệm trong ${rule.minutes} phút.` }, { label: 'Đạt khi', text: `Đúng từ ${rule.passMark}/${rule.questions} câu${rule.criticalFails ? '. Sai câu điểm liệt là trượt, dù đủ điểm' : ', không còn câu điểm liệt'}.` }];
+  const sim = ruleById(m.simulator, rule.id);
+  return [{ label: 'Làm gì', text: `Lái ${sim.exercises.length} bài liên hoàn trong ${sim.minutes} phút. Xe tự chấm, bắt đầu ${sim.start} điểm.` }, { label: 'Đạt khi', text: `Còn từ ${sim.passMark}/${sim.start} điểm.` }];
+}
+function journeyView(m) {
+  if (!m.journey) return `<div class="empty">Module này chưa có lộ trình. <a href="#/m/${m.id}">${ICON.back}Về ${esc(m.short)}</a></div>`;
+  const rule = selectedRule(m);
+  const asOf = rule.effective > S.today ? rule.effective : S.today;
+  const items = (st) => [...(st.exam ? examItems(m, st.exam) : []), ...st.items].filter((x) => (!x.until || x.until >= asOf) && !(x.from > asOf && m.rules.some((r) => r.effective === x.from)));
+  const practice = { theory: [ICON.book, 'Luyện thi lý thuyết', 'theory'], sim: [ICON.wheel, 'Học và diễn tập sa hình', 'sim'] };
+  return `<h1>Lộ trình lấy bằng ${esc(m.short)}</h1>
+    <p class="lead">${m.journey.steps.length} bước, từ lúc chưa đăng ký học tới khi cầm bằng. Bấm từng bước để xem chi tiết.</p>
+    ${upcomingNotice(m)}
+    ${rulePick(m)}
+    <ol class="journey">${m.journey.steps.map((st, i) => `<li><details class="panel guide-card" ${(S.openSteps ?? [0]).includes(i) ? 'open' : ''}><summary><span class="stage-no">${i + 1}</span><span><b>${esc(st.title)}</b><span class="muted">${esc(st.summary)}</span></span>${ICON.down}</summary>
+      <dl>${items(st).map((x) => `<dt>${esc(x.label)}${x.from > asOf ? `<span class="tag">◷ Từ ${fmtDate(x.from)}</span>` : ''}</dt><dd>${esc(x.text)}</dd>`).join('')}
+      ${st.exam === 'sim' ? `<dt>Từng bài thi</dt><dd><ol class="exam-list">${ruleById(m.simulator, rule.id).exercises.map((e) => `<li><a href="#/m/${m.id}/sim/${e.no}">${esc(e.name)}</a></li>`).join('')}</ol></dd>` : ''}</dl>
+      <div class="step-foot">${practice[st.exam] ? `<div class="row"><a class="btn" href="#/m/${m.id}/${practice[st.exam][2]}">${practice[st.exam][0]}${practice[st.exam][1]}</a></div>` : ''}<p class="muted small">Căn cứ: ${esc(st.source)}</p></div></details></li>`).join('')}</ol>
+    <p class="muted">Kiểm chứng ngày ${fmtDate(m.journey.checked)}. Lệ phí và thủ tục có thể đổi: hỏi lại trường trước khi đóng tiền.</p>
+    <div class="row">${m.day ? `<a class="btn" href="#/m/${m.id}/day">${ICON.calendar}Chuẩn bị ngày thi</a>` : ''}<a class="btn" href="#/m/${m.id}">${ICON.back}Về ${esc(m.short)}</a></div>`;
+}
 function simRoute(m, sub, arg) {
   if (!hasSim(m)) return simView(m);
   if (/^\d+$/.test(sub ?? '')) { S.seen = { ...(S.seen ?? {}), [sub]: true }; return exView(m, Number(sub)); }
@@ -1155,11 +1204,12 @@ const CRITICAL_COMFORTS = [
 ];
 const pickFor = (list, seed) => list[Math.abs(Number(seed) || 0) % list.length];
 
-const CAR_ART = `<svg class="goat-scene" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M27.6 16.65 24.85 9.5M36.4 16.65 39.15 9.5"/><path d="M21 24.9 14.4 27.65M43 24.9 49.6 27.65"/><circle cx="32" cy="26" r="11"/><circle cx="27.875" cy="26" r="1.5125000000000002" fill="currentColor" stroke="none"/><circle cx="36.125" cy="26" r="1.5125000000000002" fill="currentColor" stroke="none"/><path d="M30.075 37 32 41.4 33.925 37"/><g class="steer"><circle cx="32" cy="52" r="9"/><path d="M23.5 52H40.5M32 52V61"/><circle cx="24" cy="47" r="2.2" fill="var(--art-bg)"/><circle cx="40" cy="47" r="2.2" fill="var(--art-bg)"/></g></svg>`;
-const MOTO_ART = `<svg class="goat-scene" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 24.9 14.4 27.65M43 24.9 49.6 27.65"/><circle cx="32" cy="26" r="11"/><circle cx="27.875" cy="26" r="1.5125000000000002" fill="currentColor" stroke="none"/><circle cx="36.125" cy="26" r="1.5125000000000002" fill="currentColor" stroke="none"/><path d="M30.075 37 32 41.4 33.925 37"/><path d="M19.35 25.45A12.65 12.65 0 0 1 44.65 25.45Z" fill="currentColor"/><path d="M28.7 13.9 26.5 8.4M35.3 13.9 37.5 8.4"/><g class="steer"><path d="M10 50H54M14 46V54M50 46V54"/><circle cx="16" cy="50" r="2.2" fill="var(--art-bg)"/><circle cx="48" cy="50" r="2.2" fill="var(--art-bg)"/></g></svg>`;
 const IMG = (m, file) => `${window.LMS_DATA_BASE}${m.id}/images/${file}`;
 const SCENARIOS = [
   ['catalog', 'Danh mục'],
+  ['catalog-pins', 'Danh mục: đã ghim hạng B và C1'],
+  ['catalog-search', 'Danh mục: tìm "xe tải"'],
+  ['catalog-none', 'Danh mục: tìm không thấy'],
   ['ads-consent', 'Quảng cáo: thanh hỏi ý'],
   ['ads-module', 'Quảng cáo: trang module'],
   ['ads-study', 'Quảng cáo: ôn tập'],
@@ -1169,6 +1219,11 @@ const SCENARIOS = [
   ['module', 'Lý thuyết, có lịch sử'],
   ['module-empty', 'Lý thuyết, chưa thi lần nào'],
   ['module-after-change', 'Lý thuyết, sau ngày đổi luật (02/03/2027)'],
+  ['learn', 'Học từ đầu: các chặng'],
+  ['learn-stage', 'Học từ đầu: đang học một chặng'],
+  ['learn-right', 'Học từ đầu: trả lời đúng'],
+  ['learn-wrong', 'Học từ đầu: trả lời sai'],
+  ['learn-done', 'Học từ đầu: xong chặng'],
   ['exam', 'Đang thi'],
   ['exam-image', 'Đang thi, câu có hình'],
   ['exam-time-low', 'Đang thi, sắp hết giờ'],
@@ -1180,6 +1235,7 @@ const SCENARIOS = [
   ['review-image', 'Xem lại bài, câu sai có hình'],
   ['study', 'Ôn tập theo chương'],
   ['study-critical', 'Ôn câu điểm liệt'],
+  ['study-group', 'Ôn biển báo theo nhóm'],
   ['sim', 'Sa hình: học và diễn tập'],
   ['sim-ex3', 'Sa hình: bài 3, dốc (số sàn)'],
   ['sim-ex7', 'Sa hình: bài 7, ghép dọc'],
@@ -1189,6 +1245,12 @@ const SCENARIOS = [
   ['rehearse-done', 'Diễn tập: kết quả'],
   ['rehearse-fail', 'Diễn tập: kết quả trượt'],
   ['sim-day', 'Chuẩn bị ngày thi'],
+  ['journey', 'Lộ trình lấy bằng hạng B'],
+  ['journey-a1', 'Lộ trình lấy bằng A1'],
+  ['journey-new-rule', 'Lộ trình, chọn luật mới từ bây giờ'],
+  ['journey-a1-new-rule', 'Lộ trình A1, chọn luật mới từ bây giờ'],
+  ['learn-plain', 'Học từ đầu: câu chưa có giải thích'],
+  ['module-new-rule', 'Lý thuyết, chọn luật mới từ bây giờ'],
   ['ads-sim', 'Quảng cáo: thẻ bài sa hình'],
   ['share', 'Chia sẻ ảnh kết quả'],
   ['weak', 'Câu hay sai'],
@@ -1225,9 +1287,16 @@ const ICON = {
   full: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
   camera: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   download: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  motorbike: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3"/><circle cx="18.5" cy="16.5" r="3"/><path d="M5.5 16.5 9 11h5.5l-3 5.5h-6M18.5 16.5 15 7h-2.5M5.5 10H9"/></svg>',
+  car: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 17H3v-4.5L5.5 7H14l4 5 3 1v4h-2.5M9.5 17h5M3.5 12H18M10 7v5"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/></svg>',
+  truck: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17H2V6h12v11H9M14 10h4l4 4v3h-2M16 17h-2"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg>',
+  bus: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 17H3V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v11h-2.5M9.5 17h5M3 11.5h18M9 5v6.5M15 5v6.5"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/></svg>',
+  trailer: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 8h7v6.5H1zM8 13h3M11 14.5V7h6.5l5 4.5v3zM16.5 7v4.5h6"/><circle cx="4.5" cy="17" r="1.9"/><circle cx="13.8" cy="17" r="1.9"/><circle cx="19.8" cy="17" r="1.9"/></svg>',
+  pin: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1 7 3 3v2H6v-2l3-3zM12 15v6"/></svg>',
+  search: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>',
   share: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9 15.8 7.1M8.2 13.1l7.6 3.8"/></svg>',
 };
-const S = { gearbox: {}, simFocus: null, seen: {}, checks: {}, reviewAt: 0, today: '2026-12-01', pick: {}, theme: 'dark', scenario: 'catalog', route: '#/', exam: null, history: [], study: { reveal: new Set(), onlyWrong: false } };
+const S = { pins: new Set(), query: '', gearbox: {}, simFocus: null, seen: {}, checks: {}, reviewAt: 0, today: '2026-12-01', pick: {}, theme: 'dark', scenario: 'catalog', route: '#/', exam: null, history: [], study: { reveal: new Set(), onlyWrong: false } };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mmss = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
@@ -1259,12 +1328,12 @@ function ruleStatus(m, rule) {
   return rule === currentRule(m, S.today) ? '<span class="tag ok">✓ Đang áp dụng</span>' : '<span class="tag">Hết hiệu lực</span>';
 }
 function upcomingNotice(m) {
-  return upcomingRules(m, S.today).map((r) => `<p class="notice" role="note">◷ Từ <b>${fmtDate(r.effective)}</b> đề thi đổi: ${r.questions} câu trong ${r.minutes} phút, đạt từ ${r.passMark}${r.criticalFails ? '' : ', bỏ câu điểm liệt'} (${esc(r.name)})${r.draw ? '' : '; chưa công bố cấu trúc đề'}.</p>`).join('');
+  return upcomingRules(m, S.today).map((r) => `<p class="notice" role="note">◷ Từ <b>${fmtDate(r.effective)}</b> đề thi đổi: ${r.questions} câu trong ${r.minutes} phút, đạt từ ${r.passMark}${r.criticalFails ? '' : ', bỏ câu điểm liệt'} (${esc(r.name)})${!r.draw ? '; chưa công bố cấu trúc đề' : r === selectedRule(m) ? '. Bạn đang học theo luật này' : '. Thi từ ngày đó thì chọn <b>Luật mới</b> để học ngay từ bây giờ'}.</p>`).join('');
 }
 function drawExam(m, rule, random) {
   const criticalIds = [];
   const ids = rule.draw.flatMap((d) => {
-    const pool = m.questions.filter((q) => (d.from === 'critical' ? q.critical : q.chapter === d.chapter && !q.critical));
+    const pool = m.questions.filter((q) => (d.from === 'critical' ? q.critical : q.chapter === d.chapter && !(rule.criticalFails && q.critical)));
     const picked = pick(pool, d.count, random).map((q) => q.id);
     if (d.from === 'critical') criticalIds.push(...picked);
     return picked;
@@ -1307,24 +1376,27 @@ function fakeWeak(m) {
 
 function scenario(name) {
   const m = MODULES[0];
-  S.ads = name.startsWith('ads') || name === 'privacy'; S.consent = ['ads-module', 'ads-study', 'ads-sim'].includes(name) ? 'standard' : null; S.scenario = name; S.today = name === 'module-after-change' ? '2027-03-02' : '2026-12-01'; S.pick = {}; S.exam = null; S.history = []; S.historyShown = 10; S.study = { reveal: new Set(), onlyWrong: false };
+  S.ads = name.startsWith('ads') || name === 'privacy'; S.consent = ['ads-module', 'ads-study', 'ads-sim'].includes(name) ? 'standard' : null; S.scenario = name; S.today = name.endsWith('-after-change') ? '2027-03-02' : '2026-12-01'; S.pick = {}; S.exam = null; S.history = []; S.historyShown = 10; S.study = { reveal: new Set(), onlyWrong: false };
   if (!m) { S.route = '#/'; return; }
   const exam = drawExam(m, m.rules[0], seeded(7));
   const imageAt = exam.ids.findIndex((id) => qById(m, id).image);
   const routes = {
-    catalog: '#/', hub: `#/m/${m.id}`, 'hub-new': `#/m/${m.id}`, module: `#/m/${m.id}/theory`, 'module-empty': `#/m/${m.id}/theory`, 'module-after-change': `#/m/${m.id}/theory`,
+    catalog: '#/', 'catalog-pins': '#/', 'catalog-search': '#/', 'catalog-none': '#/', hub: `#/m/${m.id}`, 'hub-new': `#/m/${m.id}`, module: `#/m/${m.id}/theory`, 'module-empty': `#/m/${m.id}/theory`, 'module-after-change': `#/m/${m.id}/theory`,
     exam: `#/m/${m.id}/exam`, 'exam-image': `#/m/${m.id}/exam`, 'exam-time-low': `#/m/${m.id}/exam`, 'exam-confirm': `#/m/${m.id}/exam`,
     'result-pass': `#/m/${m.id}/result`, 'result-fail-score': `#/m/${m.id}/result`, 'result-fail-critical': `#/m/${m.id}/result`,
     'ads-consent': '#/', 'ads-module': `#/m/${m.id}`, 'ads-study': `#/m/${m.id}/study/${m.chapters[0].id}`, privacy: '#/privacy',
     weak: `#/m/${m.id}/weak`, 'weak-drilled': `#/m/${m.id}/weak`, 'weak-empty': `#/m/${m.id}/weak`,
     review: `#/m/${m.id}/review`, 'review-image': `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
   };
-  Object.assign(routes, { sim: `#/m/${m.id}/sim` });
+  Object.assign(routes, { sim: `#/m/${m.id}/sim`, 'study-group': `#/m/${m.id}/study/5/warning`, journey: `#/m/${m.id}/journey`, 'journey-new-rule': `#/m/${m.id}/journey`, 'module-new-rule': `#/m/${m.id}/theory`, 'journey-a1': '#/m/a1/journey', 'journey-a1-new-rule': '#/m/a1/journey', 'learn-plain': `#/m/${m.id}/learn/4`, learn: `#/m/${m.id}/learn`, 'learn-stage': `#/m/${m.id}/learn/2`, 'learn-right': `#/m/${m.id}/learn/2`, 'learn-wrong': `#/m/${m.id}/learn/2`, 'learn-done': `#/m/${m.id}/learn/2` });
   Object.assign(routes, { 'sim-ex3': `#/m/${m.id}/sim/3`, 'sim-ex7': `#/m/${m.id}/sim/7`, 'sim-ex10-auto': `#/m/${m.id}/sim/10`, rehearse: `#/m/${m.id}/sim/rehearse`, 'rehearse-wrong': `#/m/${m.id}/sim/rehearse`, 'rehearse-done': `#/m/${m.id}/sim/rehearse`, 'sim-day': `#/m/${m.id}/day`, 'ads-sim': `#/m/${m.id}/sim/3`, 'rehearse-fail': `#/m/${m.id}/sim/rehearse` });
   simScenario(name);
   S.route = routes[name];
-  if (!['module-empty', 'catalog', 'ads-consent', 'privacy', 'weak-empty', 'hub-new'].includes(name)) S.history = fakeHistory(m);
+  if (!['module-empty', 'catalog', 'ads-consent', 'privacy', 'weak-empty', 'hub-new', 'learn', 'learn-stage', 'learn-right', 'learn-wrong', 'learn-done', 'learn-plain'].includes(name)) S.history = fakeHistory(m);
   S.weak = fakeWeak(m);
+  S.pins = new Set(name === 'catalog-pins' ? ['b', 'c1'] : []); S.query = { 'catalog-search': 'xe tải', 'catalog-none': 'máy bay' }[name] ?? '';
+  learnScenario(m, name);
+  if (name.endsWith('-new-rule')) MODULES.forEach((x) => { S.pick[x.id] = x.rules.at(-1).id; });
   S.drill = {};
   if (name === 'weak-drilled') { const [a, b] = S.weak.rows; S.drill[a.q.id] = { chosen: a.q.answer, streak: 2 }; S.drill[b.q.id] = { chosen: (b.q.answer % b.q.options.length) + 1, streak: 0 }; }
   if (name.startsWith('exam')) {
@@ -1353,7 +1425,7 @@ function simScenario(name) {
   S.gearbox = name === 'sim-ex10-auto' ? { [mod1.id]: 'automatic' } : {}; S.simFocus = null; S.sound = true; S.cardPlay = false; S.checks = {};
   S.seen = name === 'sim' || name === 'hub' || name.startsWith('rehearse') || name === 'sim-day' ? { 1: true, 2: true, 3: true, 4: true } : {};
   S.card = { 'sim-ex3': { no: 3, step: 3 }, 'sim-ex7': { no: 7, step: 4 }, 'sim-ex10-auto': { no: 10, step: 0 } }[name] ?? null;
-  S.rehLast = name === 'sim' ? null : { score: 85, pass: true };
+  S.rehLast = ['sim', 'hub-new'].includes(name) ? null : { score: 85, pass: true };
   S.reh = null;
   if (name.startsWith('rehearse')) { newRehearsal(0, 0); S.reh.i = name === 'rehearse' ? 2 : 3; S.reh.score = 95; S.reh.log = [{ no: 1, fault: 'Không tắt xi nhan trong 5 m sau vạch', p: '−5' }]; }
   if (name === 'rehearse-wrong') { S.reh.picked = 1; S.reh.score = 95; S.reh.stopped = 'Tụt dốc quá 50 cm'; S.reh.log.push({ no: 3, fault: 'Tụt dốc quá 50 cm', p: 'Đình chỉ' }); }
@@ -1367,9 +1439,11 @@ function crumbs(parts, m) {
   if (!parts[3]) return `${hub}<span aria-current="page">${esc(m.short)}</span>`;
   const top = `${hub}<a href="#/m/${m.id}">${esc(m.short)}</a> › `;
   if (parts[3] === 'day') return `${top}<span aria-current="page">Ngày thi</span>`;
+  if (parts[3] === 'journey') return `${top}<span aria-current="page">Lộ trình lấy bằng</span>`;
   const sim = parts[3] === 'sim';
-  const sub = sim ? (parts[4] ? (/^\d+$/.test(parts[4]) ? `Bài ${parts[4]}` : 'Diễn tập') : '') : ({ exam: 'Thi thử', result: 'Kết quả', review: 'Xem lại bài', study: 'Ôn tập', weak: 'Câu hay sai' }[parts[3]] ?? '');
+  const sub = sim ? (parts[4] ? (/^\d+$/.test(parts[4]) ? `Bài ${parts[4]}` : 'Diễn tập') : '') : ({ exam: 'Thi thử', result: 'Kết quả', review: 'Xem lại bài', study: 'Ôn tập', weak: 'Câu hay sai', learn: parts[4] ? `Chặng ${parts[4]}` : 'Học từ đầu' }[parts[3]] ?? '');
   const name = sim ? 'Sa hình' : 'Lý thuyết';
+  if (parts[3] === 'learn' && parts[4]) return `${top}<a href="#/m/${m.id}/learn">Học từ đầu</a> › <span aria-current="page">${sub}</span>`;
   return top + (sub ? `<a href="#/m/${m.id}/${sim ? 'sim' : 'theory'}">${name}</a> › <span aria-current="page">${sub}</span>` : `<span aria-current="page">${name}</span>`);
 }
 function header() {
@@ -1404,21 +1478,38 @@ function privacyView() {
     <p><b>Rút lại đồng ý</b> bất cứ lúc nào: ${S.ads ? '<button id="ads-settings">Cài đặt quảng cáo</button>' : 'bấm <b>Cài đặt quảng cáo</b>.'}</p>
     <p><b>Dữ liệu câu hỏi và hình</b> lấy từ <a href="https://github.com/datnguye/lms-data">lms-data</a>. Liên hệ chủ trang qua <a href="https://github.com/datnguye">GitHub</a>.</p></div>`;
 }
+const plain = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('đ', 'd');
+const className = (text) => plain(text).trim().replace(/^((giay phep lai xe|gplx|bang( lai( xe)?)?|hang|xe(?=\s+(hang\s+)?[a-e]\d?e?$))\b\s*)+/, '');
+function classCard(c) {
+  const m = mod(c.id);
+  const on = S.pins.has(c.id);
+  const group = window.LMS_CLASSES.groups.find((g) => g.id === c.group).name;
+  return `<li class="panel class-card ${m ? '' : 'off'}" data-name="${c.id}" data-old="${esc(plain(c.old.join(' ')))}" data-search="${esc(plain(`hang ${c.name} ${c.covers} ${group} ${c.keywords} ${c.old.join(' ')}`))}">
+    <span class="class-badge" aria-hidden="true">${ICON[c.group]}</span>
+    <div><h3>${m ? `<a class="card-link" href="#/m/${m.id}">Hạng ${esc(c.name)}</a>` : `Hạng ${esc(c.name)}`}${m ? '' : ' <span class="tag">Sắp có</span>'}</h3>
+      <p class="muted">${esc(c.covers)} · từ ${c.age} tuổi${c.old.length ? `<br>Trước 2025 là hạng ${c.old.join(', ')}` : ''}</p>
+      ${m ? `<ul class="card-tracks"><li>${ICON.book}<span><b>${m.questions.length}</b> câu lý thuyết</span></li><li class="${hasSim(m) ? '' : 'muted'}">${ICON.wheel}<span>Sa hình ${hasSim(m) ? BETA : 'sắp có'}</span></li></ul>` : ''}</div>
+    <button class="icon-btn pin" data-pin="${c.id}" aria-pressed="${on}" aria-label="${on ? 'Bỏ ghim' : 'Ghim'} hạng ${esc(c.name)}" title="${on ? 'Bỏ ghim' : 'Ghim'}">${ICON.pin}</button></li>`;
+}
+function filterClasses() {
+  const words = className(S.query).split(/\s+/).filter(Boolean);
+  const cards = [...document.querySelectorAll('.class-card')];
+  const byName = words.length === 1 && cards.some((card) => card.dataset.name.startsWith(words[0]));
+  cards.forEach((card) => { if (byName) { card.hidden = !card.dataset.name.startsWith(words[0]) && !card.dataset.old.split(' ').includes(words[0]); return; } const have = card.dataset.search.split(/[\s,()·]+/); card.hidden = !words.every((w) => have.some((x) => x.startsWith(w))); });
+  document.querySelectorAll('.class-group').forEach((g) => { g.hidden = !g.querySelector('.class-card:not([hidden])'); });
+  const left = cards.filter((card) => !card.hidden).length;
+  document.getElementById('class-none').hidden = left > 0;
+  return left;
+}
 function catalogView() {
   if (!MODULES.length) return `<h1>Danh mục</h1><div class="empty">Chưa có module nào. Thêm module vào <span class="mono">lms-data</span>.</div>`;
-  return `<h1>Danh mục</h1><p class="muted">Chọn một module để ôn tập và thi thử.</p><div class="stack">${MODULES.map((m) => `
-    <section class="panel module-card" aria-labelledby="mc-${m.id}">
-      <div class="art" aria-hidden="true">${m.art === 'motorbike' ? MOTO_ART : CAR_ART}</div>
-      <div>
-        <h2 id="mc-${m.id}"><a class="card-link" href="#/m/${m.id}">${esc(m.name)}</a></h2>
-        <p class="muted">${esc(m.summary)}</p>
-        <ul class="card-tracks">
-          <li>${ICON.book}<span><b>Lý thuyết</b> · ${m.questions.length} câu, đề ${currentRule(m, S.today).questions} câu ${currentRule(m, S.today).minutes} phút</span></li>
-          <li class="${hasSim(m) ? '' : 'muted'}">${ICON.wheel}<span><b>Sa hình</b>${hasSim(m) ? ` ${BETA}` : ''} · ${hasSim(m) ? '11 bài, 18 phút' : 'sắp có'}</span></li>
-        </ul>
-      </div>
-      <span class="card-go" aria-hidden="true">${ICON.chev}</span>
-    </section>`).join('')}</div>
+  const { groups, classes } = window.LMS_CLASSES;
+  const pinned = classes.filter((c) => S.pins.has(c.id));
+  const section = (id, name, list) => (list.length ? `<section class="class-group" aria-labelledby="g-${id}"><h2 class="section-h" id="g-${id}">${esc(name)}</h2><ul class="class-list">${list.map(classCard).join('')}</ul></section>` : '');
+  return `<h1>Danh mục</h1><p class="muted">Chọn hạng bằng bạn cần. Ghim hạng đang học để thấy ngay ở đầu trang.</p>
+    <div class="class-search"><label class="sr-only" for="class-q">Tìm hạng bằng</label>${ICON.search}<input id="class-q" type="search" placeholder="Tìm: B, xe tải, 16 chỗ…" value="${esc(S.query)}" autocomplete="off" aria-describedby="class-keys" aria-keyshortcuts="Control+K Meta+K"><kbd aria-hidden="true">${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd><span class="sr-only" id="class-keys">Mũi tên lên xuống để đi giữa các hạng, Enter để mở hạng vừa tìm, Escape để xóa.</span></div>
+    ${section('pinned', 'Đã ghim', pinned)}${groups.map((g) => section(g.id, g.name, classes.filter((c) => c.group === g.id && !S.pins.has(c.id)))).join('')}
+    <div class="empty" id="class-none" hidden>Không có hạng nào khớp. <button id="class-clear">${ICON.close}Xóa tìm kiếm</button></div>
     <footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0) · <a href="#/privacy">Quyền riêng tư</a>${S.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''}</footer>`;
 }
 
@@ -1427,9 +1518,9 @@ function guideHtml(m, rule) {
   const critical = m.questions.filter((q) => q.critical).length;
   const parts = rule.draw ? rule.draw.map((d) => (d.from === 'critical' ? `${d.count} câu điểm liệt` : `${d.count} câu ${esc(m.chapters.find((c) => c.id === d.chapter)?.short ?? '')}`)) : [];
   return `<div class="guide">
-    <p>Đề gồm <b>${rule.questions} câu</b> rút ngẫu nhiên từ bộ ${m.questions.length} câu hỏi chính thức${parts.length ? ` (${parts.join(', ')})` : ''}, làm trong <b>${rule.minutes} phút</b> trên máy tính ở trung tâm sát hạch. Đúng từ <b>${rule.passMark} câu</b> trở lên là đạt${rule.criticalFails ? `; sai bất kỳ câu điểm liệt nào là trượt, dù đủ điểm` : ''}.</p>
+    <p>Đề gồm <b>${rule.questions} câu</b> rút ngẫu nhiên từ bộ ${m.questions.length} câu hỏi chính thức${parts.length ? ` (${parts.join(', ')}${rule.provisional ? '; số câu mỗi phần là tạm tính' : ''})` : ''}, làm trong <b>${rule.minutes} phút</b> trên máy tính ở trung tâm sát hạch. Đúng từ <b>${rule.passMark} câu</b> trở lên là đạt${rule.criticalFails ? `; sai bất kỳ câu điểm liệt nào là trượt, dù đủ điểm` : ''}.</p>
     <ul>
-      <li><b>Ôn theo chương trước, thi thử sau.</b> Mỗi chương trong bảng dưới mở toàn bộ câu kèm đáp án; đọc hết một lượt rồi mới làm đề, để đề thi thử đo đúng chỗ còn yếu.</li>
+      <li><b>Học từ đầu theo từng chặng, rồi thi thử.</b> Xong các chặng đầu thì làm một đề để biết mình còn yếu chỗ nào.</li>
       ${critical && rule.criticalFails ? `<li><b>Học thuộc ${critical} câu điểm liệt.</b> Phần lớn là các hành vi bị nghiêm cấm (đua xe trái phép, lái xe khi có nồng độ cồn, giao xe cho người không đủ điều kiện…); một câu sai là hỏng cả bài.</li>` : ''}
       <li><b>Xem lại câu sai sau mỗi đề.</b> Mở bài trong <b>Lịch sử thi</b>, lọc <b>Chỉ câu sai</b>, đọc lại đáp án đúng; câu sai nhiều lần là câu cần ôn kỹ nhất.</li>
       <li><b>Canh giờ.</b> Trung bình khoảng ${Math.round((rule.minutes * 60) / rule.questions)} giây mỗi câu; câu chưa chắc thì đánh dấu ⚑, làm hết đề rồi quay lại.</li>
@@ -1438,7 +1529,7 @@ function guideHtml(m, rule) {
 
 function rulePick(m) {
   const rule = selectedRule(m); const choices = [currentRule(m, S.today), ...upcomingRules(m, S.today).filter((r) => r.draw)];
-  return choices.length > 1 ? `<label class="row rule-pick">Luyện theo <select id="rule-pick">${choices.map((r) => `<option value="${r.id}" ${r === rule ? 'selected' : ''}>${esc(r.name)}${r.effective > S.today ? ` (từ ${fmtDate(r.effective)})` : ' (đang áp dụng)'}</option>`).join('')}</select></label>` : '';
+  return choices.length > 1 ? `<label class="row rule-pick">Luyện theo <select id="rule-pick">${choices.map((r) => `<option value="${r.id}" ${r === rule ? 'selected' : ''}>${r.effective > S.today ? `Luật mới (thi từ ${fmtDate(r.effective)})` : `Luật hiện tại (thi trước ${fmtDate(choices[1].effective)})`}</option>`).join('')}</select></label>` : '';
 }
 function ruleLine(m, sim) {
   const rule = selectedRule(m);
@@ -1456,7 +1547,11 @@ function simGuide(m) {
 function nextStep(m) {
   const recent = S.history.slice(0, 5); const passes = recent.filter((h) => h.passed).length;
   if (S.exam && !S.exam.submitted) return [ICON.play, 'Bạn đang có một đề chưa nộp.', 'Làm tiếp đề đang thi', `#/m/${m.id}/exam`];
-  if (!S.history.length) return [ICON.book, 'Bắt đầu với lý thuyết: ôn một chương rồi thi thử một đề để biết mình đang ở đâu.', 'Vào lý thuyết', `#/m/${m.id}/theory`];
+  if (!S.history.length) {
+    const first = stagesOf(m).find((st) => st.opening && stageLeft(st).length);
+    if (first) return [ICON.cap, first.no === 1 ? 'Mới bắt đầu? Học từng chặng ngắn, bấm đáp án là biết đúng sai ngay.' : 'Học tiếp để sẵn sàng thi thử đề đầu tiên.', `Học chặng ${first.no}`, `#/m/${m.id}/learn/${first.no}`];
+    return [ICON.play, 'Bạn đã học xong phần mở đầu. Thi thử đề đầu tiên để biết mình đang ở đâu.', 'Vào lý thuyết', `#/m/${m.id}/theory`];
+  }
   if (passes < 4 && S.weak.rows.length) return [ICON.target, `Lý thuyết: bạn đạt ${passes}/${recent.length} đề gần nhất. Luyện lại ${S.weak.rows.length} câu hay sai trước khi thi tiếp.`, 'Luyện câu hay sai', `#/m/${m.id}/weak`];
   const unseen = EXERCISES.find((e) => !S.seen?.[e.no])?.no;
   if (hasSim(m) && unseen) return [ICON.wheel, `Lý thuyết đã khá vững. Học tiếp sa hình: còn ${11 - seenCount()} bài chưa xem.`, `Học bài ${unseen}`, `#/m/${m.id}/sim/${unseen}`];
@@ -1472,14 +1567,15 @@ function hubView(m) {
   const [icon, why, label, href] = nextStep(m);
   return `<h1>${esc(m.name)}</h1>
     ${upcomingNotice(m)}
-    <section class="next-step" aria-labelledby="h-next"><span class="next-ico" aria-hidden="true">${ICON.spark}</span><div><h2 id="h-next">Nên làm tiếp</h2><p>${esc(why)}</p></div><a class="btn primary" href="${href}">${icon}${esc(label)}</a></section>
+    ${ruleLine(m)}
+    <section class="next-step" aria-labelledby="h-next"><span class="next-ico" aria-hidden="true">${ICON.spark}</span><div><h2 id="h-next">Nên làm tiếp</h2><p>${esc(why)}</p>${m.journey && !S.history.length ? `<a href="#/m/${m.id}/journey">Chưa đăng ký học? Xem lộ trình lấy bằng</a>` : ''}</div><a class="btn primary" href="${href}">${icon}${esc(label)}</a></section>
     <div class="grid-2 paths">
       <a class="panel path-card" href="#/m/${m.id}/theory" aria-labelledby="h-p-theory">
         <span class="path-ico" aria-hidden="true">${ICON.book}</span>
         <h2 id="h-p-theory">Lý thuyết</h2>
         <p class="muted">Đề ${rule.questions} câu · ${rule.minutes} phút · đạt từ ${rule.passMark}/${rule.questions}</p>
         ${recent.length ? `${meter(passes, recent.length, `Đạt ${passes}/${recent.length} đề gần nhất`)}<p class="path-state">Đạt <b>${passes}/${recent.length}</b> đề gần nhất · ${S.weak.rows.length} câu hay sai</p>` : '<p class="path-state">Chưa thi lần nào</p>'}
-        <span class="path-go">Thi thử, câu hay sai, ôn theo chương ${ICON.chev}</span></a>
+        <span class="path-go">Học từ đầu, thi thử, câu hay sai ${ICON.chev}</span></a>
       ${hasSim(m) ? `<a class="panel path-card" href="#/m/${m.id}/sim" aria-labelledby="h-p-sim">
         <span class="path-ico" aria-hidden="true">${ICON.wheel}</span>
         <h2 id="h-p-sim">Sa hình ${BETA}</h2>
@@ -1489,12 +1585,12 @@ function hubView(m) {
     </div>
     <h2 class="section-h">Hướng dẫn</h2>
     <div class="guide-grid">
+      ${m.journey ? `<a class="panel guide-card wide" href="#/m/${m.id}/journey"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><span><b>Lộ trình lấy bằng ${esc(m.short)}</b><span class="muted">Từ chọn trường, học, đăng ký thi tới từng phần thi và nhận bằng</span></span>${ICON.chev}</a>` : ''}
       <details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.book}</span><span><b>Cách thi lý thuyết ${esc(m.short)}</b><span class="muted">${rule.questions} câu, ${rule.minutes} phút, những điều cần nhớ</span></span>${ICON.down}</summary>${guideHtml(m, rule)}</details>
       ${hasSim(m) ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${BETA}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${simGuide(m)}</details>` : ''}
       <a class="panel guide-card" href="#/m/${m.id}/day"><span class="path-ico" aria-hidden="true">${ICON.calendar}</span><span><b>Chuẩn bị ngày thi</b><span class="muted">Thứ tự, mang theo gì, giữ bình tĩnh</span></span>${ICON.chev}</a>
     </div>
     <details class="panel rules-card"><summary><b>Bộ luật thi</b><span class="muted">${esc(rule.name)} · ${ruleStatus(m, rule)}</span>${ICON.down}</summary>
-      ${choices.length > 1 ? `<label class="row rule-pick">Luyện theo <select id="rule-pick">${choices.map((r) => `<option value="${r.id}" ${r === rule ? 'selected' : ''}>${esc(r.name)}${r.effective > S.today ? ` (từ ${fmtDate(r.effective)})` : ' (đang áp dụng)'}</option>`).join('')}</select></label>` : ''}
       <p class="muted small" style="margin:12px 0 0">Một văn bản quy định cả hai phần thi.</p>
       <h3 class="facts-h">${ICON.book}Lý thuyết</h3><div class="facts"><div class="fact"><b>${rule.questions}</b><span>câu mỗi đề</span></div><div class="fact"><b>${rule.minutes} phút</b><span>thời gian làm bài</span></div><div class="fact"><b>${rule.passMark}/${rule.questions}</b><span>đúng để đạt</span></div><div class="fact"><b>${rule.criticalFails ? critCount(rule) : 'Không'}</b><span>${rule.criticalFails ? 'câu điểm liệt mỗi đề, sai là trượt' : 'còn câu điểm liệt'}</span></div></div>
       ${hasSim(m) ? `<h3 class="facts-h">${ICON.wheel}Sa hình</h3><div class="facts"><div class="fact"><b>11 bài</b><span>liên hoàn trên sân</span></div><div class="fact"><b>18 phút</b><span>tổng thời gian</span></div><div class="fact"><b>80/100</b><span>điểm để đạt</span></div><div class="fact"><b>Đình chỉ</b><span>mắc lỗi đình chỉ là trượt ngay</span></div></div>` : ''}</details>
@@ -1512,18 +1608,18 @@ function moduleView(m) {
     ${upcomingNotice(m)}
     ${ruleLine(m)}
     <div class="grid-2">
-      <div class="stack-col"><section class="panel" aria-labelledby="h-exam"><h2 id="h-exam">Thi thử lý thuyết</h2>
-        <p class="muted">Đề rút từ bộ ${m.questions.length} câu theo cấu trúc đề của ${esc(rule.name)}, ưu tiên câu bạn hay sai và câu ít làm. Trượt nếu ${rule.criticalFails ? 'sai câu điểm liệt hoặc ' : ''}đúng dưới ${rule.passMark} câu.</p>
-        ${S.exam && !S.exam.submitted ? `<a class="btn primary" href="#/m/${m.id}/exam" style="margin-right:8px">${ICON.play}Làm tiếp đề đang thi</a>` : ''}${rule.draw ? `<button class="${S.exam && !S.exam.submitted ? '' : 'primary'}" id="start-exam">${ICON.play}Thi đề mới${rule.effective > S.today ? ' theo luật mới' : ''}</button>` : `<button class="primary" disabled aria-describedby="no-draw">${ICON.play}Thi đề mới</button><p id="no-draw" class="muted" style="margin-top:8px">Cơ quan chưa công bố cấu trúc đề theo ${esc(rule.name)}. Ôn tập vẫn dùng được.</p>`}</section>
+      <div class="stack-col">${learnCard(m)}<section class="panel" aria-labelledby="h-exam"><h2 id="h-exam">Thi thử lý thuyết</h2>
+        <p class="muted">Đề rút từ bộ ${m.questions.length} câu theo cấu trúc đề của ${esc(rule.name)}, ưu tiên câu bạn hay sai và câu ít làm.${rule.provisional ? ' <b>Số câu mỗi chương là tạm tính</b> theo tỉ lệ đề hiện nay, vì cơ quan chưa công bố cấu trúc đề và bộ câu hỏi mới; đề thật có thể có nội dung mới.' : ''} Trượt nếu ${rule.criticalFails ? 'sai câu điểm liệt hoặc ' : ''}đúng dưới ${rule.passMark} câu.</p>
+        ${S.exam && !S.exam.submitted ? `<a class="btn primary" href="#/m/${m.id}/exam" style="margin-right:8px">${ICON.play}Làm tiếp đề đang thi</a>` : ''}${rule.draw ? `<button class="${(S.exam && !S.exam.submitted) || !S.history.length ? '' : 'primary'}" id="start-exam">${ICON.play}Thi đề mới${rule.effective > S.today ? ' theo luật mới' : ''}</button>` : `<button class="primary" disabled aria-describedby="no-draw">${ICON.play}Thi đề mới</button><p id="no-draw" class="muted" style="margin-top:8px">Cơ quan chưa công bố cấu trúc đề theo ${esc(rule.name)}. Ôn tập vẫn dùng được.</p>`}</section>
 <section class="panel weak-card"  aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>
-      ${S.history.length ? `<p><b>${S.weak.rows.length} câu</b> bạn hay sai · ${S.weak.mastered} câu đã thuộc. Một câu thuộc khi 2 lần trả lời gần nhất đều đúng.</p><div class="row"><a class="btn primary" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a></div>` : '<p class="muted">Phân tích câu hay sai có sau bài thi đầu tiên.</p>'}</section></div>
+      ${S.history.length || S.learned.size ? `<p><b>${S.weak.rows.length} câu</b> bạn hay sai · ${S.weak.mastered} câu đã thuộc. Một câu thuộc khi 2 lần trả lời gần nhất đều đúng.</p><div class="row"><a class="btn primary" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a></div>` : '<p class="muted">Phân tích câu hay sai có sau bài thi hoặc chặng đầu tiên.</p>'}</section></div>
       <section class="panel" aria-labelledby="h-hist"><h2 id="h-hist">Lịch sử thi${S.history.length ? ` (${S.history.length} lần)` : ''}</h2>${history}</section>
     </div>
 
     <section class="panel" style="margin-top:16px" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>
-      <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Số câu</th><th class="num hide-sm">Trong đề</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
+      <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Số câu</th><th class="num hide-sm">Trong đề${rule.provisional ? ' (tạm tính)' : ''}</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${m.chapters.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${m.questions.filter((q) => q.chapter === c.id).length}</td><td class="num hide-sm">${rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—'}</td><td><a href="#/m/${m.id}/study/${c.id}" aria-label="Ôn ${esc(c.name)}">Ôn tập</a></td></tr>`).join('')}
-      <tr><td><span class="tag crit">⚠ Câu điểm liệt</span></td><td class="num">${crit}</td><td class="num hide-sm">${critCount(rule)}</td><td><a href="#/m/${m.id}/study/critical" aria-label="Ôn câu điểm liệt">Ôn tập</a></td></tr>
+      <tr><td><span class="tag crit">⚠ Câu điểm liệt</span></td><td class="num">${crit}</td><td class="num hide-sm">${critCount(rule) || '—'}</td><td><a href="#/m/${m.id}/study/critical" aria-label="Ôn câu điểm liệt">Ôn tập</a></td></tr>
       </tbody></table></div></section>`;
 }
 
@@ -1646,8 +1742,80 @@ function reviewMove(step) {
   render(); document.getElementById(step < 0 ? 'rv-prev' : 'rv-next')?.focus();
 }
 
+const STAGE_SIZE = 20;
+function stagesOf(m) {
+  const plain = (c) => m.questions.filter((q) => q.chapter === c.id && !q.critical);
+  const sections = [
+    { name: 'Câu điểm liệt', critical: true, opening: true, questions: m.questions.filter((q) => q.critical) },
+    ...m.chapters.flatMap((c, i) => (c.groups
+      ? c.groups.map((g) => ({ name: `${c.short}: ${g.short}`, questions: plain(c).filter((q) => q.group === g.id) }))
+      : [{ name: c.short, opening: i === 0, questions: plain(c) }])),
+  ].filter((x) => x.questions.length);
+  let no = 0;
+  return sections.flatMap((x) => {
+    const parts = Math.max(1, Math.round(x.questions.length / STAGE_SIZE));
+    return Array.from({ length: parts }, (_, i) => ({ no: (no += 1), name: x.name, part: i + 1, parts, opening: x.opening, critical: x.critical, ids: x.questions.slice(Math.round((i * x.questions.length) / parts), Math.round(((i + 1) * x.questions.length) / parts)).map((q) => q.id) }));
+  });
+}
+const stageLeft = (stage) => stage.ids.filter((id) => !S.learned.has(id));
+function learnScenario(m, name) {
+  const stages = stagesOf(m);
+  S.learned = new Set(); S.pickNow = null; S.later = [];
+  if (S.history.length) stages.slice(0, 12).forEach((st) => st.ids.forEach((id) => S.learned.add(id)));
+  if (!name.startsWith('learn')) return;
+  stages[0].ids.forEach((id) => S.learned.add(id));
+  stages[1].ids.slice(0, name === 'learn-done' ? undefined : 7).forEach((id) => S.learned.add(id));
+  const q = qById(m, stages[1].ids[7]);
+  if (name === 'learn-plain') { const x = qById(m, stages[3].ids[0]); S.pickNow = { id: x.id, n: (x.answer % x.options.length) + 1 }; S.later = [x.id]; return; }
+  if (name === 'learn-right') { S.pickNow = { id: q.id, n: q.answer }; S.learned.add(q.id); }
+  if (name === 'learn-wrong') { S.pickNow = { id: q.id, n: (q.answer % q.options.length) + 1 }; S.later = [q.id]; }
+}
+const stageTitle = (st) => `${st.name}${st.parts > 1 ? ` (${st.part}/${st.parts})` : ''}`;
+function learnCard(m) {
+  const next = stagesOf(m).find((st) => stageLeft(st).length);
+  return `<section class="panel" aria-labelledby="h-learn"><h2 id="h-learn">Học từ đầu</h2>
+    <p class="muted">${stagesOf(m).length} chặng ngắn đi hết ${m.questions.length} câu, bấm đáp án là biết đúng sai ngay.</p>
+    ${meter(S.learned.size, m.questions.length, `Đã học ${S.learned.size}/${m.questions.length} câu`)}<p class="path-state">Đã học <b>${S.learned.size}/${m.questions.length}</b> câu</p>
+    <div class="row"><a class="btn ${S.history.length ? '' : 'primary'}" href="#/m/${m.id}/learn${next ? `/${next.no}` : ''}">${ICON.cap}${next ? `Học chặng ${next.no}` : 'Xem các chặng'}</a>${next ? `<a href="#/m/${m.id}/learn">Xem các chặng</a>` : ''}</div></section>`;
+}
+function learnView(m) {
+  const stages = stagesOf(m);
+  const next = stages.find((st) => stageLeft(st).length);
+  return `<h1>Học từ đầu · ${esc(m.short)}</h1>
+    <p class="lead">Mỗi chặng khoảng ${STAGE_SIZE} câu, không tính giờ. Trả lời đúng là câu đó đã học; câu sai quay lại ở cuối chặng. ${CRITICAL_NOTE(m)}</p>
+    <section class="panel learn-top" aria-label="Tiến độ">${meter(S.learned.size, m.questions.length, `Đã học ${S.learned.size}/${m.questions.length} câu`)}<div class="row"><p class="path-state">Đã học <b>${S.learned.size}/${m.questions.length}</b> câu</p>${next ? `<a class="btn primary" href="#/m/${m.id}/learn/${next.no}">${ICON.cap}Học chặng ${next.no}</a>` : `<a class="btn primary" href="#/m/${m.id}/theory">${ICON.play}Vào thi thử</a>`}</div></section>
+    <ol class="stage-list panel">${stages.map((st) => {
+      const done = st.ids.length - stageLeft(st).length;
+      return `<li><a href="#/m/${m.id}/learn/${st.no}"><span class="stage-no">${st.no}</span><span class="stage-name">${esc(stageTitle(st))}</span><span class="${done === st.ids.length ? 'tag ok' : 'muted'}">${done === st.ids.length ? '✓ Xong' : `${done}/${st.ids.length} câu`}</span>${ICON.chev}</a></li>`;
+    }).join('')}</ol>`;
+}
+const CRITICAL_NOTE = (m) => (selectedRule(m).criticalFails ? 'Câu điểm liệt: sai một câu là trượt cả bài thi, dù đủ điểm.' : 'Luật mới bỏ câu điểm liệt, nhưng các câu này vẫn có thể có trong đề.');
+function explainHtml(q) {
+  return q.explain ? `<div class="explain"><p><b>Vì sao:</b> ${esc(q.explain.why)}</p>${q.explain.tip ? `<p><b>Mẹo nhớ:</b> ${esc(q.explain.tip)}</p>` : ''}${q.explain.source ? `<p class="muted small">Căn cứ: ${esc(q.explain.source)}</p>` : ''}</div>` : '';
+}
+function stageView(m, no) {
+  const stages = stagesOf(m);
+  const st = stages[no - 1];
+  if (!st) return `<div class="empty">Không có chặng này. <a href="#/m/${m.id}/learn">${ICON.back}Xem các chặng</a></div>`;
+  const left = stageLeft(st);
+  const done = st.ids.length - left.length;
+  const bar = `<div class="learn-bar"><h1>Chặng ${no} · ${esc(stageTitle(st))}</h1><span class="muted">Đã học <b>${done}/${st.ids.length}</b> câu</span></div>${meter(done, st.ids.length, `Đã học ${done}/${st.ids.length} câu của chặng`)}${st.critical ? `<p class="muted" style="margin:8px 0 0">${CRITICAL_NOTE(m)}</p>` : ''}`;
+  const now = S.pickNow && st.ids.includes(S.pickNow.id) ? S.pickNow : null;
+  if (!left.length && !now) {
+    const next = stages.slice(no).find((x) => stageLeft(x).length) ?? stages.find((x) => stageLeft(x).length);
+    return `${bar}<section class="panel" style="margin-top:16px" aria-labelledby="h-done"><h2 id="h-done">✓ Xong chặng ${no}</h2><p>Bạn đã trả lời đúng cả ${st.ids.length} câu. Câu từng sai sẽ được ưu tiên trong đề thi thử.</p>
+      <div class="row">${next ? `<a class="btn primary" href="#/m/${m.id}/learn/${next.no}">${ICON.cap}Học chặng ${next.no}</a>` : `<a class="btn primary" href="#/m/${m.id}/theory">${ICON.play}Vào thi thử</a>`}<a class="btn" href="#/m/${m.id}/learn">${ICON.back}Xem các chặng</a></div></section>`;
+  }
+  const q = qById(m, now?.id ?? left.find((id) => !S.later.includes(id)) ?? S.later.find((id) => left.includes(id)));
+  const right = now?.n === q.answer;
+  return `${bar}<section class="panel" style="margin-top:16px" aria-label="Câu ${q.id}">
+      <div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span>${q.critical && selectedRule(m).criticalFails ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}</div>
+      ${questionHtml(m, q, '')}${now ? optionsHtml(m, q, now.n, 'review') : `<fieldset class="options"><legend class="sr-only">Chọn đáp án câu ${q.id}</legend>${q.options.map((o, i) => `<button class="option drill" data-learn="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(o)}</span></button>`).join('')}</fieldset>`}
+      ${now ? `<div class="reh-verdict ${right ? '' : 'bad'}"><p><b>${right ? '✓ Đúng' : `✕ Sai, đáp án đúng là ${q.answer}`}</b>${right ? '' : ' · câu này quay lại ở cuối chặng'}</p>${explainHtml(q)}${right || q.explain ? '' : `<p><a class="btn" href="${esc(askGoogleUrl(m, q, now.n))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai (mở tab mới)">${ICON.spark}Hỏi Google</a></p>`}<button class="primary" id="learn-next">${left.length ? 'Câu tiếp theo' : 'Xong chặng'}${ICON.chev}</button></div>` : ''}</section>`;
+}
+
 function weakView(m) {
-  if (!S.history.length) return `<h1>Câu hay sai · ${esc(m.short)}</h1><div class="empty">Chưa có bài thi nào. Phân tích câu hay sai có sau bài thi đầu tiên. <a href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a></div>`;
+  if (!S.history.length && !S.learned.size) return `<h1>Câu hay sai · ${esc(m.short)}</h1><div class="empty">Chưa có câu trả lời nào. Phân tích câu hay sai có sau bài thi hoặc chặng đầu tiên. <a href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a></div>`;
   const { rows, chapters, critical } = S.weak;
   const rate = (t) => (t.seen ? Math.round((t.wrong / t.seen) * 100) : null);
   const bar = (t) => (t.seen ? `<span class="rate"><span class="rate-bar" aria-hidden="true"><i style="width:${rate(t)}%"></i></span>${rate(t)}%</span>` : '—');
@@ -1664,22 +1832,25 @@ function weakView(m) {
         const done = S.drill[q.id];
         const verdict = done ? (done.chosen === q.answer ? (done.streak >= 2 ? '<span class="tag ok">✓ Đã thuộc</span>' : '<span class="tag ok">✓ Đúng</span>') : `<span class="tag bad">✕ Sai, đáp án đúng là ${q.answer}</span>`) : '';
         return `<li><div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span><span class="tag bad">Sai ${wrong}/${seen} lần</span>${q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="muted">${last ? `Lần trước bạn chọn ${last}` : 'Lần trước bạn bỏ trống'}</span>${verdict}</div>
-          ${questionHtml(m, q, '')}${done ? optionsHtml(m, q, done.chosen, 'review') : `<fieldset class="options"><legend class="sr-only">Luyện lại câu ${q.id}</legend>${q.options.map((o, i) => `<button class="option drill" data-drill="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(o)}</span></button>`).join('')}</fieldset>`}</li>`;
+          ${questionHtml(m, q, '')}${done ? optionsHtml(m, q, done.chosen, 'review') : `<fieldset class="options"><legend class="sr-only">Luyện lại câu ${q.id}</legend>${q.options.map((o, i) => `<button class="option drill" data-drill="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(o)}</span></button>`).join('')}</fieldset>`}${done ? explainHtml(q) : ''}</li>`;
       }).join('')}</ol>` : '<p>✓ Bạn đã thuộc mọi câu từng sai.</p>'}</section>`;
 }
 
-function studyView(m, key) {
+function studyView(m, key, groupId) {
   const critical = key === 'critical';
   const chapter = m.chapters.find((c) => String(c.id) === key);
   if (!critical && !chapter) return `<div class="empty">Không có chương này. <a href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a></div>`;
-  const qs = m.questions.filter((q) => (critical ? q.critical : q.chapter === chapter.id));
-  const title = critical ? 'Câu điểm liệt' : chapter.name;
-  return `<div class="exam-bar"><h1 class="grow" style="margin:0">Ôn tập · ${esc(title)}</h1><span class="muted">${qs.length} câu</span><button id="reveal-all">${S.study.reveal.size ? `${ICON.eyeOff}Ẩn mọi đáp án` : `${ICON.eye}Hiện mọi đáp án`}</button></div>
+  const groups = chapter?.groups ?? [];
+  const group = groups.find((g) => g.id === groupId);
+  const qs = m.questions.filter((q) => (critical ? q.critical : q.chapter === chapter.id) && (!group || q.group === group.id));
+  const title = critical ? 'Câu điểm liệt' : (group ? `${chapter.short}: ${group.short}` : chapter.name);
+  return `<div class="exam-bar"><h1 style="margin:0;flex:1 1 100%">Ôn tập · ${esc(title)}</h1><span class="muted grow">${qs.length} câu</span><button id="reveal-all">${S.study.reveal.size ? `${ICON.eyeOff}Ẩn mọi đáp án` : `${ICON.eye}Hiện mọi đáp án`}</button></div>
     <nav class="chips" aria-label="Chương" style="margin-bottom:16px">${m.chapters.map((c) => `<a class="btn" href="#/m/${m.id}/study/${c.id}" ${chapter && chapter.id === c.id ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>${esc(c.short)}</a>`).join('')}<a class="btn" href="#/m/${m.id}/study/critical" ${critical ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>⚠ Điểm liệt</a></nav>
+    ${groups.length ? `<nav class="chips" aria-label="Nhóm" style="margin-bottom:16px">${[{ short: 'Mọi nhóm' }, ...groups].map((g) => `<a class="btn" href="#/m/${m.id}/study/${chapter.id}${g.id ? `/${g.id}` : ''}" ${g.id === group?.id ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>${esc(g.short)}</a>`).join('')}</nav>` : ''}
     <ol class="study-list panel">${qs.map((q, i) => {
       const shown = S.study.reveal.has(q.id);
       return `<li><div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}</div>
-        ${questionHtml(m, q, '')}${optionsHtml(m, q, null, shown ? 'review' : 'study')}
+        ${questionHtml(m, q, '')}${optionsHtml(m, q, null, shown ? 'review' : 'study')}${shown ? explainHtml(q) : ''}
         <button data-reveal="${q.id}" aria-expanded="${shown}" style="margin-top:10px">${shown ? `${ICON.eyeOff}Ẩn đáp án` : `${ICON.eye}Hiện đáp án`}</button></li>`;
     }).join('')}</ol>${adSlot()}`;
 }
@@ -1694,9 +1865,10 @@ function render() {
   else {
     const m = mod(parts[1]);
     if (!m) body = `<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>`;
-    else body = { undefined: hubView, theory: moduleView, day: dayView, exam: examView, result: resultView, review: reviewView, weak: weakView, study: (mm) => studyView(mm, parts[3]) }[parts[2]]?.(m) ?? hubView(m);
+    else body = { undefined: hubView, theory: moduleView, day: dayView, journey: journeyView, exam: examView, result: resultView, review: reviewView, weak: weakView, learn: (mm) => (parts[3] ? stageView(mm, Number(parts[3])) : learnView(mm)), study: (mm) => studyView(mm, parts[3], parts[4]) }[parts[2]]?.(m) ?? hubView(m);
   }
   document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) || (parts[2] === 'review' && S.exam?.submitted) ? 'exam-page' : ''}">${consentBar()}${body}</main>`;
+  if (document.getElementById('class-q')) filterClasses();
   if (S.scenario === 'share' && !document.getElementById('dlg').open) openShare(MODULES[0]);
   if (S.scenario === 'exam-confirm' && S.exam && !S.exam.submitted && !document.getElementById('dlg').open) openConfirm();
   document.querySelector('.nav-wrap [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -1777,7 +1949,7 @@ async function openShare(m, x = shareSummary(m)) {
     <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.close}Đóng</button><a class="btn" id="share-download" href="${url}" download="ket-qua-on-thi-bang-lai.png">${ICON.download}Tải ảnh</a>${canShare ? `<button class="primary" id="share-native">${ICON.share}Chia sẻ ảnh</button>` : ''}</div>`;
   dlg.showModal(); document.getElementById(canShare ? 'share-native' : 'share-download').focus();
 }
-function go(route) { S.historyShown = 10; S.route = route; location.hash = route; render(); document.getElementById("main").focus(); }
+function go(route) { S.openSteps = undefined; S.historyShown = 10; S.route = route; location.hash = route; render(); document.getElementById("main").focus(); }
 function custom() { S.scenario = 'custom'; }
 function startExam(m) {
   S.exam = drawExam(m, selectedRule(m), Math.random); custom(); go(`#/m/${m.id}/exam`);
@@ -1827,23 +1999,42 @@ document.addEventListener('click', (ev) => {
   else if (t.id === 'rv-next') reviewMove(1);
   else if (t.id === 'only-wrong') { S.study.onlyWrong = !S.study.onlyWrong; render(); document.getElementById('only-wrong').focus(); }
   else if (t.dataset.drill) { const q = qById(m, Number(t.dataset.drill)); const chosen = Number(t.dataset.n); const prev = S.drill[q.id]; S.drill[q.id] = { chosen, streak: chosen === q.answer ? (prev?.streak ?? 0) + 1 : 0 }; custom(); render(); document.querySelector(`#qt-${q.id}`)?.closest('li')?.querySelector('.tag')?.scrollIntoView({ block: 'nearest' }); announce(chosen === q.answer ? 'Đúng' : `Sai, đáp án đúng là ${q.answer}`); }
+  else if (t.dataset.pin) { const id = t.dataset.pin; S.pins.has(id) ? S.pins.delete(id) : S.pins.add(id); custom(); render(); document.querySelector(`[data-pin="${id}"]`).focus(); announce(S.pins.has(id) ? 'Đã ghim' : 'Đã bỏ ghim'); }
+  else if (t.id === 'class-clear') { S.query = ''; render(); document.getElementById('class-q').focus(); }
+  else if (t.dataset.learn) { const q = qById(m, Number(t.dataset.learn)); const n = Number(t.dataset.n); S.pickNow = { id: q.id, n }; S.later = S.later.filter((id) => id !== q.id); if (n === q.answer) S.learned.add(q.id); else S.later.push(q.id); custom(); render(); document.getElementById('learn-next').focus(); announce(n === q.answer ? 'Đúng' : `Sai, đáp án đúng là ${q.answer}`); }
+  else if (t.id === 'learn-next') { S.pickNow = null; custom(); render(); (document.querySelector('[data-learn]') ?? document.querySelector('#main a.btn')).focus(); }
   else if (t.id === 'drill-reset') { S.drill = {}; custom(); render(); document.getElementById('drill-reset').focus(); }
   else if (t.dataset.reveal) { const id = Number(t.dataset.reveal); S.study.reveal.has(id) ? S.study.reveal.delete(id) : S.study.reveal.add(id); render(); document.querySelector(`[data-reveal="${id}"]`).focus(); }
-  else if (t.id === 'reveal-all') { const key = S.route.split('/').pop(); S.study.reveal = S.study.reveal.size ? new Set() : new Set(mod(S.route.split('/')[2]).questions.filter((q) => (key === 'critical' ? q.critical : String(q.chapter) === key)).map((q) => q.id)); render(); document.getElementById('reveal-all').focus(); }
+  else if (t.id === 'reveal-all') { const [, , , , key, groupId] = S.route.split('/'); S.study.reveal = S.study.reveal.size ? new Set() : new Set(mod(S.route.split('/')[2]).questions.filter((q) => (key === 'critical' ? q.critical : String(q.chapter) === key && (!groupId || q.group === groupId))).map((q) => q.id)); render(); document.getElementById('reveal-all').focus(); }
   else if (t.id === 'history-more') { const from = S.historyShown; S.historyShown += 10; render(); document.querySelectorAll('#h-hist ~ .table-wrap tbody a')[from]?.focus(); announce(`Đang hiện ${Math.min(S.historyShown, S.history.length)}/${S.history.length} lần thi`); }
   else if (t.id === 'clear-history') {
     const dlg = document.getElementById('dlg');
-    dlg.className = ""; dlg.innerHTML = `<h2 id="dlg-title">Xóa lịch sử thi?</h2><p>Mất ${S.history.length} bài thi đã lưu trên trình duyệt này. Không hoàn tác được.</p><div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.back}Giữ lại</button><button class="primary" id="dlg-clear">${ICON.trash}Xóa ${S.history.length} bài thi</button></div>`;
+    dlg.className = ""; dlg.innerHTML = `<h2 id="dlg-title">Xóa lịch sử thi?</h2><p>Mất ${S.history.length} bài thi đã lưu trên trình duyệt này, cùng tiến độ <b>Học từ đầu</b> và các lần luyện câu hay sai. Không hoàn tác được.</p><div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.back}Giữ lại</button><button class="primary" id="dlg-clear">${ICON.trash}Xóa ${S.history.length} bài thi</button></div>`;
     dlg.showModal(); document.getElementById('dlg-cancel').focus();
   }
   else if (t.id === 'dlg-clear') { S.history = []; document.getElementById('dlg').close(); custom(); render(); announce('Đã xóa lịch sử thi'); }
 });
 document.addEventListener('change', (ev) => {
-  if (ev.target.id === 'rule-pick') { const m = mod(S.route.split('/')[2]); S.pick[m.id] = ev.target.value; custom(); render(); document.getElementById('rule-pick').focus(); announce(`Luyện theo ${selectedRule(m).name}`); return; }
+  if (ev.target.id === 'rule-pick') { const steps = [...document.querySelectorAll('.journey details')]; S.openSteps = steps.length ? steps.flatMap((d, i) => (d.open ? [i] : [])) : undefined; const m = mod(S.route.split('/')[2]); S.pick[m.id] = ev.target.value; custom(); render(); document.getElementById('rule-pick').focus(); announce(`Luyện theo ${selectedRule(m).name}`); return; }
   if (ev.target.name === 'gearbox') { const m = mod(S.route.split('/')[2]); S.gearbox[m.id] = ev.target.value; custom(); render(); document.querySelector(`input[name=gearbox][value=${ev.target.value}]`).focus(); announce(ev.target.value === 'manual' ? 'Số sàn' : 'Số tự động'); return; }
   if (ev.target.dataset.check) { S.checks[ev.target.dataset.check] = ev.target.checked; custom(); return; }
   if (ev.target.id === 'scenario') { scenario(ev.target.value); location.hash = S.route; render(); document.getElementById('scenario').focus(); }
   else if (ev.target.dataset.answer && S.exam && !S.exam.submitted) answer(Number(ev.target.dataset.answer));
+});
+document.addEventListener('input', (ev) => { if (ev.target.id === 'class-q') { S.query = ev.target.value; announce(`${filterClasses()} hạng`); } });
+function moveClass(from, step) {
+  const stops = [document.getElementById('class-q'), ...[...document.querySelectorAll('.class-card')].filter((card) => card.offsetParent).map((card) => card.querySelector('.card-link') ?? card.querySelector('.pin'))];
+  const at = stops.findIndex((el) => el === from || el.closest('.class-card')?.contains(from));
+  stops[at + step]?.focus();
+}
+document.addEventListener('keydown', (ev) => {
+  const q = document.getElementById('class-q');
+  if (!q || ev.isComposing || document.getElementById('dlg').open) return;
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); q.focus(); q.select(); return; }
+  if (ev.target !== q && !ev.target.closest?.('.class-card')) return;
+  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); moveClass(ev.target, ev.key === 'ArrowDown' ? 1 : -1); }
+  else if (ev.key === 'Escape') { ev.preventDefault(); S.query = ''; q.value = ''; filterClasses(); q.focus(); }
+  else if (ev.key === 'Enter' && ev.target === q && S.query.trim()) { ev.preventDefault(); const exact = document.querySelector(`.class-card[data-name="${CSS.escape(className(S.query))}"]`); if (exact && !exact.querySelector('.card-link')) exact.querySelector('.pin').focus(); else (exact?.querySelector('.card-link') ?? document.querySelector('.class-card:not([hidden]) .card-link'))?.click(); }
 });
 document.addEventListener('keydown', (ev) => {
   if (document.getElementById('dlg').open || ev.target.tagName === 'SELECT' || ev.metaKey || ev.ctrlKey || ev.altKey) return;

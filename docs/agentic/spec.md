@@ -20,7 +20,7 @@
 - **Tiến độ** chỉ trong `localStorage`; đáp án không rời trình duyệt, trừ câu người học bấm **Hỏi Google** ([0013](decisions/0013-hoi-google-bang-link.md)) ([0004](decisions/0004-progress-in-the-browser.md)).
 - **Quảng cáo** Google AdSense khi `config.json` có `ads`, chỉ sau khi người học chọn ở **Thanh hỏi ý quảng cáo** ([0011](decisions/0011-adsense-with-consent.md)).
 - **Giao diện**: tiếng Việt, Montserrat (400–800, đóng gói kèm, SIL OFL). Đỏ đen vintage, nhạt: đỏ son trầm trên nền đen ấm (tối) hoặc giấy ngà (sáng). Màu trạng thái luôn kèm chữ và ký hiệu (✓ ✕ ⚠ ⚑). Nút và nhãn dùng icon SVG nét (`ICON`, màu theo chữ), không dùng emoji. Giao diện đã duyệt: `docs/mockup/lms.html`.
-- **Hình thương hiệu**: logo là con dê giơ tấm bằng lái, vẽ nét (`src/web/assets/brand/goat-licence.svg`, cũng là favicon). Thẻ module có huy hiệu mặt dê hai màu theo `art`: `car` (vô lăng, hai móng giữ lái) hoặc `motorbike` (mũ bảo hiểm, ghi-đông, hai móng giữ lái); vô lăng hay ghi-đông lắc nhẹ, đứng yên khi người dùng chọn giảm chuyển động.
+- **Hình thương hiệu**: logo là con dê giơ tấm bằng lái, vẽ nét (`src/web/assets/brand/goat-licence.svg`, cũng là favicon).
 
 ## Kiến trúc
 
@@ -31,6 +31,8 @@ src/web/
   index.html  config.json       trang; { "data": "<URL gốc của dữ liệu>", "site": "<địa chỉ in trên ảnh kết quả, ví dụ thibanglai.datnguye.me>" | null, "ads": { "client": "ca-pub-…", "slots": { "catalog": "…", "module": "…", "result": "…", "study": "…", "sim": "…" } } | null }
   assets/                       style.css, fonts/, brand/
   presentation/                 app.js views.js format.js: DOM, định tuyến hash, sự kiện, đồng hồ
+  presentation/catalog-page.js  danh mục hạng bằng: thẻ, tìm kiếm, ghim
+  presentation/learn-page.js    trang Học từ đầu, chặng, Lộ trình lấy bằng
   presentation/sound.js         khẩu lệnh (tệp MP3 thu sẵn, không dùng giọng của máy), chuông, tút, còi (Web Audio)
   presentation/sim-page.js      trang Sa hình, Thẻ bài, Diễn tập, Ngày thi: dựng HTML từ dữ liệu, chạy xe giữa hai bước trên hình 2D
   business/path.js              đường đi mẫu trên sân: các đoạn, quỹ đạo tìm trước, tư thế tại một điểm (hàm thuần)
@@ -39,10 +41,11 @@ src/web/
   business/voice-queue.js       hàng đợi khẩu lệnh không có âm thanh: đọc nối đuôi, `next-*` cắt ngang, tệp hỏng thì bỏ qua (hàm thuần)
   presentation/share.js         ảnh kết quả 1080×1080 (canvas), tải về, Web Share
   business/course.js            hình học sân: lấy mẫu tim đường (path SVG), đường viền mặt đường (hàm thuần)
-  business/                     exam.js catalog.js progress.js weak.js consent.js services.js: luật thi, tiến độ, câu hay sai, lựa chọn quảng cáo; không DOM
+  business/                     exam.js catalog.js progress.js weak.js stages.js journey.js classes.js ask.js consent.js services.js: luật thi, tiến độ, câu hay sai, chặng, lộ trình, hạng bằng, lựa chọn quảng cáo; không DOM
   data/                         repository.js storage.js load-error.js: fetch, Web Storage; không luật
 lms-data/
   index.json                    danh sách id module
+  classes.json                  15 hạng bằng của luật
   <id>/                         module.json, questions.json, images/, course.json và voice/*.mp3 (khi có sa hình)
 ```
 
@@ -52,16 +55,17 @@ Trình bày gọi nghiệp vụ có dữ liệu qua `createServices` (sa hình q
 
 `lms-data/<id>/`, `id` là slug chữ thường:
 
-- `module.json`: `order`, `art`, `name`, `short`, `summary`, `source`, `chapters` `[{ id, short, name }]`, `rules` (các **bộ luật thi**, xem dưới), `simulator` (**sa hình**, xem dưới, hoặc `null`), `day` (**ngày thi**, xem *Ngày thi*, hoặc `null`).
-- `questions.json`: `[{ id, chapter, text, options, answer, critical, image }]`. `id` liên tục từ 1; `answer` là số thứ tự (từ 1) trong `options`; `image` là tệp trong `images/` (xuất ở 2x, hiển thị ở nửa kích thước điểm ảnh, không bao giờ phóng to) hoặc `null`. Câu lấy từ bộ khác giữ số gốc ở trường riêng (`source600` trong `a1`).
+- `module.json`: `order`, `name`, `short`, `summary`, `source`, `chapters` `[{ id, short, name }]`, `rules` (các **bộ luật thi**, xem dưới), `simulator` (**sa hình**, xem dưới, hoặc `null`), `day` (**ngày thi**, xem *Ngày thi*, hoặc `null`), `journey` (**lộ trình lấy bằng**, xem *Lộ trình lấy bằng*, hoặc `null`).
+- `questions.json`: `[{ id, chapter, text, options, answer, critical, image }]`. `id` liên tục từ 1; `answer` là số thứ tự (từ 1) trong `options`; `image` là tệp trong `images/` (xuất ở 2x, hiển thị ở nửa kích thước điểm ảnh, không bao giờ phóng to) hoặc `null`. Hai trường không bắt buộc, do trang soạn chứ không thuộc bản chính thức: `group` (id **nhóm** trong `groups` của chương) và `explain` `{ why, tip, source }` (**giải thích**: vì sao đáp án đúng; mẹo nhớ hoặc `null`; điều luật đã kiểm chứng, hoặc `null` khi câu chỉ là kỹ thuật lái). Chương có thể có `groups` `[{ id, short, name }]`; khi đó mọi câu của chương có `group`. Chương biển báo chia theo QCVN 41:2024: cấm, nguy hiểm và cảnh báo, hiệu lệnh, chỉ dẫn, thêm vạch kẻ đường. Câu lấy từ bộ khác giữ số gốc ở trường riêng (`source600` trong `a1`).
 
-Một bộ luật thi: `{ id, name, effective, source, questions, minutes, passMark, criticalFails, draw }`. `effective` là ngày hiệu lực `YYYY-MM-DD`; `source` là văn bản ban hành; `criticalFails` nói sai câu điểm liệt có trượt không; `draw` là các lượt rút `{ chapter, count }` hoặc `{ from: "critical", count }`, hoặc `null` khi cơ quan chưa công bố cấu trúc đề. Luật đổi là thêm bộ mới, không sửa bộ cũ.
+Một bộ luật thi: `{ id, name, effective, source, questions, minutes, passMark, criticalFails, draw, provisional }`. `effective` là ngày hiệu lực `YYYY-MM-DD`; `source` là văn bản ban hành; `criticalFails` nói sai câu điểm liệt có trượt không; `draw` là các lượt rút `{ chapter, count }` hoặc `{ from: "critical", count }`, hoặc `null` khi chưa có. `provisional: true`: `draw` là **tạm tính** theo tỉ lệ đề hiện nay vì cơ quan chưa công bố cấu trúc đề ([0014](decisions/0014-luat-moi-tam-tinh.md)). Luật đổi là thêm bộ mới, không sửa bộ cũ (trừ `draw` tạm tính, thay bằng bản chính thức khi có).
 
 Trang kiểm tra mọi module khi nạp và **từ chối** module hỏng kèm lý do (`lms-data/<id>: câu 302 có answer 5 nhưng chỉ 2 đáp án`), không hiện nửa vời. `npm test` kiểm tra mọi module thật, kể cả tệp hình:
 
-- `id` câu liên tục từ 1; 2 đến 4 đáp án; `answer` trong `options`; `chapter` có trong `chapters`; `image` có tệp.
+- `id` câu liên tục từ 1; 2 đến 4 đáp án; `answer` trong `options`; `chapter` có trong `chapters`; `group` có trong `groups` của chương, và chương có `groups` thì câu nào cũng có `group` (chỉ `npm test` bắt; trong trình duyệt hai tệp có thể lệch phiên bản vài phút, khi đó trang bỏ nhóm của chương đó); `explain` có `why` là chữ, `tip` và `source` là chữ hoặc `null`; `image` có tệp. Mọi câu điểm liệt của module thật có `explain`.
+- `journey` có `checked` là ngày và `steps` không rỗng; mỗi bước có `title`, `summary`, `source` là chữ và `items` các mục có `label`, `text`; `exam` (không bắt buộc) là `theory` hoặc `sim`, `sim` cần `simulator`; `from`, `until` của mục (không bắt buộc) là ngày.
 - `rules` không rỗng, `id` duy nhất, `effective` tăng dần; `passMark` từ 1 đến `questions`; `minutes` > 0.
-- Bộ có `draw`: tổng `count` bằng `questions`; có lượt `critical` thì `criticalFails`; mỗi lượt có đủ câu. Lượt `chapter` chỉ rút câu **không** điểm liệt, lượt `critical` rút từ mọi câu điểm liệt (Công văn 2262 không nói rõ; cách hiểu này giữ mỗi đề đúng một câu điểm liệt).
+- Bộ có `draw`: tổng `count` bằng `questions`; có lượt `critical` thì `criticalFails`; mỗi lượt có đủ câu. Bộ có `criticalFails`: lượt `chapter` chỉ rút câu **không** điểm liệt; bộ không có thì rút từ mọi câu của chương. Lượt `critical` rút từ mọi câu điểm liệt (Công văn 2262 không nói rõ; cách hiểu này giữ mỗi đề đúng một câu điểm liệt).
 
 ### Sa hình của module
 
@@ -109,14 +113,14 @@ Thêm module là thêm thư mục và một dòng trong `index.json` của `lms-
 Theo ngày hôm nay (đồng hồ trình duyệt):
 
 - **Đang áp dụng**: bộ có `effective` gần nhất không sau hôm nay; mặc định khi thi. Mọi bộ đều chưa tới ngày: bộ sớm nhất, ghi *Chưa có hiệu lực*.
-- **Sắp áp dụng**: bộ có `effective` sau hôm nay. Trang module và trang lý thuyết báo trước: *Từ 01/03/2027 đề thi đổi: 50 câu trong 33 phút, đạt từ 45, bỏ câu điểm liệt (Thông tư 108/2026/TT-BCA); chưa công bố cấu trúc đề.*
+- **Sắp áp dụng**: bộ có `effective` sau hôm nay. Trang module và trang lý thuyết báo trước: *Từ 01/03/2027 đề thi đổi: 50 câu trong 33 phút, đạt từ 45, bỏ câu điểm liệt (Thông tư 108/2026/TT-BCA). Thi từ ngày đó thì chọn **Luật mới** để học ngay từ bây giờ.* (đang chọn bộ đó: *Bạn đang học theo luật này.*) Bộ chưa có `draw` thì thay câu cuối bằng *chưa công bố cấu trúc đề*.
 - **Hết hiệu lực**: bộ cũ hơn bộ đang áp dụng; chỉ để đọc lại lịch sử.
 
-**Luyện theo** cho chọn bộ đang áp dụng hoặc bộ sắp áp dụng đã có `draw`; nhớ theo module, tự quay về bộ đang áp dụng khi lựa chọn không còn hợp lệ. Bộ đang áp dụng chưa có `draw`: **Thi đề mới** tắt, kèm *Cơ quan chưa công bố cấu trúc đề theo {tên bộ luật}*; ôn tập vẫn dùng được.
+**Luyện theo** cho chọn **Luật hiện tại (thi trước {ngày})** hoặc **Luật mới (thi từ {ngày})**, tức bộ sắp áp dụng đã có `draw`; đổi lúc nào cũng được, không phải đợi tới ngày. Nút này ở đầu trang module, trang lý thuyết, trang sa hình và **Lộ trình lấy bằng**. Nhớ theo module, tự quay về bộ đang áp dụng khi lựa chọn không còn hợp lệ. Bộ đang áp dụng chưa có `draw`: **Thi đề mới** tắt, kèm *Cơ quan chưa công bố cấu trúc đề theo {tên bộ luật}*; ôn tập vẫn dùng được.
 
 ## Trang
 
-Đầu mọi trang: logo và **Ôn thi bằng lái** (về danh mục), **đường dẫn** *Danh mục › {tên ngắn module} › {phần} › {trang}*: mọi mục trừ trang đang xem là link (mục đang xem là chữ, `aria-current="page"`); {tên ngắn module} mở trang module; {phần} là **Lý thuyết** (trang lý thuyết, thi, kết quả, xem lại, ôn tập, câu hay sai), **Sa hình** (sa hình, thẻ bài, diễn tập) hoặc **Ngày thi**; {trang} là *Thi thử*, *Kết quả*, *Xem lại bài*, *Ôn tập*, *Câu hay sai*, *Bài 3*, *Diễn tập*. Nút sáng/tối. Trong lúc nạp: logo nhún nhảy giữa màn hình và *Đang nạp đề…*. **Nút có biểu tượng**: mọi nút hành động và link dạng nút (`main button`, `a.btn`, nút trong hộp thoại) có một biểu tượng SVG nét: trước chữ, trừ nút đi tới (**Bước sau**, **Bài {no+1}**, **Học bài {no+1}**, **Câu tiếp**, **Xem kết quả**) có mũi tên sau chữ. Không cần biểu tượng: đáp án và lựa chọn (thi, câu hay sai, diễn tập), ô số câu, các bước của thẻ bài, chip chương ở ôn tập, nút chỉ có ký hiệu (sáng/tối, ← → ⚐ ở thi và xem lại), ba nút chọn quảng cáo và **Cài đặt quảng cáo** (lựa chọn về quyền riêng tư cần đọc rõ chữ).
+Đầu mọi trang: logo và **Ôn thi bằng lái** (về danh mục), **đường dẫn** *Danh mục › {tên ngắn module} › {phần} › {trang}*: mọi mục trừ trang đang xem là link (mục đang xem là chữ, `aria-current="page"`); {tên ngắn module} mở trang module; {phần} là **Lý thuyết** (trang lý thuyết, thi, kết quả, xem lại, học từ đầu, ôn tập, câu hay sai), **Sa hình** (sa hình, thẻ bài, diễn tập), **Ngày thi** hoặc **Lộ trình lấy bằng**; trong một chặng {phần} là **Học từ đầu** (về danh sách chặng), {trang} là *Chặng {n}*; {trang} là *Học từ đầu*, *Thi thử*, *Kết quả*, *Xem lại bài*, *Ôn tập*, *Câu hay sai*, *Bài 3*, *Diễn tập*. Nút sáng/tối. Trong lúc nạp: logo nhún nhảy giữa màn hình và *Đang nạp đề…*. **Nút có biểu tượng**: mọi nút hành động và link dạng nút (`main button`, `a.btn`, nút trong hộp thoại) có một biểu tượng SVG nét: trước chữ, trừ nút đi tới (**Bước sau**, **Bài {no+1}**, **Học bài {no+1}**, **Câu tiếp**, **Câu tiếp theo**, **Xong chặng**, **Xem kết quả**) có mũi tên sau chữ. Không cần biểu tượng: đáp án và lựa chọn (thi, chặng, câu hay sai, diễn tập), ô số câu, các bước của thẻ bài, chip chương và nhóm ở ôn tập, nút chỉ có ký hiệu (sáng/tối, ← → ⚐ ở thi và xem lại), ba nút chọn quảng cáo và **Cài đặt quảng cáo** (lựa chọn về quyền riêng tư cần đọc rõ chữ).
 
 ### Quảng cáo
 
@@ -139,28 +143,47 @@ Tiếng Việt, đọc được không cần đồng ý: tiến độ, đáp án
 
 Chân trang ghi công (bắt buộc theo giấy phép code), ở mọi trang trừ thi và xem lại bài: *Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · github.com/datnguye · Hình minh họa © datnguye (CC BY-ND 4.0)*, kèm link **Quyền riêng tư** và (khi có quảng cáo) **Cài đặt quảng cáo**.
 
-Mỗi module một thẻ theo `order`; **cả thẻ là một link** tới trang module (tên module là link, vùng bấm phủ cả thẻ, có mũi tên `›`): huy hiệu, tên, tóm tắt (trên màn hình hẹp tối đa 3 dòng), và hai dòng **Lý thuyết** (biểu tượng sách: số câu hỏi, đề bao nhiêu câu trong bao nhiêu phút) và **Sa hình** (biểu tượng vô lăng: *11 bài, 18 phút*, nhãn *Beta* khi `simulator.beta`; *sắp có*, mờ, khi `simulator` là `null`). Thẻ không có nút riêng nào. Module bị từ chối hiện kèm lý do; không có module nào thì một dòng nói thêm module vào `lms-data`.
+Trang hiện **đủ 15 hạng bằng** của luật, đọc từ `lms-data/classes.json`: `{ source, groups: [{ id, name }], classes: [{ id, name, group, covers, age, old, keywords }] }`; `old` là hạng cũ tương đương (trước 01/01/2025), `keywords` là từ chỉ để tìm (*xe con*, *oto*). Tệp thiếu hoặc hỏng thì trang nói lý do và vẫn hiện các module; module ngoài danh sách nằm ở nhóm **Khác**. Hạng có module cùng `id` thì học được; chưa có thì **Sắp có**. Thêm module là hạng đó tự mở.
+
+- **Tìm hạng bằng**: lọc ngay khi gõ, không cần dấu, theo tên hạng, loại xe, số chỗ, trọng tải, bỏ chữ *bằng lái xe*, *giấy phép lái xe*, *gplx*, *hạng* ở đầu; mọi từ phải khớp đầu một từ của thẻ. Một từ khớp đầu tên hạng (*b*, *hạng c1*) thì chỉ lọc theo tên hạng, kể cả tên cũ đúng y vậy (*b1* ra cả B1 và B). Không khớp: *Không có hạng nào khớp.* kèm **Xóa tìm kiếm**. Không lưu. Dùng trọn bằng bàn phím: `Ctrl K` / `⌘K` vào ô tìm (máy có chuột hiện gợi ý phím này), `↓` `↑` đi giữa ô tìm và các hạng đang hiện, `Enter` trong ô tìm mở hạng đúng tên vừa gõ, không có thì hạng đầu tiên học được (hạng *Sắp có* thì chỉ chuyển tới nút ghim), `Escape` xóa tìm kiếm và về lại ô. Đang gõ dấu bằng bộ gõ thì các phím này không chạy.
+- **Ghim** (`lms:pins`, mọi hạng, kể cả *Sắp có*): hạng đã ghim chuyển lên nhóm **Đã ghim** đầu trang; bấm lại để bỏ ghim.
+- **Nhóm** theo loại xe: xe máy, ô tô con, xe tải, xe khách, xe kéo rơ moóc; nhóm trống thì ẩn.
+- **Thẻ hạng**: biểu tượng loại xe của nhóm, *Hạng {tên}*, lái được xe gì, *từ {tuổi} tuổi*, *Trước 2025 là hạng {tên cũ}* (khi có). Học được: cả thẻ là một link tới trang module, thêm hai dòng có biểu tượng: số câu lý thuyết, sa hình (*Beta* hoặc *sắp có*). **Sắp có**: viền đứt, không bấm vào được, chỉ ghim được.
+
+Module bị từ chối hiện kèm lý do; không có module nào thì một dòng nói thêm module vào `lms-data`.
 
 ### Trang module `#/m/<id>`
 
 Bảng tổng quan của module, nơi chọn **Lý thuyết** hay **Sa hình**; hướng dẫn nằm ở đây để hai trang kia chỉ còn việc thi và kết quả.
 
-- Tên module và dòng báo luật sắp áp dụng (như danh mục).
-- **Nên làm tiếp**: một gợi ý duy nhất với một nút, theo tiến độ trong trình duyệt, xét theo thứ tự: có đề chưa nộp còn giờ → **Làm tiếp đề đang thi**; chưa thi lần nào → **Vào lý thuyết**; đạt dưới 4 trong 5 đề gần nhất và còn câu hay sai → **Luyện câu hay sai** (*bạn đạt {n}/{m} đề gần nhất*); module có sa hình mà chưa xem đủ 11 thẻ bài → **Học bài {n}** (bài nhỏ nhất chưa xem); lần diễn tập trọn 11 bài gần nhất chưa đạt (hoặc chưa có) → **Diễn tập sa hình**; còn lại → **Chuẩn bị ngày thi** khi module có `day`, không thì **Thi đề mới** (*Bạn đang vững. Thi thêm một đề để giữ phong độ.*).
+- Tên module, dòng báo luật sắp áp dụng và dòng bộ luật đang luyện kèm **Luyện theo** (như trang lý thuyết).
+- **Nên làm tiếp**: một gợi ý duy nhất với một nút, theo tiến độ trong trình duyệt, xét theo thứ tự: có đề chưa nộp còn giờ → **Làm tiếp đề đang thi**; chưa thi lần nào → **Học chặng {n}** khi **phần mở đầu** (các chặng câu điểm liệt và chương đầu tiên) còn câu chưa học, học xong phần đó → **Vào lý thuyết** để thi thử đề đầu tiên (chưa thi lần nào mà module có `journey`: kèm link *Chưa đăng ký học? Xem lộ trình lấy bằng*); đạt dưới 4 trong 5 đề gần nhất và còn câu hay sai → **Luyện câu hay sai** (*bạn đạt {n}/{m} đề gần nhất*); module có sa hình mà chưa xem đủ 11 thẻ bài → **Học bài {n}** (bài nhỏ nhất chưa xem); lần diễn tập trọn 11 bài gần nhất chưa đạt (hoặc chưa có) → **Diễn tập sa hình**; còn lại → **Chuẩn bị ngày thi** khi module có `day`, không thì **Thi đề mới** (*Bạn đang vững. Thi thêm một đề để giữ phong độ.*).
 - Hai thẻ, mỗi thẻ là một link: **Lý thuyết** (đề, thời gian, điểm đạt của bộ đang luyện; thanh *Đạt {n}/{m} đề gần nhất* trên tối đa 5 lần thi gần nhất, số câu hay sai; *Chưa thi lần nào*) và **Sa hình** (*11 bài liên hoàn · 18 phút · đạt từ 80/100*, nhãn *Beta*; thanh *Đã học {n}/11 bài*, điểm lần diễn tập trọn bài gần nhất). Module không có sa hình: thẻ Sa hình mờ, *Sắp có*.
-- **Hướng dẫn**: ba ô. **Cách thi lý thuyết {tên ngắn}** và **Cách thi sa hình** mở rộng tại chỗ (`<details>`, đóng sẵn), **Chuẩn bị ngày thi** là link (khi module có `day`).
-  - **Cách thi lý thuyết**: đoạn hướng dẫn viết từ chính bộ luật đang luyện: đề bao nhiêu câu rút từ bộ bao nhiêu câu (kèm số câu mỗi phần theo cấu trúc đề), bao nhiêu phút, đúng bao nhiêu câu là đạt, sai câu điểm liệt là trượt (khi bộ luật có); rồi bốn lời khuyên: ôn theo chương trước rồi thi thử, học thuộc các câu điểm liệt (khi bộ luật có điểm liệt; phần lớn là hành vi bị nghiêm cấm), xem lại câu sai sau mỗi đề (**Lịch sử thi** › **Chỉ câu sai**), canh giờ (thời gian trung bình mỗi câu, đánh dấu ⚑ câu chưa chắc).
+- **Hướng dẫn**: trên cùng là ô rộng **Lộ trình lấy bằng {tên ngắn}** (link, khi module có `journey`), rồi ba ô. **Cách thi lý thuyết {tên ngắn}** và **Cách thi sa hình** mở rộng tại chỗ (`<details>`, đóng sẵn), **Chuẩn bị ngày thi** là link (khi module có `day`).
+  - **Cách thi lý thuyết**: đoạn hướng dẫn viết từ chính bộ luật đang luyện: đề bao nhiêu câu rút từ bộ bao nhiêu câu (kèm số câu mỗi phần theo cấu trúc đề, ghi *tạm tính* khi bộ `provisional`), bao nhiêu phút, đúng bao nhiêu câu là đạt, sai câu điểm liệt là trượt (khi bộ luật có); rồi bốn lời khuyên: học từ đầu theo từng chặng rồi thi thử, học thuộc các câu điểm liệt (khi bộ luật có điểm liệt; phần lớn là hành vi bị nghiêm cấm), xem lại câu sai sau mỗi đề (**Lịch sử thi** › **Chỉ câu sai**), canh giờ (thời gian trung bình mỗi câu, đánh dấu ⚑ câu chưa chắc).
   - **Cách thi sa hình**: 11 bài liên hoàn theo thứ tự trung tâm bố trí, 18 phút, bắt đầu 100 điểm, còn từ 80 là đạt; mắc lỗi **đình chỉ** là trượt ngay; phải đạt lý thuyết mới thi sa hình, đạt sa hình mới thi đường trường; rồi ba lời khuyên: học từng bài, diễn tập tới khi đạt đều, tập trên xe gắn cảm biến thật (xe chip) ở sân tập vì trang không thay giờ tập lái.
-- **Bộ luật thi** (đóng sẵn, tóm tắt: tên, trạng thái): **Luyện theo** khi có lựa chọn; *Một văn bản quy định cả hai phần thi.*; nhóm **Lý thuyết** với bốn con số (câu mỗi đề, thời gian, câu đúng để đạt, câu điểm liệt mỗi đề hoặc *Không còn câu điểm liệt*) và, khi có sa hình, nhóm **Sa hình** (*11 bài* liên hoàn, *18 phút*, *80/100* để đạt, *Đình chỉ*: mắc lỗi đình chỉ là trượt ngay; số lấy từ bộ luật sa hình).
+- **Bộ luật thi** (đóng sẵn, tóm tắt: tên, trạng thái): *Một văn bản quy định cả hai phần thi.*; nhóm **Lý thuyết** với bốn con số (câu mỗi đề, thời gian, câu đúng để đạt, câu điểm liệt mỗi đề hoặc *Không còn câu điểm liệt*) và, khi có sa hình, nhóm **Sa hình** (*11 bài* liên hoàn, *18 phút*, *80/100* để đạt, *Đình chỉ*: mắc lỗi đình chỉ là trượt ngay; số lấy từ bộ luật sa hình).
 - Ô quảng cáo `ads.slots.module`.
 
 ### Lý thuyết `#/m/<id>/theory`
 
-Chỉ có thi và kết quả: tiêu đề *Lý thuyết · {tên ngắn}*, dòng báo luật sắp áp dụng, một dòng bộ luật đang luyện (*Thông tư 12/2025/TT-BCA · 30 câu · 20 phút · đạt từ 27/30*) kèm **Luyện theo** khi có lựa chọn.
+Học, thi và kết quả: tiêu đề *Lý thuyết · {tên ngắn}*, dòng báo luật sắp áp dụng, một dòng bộ luật đang luyện (*Thông tư 12/2025/TT-BCA · 30 câu · 20 phút · đạt từ 27/30*) kèm **Luyện theo** khi có lựa chọn.
 
-- Cột trái: **Thi thử lý thuyết** (cách rút đề: *Đề rút từ bộ {n} câu theo cấu trúc đề của {bộ luật}, ưu tiên câu bạn hay sai và câu ít làm*; luật trượt; **Thi đề mới**, *… theo luật mới* khi luyện bộ sắp áp dụng; có đề chưa nộp và còn giờ: thêm **Làm tiếp đề đang thi**, **Thi đề mới** bỏ đề đó) rồi **Câu hay sai** (*{n} câu bạn hay sai* kèm **Luyện câu hay sai** tới `#/m/<id>/weak`; không còn câu nào thì *✓ Bạn đã thuộc mọi câu từng sai.*; chưa thi lần nào thì một dòng nói phân tích có sau bài thi đầu tiên).
-- Cột phải: **Lịch sử thi**, mới nhất trước: thời gian `dd/mm/yyyy hh:mm` (bấm để mở lại lần thi đó), bộ luật, `28/30`, **Làm trong** `mm:ss` (ẩn bộ luật và cột này trên màn hình hẹp), *✓ Đạt* hoặc *✕ Không đạt* kèm *Sai câu điểm liệt* / *Dưới {passMark} câu đúng*. Tiêu đề kèm tổng số: *Lịch sử thi (34 lần)*. Hiện 10 lần mới nhất; dưới bảng **Xem thêm 10 lần** (*Xem thêm {n} lần* khi còn ít hơn) nối 10 lần kế tiếp ngay tại chỗ, chuyển focus tới link của dòng đầu mới hiện và đọc *Đang hiện {đã hiện}/{tổng} lần thi*; hiện hết thì nút biến mất. Rời trang rồi quay lại thì về 10 lần (không lưu). **Xóa lịch sử** hỏi lại và nói mất bao nhiêu bài; xóa luôn các lần luyện ở **Câu hay sai**. Trống: một dòng mời làm đề đầu tiên. Màn hình hẹp: một cột, theo thứ tự trên.
-- **Ôn tập theo chương**: mỗi chương với số câu và số câu trong đề, thêm dòng **Câu điểm liệt**; mỗi dòng có **Ôn tập**.
+- Cột trái: **Học từ đầu** (số chặng, thanh *Đã học {n}/{tổng} câu*, **Học chặng {n}** là chặng đầu tiên còn câu chưa học, **Xem các chặng**; chưa thi lần nào mà còn câu chưa học thì **Học chặng {n}** là nút chính, **Thi đề mới** là nút phụ) rồi **Thi thử lý thuyết** (cách rút đề: *Đề rút từ bộ {n} câu theo cấu trúc đề của {bộ luật}, ưu tiên câu bạn hay sai và câu ít làm*; bộ `provisional` thêm *Số câu mỗi chương là tạm tính theo tỉ lệ đề hiện nay, vì cơ quan chưa công bố cấu trúc đề và bộ câu hỏi mới; đề thật có thể có nội dung mới.*; luật trượt; **Thi đề mới**, *… theo luật mới* khi luyện bộ sắp áp dụng; có đề chưa nộp và còn giờ: thêm **Làm tiếp đề đang thi**, **Thi đề mới** bỏ đề đó) rồi **Câu hay sai** (*{n} câu bạn hay sai* kèm **Luyện câu hay sai** tới `#/m/<id>/weak`; không còn câu nào thì *✓ Bạn đã thuộc mọi câu từng sai.*; chưa trả lời câu nào thì một dòng nói phân tích có sau bài thi hoặc chặng đầu tiên).
+- Cột phải: **Lịch sử thi**, mới nhất trước: thời gian `dd/mm/yyyy hh:mm` (bấm để mở lại lần thi đó), bộ luật, `28/30`, **Làm trong** `mm:ss` (ẩn bộ luật và cột này trên màn hình hẹp), *✓ Đạt* hoặc *✕ Không đạt* kèm *Sai câu điểm liệt* / *Dưới {passMark} câu đúng*. Tiêu đề kèm tổng số: *Lịch sử thi (34 lần)*. Hiện 10 lần mới nhất; dưới bảng **Xem thêm 10 lần** (*Xem thêm {n} lần* khi còn ít hơn) nối 10 lần kế tiếp ngay tại chỗ, chuyển focus tới link của dòng đầu mới hiện và đọc *Đang hiện {đã hiện}/{tổng} lần thi*; hiện hết thì nút biến mất. Rời trang rồi quay lại thì về 10 lần (không lưu). **Xóa lịch sử** hỏi lại, nói mất bao nhiêu bài và mất cả tiến độ **Học từ đầu** cùng các lần luyện ở **Câu hay sai**. Chưa thi lần nào mà đã học: nút là **Xóa tiến độ học**. Trống: một dòng mời làm đề đầu tiên. Màn hình hẹp: một cột, theo thứ tự trên.
+- **Ôn tập theo chương**: mỗi chương với số câu và số câu trong đề (*tạm tính* khi bộ `provisional`), thêm dòng **Câu điểm liệt**; mỗi dòng có **Ôn tập**.
+- Không có ô quảng cáo.
+
+### Học từ đầu `#/m/<id>/learn` và `#/m/<id>/learn/<n>`
+
+Cho người chưa biết gì: đi hết bộ câu theo **chặng**, không tính giờ.
+
+- **Chia chặng**, tính từ dữ liệu: câu điểm liệt trước, rồi từng chương theo thứ tự (bỏ câu điểm liệt), chương có `groups` thì từng nhóm. Mỗi phần chia thành số chặng bằng số câu chia 20, làm tròn, ít nhất 1, số câu các chặng lệch nhau nhiều nhất 1, câu theo `id`; phần không có câu nào thì bỏ. Chặng đánh số liên tục cả module.
+- **Đã học**: câu đã trả lời đúng ít nhất một lần, ở chặng, ở thi thử hay ở **Câu hay sai**. Không lưu gì thêm: tính từ lịch sử thi và `lms:<id>:drill`.
+- **Câu điểm liệt** được nói rõ ở danh sách và trong các chặng đó, theo bộ luật đang chọn: *Câu điểm liệt: sai một câu là trượt cả bài thi, dù đủ điểm.* hoặc *Luật mới bỏ câu điểm liệt, nhưng các câu này vẫn có thể có trong đề.* (khi đó không có nhãn *⚠ Điểm liệt*).
+- **Danh sách chặng**: *Đã học {n}/{tổng} câu*, **Học chặng {n}** (hết câu thì **Vào thi thử**), rồi mỗi chặng một link: số, tên (*Câu điểm liệt (2/3)*, *Biển báo: Cấm (1/3)*), *7/20 câu* hoặc *✓ Xong*.
+- **Trong chặng**, mỗi lần một câu chưa học: câu chưa trả lời lần nào trước, theo `id`, rồi câu trả lời lâu nhất (bằng nhau thì theo `id`; bỏ trống trong bài thi cũng là một lần trả lời); không có nút bỏ qua, rời chặng thì lần sau học tiếp; nên câu sai quay lại ở cuối chặng. Đáp án là nút bấm; bấm là lưu vào `lms:<id>:drill`, khóa lại, hiện *✓ Đúng* hoặc *✕ Sai, đáp án đúng là {n} · câu này quay lại ở cuối chặng* (đọc lên), **giải thích** nếu có (câu sai chưa có giải thích thì có link **Hỏi Google** như ở **Xem lại bài**), và **Câu tiếp theo** (câu cuối: **Xong chặng**; nhận focus). Học hết câu: *✓ Xong chặng {n}* với **Học chặng {n}** (chặng chưa xong kế tiếp, hết thì chặng chưa xong đầu tiên) và **Xem các chặng**. Phím `1`–`4` chọn đáp án như lúc thi. Số chặng không có: một dòng kèm link về danh sách.
+- **Giải thích** (*Vì sao*, *Mẹo nhớ*, *Căn cứ*) hiện sau khi trả lời ở chặng và ở **Câu hay sai**, và khi hiện đáp án ở **Ôn tập**. Không hiện trong lúc thi và ở **Xem lại bài** (đã có **Hỏi Google**).
 - Không có ô quảng cáo.
 
 ### Thi `#/m/<id>/exam`
@@ -200,9 +223,9 @@ Cùng bố cục vừa khít như trang thi, mỗi lần một câu: *✓ Đúng
 - *Tôi chọn: {số}. Đáp án đúng: {số}.* (bỏ trống: *Tôi bỏ trống. Đáp án đúng: {số}.*)
 - *Giải thích vì sao đáp án đúng là đúng, vì sao các đáp án còn lại sai, dựa vào luật giao thông đường bộ Việt Nam hiện hành (nêu điều khoản), rồi cho một mẹo dễ nhớ.* (có hình: *… dựa vào hình và luật …*)
 
-### Ôn tập `#/m/<id>/study/<chương>` và `…/study/critical`
+### Ôn tập `#/m/<id>/study/<chương>`, `…/study/<chương>/<nhóm>` và `…/study/critical`
 
-Thanh tiêu đề gọn (tên ngắn của chương, số câu, **Hiện mọi đáp án** / **Ẩn mọi đáp án**) cùng dải chuyển chương, dính đầu trang; tên đầy đủ của chương ở dưới. Mọi câu theo `id`: số trong bộ, nội dung, hình, đáp án ẩn (không có nút chọn). **Hiện đáp án** cho từng câu; lúc đó mới hiện *⚠ Điểm liệt* nếu có.
+Thanh tiêu đề gọn (tên ngắn của chương, số câu, **Hiện mọi đáp án** / **Ẩn mọi đáp án**) cùng dải chuyển chương, dính đầu trang; tên đầy đủ của chương ở dưới. Mọi câu theo `id`: số trong bộ, nội dung, hình, đáp án ẩn (không có nút chọn). **Hiện đáp án** cho từng câu; lúc đó mới hiện *⚠ Điểm liệt* nếu có. Chương có `groups` thêm dải **nhóm** (**Mọi nhóm** rồi từng nhóm) để chỉ xem câu của một nhóm; nhóm không có thì hiện cả chương.
 
 ### Sa hình `#/m/<id>/sim`
 
@@ -253,13 +276,23 @@ Khi `module.json` có `day`: `{ note, order, bring, car, calm }`; chữ trong đ
 - **Lỗi đình chỉ** (khi có sa hình): *Mắc một lỗi đình chỉ là bài thi dừng ngay, dù còn bao nhiêu điểm. Biết trước để tránh, các lỗi khác chỉ bị trừ điểm.*; mọi lỗi `points: null` của bộ luật sa hình đang luyện, gộp theo tên lỗi, mỗi dòng kèm link các bài có lỗi đó (*bài 4, 6, 7, 8*) hoặc *mọi nơi trên sân*.
 - **Diễn tập sa hình**, **Về {tên ngắn}**. Ô quảng cáo `ads.slots.module`. Module không có `day`: *Module này chưa có trang ngày thi.* kèm link về trang module.
 
+### Lộ trình lấy bằng `#/m/<id>/journey`
+
+Cho người chưa đăng ký học: mọi bước từ chọn trường tới khi nhận bằng, mỗi phần thi một bước. Khi `module.json` có `journey`: `{ checked, steps }`; mỗi **bước** `{ title, summary, exam, items, source }`, mỗi mục `{ label, text, from, until }`.
+
+- Các bước đánh số, mở rộng tại chỗ (`<details>`, bước 1 mở sẵn): tên, một dòng tóm tắt, các mục (nhãn và câu trả lời), **Căn cứ** (`source`).
+- **Luyện theo** ở đầu trang chọn luật cũ hay mới; mọi bước viết theo luật đó, đổi luật hay đổi giao diện thì các bước đang mở vẫn mở; trên nút là dòng báo luật sắp áp dụng. Mốc xét là hôm nay, hoặc ngày hiệu lực của bộ luật đang chọn nếu bộ đó sắp áp dụng: mục có `until` trước mốc thì ẩn; mục có `from` sau mốc thì ẩn khi ngày đó là ngày hiệu lực của một bộ luật chọn được ở **Luyện theo** (chọn bộ đó để xem), còn lại hiện kèm nhãn *◷ Từ {ngày}*. Tới ngày đổi luật trang tự đúng.
+- **Phần thi có trong trang**: bước có `exam` (`theory` hoặc `sim`) mở đầu bằng **Làm gì** và **Đạt khi** viết từ bộ luật đang chọn, nên con số không chép lại trong `journey`; kèm nút luyện phần đó. `sim` liệt kê **Từng bài thi**, mỗi bài link tới thẻ bài.
+- Cuối trang: *Kiểm chứng ngày {checked}. Lệ phí và thủ tục có thể đổi: hỏi lại trường trước khi đóng tiền.*, **Chuẩn bị ngày thi** (khi có `day`), **Về {tên ngắn}**. Không có `journey`: một dòng kèm link về trang module. Không có ô quảng cáo.
+- Nội dung chỉ lấy từ điều đã kiểm chứng; không ghi giá của một trường cụ thể và không giới thiệu trường nào.
+
 ### Câu hay sai `#/m/<id>/weak`
 
-Phân tích cá nhân từ **Lịch sử thi**, tính hoàn toàn trong trình duyệt; mỗi câu ghi *lần làm* và *lần sai* gộp từ các lần thi đã lưu (bỏ qua lần thi không còn hợp lệ) và các lần luyện ở trang này.
+Phân tích cá nhân từ mọi câu đã trả lời, tính hoàn toàn trong trình duyệt; mỗi câu ghi *lần làm* và *lần sai* gộp từ các lần thi đã lưu (bỏ qua lần thi không còn hợp lệ), các chặng đã học và các lần luyện ở trang này.
 
 - **Câu hay sai**: mọi câu từng sai (chọn sai hoặc bỏ trống) ít nhất một lần mà **chưa thuộc**. **Thuộc** khi 2 lần trả lời gần nhất của câu đó (thi hay luyện, theo thời gian) đều đúng; sai lại thì quay về danh sách. Xếp theo số lần sai, rồi tỉ lệ sai, rồi lần sai gần nhất (mới trước). Mỗi câu: *Câu {id}*, *Sai {sai}/{làm} lần*, *⚠ Điểm liệt* nếu là câu điểm liệt, *Lần trước bạn chọn {n}* hoặc *Lần trước bạn bỏ trống*, nội dung nguyên văn và hình (bấm để phóng to). Đáp án là nút bấm: bấm một đáp án để **luyện lại**, đáp án hiện ngay *✓ Đáp án đúng* / *✕ Bạn chọn*, nút khóa lại, lần trả lời được lưu (`lms:<id>:drill`, câu đó, đáp án, thời điểm) và đọc *Đúng* / *Sai, đáp án đúng là {n}*. Câu vừa đủ thuộc ghi *✓ Đã thuộc*; danh sách giữ nguyên tới khi mở lại trang. Đầu trang: *{n} câu* và **Làm lại từ đầu** (xóa lựa chọn đang hiện trên trang, không xóa lần đã lưu).
 - **Sai theo chương**: mỗi chương rồi dòng **Câu điểm liệt**: lần làm, lần sai, tỉ lệ sai (thanh ngang và `%`, chữ đọc được không cần màu), **Ôn tập** tới trang ôn chương đó. Chưa làm câu nào của chương: *—*.
-- Chưa có lần thi nào: *Chưa có bài thi nào. Phân tích câu hay sai có sau bài thi đầu tiên.* kèm link về lý thuyết. Có lịch sử mà không còn câu nào: *✓ Bạn đã thuộc mọi câu từng sai.* (bảng chương vẫn hiện).
+- Chưa trả lời câu nào: *Chưa có câu trả lời nào. Phân tích câu hay sai có sau bài thi hoặc chặng đầu tiên.* kèm link về lý thuyết. Đã trả lời mà không còn câu nào: *✓ Bạn đã thuộc mọi câu từng sai.* (bảng chương vẫn hiện).
 - Không có ô quảng cáo ở trang này (`config.json` không có ô cho nó).
 
 ## An toàn

@@ -38,7 +38,7 @@ async function freshPage(options = {}) {
 }
 
 async function openTheory(page) {
-  await page.click('a.card-link');
+  await page.click('a.card-link[href="#/m/b"]');
   await page.click('a.path-card[href$="/theory"]');
 }
 
@@ -71,7 +71,7 @@ test('a learner takes an exam and only sees the verdict after submitting', async
   assert.equal(exam.ids.length, 30);
   assert.equal(exam.criticalIds.length, 1);
   assert.match(await page.textContent('#main'), /Câu 1\/30/);
-  assert.doesNotMatch(await page.textContent('#main'), /ĐẠT|Điểm liệt/);
+  assert.doesNotMatch(await page.textContent('#main'), /ĐẠT|Điểm liệt|Vì sao/);
   await page.click('input[data-answer="1"]');
   await page.keyboard.press('ArrowRight');
   assert.match(await page.textContent('#main'), /Câu 2\/30/);
@@ -174,6 +174,7 @@ test('review shows one question at a time with the right answer, fits the window
   assert.match(await page.textContent('.q-num'), /Câu 5\/30/);
   assert.equal(await page.locator('.review-item, .q-body').count(), 1);
   assert.equal(await page.locator('.option.right').count(), 1);
+  assert.equal(await page.locator('.explain').count(), 0);
   assert.equal(await page.locator('.nav-grid .right').count() + await page.locator('.nav-grid .wrong').count(), 30);
   await page.click('#only-wrong');
   await page.click('#rv-prev');
@@ -309,19 +310,22 @@ test('a second tab cannot change or resubmit a submitted exam', async () => {
   assert.equal(history[0].correct, 30);
 });
 
-test('before 01/03/2027 the new rules are announced; after, the exam waits for a published draw', async () => {
+test('before 01/03/2027 the new rules are announced; after, they apply with an estimated draw that says so', async () => {
   const before = await freshPage({ now: Date.parse('2027-02-28T09:00:00+07:00') });
-  await before.click('a.card-link');
+  await before.click('a.card-link[href="#/m/b"]');
   await before.waitForSelector('.next-step');
   assert.match(await before.textContent('#main'), /Từ 01\/03\/2027 đề thi đổi: 50 câu trong 33 phút, đạt từ 45, bỏ câu điểm liệt/);
   const after = await freshPage({ now: Date.parse('2027-03-01T09:00:00+07:00') });
-  await after.click('a.card-link');
+  await after.click('a.card-link[href="#/m/b"]');
   await after.waitForSelector('.rules-card');
   assert.match(await after.textContent('.rules-card'), /Thông tư 108\/2026[\s\S]*Đang áp dụng/);
   await after.click('a.path-card[href$="/theory"]');
   await after.waitForSelector('#h-exam');
-  assert.match(await after.textContent('#main'), /chưa công bố cấu trúc đề/);
-  assert.ok(await after.isDisabled('button:has-text("Thi đề mới")'));
+  assert.match(await after.textContent('[aria-labelledby="h-exam"]'), /Số câu mỗi chương là tạm tính/);
+  assert.equal(await after.locator('#rule-pick').count(), 0, 'one rule set left, nothing to choose');
+  await after.click('#start-exam');
+  await after.waitForSelector('.q-text');
+  assert.match(await after.textContent('#main'), /Câu 1\/50/);
   assert.deepEqual(after.errors, []);
 });
 
@@ -476,7 +480,7 @@ test('standard ads load non-personalized, only on content pages, one slot per pa
   await page.click('[data-consent="standard"]');
   assert.equal(await page.isVisible('.consent-bar'), false);
   assert.equal(await page.locator('.ad-slot').count(), 0, 'the catalog is navigation, no ad there');
-  await page.click('a.card-link');
+  await page.click('a.card-link[href="#/m/b"]');
   await page.waitForSelector('.ad-slot ins[data-ad-slot="222"]');
   assert.ok(await page.isVisible('.guide-card'), 'the module page carries the exam guides');
   assert.equal(await page.evaluate(() => window.adsbygoogle.requestNonPersonalizedAds), 1);
@@ -500,7 +504,7 @@ test('standard ads load non-personalized, only on content pages, one slot per pa
 test('refusing after accepting reloads the page and leaves no Google script', async () => {
   const page = await adsPage();
   await page.click('[data-consent="personalized"]');
-  await page.click('a.card-link');
+  await page.click('a.card-link[href="#/m/b"]');
   await page.waitForSelector('.ad-slot');
   assert.equal(await page.evaluate(() => window.adsbygoogle.requestNonPersonalizedAds), 0);
   await page.click('#ads-settings');
@@ -544,7 +548,7 @@ test('weak questions gather misses across exams, drill them until mastered, and 
   const page = await freshPage({ viewport: { width: 390, height: 844 } });
   await openTheory(page);
   await page.waitForSelector('#h-weak');
-  assert.match(await page.textContent('#h-weak + *'), /có sau bài thi đầu tiên/);
+  assert.match(await page.textContent('#h-weak + *'), /có sau bài thi hoặc chặng đầu tiên/);
   await page.click('#start-exam');
   await page.waitForSelector('.q-text');
   const exam = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY);
@@ -578,25 +582,24 @@ const right = (q) => q.options.findIndex((o) => o.fault === null);
 const wrong = (q) => q.options.findIndex((o) => o.fault !== null);
 
 async function openSim(page) {
-  await page.click('a.card-link');
+  await page.click('a.card-link[href="#/m/b"]');
   await page.click('a.path-card[href$="/sim"]');
   await page.waitForSelector('#h-course');
 }
 
 test('the catalog card opens the module page: one next step, the two tracks, the guides and the rule sets of both parts', async () => {
   const page = await freshPage();
-  assert.equal(await page.locator('.module-card .btn').count(), 0, 'the card itself is the link');
-  await page.click('a.card-link');
+  await page.click('a.card-link[href="#/m/b"]');
   await page.waitForSelector('.next-step');
-  assert.match(await page.textContent('.next-step'), /Nên làm tiếp[\s\S]*Vào lý thuyết/);
-  assert.equal(await page.getAttribute('.next-step a', 'href'), '#/m/b/theory');
+  assert.match(await page.textContent('.next-step'), /Nên làm tiếp[\s\S]*Xem lộ trình lấy bằng[\s\S]*Học chặng 1/);
+  assert.equal(await page.getAttribute('.next-step a.btn', 'href'), '#/m/b/learn/1');
   assert.match(await page.textContent('.crumbs'), /Danh mục › Hạng B$/);
   assert.match(await page.textContent('a.path-card[href$="/sim"]'), /Sa hình\s*Beta[\s\S]*Đã học 0\/11 bài/);
   await page.click('.rules-card summary');
   assert.match(await page.textContent('.rules-card'), /Một văn bản quy định cả hai phần thi[\s\S]*Lý thuyết[\s\S]*Sa hình[\s\S]*80\/100/);
   await page.click('.guide-card summary');
   assert.ok(await page.isVisible('.guide'));
-  assert.equal(await page.getAttribute('a.guide-card', 'href'), '#/m/b/day');
+  assert.deepEqual(await page.$$eval('a.guide-card', (all) => all.map((a) => a.getAttribute('href'))), ['#/m/b/journey', '#/m/b/day']);
   assert.deepEqual(page.errors, []);
 });
 
@@ -762,7 +765,7 @@ test('a module without sa hình or exam day says so with a way back, and its mod
   await page.evaluate(() => { location.hash = '#/m/a1'; });
   await page.waitForSelector('.path-card.off');
   assert.match(await page.textContent('.path-card.off'), /Sa hình[\s\S]*Sắp có/);
-  assert.equal(await page.locator('a.guide-card').count(), 0);
+  assert.deepEqual(await page.$$eval('a.guide-card', (all) => all.map((a) => a.getAttribute('href'))), ['#/m/a1/journey']);
   assert.deepEqual(page.errors, []);
 });
 
@@ -841,6 +844,9 @@ for (const [hash, trail] of [
   ['#/m/b/sim/3', ['#/', '#/m/b', '#/m/b/sim', 'Bài 3']],
   ['#/m/b/sim/rehearse/3', ['#/', '#/m/b', '#/m/b/sim', 'Diễn tập']],
   ['#/m/b/day', ['#/', '#/m/b', 'Ngày thi']],
+  ['#/m/b/journey', ['#/', '#/m/b', 'Lộ trình lấy bằng']],
+  ['#/m/b/learn', ['#/', '#/m/b', '#/m/b/theory', 'Học từ đầu']],
+  ['#/m/b/learn/2', ['#/', '#/m/b', '#/m/b/learn', 'Chặng 2']],
 ]) {
   test(`the breadcrumb of ${hash} links every item but the page being read`, async () => {
     const page = await freshPage();
@@ -874,7 +880,7 @@ test('every action button and button link has an SVG icon', async () => {
   await page.click('a.btn[href$="/review"]');
   await page.waitForSelector('#rv-next');
   assert.deepEqual(await bare(page), [], 'review');
-  for (const [hash, selector] of [['#/', '.module-card'], ['#/privacy', '.privacy'], ['#/m/b', '.next-step'], ['#/m/b/theory', '#clear-history'], ['#/m/b/study/1', '#reveal-all'], ['#/m/b/weak', '#drill-reset'], ['#/m/b/sim', '#h-course'], ['#/m/b/sim/3', '#step-fig'], ['#/m/b/sim/rehearse', '#reh-h'], ['#/m/b/day', '#h-stop']]) {
+  for (const [hash, selector] of [['#/', '.class-card'], ['#/privacy', '.privacy'], ['#/m/b', '.next-step'], ['#/m/b/theory', '#clear-history'], ['#/m/b/study/1', '#reveal-all'], ['#/m/b/study/5/warning', '#reveal-all'], ['#/m/b/weak', '#drill-reset'], ['#/m/b/learn', '.stage-list'], ['#/m/b/learn/1', '[data-learn]'], ['#/m/b/journey', '.journey'], ['#/m/b/sim', '#h-course'], ['#/m/b/sim/3', '#step-fig'], ['#/m/b/sim/rehearse', '#reh-h'], ['#/m/b/day', '#h-stop']]) {
     await visit(page, hash, selector);
     assert.deepEqual(await bare(page), [], hash);
   }
@@ -945,5 +951,159 @@ test('the exam day plays the welcome line and keeps a tick with its own item', a
   await page.locator('[data-check]').first().check();
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('lms:b:sim')).checks), { [MODULE_B.day.bring[0]]: true });
   assert.match(await page.textContent('#h-order ~ p'), /Thông tư 108\/2026/);
+  assert.deepEqual(page.errors, []);
+});
+
+const shownClasses = (page) => page.$$eval('.class-card', (all) => all.filter((card) => !card.hidden).map((card) => card.dataset.class).join(' '));
+
+test('the catalogue shows all 15 classes, finds one by keyboard without accents, and keeps pins', async () => {
+  const page = await freshPage();
+  assert.equal(await page.locator('.class-card').count(), 15);
+  assert.equal(await page.locator('.class-card.off .card-link').count(), 0, 'a class with no data cannot be opened');
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('xe tai');
+  assert.equal(await shownClasses(page), 'b c1 c', 'hạng B also drives small trucks');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.getAttribute(':focus', 'aria-label'), 'Ghim Hạng C1');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.inputValue('#class-q'), '');
+  await page.keyboard.type('máy bay');
+  assert.ok(await page.isVisible('#class-none'));
+  await page.click('#class-clear');
+  await page.click('[data-pin="c1"]');
+  assert.equal(await page.getAttribute(':focus', 'aria-label'), 'Bỏ ghim Hạng C1');
+  await page.reload();
+  await page.waitForSelector('#g-pinned');
+  assert.match(await page.textContent('[aria-labelledby="g-pinned"]'), /Hạng C1 Sắp có/);
+  await page.fill('#class-q', 'c1');
+  await page.press('#class-q', 'Enter');
+  assert.equal(await page.getAttribute(':focus', 'aria-label'), 'Bỏ ghim Hạng C1', 'Enter on a class with no data only moves to its pin');
+  await page.fill('#class-q', 'bằng lái xe b');
+  await page.$eval('#class-q', (box) => box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, bubbles: true })));
+  assert.doesNotMatch(page.url(), /#\/m\//, 'the Enter that ends a Vietnamese composition opens nothing');
+  await page.press('#class-q', 'Enter');
+  await page.waitForSelector('.next-step');
+  assert.match(page.url(), /#\/m\/b$/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('a beginner learns a stage: told at once, missed questions come back last, progress survives a reload', async () => {
+  const page = await freshPage({ viewport: { width: 390, height: 844 } });
+  await page.click('a.card-link[href="#/m/b"]');
+  await page.click('.next-step a.btn');
+  await page.waitForSelector('[data-learn]');
+  const asked = () => page.getAttribute('[data-learn]', 'data-learn').then(Number);
+  const reply = async (choice) => { const id = await asked(); await page.click(`[data-n="${choice(id)}"]`); return id; };
+  const missed = await reply(wrongAnswer);
+  assert.match(await page.textContent('.reh-verdict'), /✕ Sai, đáp án đúng là \d · câu này quay lại ở cuối chặng[\s\S]*Vì sao:/);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'learn-next');
+  await page.click('#learn-next');
+  const second = await reply((id) => QUESTIONS[id - 1].answer);
+  assert.notEqual(second, missed);
+  assert.match(await page.textContent('.learn-bar'), /Đã học 1\/20 câu/);
+  await page.reload();
+  await page.waitForSelector('[data-learn]');
+  for (let i = 0; i < 18; i += 1) {
+    assert.notEqual(await asked(), missed);
+    await reply((id) => QUESTIONS[id - 1].answer);
+    await page.click('#learn-next');
+  }
+  assert.equal(await asked(), missed);
+  await reply((id) => QUESTIONS[id - 1].answer);
+  await page.click('#learn-next');
+  assert.match(await page.textContent('[aria-labelledby="h-done"]'), /✓ Xong chặng 1[\s\S]*Học chặng 2/);
+  await visit(page, '#/m/b/learn', '.stage-list');
+  assert.match(await page.textContent('#main'), /Đã học 20\/600 câu/);
+  await visit(page, '#/m/b/learn/4', '[data-learn]');
+  await reply(wrongAnswer);
+  assert.match(await page.getAttribute('#ask-google', 'href'), /^https:\/\/(www|lens)\.google\.com\//, 'a missed question with no explanation can ask Google');
+  await page.evaluate((drill) => localStorage.setItem('lms:b:drill', JSON.stringify(drill)), QUESTIONS.filter((q) => q.chapter === 2 && !q.critical).slice(1).map((q) => ({ id: q.id, chosen: q.answer, at: 1 })));
+  await visit(page, '#/m/b/learn/11', '[data-learn]');
+  await reply((id) => QUESTIONS[id - 1].answer);
+  await page.click('#learn-next');
+  assert.equal(await page.getAttribute('[aria-labelledby="h-done"] a.btn.primary', 'href'), '#/m/b/learn/12', 'on to the next stage, not back to the first');
+  await visit(page, '#/m/b/learn/16', '[data-zoom]');
+  await page.click('[data-zoom]');
+  await page.keyboard.press('1');
+  assert.equal(await page.locator('.reh-verdict').count(), 0, 'keys do nothing behind a dialog');
+  await page.keyboard.press('Escape');
+  await visit(page, '#/m/b/theory', '#clear-history');
+  await page.click('#clear-history');
+  assert.match(await page.textContent('#dlg'), /Xóa tiến độ học\?/);
+  await page.click('#dlg-clear');
+  assert.match(await page.textContent('#main'), /Đã học 0\/600 câu/);
+  assert.equal(await page.textContent('#live'), 'Đã xóa tiến độ học');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'h-hist');
+  await visit(page, '#/m/b/learn/99', '.empty');
+  await visit(page, '#/m/b/learn/2', '[data-learn]');
+  const keyed = await asked();
+  await page.keyboard.press(String(wrongAnswer(keyed)));
+  assert.match(await page.textContent('.reh-verdict'), /✕ Sai/);
+  await visit(page, '#/m/b/weak', `[data-drill="${keyed}"]`);
+  await page.click(`[data-drill="${keyed}"][data-n="1"]`);
+  assert.match(await page.textContent('.weak-list .explain'), /Vì sao:/);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390);
+  assert.deepEqual(page.errors, []);
+});
+
+test('road signs are studied by group, and a critical question explains itself once revealed', async () => {
+  const page = await freshPage();
+  await visit(page, '#/m/b/study/5', '.study-list');
+  await page.click('a.btn[href="#/m/b/study/5/marking"]');
+  await page.waitForFunction(() => document.querySelectorAll('.study-list > li').length === 10);
+  await page.click('#reveal-all');
+  assert.equal(await page.locator('.study-list .option.right').count(), 10);
+  await visit(page, '#/m/b/study/critical', '[data-reveal="24"]');
+  assert.equal(await page.locator('.explain').count(), 0);
+  await page.click('[data-reveal="24"]');
+  assert.match(await page.textContent('.explain'), /Vì sao:[\s\S]*Mẹo nhớ:[\s\S]*Căn cứ: Luật/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('the journey explains every exam part, leads to its practice, and follows the rules the learner picks', async () => {
+  const page = await freshPage({ now: Date.parse('2026-12-05T09:00:00+07:00') });
+  await page.click('a.card-link[href="#/m/b"]');
+  await page.click('a.guide-card[href$="/journey"]');
+  const road = page.locator('.journey > li').nth(7);
+  await road.locator('summary').click();
+  assert.match(await road.textContent(), /Thi đường trường[\s\S]*ít nhất 2 km/);
+  await page.selectOption('#rule-pick', { label: 'Luật mới (thi từ 01/03/2027)' });
+  assert.match(await road.textContent(), /ít nhất 5 km với 12 bài/);
+  assert.ok(await road.locator('dl').isVisible(), 'the open step stays open');
+  await page.click('#theme');
+  assert.ok(await road.locator('dl').isVisible(), 'also when the theme changes');
+  const course = page.locator('.journey > li').nth(6);
+  await course.locator('summary').click();
+  assert.equal(await course.locator('.exam-list a').count(), 11);
+  await course.locator('.exam-list a').nth(2).click();
+  await page.waitForSelector('#step-fig');
+  await visit(page, '#/m/a1/journey', '.journey');
+  assert.equal(await page.locator('.journey > li').count(), 8);
+  assert.deepEqual(page.errors, []);
+});
+
+test('the new rules can be practised before their date, are remembered, and can be left again', async () => {
+  const page = await freshPage({ now: Date.parse('2026-12-05T09:00:00+07:00') });
+  await openTheory(page);
+  await page.selectOption('#rule-pick', { label: 'Luật mới (thi từ 01/03/2027)' });
+  await page.reload();
+  await page.waitForSelector('#start-exam');
+  assert.match(await page.textContent('#main'), /50 câu · 33 phút · đạt từ 45\/50[\s\S]*tạm tính/);
+  await visit(page, '#/m/b/learn/1', '[data-learn]');
+  assert.match(await page.textContent('#main'), /Luật mới bỏ câu điểm liệt/);
+  assert.equal(await page.locator('.tag.crit').count(), 0);
+  await visit(page, '#/m/b/theory', '#start-exam');
+  await page.click('#start-exam');
+  await page.waitForSelector('.q-text');
+  const exam = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY);
+  assert.deepEqual([exam.ids.length, exam.criticalIds.length], [50, 0]);
+  await setExam(page, { answers: rightAnswers(exam) });
+  assert.match(await submit(page), /✓ ĐẠT[\s\S]*50\/50/);
+  await visit(page, '#/m/b/theory', '#rule-pick');
+  await page.selectOption('#rule-pick', { label: 'Luật hiện tại (thi trước 01/03/2027)' });
+  assert.match(await page.textContent('#main'), /30 câu · 20 phút/);
   assert.deepEqual(page.errors, []);
 });

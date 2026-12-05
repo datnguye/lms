@@ -1,6 +1,7 @@
 import { createRepository } from '../data/repository.js';
 import { createStorage } from '../data/storage.js';
 import { buildCatalog, voiceCatalogue } from './catalog.js';
+import { NO_CLASSES } from './classes.js';
 import { createConsent } from './consent.js';
 import { roadOutline } from './course.js';
 import { currentRuleSet } from './exam.js';
@@ -52,7 +53,7 @@ export function createServices({ fetch, storage, now, random }) {
         return { base: dataset.base, site: dataset.site, ads: dataset.ads, ...buildCatalog(dataset) };
       } catch (error) {
         if (!repository.isReadError(error)) throw error;
-        return { base: '', site: null, ads: null, modules: [], refused: [{ id: 'index.json', problems: [error.message] }] };
+        return { base: '', site: null, ads: null, modules: [], classes: NO_CLASSES, refused: [{ id: 'index.json', problems: [error.message] }] };
       }
     },
   };

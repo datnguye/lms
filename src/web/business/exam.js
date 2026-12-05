@@ -30,12 +30,12 @@ function byNeed(pool, { questions, seen }, random) {
   return shuffled(pool, random).sort((a, b) => weak.has(b.id) - weak.has(a.id) || (seen.get(a.id) ?? 0) - (seen.get(b.id) ?? 0));
 }
 
-/** Draw question ids per the rule set, the most needed first, then shuffle them so a question's position never gives away its draw; chapter draws skip critical questions. */
+/** Draw question ids per the rule set, the most needed first, then shuffle them so a question's position never gives away its draw; chapter draws skip critical questions while missing one fails the exam. */
 export function drawExam(rule, questions, report, random) {
   if (!rule.draw) throw new Error(`rule set ${rule.id} has no published draw`);
   const criticalIds = [];
   const ids = rule.draw.flatMap((step) => {
-    const pool = questions.filter((q) => (step.from === 'critical' ? q.critical : q.chapter === step.chapter && !q.critical));
+    const pool = questions.filter((q) => (step.from === 'critical' ? q.critical : q.chapter === step.chapter && !(rule.criticalFails && q.critical)));
     const picked = byNeed(pool, report, random).slice(0, step.count).map((q) => q.id);
     if (step.from === 'critical') criticalIds.push(...picked);
     return picked;

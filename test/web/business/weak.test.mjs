@@ -67,6 +67,12 @@ test('seen counts every answered question, missed or not', () => {
   assert.deepEqual([...report.seen], [[1, 1], [2, 2]]);
 });
 
+test('a question answered right once is learned, even when missed later; the last answer time is kept', () => {
+  const report = weakReport(MODULE, [attempt(10, { 1: 1, 2: 1 }, [1, 2, 3])], [{ id: 1, chosen: 2, at: 20 }]);
+  assert.deepEqual([...report.learned], [1]);
+  assert.deepEqual([...report.lastAt], [[1, 20], [2, 10], [3, 10]]);
+});
+
 test('drills for questions outside the bank are ignored', () => {
   assert.deepEqual(weakReport(MODULE, [], [{ id: 99, chosen: 1, at: 7 }]).chapters.map((c) => c.seen), [0, 0]);
 });

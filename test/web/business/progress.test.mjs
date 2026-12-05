@@ -206,7 +206,7 @@ const passed = (n, of) => Array.from({ length: of }, (_, i) => ({ at: i, started
 
 for (const [name, module, history, sim, running, kind] of [
   ['an exam running', SIM_MODULE, [], null, true, { kind: 'resume' }],
-  ['no exam yet', SIM_MODULE, [], null, false, { kind: 'theory' }],
+  ['no exam yet', SIM_MODULE, [], null, false, { kind: 'stage', no: 1 }],
   ['steady theory, nothing seen', SIM_MODULE, passed(4, 5), null, false, { kind: 'learn', no: 1, left: 2 }],
   ['one exercise seen', SIM_MODULE, passed(5, 5), { seen: [1] }, false, { kind: 'learn', no: 2, left: 1 }],
   ['every exercise seen', SIM_MODULE, passed(5, 5), { seen: [2, 1] }, false, { kind: 'rehearse' }],
@@ -220,6 +220,26 @@ for (const [name, module, history, sim, running, kind] of [
     assert.deepEqual(progress.nextStep(module), kind);
   });
 }
+
+test('Nên làm tiếp: the opening stages until every question is learned, then the first mock exam', () => {
+  const { progress } = setup();
+  progress.practise(MODULE, 1, 1);
+  assert.deepEqual(progress.nextStep(MODULE), { kind: 'stage', no: 2 });
+  progress.practise(MODULE, 2, 1);
+  assert.deepEqual(progress.stages(MODULE).map((stage) => stage.left), [[], [3, 2]]);
+  progress.practise(MODULE, 2, 2);
+  progress.practise(MODULE, 3, 1);
+  assert.deepEqual(progress.nextStep(MODULE), { kind: 'theory' });
+});
+
+test('a licence class is pinned and unpinned, and a stored oddity reads as no pins', () => {
+  const { progress, backend } = setup({ 'lms:pins': '"b"' });
+  assert.deepEqual(progress.pins(), []);
+  progress.togglePin('b');
+  progress.togglePin('c');
+  progress.togglePin('b');
+  assert.deepEqual(JSON.parse(backend.getItem('lms:pins')), ['c']);
+});
 
 test('Nên làm tiếp: weak questions while under 4 of the last 5 attempts passed', () => {
   const { progress } = setup();

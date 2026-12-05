@@ -1,5 +1,6 @@
 import { isTable } from './catalog.js';
 import { drawExam, failReason, score, secondsLeft as left, selectableRuleSets } from './exam.js';
+import { stageLeft, stagesOf } from './stages.js';
 import { weakReport } from './weak.js';
 
 /** The local calendar date of `ms` as YYYY-MM-DD. */
@@ -94,6 +95,17 @@ export function createProgress({ storage, now, random }) {
 
   function weak(module) { return weakReport(module, history(module).filter((entry) => isValidAttempt(module, entry.exam)), drills(module)); }
 
+  /** The Học từ đầu stages, each with the question ids still to learn, next one first. */
+  function stages(module) {
+    const report = weak(module);
+    return stagesOf(module).map((stage) => ({ ...stage, left: stageLeft(stage, report) }));
+  }
+
+  function pins() {
+    const saved = storage.get('lms:pins', []);
+    return Array.isArray(saved) ? saved : [];
+  }
+
   /** How many of the last five attempts passed. */
   function recent(module) {
     const last = history(module).slice(0, RECENT);
@@ -160,6 +172,10 @@ export function createProgress({ storage, now, random }) {
     },
     clearHistory(module) { storage.drop(key(module, 'history')); storage.drop(key(module, 'drill')); },
     weak,
+    stages,
+    /** Ghim: the licence classes kept at the top of the catalogue. */
+    pins,
+    togglePin(id) { storage.set('lms:pins', pins().includes(id) ? pins().filter((x) => x !== id) : [...pins(), id]); },
     /** Tiến độ sa hình (`lms:<id>:sim`): exercises seen, the last full rehearsal `{ at, score, pass }`, the ticked exam-day items. */
     sim,
     recent,
@@ -171,13 +187,16 @@ export function createProgress({ storage, now, random }) {
     rehearsed(module, score, pass) { saveSim(module, { rehearsal: { at: now(), score, pass } }); },
     check(module, item, on) { saveSim(module, { checks: { ...sim(module).checks, [item]: on } }); },
     /**
-     * Nên làm tiếp, in this order: resume the running exam; theory when never examined; the weak questions while under 4 of the last 5 attempts
+     * Nên làm tiếp, in this order: resume the running exam; when never examined, the first opening stage not finished, then theory; the weak questions while under 4 of the last 5 attempts
      * passed; the first sa hình exercise not seen; a full rehearsal until the last one passed; the exam day, or one more exam.
      */
     nextStep(module) {
       if (running(module)) return { kind: 'resume' };
       const { passes, total } = recent(module);
-      if (!total) return { kind: 'theory' };
+      if (!total) {
+        const stage = stages(module).find((s) => s.opening && s.left.length);
+        return stage ? { kind: 'stage', no: stage.no } : { kind: 'theory' };
+      }
       const misses = weak(module).questions.length;
       if (passes < STEADY && misses) return { kind: 'weak', passes, total, misses };
       const left = unseen(module);

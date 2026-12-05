@@ -8,7 +8,7 @@ function answers(module, attempts, drills) {
   return [...fromExams, ...drills.filter((d) => module.questions[d.id - 1])].sort((a, b) => a.at - b.at);
 }
 
-/** The learner's weak questions, answer count by question id (`seen`) and miss rate by chapter, from valid saved exams (`{ at, exam }`) and drill answers (`{ id, chosen, at }`). */
+/** The learner's weak questions, answer count (`seen`) and last answer time (`lastAt`) by question id, the ids ever answered right (`learned`) and miss rate by chapter, from valid saved exams (`{ at, exam }`) and drill answers (`{ id, chosen, at }`). */
 export function weakReport(module, attempts, drills, streak = MASTERY_STREAK) {
   const byQuestion = new Map();
   const chapters = module.chapters.map((c) => ({ id: c.id, name: c.name, short: c.short, seen: 0, wrong: 0 }));
@@ -16,8 +16,8 @@ export function weakReport(module, attempts, drills, streak = MASTERY_STREAK) {
   for (const { id, chosen, at } of answers(module, attempts, drills)) {
     const question = module.questions[id - 1];
     const right = chosen === question.answer;
-    const row = byQuestion.get(id) ?? { question, seen: 0, wrong: 0, lastChosen: null, lastWrongAt: 0, recent: [] };
-    row.seen += 1;
+    const row = byQuestion.get(id) ?? { question, learned: false, seen: 0, wrong: 0, lastChosen: null, lastWrongAt: 0, recent: [] };
+    Object.assign(row, { seen: row.seen + 1, lastAt: at, learned: row.learned || right });
     row.recent = [...row.recent, right].slice(-streak);
     if (!right) Object.assign(row, { wrong: row.wrong + 1, lastChosen: chosen, lastWrongAt: at });
     byQuestion.set(id, row);
@@ -30,6 +30,9 @@ export function weakReport(module, attempts, drills, streak = MASTERY_STREAK) {
     .map(({ recent, ...row }) => ({ ...row, mastered: recent.length === streak && recent.every(Boolean) }));
   const questions = missed.filter((row) => !row.mastered)
     .sort((a, b) => b.wrong - a.wrong || b.wrong / b.seen - a.wrong / a.seen || b.lastWrongAt - a.lastWrongAt || a.question.id - b.question.id);
-  const seen = new Map([...byQuestion].map(([id, row]) => [id, row.seen]));
-  return { questions, missed, seen, chapters, critical, mastered: missed.length - questions.length };
+  const rows = [...byQuestion];
+  const seen = new Map(rows.map(([id, row]) => [id, row.seen]));
+  const lastAt = new Map(rows.map(([id, row]) => [id, row.lastAt]));
+  const learned = new Set(rows.filter(([, row]) => row.learned).map(([id]) => id));
+  return { questions, missed, seen, lastAt, learned, chapters, critical, mastered: missed.length - questions.length };
 }

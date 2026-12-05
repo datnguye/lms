@@ -8,7 +8,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 |---|---|---|
 | LMS | — | Sản phẩm: nền tảng học tự host, mỗi môn là một module. |
 | Ôn thi bằng lái | — | Tên trang người học thấy (logo, tiêu đề tab) cho bản phát hành luyện thi bằng lái. |
-| Danh mục | `catalog`, `#/` | Mọi module hợp lệ, theo `order`. |
+| Danh mục | `catalog`, `#/` | Mọi hạng bằng, theo loại xe; hạng có module thì học được. |
 | Module | `Module`, `modules/<id>/` | Một môn học: bộ câu hỏi, luật thi, hình, và có thể phần sa hình. |
 | Hạng B | `b` | Module đầu tiên: thi sát hạch bằng lái xe hạng B; phần lý thuyết dùng chung cho xe số sàn và số tự động. |
 | Hạng A1 (xe máy) | `a1` | Thi sát hạch bằng lái xe máy hạng A1 (≤125 cm³); bộ 250 câu và cấu trúc đề dùng chung cho hạng A, chỉ khác điểm đạt tới 28/02/2027. |
@@ -23,12 +23,13 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Đang áp dụng | `currentRuleSet(rules, today)` | Bộ có ngày hiệu lực gần nhất không sau hôm nay; mặc định khi thi. |
 | Sắp áp dụng | `upcomingRuleSets(rules, today)`, `selectableRuleSets(rules, today)` | Bộ có ngày hiệu lực sau hôm nay; được báo trước và luyện trước được. |
 | Hết hiệu lực | — | Bộ cũ hơn bộ đang áp dụng; chỉ để đọc lại lịch sử. |
-| Luyện theo | `selectedRule(m)`, `lms:<id>:pick` | Bộ luật người học chọn để thi thử, nhớ theo module. |
+| Luyện theo | `selectedRule(m)`, `lms:<id>:pick` | **Luật hiện tại** hay **Luật mới** người học chọn để học và thi thử, nhớ theo module. |
 | Cấu trúc đề | `RuleSet.draw` | Các lượt rút: bao nhiêu câu từ chương nào, bao nhiêu câu điểm liệt. |
 | Điểm đạt | `RuleSet.passMark` | Số câu đúng tối thiểu để đạt. |
 | Thi thử | `#/m/<id>/exam` | Làm một đề có giờ, như thi thật. |
 | Đề | `Exam` (`rule`, `ids`, `criticalIds`, `answers`, `flagged`, `current`, `startedAt`, `submitted`) | Một bộ câu rút theo cấu trúc đề của một bộ luật, kèm id bộ luật, câu điểm liệt của đề, đáp án đã chọn, đánh dấu, câu đang xem, giờ bắt đầu, đã nộp chưa. |
 | Thi đề mới | `startExam` | Rút một đề mới, ưu tiên **Câu hay sai** rồi câu ít làm, và bắt đầu tính giờ. |
+| Tạm tính | `RuleSet.provisional` | Cấu trúc đề trang tự chia theo tỉ lệ đề hiện nay, khi cơ quan chưa công bố. |
 | Đánh dấu | `Exam.flagged` | Câu người học muốn quay lại; không ảnh hưởng điểm. |
 | Danh sách câu | `navGrid` | Lưới mọi câu trong đề, trạng thái từng câu, bấm để nhảy. |
 | Nộp bài | `submitExam` | Kết thúc đề và chấm điểm; không sửa được nữa. |
@@ -43,13 +44,23 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Ôn tập | `#/m/<id>/study/<chapter>` | Đọc câu hỏi theo chương hoặc theo câu điểm liệt, hiện đáp án khi muốn. |
 | Lịch sử thi | `lms:<id>:history` | Các lần thi đã nộp của module trên trình duyệt này, mới nhất trước. |
 | Xem thêm lần thi | `#history-more`, `HISTORY_PAGE` | Nút dưới **Lịch sử thi** hiện thêm 10 lần thi cũ hơn; chỉ trong lúc ở trang lý thuyết. |
-| Câu hay sai | `weakReport()`, `#/m/<id>/weak` | Câu người học từng sai (chọn sai hoặc bỏ trống) trong thi thử mà chưa thuộc, xếp theo số lần sai. |
+| Câu hay sai | `weakReport()`, `#/m/<id>/weak` | Câu người học từng sai (chọn sai hoặc bỏ trống) khi thi thử, học chặng hay luyện lại mà chưa thuộc, xếp theo số lần sai. |
 | Thuộc | `mastered` | Một câu có 2 lần trả lời gần nhất (thi hay luyện) đều đúng; rời khỏi **Câu hay sai**. |
 | Luyện lại | `practise()`, `lms:<id>:drill` | Bấm đáp án cho một câu ở **Câu hay sai**; lần trả lời được lưu và tính vào **Thuộc**. |
+| Lộ trình lấy bằng | `journeyView()`, `#/m/<id>/journey`, `Module.journey` | Các bước từ chọn trường, học, đăng ký thi tới từng phần thi và nhận bằng. |
+| Hạng bằng | `LicenceClass` (`id`, `name`, `group`, `covers`, `age`, `old`, `keywords`), `classes.json` | Một trong 15 hạng giấy phép lái xe; có module cùng `id` thì học được. |
+| Sắp có | hạng không có module | Hạng bằng hiện ở danh mục nhưng chưa có dữ liệu để học. |
+| Ghim | `lms:pins` | Đưa một hạng lên đầu danh mục. |
+| Học từ đầu | `learnView()`, `#/m/<id>/learn` | Đi hết bộ câu theo từng chặng, biết đúng sai ngay, không tính giờ. |
+| Chặng | `Stage` (`no`, `name`, `part`, `parts`, `opening`, `ids`), `stagesOf()` | Khoảng 20 câu học liền nhau trong **Học từ đầu**. |
+| Phần mở đầu | `Stage.opening` | Các chặng câu điểm liệt và chương đầu tiên, học xong thì nên thi thử đề đầu tiên. |
+| Đã học (câu) | `learned` | Câu đã trả lời đúng ít nhất một lần, ở bất kỳ đâu. |
+| Giải thích | `Question.explain` (`why`, `tip`, `source`) | Vì sao đáp án đúng, mẹo nhớ và căn cứ luật; trang soạn, không thuộc bản chính thức. |
+| Nhóm | `Question.group`, `Chapter.groups` | Phần nhỏ của một chương, như biển cấm hay biển chỉ dẫn. |
 | Sai theo chương | `chapters` | Bảng lần làm, lần sai, tỉ lệ sai của mỗi chương và câu điểm liệt, từ lịch sử thi và lần luyện. |
 | Trang module | `hubView()`, `#/m/<id>` | Tổng quan một module: **Nên làm tiếp**, thẻ Lý thuyết và Sa hình có tiến độ, hướng dẫn, bộ luật thi. |
-| Lý thuyết (trang) | `theoryView()`, `#/m/<id>/theory` | Thi thử, câu hay sai, lịch sử thi và ôn tập theo chương; không có hướng dẫn. |
-| Nên làm tiếp | `nextStep()` (`business/progress.js`), `.next-step` | Một gợi ý duy nhất trên trang module theo tiến độ: làm tiếp đề, vào lý thuyết, luyện câu hay sai, học bài sa hình, diễn tập, chuẩn bị ngày thi. |
+| Lý thuyết (trang) | `theoryView()`, `#/m/<id>/theory` | Học từ đầu, thi thử, câu hay sai, lịch sử thi và ôn tập theo chương; không có hướng dẫn. |
+| Nên làm tiếp | `nextStep()` (`business/progress.js`), `.next-step` | Một gợi ý duy nhất trên trang module theo tiến độ: làm tiếp đề, học chặng, vào lý thuyết, luyện câu hay sai, học bài sa hình, diễn tập, chuẩn bị ngày thi. |
 | Sa hình | `Module.simulator`, `#/m/<id>/sim` | Học từng bài và diễn tập bài thi sa hình; người học không lái trên trang. |
 | Beta | `simulator.beta`, `.tag.beta` | Nhãn cho phần đang thử nghiệm; bỏ bằng cách sửa dữ liệu. |
 | Học từng bài | `.path-card[href*="/sim/"]` | Thẻ trên trang Sa hình dẫn tới bài nhỏ nhất chưa xem, có thanh *Đã học n/11 bài*. |
@@ -127,8 +138,6 @@ Từ đã rời bộ từ vựng. `check` giữ chúng khỏi `src/` và `docs/m
 
 | Thuật ngữ đã bỏ | Dùng thay |
 |---|---|
-| hạng B2 | Hạng B |
-| hạng B1 | Hạng B |
 | Hạng B số sàn | Hạng B (lý thuyết chung cho số sàn và số tự động) |
 | Thi sa hình tự động | Thẻ bài, Diễn tập |
 | Xem thi sa hình tự động | Diễn tập |

@@ -25,6 +25,13 @@ export const ICON = {
   left: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-8 7 8 7z"/></svg>',
   right: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l8 7-8 7z"/></svg>',
   pause: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>',
+  motorbike: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3"/><circle cx="18.5" cy="16.5" r="3"/><path d="M5.5 16.5 9 11h5.5l-3 5.5h-6M18.5 16.5 15 7h-2.5M5.5 10H9"/></svg>',
+  car: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 17H3v-4.5L5.5 7H14l4 5 3 1v4h-2.5M9.5 17h5M3.5 12H18M10 7v5"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/></svg>',
+  truck: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17H2V6h12v11H9M14 10h4l4 4v3h-2M16 17h-2"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg>',
+  bus: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 17H3V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v11h-2.5M9.5 17h5M3 11.5h18M9 5v6.5M15 5v6.5"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/></svg>',
+  trailer: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 8h7v6.5H1zM8 13h3M11 14.5V7h6.5l5 4.5v3zM16.5 7v4.5h6"/><circle cx="4.5" cy="17" r="1.9"/><circle cx="13.8" cy="17" r="1.9"/><circle cx="19.8" cy="17" r="1.9"/></svg>',
+  pin: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1 7 3 3v2H6v-2l3-3zM12 15v6"/></svg>',
+  search: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>',
   sound: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
 };
 export const esc = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

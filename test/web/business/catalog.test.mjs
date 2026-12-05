@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { NO_CLASSES } from '../../../src/web/business/classes.js';
 import { buildCatalog, courseProblems, moduleProblems, voiceCatalogue } from '../../../src/web/business/catalog.js';
 import { DATA, dataIds, fixtureSimModule, readData, realSimModule } from '../../helpers.mjs';
 
@@ -42,6 +43,45 @@ for (const [name, module, questions, images, fragment] of [
     assert.ok(found.some((p) => p.includes(fragment)), found.join('\n'));
   });
 }
+
+const GROUPED = { ...MODULE, chapters: [{ id: 1, name: 'C1', groups: [{ id: 'no', short: 'Cấm', name: 'Biển cấm' }] }] };
+const grouped = QUESTIONS.map((q) => ({ ...q, group: 'no' }));
+const STEP = { title: 'Đăng ký', summary: 'Nộp đơn', source: 'Luật', items: [{ label: 'Tuổi', text: '18', from: '2027-01-01' }] };
+const withJourney = (patch) => ({ ...MODULE, journey: { checked: '2026-12-05', steps: [STEP], ...patch } });
+
+for (const [name, module, questions] of [
+  ['sign groups', GROUPED, grouped],
+  ['an explanation with no tip or source', MODULE, withQuestion(0, { explain: { why: 'vì', tip: null, source: null } })],
+  ['a journey', withJourney({}), QUESTIONS],
+  ['a provisional draw over every question of a chapter', withRule({ criticalFails: false, provisional: true, draw: [{ chapter: 1, count: 2 }] }), QUESTIONS],
+]) {
+  test(`moduleProblems accepts ${name}`, () => assert.deepEqual(moduleProblems(module, questions, IMAGES), []));
+}
+
+for (const [name, module, questions, fragment] of [
+  ['groups that are not a list', { ...MODULE, chapters: [{ id: 1, groups: {} }] }, QUESTIONS, 'groups cần'],
+  ['a group that is null', { ...MODULE, chapters: [{ id: 1, groups: [null] }] }, QUESTIONS, 'groups cần'],
+  ['a question with no group in a grouped chapter', GROUPED, QUESTIONS, 'group undefined'],
+  ['a group in a chapter without groups', MODULE, withQuestion(0, { group: 'no' }), 'group no'],
+  ['an explanation without why', MODULE, withQuestion(0, { explain: { tip: null, source: null } }), 'explain'],
+  ['an explanation that is null', MODULE, withQuestion(0, { explain: null }), 'explain'],
+  ['an explanation with a bad tip', MODULE, withQuestion(0, { explain: { why: 'vì', tip: 3, source: null } }), 'explain'],
+  ['a journey with no check date', withJourney({ checked: 'hôm nay' }), QUESTIONS, 'lộ trình'],
+  ['a journey with no steps', withJourney({ steps: [] }), QUESTIONS, 'lộ trình'],
+  ['a journey whose steps are not a list', withJourney({ steps: null }), QUESTIONS, 'lộ trình'],
+  ['a journey item with a bad date', withJourney({ steps: [{ ...STEP, items: [{ label: 'a', text: 'b', until: 'mai' }] }] }), QUESTIONS, 'lộ trình'],
+  ['a journey step about an unknown exam', withJourney({ steps: [{ ...STEP, exam: 'road' }] }), QUESTIONS, 'lộ trình'],
+  ['a sa hình step with no simulator', withJourney({ steps: [{ ...STEP, exam: 'sim' }] }), QUESTIONS, 'simulator'],
+]) {
+  test(`moduleProblems: ${name}`, () => assert.ok(moduleProblems(module, questions, IMAGES).some((p) => p.includes(fragment))));
+}
+
+test('every critical question of lms-data is explained, and a1 repeats what b says', { skip: !dataIds.length }, () => {
+  const bank = readData('b', 'questions.json');
+  const a1 = readData('a1', 'questions.json');
+  assert.deepEqual([...bank, ...a1].filter((q) => q.critical && !q.explain), []);
+  for (const q of a1) assert.deepEqual([q.group, q.explain], [bank[q.source600 - 1].group, bank[q.source600 - 1].explain], `a1 câu ${q.id}`);
+});
 
 test('a rule set with no published draw is allowed', () => {
   assert.deepEqual(moduleProblems(withRule({ draw: null, questions: 50, passMark: 45 }), QUESTIONS, IMAGES), []);
@@ -167,14 +207,14 @@ test('the fixture module is well-formed, with or without an exam day', () => {
 test('a module whose data has the wrong shape is refused with the reason, the others stay', () => {
   const broken = fixtureSimModule();
   broken.simulator.rules[0].exercises = null;
-  const { modules, refused } = buildCatalog({ entries: [{ id: 'broken', module: broken, questions: broken.questions, course: broken.course }, { id: 'a', module: MODULE, questions: QUESTIONS }] });
+  const { modules, refused } = buildCatalog({ classes: NO_CLASSES, entries: [{ id: 'broken', module: broken, questions: broken.questions, course: broken.course }, { id: 'a', module: MODULE, questions: QUESTIONS }] });
   assert.deepEqual(modules.map((m) => m.id), ['a']);
   assert.match(refused[0].problems[0], /^dữ liệu sai cấu trúc: /);
 });
 
 test('buildCatalog rethrows what is not a shape error', () => {
   const module = { ...MODULE, get rules() { throw new RangeError('boom'); } };
-  assert.throws(() => buildCatalog({ entries: [{ id: 'x', module, questions: QUESTIONS }] }), RangeError);
+  assert.throws(() => buildCatalog({ classes: NO_CLASSES, entries: [{ id: 'x', module, questions: QUESTIONS }] }), RangeError);
 });
 
 test('courseProblems accepts the real course and the voice catalogue lists every line once', sim, () => {
@@ -186,7 +226,7 @@ test('courseProblems accepts the real course and the voice catalogue lists every
 
 test('buildCatalog sorts usable modules and refuses broken or unreadable ones with reasons', () => {
   const second = { ...MODULE, order: 2 };
-  const { modules, refused } = buildCatalog({ entries: [
+  const { modules, refused } = buildCatalog({ classes: NO_CLASSES, entries: [
     { id: 'b', module: second, questions: QUESTIONS },
     { id: 'a', module: MODULE, questions: QUESTIONS },
     { id: 'broken', module: MODULE, questions: withQuestion(0, { answer: 9 }) },
@@ -199,9 +239,38 @@ test('buildCatalog sorts usable modules and refuses broken or unreadable ones wi
   assert.deepEqual(refused[1].problems, ['x/module.json: HTTP 404']);
 });
 
+for (const [name, module, questions] of [
+  ['a new module.json with an old questions.json', GROUPED, QUESTIONS],
+  ['an old module.json with a new questions.json', MODULE, grouped],
+]) {
+  test(`buildCatalog takes ${name}, without the groups`, () => {
+    const { modules, refused } = buildCatalog({ classes: NO_CLASSES, entries: [{ id: 'a', module, questions }] });
+    assert.deepEqual(refused, []);
+    assert.equal(modules[0].chapters[0].groups, undefined);
+  });
+}
+
+test('badly shaped groups refuse their own module only', () => {
+  const bad = { ...MODULE, chapters: [{ id: 1, groups: {} }] };
+  const { modules, refused } = buildCatalog({ classes: NO_CLASSES, entries: [{ id: 'bad', module: bad, questions: QUESTIONS }, { id: 'a', module: MODULE, questions: QUESTIONS }] });
+  assert.deepEqual([modules.map((m) => m.id), refused.map((m) => m.id)], [['a'], ['bad']]);
+});
+
+test('buildCatalog keeps groups every question matches', () => {
+  assert.deepEqual(buildCatalog({ classes: NO_CLASSES, entries: [{ id: 'a', module: GROUPED, questions: grouped }] }).modules[0].chapters, GROUPED.chapters);
+});
+
+test('buildCatalog keeps the licence classes, and without them says why', () => {
+  const classes = { groups: [{ id: 'car', name: 'Ô tô con' }], classes: [{ id: 'b', name: 'B', group: 'car', covers: 'Ô tô', age: 18, old: [] }] };
+  assert.equal(buildCatalog({ classes, entries: [] }).classes, classes);
+  const { classes: none, refused } = buildCatalog({ classes: { error: 'HTTP 404' }, entries: [] });
+  assert.equal(none, NO_CLASSES);
+  assert.deepEqual(refused, [{ id: 'classes.json', problems: ['HTTP 404'] }]);
+});
+
 test('buildCatalog keeps the course of a module with a simulator', () => {
   const module = fixtureSimModule();
-  const { modules, refused } = buildCatalog({ entries: [{ id: 'fx', module, questions: module.questions, course: module.course }] });
+  const { modules, refused } = buildCatalog({ classes: NO_CLASSES, entries: [{ id: 'fx', module, questions: module.questions, course: module.course }] });
   assert.deepEqual(refused, []);
   assert.equal(modules[0].course, module.course);
 });

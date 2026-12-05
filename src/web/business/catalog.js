@@ -1,4 +1,5 @@
 /** Check one module's data against the spec; every problem is a Vietnamese sentence for the page, an empty list means well-formed. */
+import { NO_CLASSES, classProblems, isText } from './classes.js';
 import { samplePath } from './course.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -11,14 +12,28 @@ const HAZARDS_BY_TYPE = { 1: 5, 2: 3 };
 const TOLERANCE = 0.05;
 const NOS = Array.from({ length: 11 }, (_, i) => i + 1);
 
+const isNote = (value) => value === null || isText(value);
+
+const isGroups = (groups) => groups === undefined || (Array.isArray(groups) && groups.every((g) => [g?.id, g?.short, g?.name].every(isText)));
+
+/** The site's own fields on an official question: its sign group and its explanation. */
+function extraProblems({ id, group, explain }, groups, strict) {
+  const grouped = !strict || (groups ? groups.some((g) => g.id === group) : group === undefined);
+  const explained = explain === undefined || (isText(explain?.why) && isNote(explain.tip) && isNote(explain.source));
+  return [...(grouped ? [] : [`câu ${id} có group ${group}, không khớp groups của chương`]), ...(explained ? [] : [`câu ${id}: explain cần why là chữ, tip và source là chữ hoặc null`])];
+}
+
 function questionProblems(module, questions, imageNames) {
-  const chapters = new Set(module.chapters.map((c) => c.id));
+  const chapters = new Map(module.chapters.map((c) => [c.id, c]));
   const images = imageNames && new Set(imageNames);
   const problems = questions.every((q, i) => q.id === i + 1) ? [] : ['id câu hỏi phải liên tục từ 1'];
+  problems.push(...module.chapters.filter((c) => !isGroups(c.groups)).map((c) => `chương ${c.id}: groups cần id, short, name`));
+  if (problems.length) return problems;
   for (const q of questions) {
     if (q.options.length < 2 || q.options.length > 4) problems.push(`câu ${q.id} cần 2 đến 4 đáp án`);
     if (!Number.isInteger(q.answer) || q.answer < 1 || q.answer > q.options.length) problems.push(`câu ${q.id} có answer ${q.answer} nhưng chỉ ${q.options.length} đáp án`);
     if (!chapters.has(q.chapter)) problems.push(`câu ${q.id} thuộc chương ${q.chapter}, chương này không có trong chapters`);
+    problems.push(...extraProblems(q, chapters.get(q.chapter)?.groups, images));
     if (images && q.image && !images.has(q.image)) problems.push(`câu ${q.id} thiếu images/${q.image}`);
   }
   return problems;
@@ -29,7 +44,7 @@ function drawProblems(rule, questions) {
   const problems = total === rule.questions ? [] : [`bộ luật ${rule.id}: draw cộng lại ${total}, không phải ${rule.questions}`];
   for (const step of rule.draw) {
     const critical = step.from === 'critical';
-    const pool = questions.filter((q) => (critical ? q.critical : q.chapter === step.chapter && !q.critical)).length;
+    const pool = questions.filter((q) => (critical ? q.critical : q.chapter === step.chapter && !(rule.criticalFails && q.critical))).length;
     if (pool < step.count) problems.push(`bộ luật ${rule.id}: rút ${step.count} câu từ ${critical ? 'câu điểm liệt' : `chương ${step.chapter}`}, nhưng chỉ có ${pool}`);
     if (critical && !rule.criticalFails) problems.push(`bộ luật ${rule.id}: có lượt rút điểm liệt thì criticalFails phải là true`);
   }
@@ -183,7 +198,6 @@ const SOUNDS = ['chime', 'tut'];
 const HEARS = ['chime', 'tut', 'siren'];
 const LIGHTS = ['red', 'green'];
 const isRect = (value) => Array.isArray(value) && value.length === 4 && value.every((v) => typeof v === 'number');
-const isText = (value) => typeof value === 'string' && value !== '';
 const isTexts = (value) => Array.isArray(value) && value.every(isText);
 const isPairs = (value) => Array.isArray(value) && value.every((p) => isTexts(p) && p.length === 2);
 const isPoint = (value) => Array.isArray(value) && value.length === 2 && value.every(Number.isFinite);
@@ -256,6 +270,15 @@ function dayProblems(day) {
   return isText(day.note) && isPairs(day.order) && isTexts(day.bring) && isTexts(day.car) && isPairs(day.calm) ? [] : ['ngày thi: day cần note là chữ, order và calm là các cặp chữ, bring và car là danh sách chữ'];
 }
 
+const isItem = (item) => isText(item?.label) && isText(item.text) && [item.from, item.until].every((day) => day === undefined || DATE.test(day));
+const isStep = (step) => [step?.title, step?.summary, step?.source].every(isText) && [undefined, 'theory', 'sim'].includes(step.exam) && Array.isArray(step.items) && step.items.every(isItem);
+
+function journeyProblems({ journey, simulator }) {
+  if (journey === undefined || journey === null) return [];
+  if (!DATE.test(journey.checked) || !Array.isArray(journey.steps) || !journey.steps.length || !journey.steps.every(isStep)) return ['lộ trình: cần checked là ngày, mỗi bước có title, summary, source và items gồm label, text'];
+  return !simulator && journey.steps.some((step) => step.exam === 'sim') ? ['lộ trình: bước exam sim cần simulator'] : [];
+}
+
 function simulatorProblems(module, course) {
   if (!module.simulator) return [];
   const shape = shapeProblems(module.simulator, course);
@@ -264,9 +287,9 @@ function simulatorProblems(module, course) {
   return [...rules, ...voiceProblems(module.simulator), ...courseProblems(course), ...(rules.length ? [] : lessonsProblems(module.simulator, course))];
 }
 
-/** `imageNames` is null in the browser, which cannot list a folder; the tests pass the real list. `course` is the module's course.json when it has a simulator. */
+/** `imageNames` is null in the browser, which cannot list a folder and may hold files of different ages; the tests pass the real list, which also makes sign groups strict. `course` is the module's course.json when it has a simulator. */
 export function moduleProblems(module, questions, imageNames, course = null) {
-  return [...questionProblems(module, questions, imageNames), ...ruleProblems(module.rules, questions), ...dayProblems(module.day), ...simulatorProblems(module, course)];
+  return [...questionProblems(module, questions, imageNames), ...ruleProblems(module.rules, questions), ...dayProblems(module.day), ...journeyProblems(module), ...simulatorProblems(module, course)];
 }
 
 /** A module whose data has the wrong shape somewhere the checks read is refused, not the whole catalog. */
@@ -279,14 +302,24 @@ function checked({ module, questions, course }) {
   }
 }
 
-/** Split a fetched dataset into usable modules (by `order`) and refused ones with their reasons. */
+/** The chapters without any groups its questions do not all match: a browser may briefly hold a new module.json with an old questions.json, or the reverse. */
+function matchedChapters({ chapters }, questions) {
+  return chapters.map((chapter) => {
+    const { groups, ...plain } = chapter;
+    return questions.every((q) => q.chapter !== chapter.id || groups?.some((g) => g.id === q.group)) ? chapter : plain;
+  });
+}
+
+/** Split a fetched dataset into usable modules (by `order`), the licence classes, and what was refused with the reasons. */
 export function buildCatalog(dataset) {
   const modules = [];
   const refused = [];
   for (const entry of dataset.entries) {
     const problems = entry.error ? [entry.error] : checked(entry);
     if (problems.length) refused.push({ id: entry.id, problems });
-    else modules.push({ ...entry.module, id: entry.id, questions: entry.questions, course: entry.course ?? null });
+    else modules.push({ ...entry.module, chapters: matchedChapters(entry.module, entry.questions), id: entry.id, questions: entry.questions, course: entry.course ?? null });
   }
-  return { modules: modules.sort((a, b) => a.order - b.order), refused };
+  const problems = classProblems(dataset.classes);
+  if (problems.length) refused.push({ id: 'classes.json', problems });
+  return { modules: modules.sort((a, b) => a.order - b.order), classes: problems.length ? NO_CLASSES : dataset.classes, refused };
 }

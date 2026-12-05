@@ -49,6 +49,10 @@ test('drawExam follows the draw, never repeats, keeps chapter draws off critical
   assert.equal(criticalPositions.size, OLD.questions);
 });
 
+test('drawExam takes critical questions from their chapter once missing one no longer fails', () => {
+  assert.deepEqual(drawExam({ ...NEXT, draw: [{ chapter: 1, count: 4 }] }, QUESTIONS, NO_HISTORY, seeded(1)).ids.sort(), [1, 2, 3, 4]);
+});
+
 test('drawExam is reproducible with the same seed', () => {
   assert.deepEqual(drawExam(OLD, QUESTIONS, NO_HISTORY, seeded(9)), drawExam(OLD, QUESTIONS, NO_HISTORY, seeded(9)));
 });

@@ -12,5 +12,5 @@ const modules = JSON.parse(fs.readFileSync(path.join(MODULES, 'index.json'), 'ut
   .map((id) => ({ ...read(id, 'module.json'), id, questions: read(id, 'questions.json') }))
   .sort((a, b) => a.order - b.order);
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
-fs.writeFileSync(OUT, `window.LMS_DATA_BASE = ${JSON.stringify(path.relative(path.dirname(path.dirname(OUT)), MODULES) + '/')};\nwindow.LMS_MODULES = ${JSON.stringify(modules)};\n`);
+fs.writeFileSync(OUT, `window.LMS_DATA_BASE = ${JSON.stringify(path.relative(path.dirname(path.dirname(OUT)), MODULES) + '/')};\nwindow.LMS_MODULES = ${JSON.stringify(modules)};\nwindow.LMS_CLASSES = ${JSON.stringify(JSON.parse(fs.readFileSync(path.join(MODULES, 'classes.json'), 'utf8')))};\n`);
 console.log(`${modules.length} modules, ${modules.reduce((n, m) => n + m.questions.length, 0)} questions → ${path.relative(ROOT, OUT)}`);

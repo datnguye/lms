@@ -24,6 +24,21 @@ test('a lesson keeps the manual steps for manual and the automatic texts for aut
   assert.equal(lesson(FX.course, FX12, 5, 'manual').steps[0].text, 'Đèn đỏ: dừng dưới 50 cm');
 });
 
+test('a step tied to a rule set shows only under it, so a later rule\'s step is never a step of the current one', () => {
+  const course = { exercises: [{ no: 1, lesson: { goal: 'Đi', look: [], traps: [], steps: [{ text: 'Chờ hiệu lệnh', rule: 'old' }, { text: 'Bật xi nhan', rule: 'new' }, { text: 'Đi' }] } }] };
+  const rule = (id) => ({ id, exercises: [{ id: 'eight', no: 1 }] });
+  assert.deepEqual(lesson(course, rule('old'), 1, 'manual').steps.map((s) => s.text), ['Chờ hiệu lệnh', 'Đi']);
+  assert.deepEqual(lesson(course, rule('new'), 1, 'manual').steps.map((s) => s.text), ['Bật xi nhan', 'Đi']);
+});
+
+test('a rehearsal question tied to a rule set is asked only under it', () => {
+  const ask = (text, rule) => ({ no: 1, scene: text, why: 'Vì', options: [{ text: 'Đúng', fault: null }], ...(rule ? { rule } : {}) });
+  const course = { rehearsal: [ask('Chung'), ask('Mới', 'new')] };
+  const rule = (id) => ({ id, general: [], extra: [], exercises: [{ no: 1, faults: [] }] });
+  assert.deepEqual(rehearsalQuestions(course, rule('old'), 0, 'manual').map((q) => q.scene), ['Chung']);
+  assert.deepEqual(rehearsalQuestions(course, rule('new'), 0, 'manual').map((q) => q.scene), ['Chung', 'Mới']);
+});
+
 test('a fault is found in the exercise first, then in the general and extra faults', () => {
   assert.equal(findFault(FX12, 2, 'stopShort').points, 5);
   assert.equal(findFault(FX12, 0, 'hazardBrake').id, 'hazardBrake');

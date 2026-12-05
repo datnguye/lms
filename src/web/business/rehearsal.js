@@ -13,16 +13,17 @@ export function limitText(seconds) {
 }
 
 const forGearbox = (gearbox) => (item) => gearbox !== 'automatic' || !item.manual;
+const forRule = (rule) => (step) => !step.rule || step.rule === rule.id;
 const pick = (gearbox, manual, auto) => (gearbox === 'automatic' && auto ? auto : manual);
 
-/** Exercise `no`'s lesson for a gearbox: steps without the manual-only ones, every text the gearbox's own with the rule's numbers (`{tol}` is this exercise's). */
+/** Exercise `no`'s lesson for a gearbox and a rule set: steps without the manual-only ones and those of another rule set (`rule`), every text the gearbox's own with the rule's numbers (`{tol}` is this exercise's). */
 export function lesson(course, rule, no, gearbox) {
   const { id } = rule.exercises.find((e) => e.no === no);
   const fill = (text) => fillRule(text.replace(/\{tol\}/g, `{tol:${id}}`), rule);
   const { goal, steps, look, traps } = course.exercises.find((e) => e.no === no).lesson;
   return {
     goal: fill(goal),
-    steps: steps.filter(forGearbox(gearbox)).map(({ text, auto, manual, ...step }) => ({ ...step, text: fill(pick(gearbox, text, auto)) })),
+    steps: steps.filter(forGearbox(gearbox)).filter(forRule(rule)).map(({ text, auto, manual, ...step }) => ({ ...step, text: fill(pick(gearbox, text, auto)) })),
     look: look.map(fill),
     traps: traps.map(([trap, fix]) => [fill(trap), fill(fix)]),
   };
@@ -34,9 +35,9 @@ export function findFault(rule, no, id) {
   return [...own, ...rule.general, ...rule.extra].find((f) => f.id === id);
 }
 
-/** The rehearsal questions, of exercise `no` only when given, for a gearbox: manual-only ones dropped, texts the gearbox's own with the rule's numbers. */
+/** The rehearsal questions of the rule set (those of another rule set, `rule`, left out), of exercise `no` only when given, for a gearbox: manual-only ones dropped, texts the gearbox's own with the rule's numbers. */
 export function rehearsalQuestions(course, rule, no, gearbox) {
-  return course.rehearsal.filter((q) => (!no || q.no === no) && forGearbox(gearbox)(q)).map((q) => ({
+  return course.rehearsal.filter((q) => (!no || q.no === no) && forGearbox(gearbox)(q) && forRule(rule)(q)).map((q) => ({
     ...q,
     scene: fillRule(q.scene, rule),
     why: fillRule(pick(gearbox, q.why, q.whyAuto), rule),

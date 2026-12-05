@@ -77,10 +77,10 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Sa hình | `Module.simulator`, `#/m/<id>/sim` | Học từng bài và diễn tập bài thi sa hình; người học không lái trên trang. |
 | Beta | `simulator.beta`, `.tag.beta` | Nhãn cho phần đang thử nghiệm; bỏ bằng cách sửa dữ liệu. |
 | Học từng bài | `.path-card[href*="/sim/"]` | Thẻ trên trang Sa hình dẫn tới bài nhỏ nhất chưa xem, có thanh *Đã học n/11 bài*. |
-| Thẻ bài | `exerciseView()`, `#/m/<id>/sim/<no>`, `Exercise.lesson` | Trang của một bài: các bước trên hình 2D, mốc căn, hay sai và cách tránh, bảng lỗi. |
+| Thẻ bài | `exerciseView()`, `#/m/<id>/sim/<no>`, `Exercise.lesson` | Trang của một bài: các bước trên hình 2D (sân ô tô: xe chạy theo đường đi mẫu; sân xe mô tô: vòng mốc trên sơ đồ tĩnh), mốc căn hay cách đi tham khảo, hay sai và cách tránh, bảng lỗi. |
 | Bước | `Lesson.steps[]` (`text`, `auto`, `at`, `mark`, `sound`, `say`, `light`, `manual`), `#step-next`, `[data-step]` | Một việc người học làm ở bài, theo thứ tự, với vị trí xe trên hình. |
 | Xem từng bước | `#step-fig`, `#step-play` | Hình 2D thu vào bài, xe chạy dọc đường đi mẫu từ bước này sang bước khác; **Tự chạy** / **Tạm dừng**. |
-| Mốc căn | `Step.mark`, `Lesson.look` | Chỗ người lái căn để dừng hay đánh lái (vòng vàng trên hình) và các dòng mốc tham khảo theo cách trường dạy. |
+| Mốc căn | `Step.mark`, `Lesson.look` | Chỗ người lái căn để dừng hay đánh lái (vòng vàng trên hình) và các dòng mốc tham khảo theo cách trường dạy; ở sân xe mô tô, vòng vàng là chỗ của bước và khối tên *Cách đi tham khảo*. |
 | Hay sai và cách tránh | `Lesson.traps` | Các lỗi người học hay mắc ở bài kèm cách tránh. |
 | Diễn tập | `rehearsalView()`, `#/m/<id>/sim/rehearse[/<no>]`, `startRehearsal()` / `answerRehearsal()` / `nextQuestion()` / `rehearsalPassed()` (`business/rehearsal.js`) | Nghe khẩu lệnh rồi chọn việc phải làm; chọn sai bị trừ đúng lỗi của bộ luật sa hình; kết quả đạt hay không. |
 | Câu diễn tập | `Course.rehearsal[]` (`no`, `at`, `hear`, `scene`, `options`, `why`) | Một tình huống và 2–3 lựa chọn, đúng một lựa chọn không có lỗi. |

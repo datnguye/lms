@@ -12,17 +12,29 @@ const SIM_RULE = {
 };
 const exercise = (no) => ({ no, at: [no, 1], view: [0, 0, 10, 5], lesson: { goal: 'Đi', steps: [{ text: 'Bước' }], look: ['Nhìn'], traps: [['Sai', 'Sửa']] } });
 const question = (no, fault2 = 'line') => ({ no, scene: 'Cảnh', why: 'Vì', options: [{ text: 'Đúng', fault: null }, { text: 'Sai', fault: fault2 }] });
-const COURSE = { kind: 'motorbike', name: 'Sân', note: 'Sơ đồ', size: [20, 10], marks: [{ kind: 'line', d: 'M0 0 L1 1' }, { kind: 'bar', d: 'M1 1 L2 2' }, { kind: 'bump', d: 'M2 2 L3 3 Z' }], exercises: [exercise(1), exercise(2)], rehearsal: [question(1), question(2, 'out')] };
+const COURSE = { kind: 'motorbike', name: 'Sân', note: 'Sơ đồ', size: [20, 10], texts: [{ text: 'XUẤT PHÁT', at: [1, 1], size: 0.6 }], marks: [{ kind: 'line', d: 'M0 0 L1 1' }, { kind: 'bar', d: 'M1 1 L2 2' }, { kind: 'bump', d: 'M2 2 L3 3 Z' }], exercises: [exercise(1), exercise(2)], rehearsal: [question(1), question(2, 'out')] };
 const module = (sim = {}, rule = {}) => ({ order: 1, name: 'M', chapters: [{ id: 1, name: 'C' }], rules: [RULE], simulator: { name: 'Sân', beta: true, course: 'course.json', voice: null, rules: [{ ...SIM_RULE, ...rule }], ...sim } });
 const problems = (course = COURSE, sim, rule) => moduleProblems(module(sim, rule), QUESTIONS, null, course);
 
 test('a motorbike course with its rule sets has no problems, and is told apart from a car course', () => {
   assert.deepEqual(problems(), []);
+  const marked = { ...COURSE, exercises: [{ ...exercise(1), lesson: { ...exercise(1).lesson, steps: [{ text: 'Chờ', rule: 'r1', mark: [2, 3] }, { text: 'Đi' }] } }, exercise(2)] };
+  assert.deepEqual(problems(marked), []);
+  const later = { ...SIM_RULE, id: 'r2', effective: '2027-03-01', general: [...SIM_RULE.general, fault('mirror')] };
+  const both = { ...module(), rules: [RULE, { ...RULE, id: 'r2', effective: '2027-03-01' }], simulator: { ...module().simulator, rules: [SIM_RULE, later] } };
+  assert.deepEqual(moduleProblems(both, QUESTIONS, null, { ...COURSE, rehearsal: [...COURSE.rehearsal, { ...question(1, 'mirror'), rule: 'r2' }] }), [], 'a question of the later rule set may use its own faults');
   assert.ok(isMotorbike({ course: COURSE }) && !isMotorbike({ course: { kind: undefined } }) && !isMotorbike({ course: null }));
 });
 
 for (const [name, course, sim, rule, fragment] of [
   ['marks that are not a list', { ...COURSE, marks: null }, {}, {}, 'sân xe mô tô cần'],
+  ['texts that are not a list', { ...COURSE, texts: undefined }, {}, {}, 'sân xe mô tô cần'],
+  ['a label without a size', { ...COURSE, texts: [{ text: 'Lối vào', at: [1, 1] }] }, {}, {}, 'chữ Lối vào'],
+  ['a size that is not two positive numbers', { ...COURSE, size: [20, 0] }, {}, {}, 'size phải là'],
+  ['a size that is not a pair', { ...COURSE, size: 20 }, {}, {}, 'size phải là'],
+  ['a step whose mark is not a point', { ...COURSE, exercises: [exercise(1), { ...exercise(2), lesson: { ...exercise(2).lesson, steps: [{ text: 'Bước', mark: [1] }] } }] }, {}, {}, 'bài 2: cần at, view'],
+  ['a step of an unknown rule set', { ...COURSE, exercises: [exercise(1), { ...exercise(2), lesson: { ...exercise(2).lesson, steps: [{ text: 'Bước' }, { text: 'Sau', rule: 'r9' }] } }] }, {}, {}, 'bài 2: cần at, view'],
+  ['a rule set with no step of its own', { ...COURSE, exercises: [exercise(1), { ...exercise(2), lesson: { ...exercise(2).lesson, steps: [{ text: 'Bước', rule: 'r0' }] } }] }, {}, {}, 'bài 2: cần at, view'],
   ['a mark of an unknown kind', { ...COURSE, marks: [{ kind: 'kerb', d: 'M0 0' }] }, {}, {}, 'nét kerb'],
   ['a mark without a path', { ...COURSE, marks: [{ kind: 'line' }] }, {}, {}, 'nét line'],
   ['exercises out of order', { ...COURSE, exercises: [exercise(2), exercise(1)] }, {}, {}, 'cần 2 bài, no từ 1 tới 2'],
@@ -33,6 +45,8 @@ for (const [name, course, sim, rule, fragment] of [
   ['a question with one option', { ...COURSE, rehearsal: [question(1), { ...question(2), options: [{ text: 'x', fault: null }] }] }, {}, {}, 'cần 2 hoặc 3 lựa chọn'],
   ['a question with two right options', { ...COURSE, rehearsal: [question(1), { ...question(2), options: [{ text: 'x', fault: null }, { text: 'y', fault: null }] }] }, {}, {}, 'đúng một lựa chọn fault null'],
   ['a question whose fault the rules lack', { ...COURSE, rehearsal: [question(1), question(2, 'mirror')] }, {}, {}, 'lỗi mirror không có'],
+  ['a question of an unknown rule set', { ...COURSE, rehearsal: [...COURSE.rehearsal, { ...question(1), rule: 'r9' }] }, {}, {}, 'rule r9 không phải'],
+  ['a question whose fault its own rule set lacks', { ...COURSE, rehearsal: [...COURSE.rehearsal, { ...question(1, 'mirror'), rule: 'r1' }] }, {}, {}, 'lỗi mirror không có trong lỗi chung của r1'],
   ['an exercise without a question', { ...COURSE, rehearsal: [question(1)] }, {}, {}, 'bài 2 chưa có câu diễn tập nào'],
   ['a voice for a motorbike course', COURSE, { voice: { welcome: 'x' } }, {}, 'voice phải là null'],
   ['a rule set unlike the theory', COURSE, {}, { effective: '2026-01-01' }, 'cùng id và effective'],

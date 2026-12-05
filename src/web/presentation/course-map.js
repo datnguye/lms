@@ -98,10 +98,11 @@ export function courseSvg(course, roads, label) {
   </svg>`;
 }
 
-/** The motorbike course (A1, A) from above: its boundary lines, obstacle bars and bump strips, from course.json's marks. */
+/** The motorbike course (A1, A) from above: its boundary lines, obstacle bars and bump strips, from course.json's marks, with its labels (start line, entry, exit, the name under each shape). */
 export function motorbikeSvg(course, label) {
   const [W, H] = course.size;
-  return `<svg class="course moto" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}"><rect width="${W}" height="${H}" fill="var(--asphalt)"/>${course.marks.map(({ kind, d }) => `<path class="mk-${kind}" d="${esc(d)}"/>`).join('')}</svg>`;
+  const labels = course.texts.map(({ text, at, size }) => `<text class="mk-text" x="${n(at[0])}" y="${n(at[1])}" font-size="${n(size)}" text-anchor="middle" dominant-baseline="middle">${esc(text)}</text>`).join('');
+  return `<svg class="course moto" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}"><rect width="${W}" height="${H}" fill="var(--asphalt)"/>${course.marks.map(({ kind, d }) => `<path class="mk-${kind}" d="${esc(d)}"/>`).join('')}${labels}</svg>`;
 }
 
 /** Where the car glyph sits: its centre and heading (radians) as an SVG transform. */

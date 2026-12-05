@@ -123,7 +123,7 @@ function guideHtml(m, rule) {
     </ul></div>`;
 }
 
-/** A short guide to the sa hình exam, from the simulator rule set in use. */
+/** The sa hình guide for the motorbike course (A1, A): no road test, no voice, from the simulator rule set in use. */
 function motorbikeGuide(rule) {
   return `<div class="guide">
     <p>Bạn đi <b>${rule.exercises.length} bài liên hoàn</b> trên sân xe mô tô trong <b>${rule.minutes} phút</b>. Sát hạch viên chấm cùng thiết bị: bắt đầu <b>${rule.start} điểm</b>, mỗi lỗi bị trừ, còn từ <b>${rule.passMark} điểm</b> là đạt. Mắc một lỗi <b>đình chỉ</b> là trượt ngay. Phải đạt lý thuyết mới được thi sa hình; hạng này không thi đường trường.</p>
@@ -134,6 +134,7 @@ function motorbikeGuide(rule) {
     </ul></div>`;
 }
 
+/** A short guide to the sa hình exam, from the simulator rule set in use. */
 function simGuide(rule) {
   return `<div class="guide">
     <p>Bạn lái <b>${rule.exercises.length} bài liên hoàn</b> trên sân, theo thứ tự trung tâm bố trí, trong <b>${rule.minutes} phút</b>. Xe gắn thiết bị chấm: bắt đầu <b>${rule.start} điểm</b>, mỗi lỗi bị trừ, còn từ <b>${rule.passMark} điểm</b> là đạt. Mắc một lỗi <b>đình chỉ</b> là trượt ngay. Phải đạt lý thuyết mới được thi sa hình, đạt sa hình mới được thi đường trường.</p>

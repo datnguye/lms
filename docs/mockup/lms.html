@@ -262,7 +262,7 @@ button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit
 .c-small { font: 700 1.7px Montserrat, sans-serif; fill: #fff; paint-order: stroke; stroke: #1d1917; stroke-width: .45px; stroke-linejoin: round; }
 .c-fault { font: 800 8.5px Montserrat, sans-serif; fill: #fff; }
 .course-wrap { position: relative; }
-.ex-pin { position: absolute; transform: translate(-50%, -50%); width: 30px; height: 30px; min-height: 30px; padding: 0; justify-content: center; border-radius: 50%; background: var(--panel); border: 2px solid var(--accent); color: var(--text); font-weight: 800; font-size: .85rem; }
+.ex-pin { position: absolute; margin: -15px 0 0 -15px; width: 30px; height: 30px; min-height: 30px; padding: 0; justify-content: center; border-radius: 50%; background: var(--panel); border: 2px solid var(--accent); color: var(--text); font-weight: 800; font-size: .85rem; }
 .ex-pin.focus { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 .course-note { font-size: .85rem; margin: 10px 0 0; }
 .haz-key { color: var(--hazard); }
@@ -505,7 +505,7 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
   .sim-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 520px) {
-  .ex-pin { width: 24px; height: 24px; min-height: 24px; font-size: .72rem; }
+  .ex-pin { width: 24px; height: 24px; min-height: 24px; margin: -12px 0 0 -12px; font-size: .72rem; }
   .fault-table { margin-left: 0; width: 100%; }
   .fault-items { margin-left: 0; }
 }
@@ -560,6 +560,7 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 .timeline .tag.span { display: flex; width: fit-content; margin: 4px 0 0; }
 .course .mk-line, .course .mk-bar { fill: none; stroke: var(--paint); stroke-width: .12; stroke-linecap: round; }
 .course .mk-bump { fill: var(--paint); }
+.course .mk-text { fill: var(--paint); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -697,11 +698,13 @@ function isMoto(m) { return m.course?.kind === 'motorbike'; }
 function motoRule(m) { return m.simulator.rules.find((r) => r.id === simRuleId(m)) ?? m.simulator.rules[0]; }
 function motoPoints(f) { return f.points === null ? 'Đình chỉ' : `−${f.points}${f.every === 'once' ? '' : ` mỗi ${f.every === '60s' ? '1 phút' : f.every.replace('s', ' giây')}`}`; }
 function motoFaults(r) { return `<table class="fault-table"><tbody>${[...r.general, ...r.extra].map((f) => `<tr><td>${esc(f.text)}</td><td class="num${f.points === null ? ' stop' : ''}">${motoPoints(f)}</td></tr>`).join('')}</tbody></table>`; }
-function motoSvg(m, view, label) {
+function motoSvg(m, view, label, mark) {
   const [W, H] = m.course.size;
   const box = view ?? [0, 0, W, H];
-  return `<svg class="course moto${view ? ' fig' : ''}" viewBox="${box.join(' ')}" role="img" aria-label="${esc(label)}"><rect width="${W}" height="${H}" fill="var(--asphalt)"/>${m.course.marks.map(({ kind, d }) => `<path class="mk-${kind}" d="${d}"/>`).join('')}</svg>`;
+  const texts = m.course.texts.map(({ text, at, size }) => `<text class="mk-text" x="${at[0]}" y="${at[1]}" font-size="${size}" text-anchor="middle" dominant-baseline="middle">${esc(text)}</text>`).join('');
+  return `<svg class="course moto${view ? ' fig' : ''}" viewBox="${box.join(' ')}" role="img" aria-label="${esc(label)}"><rect width="${W}" height="${H}" fill="var(--asphalt)"/>${m.course.marks.map(({ kind, d }) => `<path class="mk-${kind}" d="${d}"/>`).join('')}${texts}${mark ? markRing(mark) : ''}</svg>`;
 }
+function motoSteps(m, no) { const r = motoRule(m); return m.course.exercises.find((x) => x.no === no).lesson.steps.filter((s) => !s.rule || s.rule === r.id); }
 function motoGuide(r) {
   return `<div class="guide"><p>Bạn đi <b>${r.exercises.length} bài liên hoàn</b> trên sân xe mô tô trong <b>${r.minutes} phút</b>. Sát hạch viên chấm cùng thiết bị: bắt đầu <b>${r.start} điểm</b>, mỗi lỗi bị trừ, còn từ <b>${r.passMark} điểm</b> là đạt. Mắc một lỗi <b>đình chỉ</b> là trượt ngay. Phải đạt lý thuyết mới được thi sa hình; hạng này không thi đường trường.</p>
     <ul><li><b>Học từng bài trước.</b> Mỗi bài có các bước theo thứ tự, mốc tham khảo và lỗi hay mắc.</li><li><b>Diễn tập tới khi đạt đều.</b> Đọc tình huống, chọn việc phải làm; chọn sai bị trừ điểm như máy chấm.</li><li><b>Tập trên sân thật.</b> Trang này không thay giờ tập lái.</li></ul></div>`;
@@ -710,17 +713,18 @@ function motoSimView(m) {
   const r = motoRule(m);
   const n = m.course.exercises.length;
   const later = m.simulator.rules.filter((x) => x.effective > r.effective);
+  const added = (up) => up.general.length + up.extra.length - r.general.length - r.extra.length;
   const pins = m.course.exercises.map((e) => `<a class="ex-pin" style="left:${(e.at[0] / m.course.size[0]) * 100}%;top:${(e.at[1] / m.course.size[1]) * 100}%" href="#/m/${m.id}/sim/${e.no}" aria-label="Bài ${e.no}: ${esc(r.exercises[e.no - 1].name)}">${e.no}</a>`).join('');
   return `<div class="page-head"><h1>Sa hình · ${esc(m.short)} ${BETA}</h1></div>
     ${ruleLine(m, true)}
     <p class="notice beta-note" role="note">${ICON.info}Sa hình đang thử nghiệm: nội dung có thể còn chỗ chưa khớp với sân bạn thi. Thấy sai ở đâu, hãy báo để trang sửa.</p>
-    ${later.map((up) => `<p class="notice" role="note">${ICON.clock}Từ <b>${fmtDate(up.effective)}</b> sa hình đổi: ${up.minutes} phút, thêm ${up.general.length - r.general.length} lỗi chung (${esc(up.name)}).</p>`).join('')}
+    ${later.map((up) => `<p class="notice" role="note">${ICON.clock}Từ <b>${fmtDate(up.effective)}</b> sa hình đổi: ${up.minutes} phút, thêm ${added(up)} lỗi chung (${esc(up.name)}).</p>`).join('')}
     <div class="grid-2 paths">
       <a class="panel path-card" href="#/m/${m.id}/sim/1"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><h2>1. Học từng bài</h2><p class="muted">Ga, phanh, hướng nhìn theo thứ tự, mốc tham khảo, lỗi hay mắc.</p>${meter(0, n, `Đã học 0/${n} bài`)}<p class="path-state">Đã học <b>0/${n}</b> bài</p><span class="path-go">Bắt đầu từ bài 1 ${ICON.chev}</span></a>
       <a class="panel path-card" href="#/m/${m.id}/sim/rehearse"><span class="path-ico" aria-hidden="true">${ICON.play}</span><h2>2. Diễn tập bài thi</h2><p class="muted">Đọc tình huống, chọn việc phải làm; chọn sai bị trừ điểm như máy chấm.</p><p class="path-state">Chưa diễn tập lần nào</p><span class="path-go">Diễn tập ${n} bài ${ICON.chev}</span></a>
     </div>
     <div class="sim-grid list-first" style="margin-top:16px">
-      <section class="panel" aria-labelledby="h-ex"><h2 id="h-ex">${n} bài sát hạch</h2><ol class="ex-links">${r.exercises.map((e) => `<li><a href="#/m/${m.id}/sim/${e.no}"><span class="ex-no" aria-hidden="true">${e.no}</span><span class="ex-name">Bài ${e.no} · ${esc(e.name)}<span class="ex-sub">Không giới hạn giờ riêng</span></span>${ICON.chev}</a></li>`).join('')}</ol>
+      <section class="panel" aria-labelledby="h-ex"><h2 id="h-ex">${n} bài sát hạch</h2><ol class="ex-links">${r.exercises.map((e) => `<li><a href="#/m/${m.id}/sim/${e.no}"><span class="ex-no" aria-hidden="true">${e.no}</span><span class="ex-name">Bài ${e.no} · ${esc(e.name)}</span>${ICON.chev}</a></li>`).join('')}</ol>
         <details class="general"><summary>Lỗi chung (mọi nơi trên sân) ${ICON.down}</summary>${motoFaults(r)}</details></section>
       <section class="panel" aria-labelledby="h-course"><h2 id="h-course">Sơ đồ sân</h2><div class="course-wrap">${motoSvg(m, null, `Sơ đồ sân sát hạch: ${m.course.name}`)}${pins}</div><p class="muted course-note">${esc(m.course.note)} Bấm số trên sơ đồ để mở bài.</p></section>
     </div>`;
@@ -729,28 +733,31 @@ function motoExView(m, no) {
   const r = motoRule(m);
   const e = m.course.exercises.find((x) => x.no === no);
   const ex = r.exercises[no - 1];
-  const { goal, steps, look, traps } = e.lesson;
+  const { goal, look, traps } = e.lesson;
+  const steps = motoSteps(m, no);
+  const last = m.course.exercises.length;
   return `<div class="ex-head"><h1><span class="ex-no big" aria-hidden="true">${no}</span>Bài ${no} · ${esc(ex.name)}</h1><div class="row">${no > 1 ? `<a class="btn" href="#/m/${m.id}/sim/${no - 1}">${ICON.left}Bài ${no - 1}</a>` : ''}${no < m.course.exercises.length ? `<a class="btn" href="#/m/${m.id}/sim/${no + 1}">Bài ${no + 1}${ICON.right}</a>` : ''}</div></div>
     <p class="lead">${esc(goal)}</p>
     <div class="ex-grid">
-      <section class="panel" aria-labelledby="h-watch"><h2 id="h-watch">Xem từng bước</h2><div class="step-fig">${motoSvg(m, e.view, `Bài ${no}, bước 1: ${steps[0].text}`)}</div>
+      <section class="panel" aria-labelledby="h-watch"><h2 id="h-watch">Xem từng bước</h2><div class="step-fig">${motoSvg(m, e.view, `Bài ${no}, bước 1: ${steps[0].text}`, steps[0].mark)}</div>
         <p class="step-now"><b>Bước 1/${steps.length}</b> · ${esc(steps[0].text)}</p>
-        <div class="row step-ctl"><button disabled>${ICON.left}Bước trước</button><button class="primary">${ICON.play}Tự chạy</button><button>Bước sau${ICON.right}</button></div></section>
+        <div class="row step-ctl"><button disabled>${ICON.left}Bước trước</button>${steps.every((s) => s.mark) ? `<button class="primary">${ICON.play}Tự chạy</button>` : ''}<button>Bước sau${ICON.right}</button></div></section>
       <section class="panel" aria-labelledby="h-steps"><h2 id="h-steps">Các bước</h2><ol class="step-list">${steps.map((s, i) => `<li class="${i ? '' : 'now'}"><button class="step-btn"${i ? '' : ' aria-current="step"'}><span class="step-no">${i + 1}</span><span>${esc(s.text)}</span></button></li>`).join('')}</ol></section>
     </div>
     <div class="ex-grid" style="margin-top:16px">
-      <section class="panel" aria-labelledby="h-look"><h2 id="h-look">Mốc căn tham khảo</h2><ul class="tick-list">${look.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="muted small">Mốc theo cách các trường hay dạy, trên sân mẫu. Mỗi xe, mỗi sân lệch một chút: hỏi thầy mốc của đúng xe bạn thi.</p></section>
+      <section class="panel" aria-labelledby="h-look"><h2 id="h-look">Cách đi tham khảo</h2><ul class="tick-list">${look.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="muted small">Theo cách các trường hay dạy, trên sân mẫu.</p></section>
       <section class="panel" aria-labelledby="h-traps"><h2 id="h-traps">Hay sai và cách tránh</h2><dl class="traps">${traps.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></section>
     </div>
     <section class="panel" style="margin-top:16px" aria-labelledby="h-faults"><h2 id="h-faults">Lỗi bị trừ (cả lượt thi)</h2>${motoFaults(r)}</section>
-    <div class="row ex-foot"><a class="btn primary" href="#/m/${m.id}/sim/rehearse/${no}">${ICON.play}Diễn tập bài ${no}</a><a class="btn" href="#/m/${m.id}/sim">${ICON.back}Về sa hình</a></div>`;
+    <div class="row ex-foot"><a class="btn primary" href="#/m/${m.id}/sim/rehearse/${no}">${ICON.play}Diễn tập bài ${no}</a>${no < last ? `<a class="btn" href="#/m/${m.id}/sim/${no + 1}">Học bài ${no + 1}${ICON.right}</a>` : `<a class="btn" href="#/m/${m.id}/sim/rehearse">${ICON.play}Diễn tập ${last} bài</a>`}<a class="btn" href="#/m/${m.id}/sim">${ICON.back}Về sa hình</a></div>`;
 }
 function motoRehView(m) {
   const r = motoRule(m);
-  const q = m.course.rehearsal[0];
+  const asked = m.course.rehearsal.filter((x) => !x.rule || x.rule === r.id);
+  const q = asked[0];
   const ex = r.exercises[q.no - 1];
   const e = m.course.exercises.find((x) => x.no === q.no);
-  return `<div class="reh-bar"><h1>Diễn tập ${m.course.exercises.length} bài</h1><span class="muted">Câu 1/${m.course.rehearsal.length}</span><b class="reh-score"><small>Điểm </small>${r.start}<small>/${r.start}</small></b></div>
+  return `<div class="reh-bar"><h1>Diễn tập ${m.course.exercises.length} bài</h1><span class="muted">Câu 1/${asked.length}</span><b class="reh-score"><small>Điểm </small>${r.start}<small>/${r.start}</small></b></div>
     <div class="reh-grid"><div class="panel reh-fig"><p class="reh-where"><span class="ex-no" aria-hidden="true">${q.no}</span><span><b>Bài ${q.no}</b> · ${esc(ex.name)}</span></p>${motoSvg(m, e.view, `Bài ${q.no}: ${ex.name}`)}</div>
       <section class="panel reh-q" aria-labelledby="reh-h"><p class="reh-scene">${esc(q.scene)}</p><h2 id="reh-h" tabindex="-1">Bạn làm gì tiếp?</h2>
         <div class="reh-opts">${q.options.map((o, k) => `<button class="reh-opt"><span class="opt-k">${'ABC'[k]}</span><span>${esc(o.text)}</span></button>`).join('')}</div></section></div>`;

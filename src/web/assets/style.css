@@ -535,3 +535,4 @@ img.news-thumb { height: auto; }
 /* Sân xe mô tô (A1, A): nét sơn vẽ từ course.json */
 .course .mk-line, .course .mk-bar { fill: none; stroke: var(--paint); stroke-width: .12; stroke-linecap: round; }
 .course .mk-bump { fill: var(--paint); }
+.course .mk-text { fill: var(--paint); font-weight: 700; }

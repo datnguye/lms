@@ -802,21 +802,55 @@ test('the motorbike sa hình of A1: no gearbox or voice, the course drawn, a les
   assert.equal(await page.locator('fieldset.gearbox, .voice-card, .legend-inline').count(), 0);
   assert.ok(await page.locator('#h-course ~ .course-wrap svg.course.moto .mk-bar').count() > 0);
   assert.equal(await page.locator('.ex-links li').count(), course.exercises.length);
+  assert.equal(await page.locator('.ex-links .ex-sub').count(), 0, 'no per-exercise time line on the motorbike course');
+  assert.match(await page.textContent('.notice:not(.beta-note)'), /Từ 01\/03\/2027 sa hình đổi: 3 phút, thêm 5 lỗi chung \(Thông tư 108\/2026\/TT-BCA\)\./);
+  assert.deepEqual(await page.$$eval('.path-card .muted', (all) => all.map((p) => p.textContent)), ['Ga, phanh, hướng nhìn theo thứ tự, mốc tham khảo, lỗi hay mắc.', 'Đọc tình huống, chọn việc phải làm; chọn sai bị trừ điểm như máy chấm.']);
+  assert.match(await page.textContent('#h-course ~ .course-wrap svg'), /XUẤT PHÁT[\s\S]*Lối vào[\s\S]*Lối ra[\s\S]*Hình số 8[\s\S]*Vạch thẳng[\s\S]*Vạch cản[\s\S]*Gồ ghề/);
   await page.click('#ex-1');
   await page.waitForSelector('#h-steps');
-  assert.equal(await page.locator('.step-list li').count(), course.exercises[0].lesson.steps.length);
+  assert.equal(await page.textContent('#h-steps'), 'Các bước');
+  assert.equal(await page.locator('.fig-key, [data-play]').count(), 0);
+  const today = course.exercises[0].lesson.steps.filter((s) => !s.rule || s.rule === 'tt12-2025');
+  assert.deepEqual(await page.$$eval('.step-list .step-btn span:last-child', (all) => all.map((s) => s.textContent)), today.map((s) => s.text), 'only the steps of the rule set in force');
+  assert.equal(await page.textContent('#h-look'), 'Cách đi tham khảo');
   assert.match(await page.textContent('#h-faults ~ .fault-table'), /Chạm chân xuống đất[\s\S]*Đình chỉ/);
   assert.equal(await page.textContent('#h-faults'), 'Lỗi bị trừ (cả lượt thi)');
+  const ring = () => page.getAttribute('#step-fig .mark-ring circle', 'cx');
+  const first = await ring();
+  assert.equal(Number(first), today[0].mark[0]);
   await page.click('#step-next');
   assert.match(await page.textContent('.step-now'), /^Bước 2\//);
+  assert.equal(Number(await ring()), today[1].mark[0], 'the ring moves to the step');
+  assert.ok(await page.isVisible('#step-play'), 'every step has a mark, so it can run by itself');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390);
+  await page.goto(`${URL}#/m/a1/theory`);
+  await page.selectOption('#rule-pick', { label: 'Luật mới (thi từ 01/03/2027)' });
+  await page.goto(`${URL}#/m/a1/sim/1`);
+  await page.waitForSelector('#h-steps');
+  assert.match(await page.textContent('.step-now'), /^Bước 1\/5 · Dừng xe trước vạch xuất phát: chỉnh gương/, 'under the new rule set its own start step comes first');
   await page.goto(`${URL}#/m/a1/sim/rehearse`);
   await page.waitForSelector('#reh-h');
-  await page.click(`[data-pick="${wrong(course.rehearsal[0])}"]`);
+  const tt108 = course.rehearsal.filter((q) => !q.rule || q.rule === 'tt108-2026');
+  assert.match(await page.textContent('.reh-bar'), new RegExp(`Câu 1/${tt108.length}`));
+  const newScenes = [];
+  for (const q of tt108) {
+    newScenes.push(await page.textContent('.reh-scene'));
+    await page.click(`[data-pick="${right(q)}"]`);
+    await page.click('#reh-next');
+  }
+  assert.ok(newScenes.includes(course.rehearsal.find((q) => q.rule === 'tt108-2026').scene), 'Luật mới asks the TT108 questions');
+  await page.goto(`${URL}#/m/a1/theory`);
+  await page.selectOption('#rule-pick', { label: 'Luật hiện tại (thi trước 01/03/2027)' });
+  await page.goto(`${URL}#/m/a1/sim/rehearse`);
+  await page.waitForSelector('#reh-h');
+  const current = course.rehearsal.filter((q) => !q.rule);
+  assert.match(await page.textContent('.reh-bar'), new RegExp(`Câu 1/${current.length}`), 'Luật hiện tại never asks the TT108 questions');
+  await page.click(`[data-pick="${wrong(current[0])}"]`);
   assert.match(await page.textContent('.reh-verdict'), /Máy chấm: −5/);
   assert.match(await page.textContent('.reh-score'), /95/);
   await page.click('#reh-next');
-  for (const q of course.rehearsal.slice(1)) {
+  for (const q of current.slice(1)) {
+    assert.ok(!course.rehearsal.filter((x) => x.rule).some((x) => x.scene === q.scene));
     await page.click(`[data-pick="${right(q)}"]`);
     await page.click('#reh-next');
   }

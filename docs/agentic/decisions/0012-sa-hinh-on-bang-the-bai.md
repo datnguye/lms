@@ -1,6 +1,6 @@
 # 0012. Ôn sa hình bằng thẻ bài, diễn tập và hình 2D, không 3D
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Chấp nhận, thu hẹp bởi [0019](0019-san-xe-mo-to.md)
 - Ngày: 2026-12-03
 
 ## Bối cảnh

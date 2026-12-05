@@ -15,14 +15,18 @@ const LIST = {
 };
 const MODULES = [{ id: 'b', short: 'Hạng B', summary: '' }, { id: 'a1', short: 'Hạng A1', summary: '' }, { id: 'x', short: 'Xe nâng', summary: 'Ngoài danh sách' }];
 const shape = (groups) => groups.map((g) => `${g.name}: ${g.cards.map((c) => `${c.title}${c.module ? '' : ' (sắp có)'}`).join(', ')}`);
-const CARDS = classGroups(LIST, MODULES, []).flatMap((g) => g.cards);
+const CARDS = classGroups(LIST, MODULES, [], []).flatMap((g) => g.cards);
 
 test('classes are grouped by vehicle, learnable when a module has their id, and a module outside the list still shows', () => {
-  assert.deepEqual(shape(classGroups(LIST, MODULES, [])), ['Xe máy: Hạng A1, Hạng A (sắp có), Hạng B1 (sắp có)', 'Ô tô con: Hạng B', 'Xe tải: Hạng C (sắp có)', 'Khác: Xe nâng']);
+  assert.deepEqual(shape(classGroups(LIST, MODULES, [], [])), ['Xe máy: Hạng A1, Hạng A (sắp có), Hạng B1 (sắp có)', 'Ô tô con: Hạng B', 'Xe tải: Hạng C (sắp có)', 'Khác: Xe nâng']);
 });
 
 test('pinned classes move to a group at the top', () => {
-  assert.deepEqual(shape(classGroups(LIST, MODULES, ['c', 'b'])), ['Đã ghim: Hạng B, Hạng C (sắp có)', 'Xe máy: Hạng A1, Hạng A (sắp có), Hạng B1 (sắp có)', 'Khác: Xe nâng']);
+  assert.deepEqual(shape(classGroups(LIST, MODULES, ['c', 'b'], [])), ['Đã ghim: Hạng B, Hạng C (sắp có)', 'Xe máy: Hạng A1, Hạng A (sắp có), Hạng B1 (sắp có)', 'Khác: Xe nâng']);
+});
+
+test('classes being learnt and not pinned follow the pinned ones as Đang học, once', () => {
+  assert.deepEqual(shape(classGroups(LIST, MODULES, ['c'], ['b', 'c'])), ['Đã ghim: Hạng C (sắp có)', 'Đang học: Hạng B', 'Xe máy: Hạng A1, Hạng A (sắp có), Hạng B1 (sắp có)', 'Khác: Xe nâng']);
 });
 
 for (const [query, ids, open] of [

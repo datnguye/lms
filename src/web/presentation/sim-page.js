@@ -94,7 +94,6 @@ export function simView(ctx, m, pick) {
   return `<div class="page-head"><h1>Sa hình · ${esc(m.short)} ${betaTag(m)}</h1>
       ${moto ? '' : `<fieldset class="gearbox seg"><legend>Xe bạn thi</legend>${radio('manual', 'Số sàn')}${radio('automatic', 'Số tự động')}</fieldset>`}</div>
     ${ruleLine(ctx, m, `${rule.exercises.length} bài · ${rule.minutes} phút · đạt từ ${rule.passMark}/${rule.start}`, pick)}
-    ${m.simulator.beta ? `<p class="notice beta-note" role="note">${ICON.info}Sa hình đang thử nghiệm: nội dung có thể còn chỗ chưa khớp với sân bạn thi. Thấy sai ở đâu, hãy báo để trang sửa.</p>` : ''}
     ${upcomingNotice(m, rule, ctx.progress.today())}
     <div class="grid-2 paths">
       <a class="panel path-card" href="#/m/${m.id}/sim/${next}"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><h2>1. Học từng bài</h2>

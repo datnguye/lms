@@ -172,6 +172,102 @@ test('without a form or a QR picture there is no Góp ý, no Báo lỗi câu h�
   assert.equal(await page.locator('#feedback, #report-question, #donate-open').count(), 0);
 });
 
+const phone = (options = {}) => freshPage({ viewport: { width: 390, height: 844 }, ...options });
+const failExam = async (page, misses = 4) => {
+  const exam = await startExam(page);
+  await setExam(page, { answers: rightAnswers(exam, exam.ids.filter((id) => !exam.criticalIds.includes(id)).slice(0, misses)) });
+  await submit(page);
+  return exam;
+};
+
+test('on a phone a failed result leads to Ôn lại các câu sai, stacks its buttons and shows each wrong question as a card', async () => {
+  const page = await phone();
+  const exam = await failExam(page);
+  const buttons = page.locator('.verdict-actions > :is(a, button)');
+  assert.match(await buttons.first().textContent(), /Ôn lại các câu sai/);
+  assert.match(await buttons.first().getAttribute('class'), /primary/);
+  assert.doesNotMatch(await page.locator('.verdict-actions a[href$="/review"]').getAttribute('class'), /primary/);
+  const widths = await buttons.evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().width)));
+  assert.equal(new Set(widths).size, 1, `stacked full width: ${widths}`);
+  assert.equal(await page.locator('[aria-labelledby="h-wrong"] a[href$="/weak"]').count(), 0, 'not repeated under the table');
+  const card = page.locator('.wrong-table tbody tr').first();
+  const labels = await card.locator('td[data-label]').evaluateAll((all) => all.map((td) => [getComputedStyle(td, '::before').content, td.getBoundingClientRect().top]));
+  assert.deepEqual(labels.map(([content]) => content), ['"Bạn chọn "', '"· Đáp án "']);
+  assert.equal(labels[0][1], labels[1][1], 'Bạn chọn and Đáp án share one line under the question');
+  assert.match(await card.innerText(), new RegExp(`${exam.ids.indexOf(exam.ids[0]) + 1}`));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390);
+});
+
+test('the theory page puts chapter study before the history, and the catalogue keeps the class being learnt on top', async () => {
+  const page = await phone();
+  await failExam(page, 1);
+  await page.click('a.btn[href$="/theory"]');
+  await page.waitForSelector('#h-hist');
+  const time = await page.locator('#h-hist ~ .table-wrap tbody a').first().boundingBox();
+  assert.ok(time.height < 30, `the attempt time stays on one line (${time.height}px)`);
+  assert.ok(await page.evaluate(() => document.getElementById('h-study').compareDocumentPosition(document.getElementById('h-hist')) & Node.DOCUMENT_POSITION_FOLLOWING));
+  await page.click('.crumbs a[href="#/"]');
+  await page.waitForSelector('#g-learning');
+  assert.deepEqual(await page.locator('[aria-labelledby="g-learning"] .class-card').evaluateAll((all) => all.map((c) => c.dataset.class)), ['b']);
+  assert.equal(await page.locator('.class-card[data-class="b"]').count(), 1);
+});
+
+test('at 320px nothing scrolls sideways on the theory, Câu hay sai, Ôn tập and sa hình pages', async () => {
+  const page = await freshPage({ viewport: { width: 320, height: 640 } });
+  await failExam(page);
+  for (const [hash, selector] of [['#/m/b/theory', '#h-hist'], ['#/m/b/weak', '.weak-drill'], ['#/m/b/study/1', '.study-list'], ['#/m/b/sim', '.paths']]) {
+    await visit(page, hash, selector);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+    assert.ok(wide <= 320, `${hash} is ${wide}px wide`);
+  }
+});
+
+test('on a phone the exam bar says Đã làm and the flag button says Đánh dấu', async () => {
+  const page = await phone();
+  await startExam(page);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('answered'), '::before').content), '"Đã làm " / ""');
+  assert.equal((await page.locator('#flag').innerText()).replace(/\s+/g, ' '), '⚐ Đánh dấu');
+  await page.setViewportSize({ width: 360, height: 740 });
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('answered'), '::before').content), 'none', 'only 12/30 at 360px');
+});
+
+test('Câu hay sai drills one question at a time and moves on with Câu tiếp theo', async () => {
+  const page = await phone();
+  await failExam(page);
+  await page.click('.verdict-actions a[href$="/weak"]');
+  await page.waitForSelector('.weak-drill');
+  assert.match(await page.textContent('.weak-drill'), /Câu 1\/4/);
+  assert.ok(await page.evaluate(() => document.getElementById('h-weaklist').compareDocumentPosition(document.getElementById('h-chap')) & Node.DOCUMENT_POSITION_FOLLOWING));
+  await page.click('[data-drill][data-n="1"]');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'weak-next');
+  await page.click('#weak-next');
+  assert.match(await page.textContent('.weak-drill'), /Câu 2\/4/);
+  assert.equal(await page.locator('#h-chap ~ .table-wrap th.hide-sm').first().isVisible(), false, 'Làm and Sai hide on a phone');
+  assert.equal(await page.locator('.weak-drill [data-drill]').count() > 0, true);
+});
+
+test('Ôn tập counts the question at the top while scrolling and picks up there next time', async () => {
+  const page = await phone();
+  await visit(page, '#/m/b/study/1', '.study-list');
+  const total = await page.locator('.study-list > li').count();
+  assert.equal(await page.textContent('#study-at'), `Câu 1/${total}`);
+  await page.locator('.study-list > li').nth(9).evaluate((li) => li.scrollIntoView({ block: 'start' }));
+  await page.waitForFunction(() => /^Câu ([7-9]|1[01])\//.test(document.getElementById('study-at').textContent));
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('lms:b:study'))['1']);
+  await visit(page, '#/m/b/theory', '#h-study');
+  await page.click('#h-study ~ * a[href="#/m/b/study/1"], [aria-labelledby="h-study"] a[href="#/m/b/study/1"]');
+  await page.waitForSelector('#study-resume');
+  assert.match(await page.textContent('#study-resume'), new RegExp(`Đang đọc tiếp từ câu ${kept}`));
+  const note = await page.locator('#study-resume').boundingBox();
+  const bar = await page.locator('.study-head').boundingBox();
+  assert.ok(note.y >= bar.y + bar.height - 1 && note.y + note.height <= 844, 'the resume note is on screen, under the sticky bar');
+  const at = await page.locator('.study-list > li').evaluateAll((all, id) => all.findIndex((li) => Number(li.dataset.q) === id), kept);
+  assert.equal(await page.textContent('#study-at'), `Câu ${at + 1}/${total}`, 'the page opens on the kept question, not the one before');
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('lms:b:study'))['1']), kept, 'reopening keeps the place');
+  await page.click('#study-top');
+  assert.equal(await page.evaluate(() => [scrollY, JSON.parse(localStorage.getItem('lms:b:study'))['1'] ?? null].join()), '0,');
+});
+
 test('a reload resumes the exam and the timer submits when time runs out', async () => {
   const page = await freshPage();
   await startExam(page);
@@ -242,7 +338,7 @@ test('on a phone the question gets most of the screen and one bottom bar holds t
   assert.deepEqual(await Promise.all(['#prev', '#flag', '#next'].map((sel) => page.locator(sel).evaluate((el) => el.textContent.trim()))), ['← Câu trước', '⚐ Đánh dấu', 'Câu sau →']);
 });
 
-test('review shows one question at a time with the right answer, fits the window, and steps through wrong ones', async () => {
+test('review opens on the wrong questions, one at a time with the right answer; it fits the window, and on a phone it scrolls with the buttons at the bottom', async () => {
   const page = await freshPage({ viewport: { width: 390, height: 844 } });
   const exam = await startExam(page);
   const misses = exam.ids.slice(3, 5);
@@ -251,14 +347,21 @@ test('review shows one question at a time with the right answer, fits the window
   await page.click(`[data-review="4"]`);
   await page.waitForSelector('#rv-next');
   assert.match(await page.textContent('.q-num'), /Câu 5\/30/);
+  assert.equal(await page.getAttribute('#only-wrong', 'aria-pressed'), 'true');
   assert.equal(await page.locator('.review-item, .q-body').count(), 1);
   assert.equal(await page.locator('.option.right').count(), 1);
   assert.equal(await page.locator('.explain').count(), QUESTIONS[exam.ids[4] - 1].explain ? 1 : 0, 'the explanation shows when the question has one');
   assert.equal(await page.locator('.nav-grid .right').count() + await page.locator('.nav-grid .wrong').count(), 30);
-  await page.click('#only-wrong');
   await page.click('#rv-prev');
   assert.match(await page.textContent('.q-num'), /Câu 4\/30/);
   assert.ok(await page.isDisabled('#rv-prev'));
+  assert.equal(await page.isVisible('#more-below'), false);
+  const actions = await page.locator('.q-actions').boundingBox();
+  assert.ok(actions.y + actions.height <= 844 + 1, 'the buttons stay on screen');
+  await page.click('a.btn[href*="/h/"]:not([href$="/review"])');
+  await page.click('a.btn[href$="/review"]');
+  assert.match(await page.textContent('.q-num'), /Câu 4\/30/, 'Xem lại bài opens on the first wrong one');
+  await page.setViewportSize({ width: 1024, height: 768 });
   const size = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
   assert.ok(size[0] <= size[1] + 1, `review page is ${size[0]} tall in ${size[1]}`);
 });
@@ -304,7 +407,7 @@ test('a missed question asks Google in a new tab with its picture and words; a r
   assert.equal(search.host, 'www.google.com');
   assert.ok(search.q.includes(QUESTIONS[plain - 1].text) && search.q.includes('Tôi bỏ trống.'));
   assert.equal(asked.length, 2);
-  await page.click('#only-wrong');
+  assert.equal(await page.getAttribute('#only-wrong', 'aria-pressed'), 'true', 'review from the result starts on the wrong ones');
   for (const width of [320, 360, 390, 521, 1024]) {
     await page.setViewportSize({ width, height: 700 });
     const [panel, prev, next, link] = await Promise.all(['.exam > section', '#rv-prev', '#rv-next', '#ask-google'].map((sel) => page.locator(sel).boundingBox()));
@@ -407,6 +510,10 @@ test('before 01/03/2027 the new rules are announced; after, they apply with an e
   await before.click('a.card-link[href="#/m/b"]');
   await before.waitForSelector('.next-step');
   assert.match(await before.textContent('#main'), /Từ 01\/03\/2027 đề thi đổi: 50 câu trong 33 phút, đạt từ 45, bỏ câu điểm liệt/);
+  assert.match(await before.textContent('.notice'), /Thông tư 108\/2026/, 'the module page gives the whole notice');
+  await before.click('a.path-card[href$="/theory"]');
+  await before.waitForSelector('#h-exam');
+  assert.equal(await before.textContent('.notice'), '◷ Từ 01/03/2027 đề thi đổi: 50 câu trong 33 phút, đạt từ 45, bỏ câu điểm liệt.', 'Lý thuyết gives one short line');
   const after = await freshPage({ now: Date.parse('2027-03-01T09:00:00+07:00') });
   await after.click('a.card-link[href="#/m/b"]');
   await after.waitForSelector('.rules-card');
@@ -450,7 +557,7 @@ test('every history row opens that attempt\'s result and review', async () => {
   assert.deepEqual(page.errors, []);
 });
 
-test('the history shows ten attempts at a time and more on demand', async () => {
+test('the history shows three attempts, then ten more at a time on demand', async () => {
   const page = await freshPage();
   await page.evaluate(() => localStorage.setItem('lms:b:history', JSON.stringify(Array.from({ length: 23 }, (_, i) => {
     const startedAt = 1_780_000_000_000 - i * 86_400_000;
@@ -460,20 +567,19 @@ test('the history shows ten attempts at a time and more on demand', async () => 
   await page.waitForSelector('#h-hist');
   const rows = page.locator('#h-hist ~ .table-wrap tbody tr');
   assert.match(await page.textContent('#h-hist'), /Lịch sử thi \(23 lần\)/);
-  assert.equal(await rows.count(), 10);
+  assert.equal(await rows.count(), 3);
   assert.equal(await page.textContent('#history-more'), 'Xem thêm 10 lần');
   await page.click('#history-more');
-  assert.equal(await rows.count(), 20);
-  assert.equal(await page.evaluate(() => document.activeElement.closest('tr') === document.querySelectorAll('#h-hist ~ .table-wrap tbody tr')[10]), true);
-  assert.equal(await page.textContent('#live'), 'Đang hiện 20/23 lần thi');
-  assert.equal(await page.textContent('#history-more'), 'Xem thêm 3 lần');
+  assert.equal(await rows.count(), 13);
+  assert.equal(await page.evaluate(() => document.activeElement.closest('tr') === document.querySelectorAll('#h-hist ~ .table-wrap tbody tr')[3]), true);
+  assert.equal(await page.textContent('#live'), 'Đang hiện 13/23 lần thi');
   await page.click('#history-more');
   assert.equal(await rows.count(), 23);
   assert.equal(await page.locator('#history-more').count(), 0);
   await page.goto(`${URL}#/`);
   await page.goto(`${URL}#/m/b/theory`);
   await page.waitForSelector('#h-hist');
-  assert.equal(await rows.count(), 10);
+  assert.equal(await rows.count(), 3);
   assert.deepEqual(page.errors, []);
 });
 
@@ -512,7 +618,8 @@ test('answering and flagging update in place without rebuilding the question', a
   }), withImage);
   const [prevBox, flagBox, nextBox] = state.flagBox;
   assert.equal(state.flagLabel, 'Bỏ đánh dấu');
-  assert.ok(flagBox[2] <= 48 && flagBox[0] >= prevBox[1] && flagBox[1] <= nextBox[0], `flag button stays icon-only between the arrows: ${JSON.stringify(state.flagBox)}`);
+  assert.ok(flagBox[0] >= prevBox[1] && flagBox[1] <= nextBox[0], `flag button sits between the arrows: ${JSON.stringify(state.flagBox)}`);
+  assert.ok(await page.isVisible('#flag .lbl'), 'the flag says what it does on a phone');
   assert.equal(state.marker, 'same');
   assert.equal(state.chosen[0], true);
   assert.ok(state.chosen.slice(1).every((c) => !c));
@@ -653,14 +760,15 @@ test('weak questions gather misses across exams, drill them until mastered, and 
   await page.click('a[href$="/weak"]');
   await page.waitForSelector('#h-weaklist');
   assert.match(await page.textContent('#h-weaklist'), /Câu hay sai \(1\)/);
-  assert.match(await page.textContent('.weak-list'), new RegExp(`Câu ${miss}[\\s\\S]*Sai 1/1 lần[\\s\\S]*Lần trước bạn chọn ${wrongAnswer(miss)}`));
+  assert.match(await page.textContent('.weak-drill'), new RegExp(`Câu 1/1[\\s\\S]*Câu ${miss}[\\s\\S]*Sai 1/1 lần[\\s\\S]*Lần trước bạn chọn ${wrongAnswer(miss)}`));
   assert.ok(await page.locator('#h-chap ~ .table-wrap .rate').count() >= 1);
   const right = QUESTIONS[miss - 1].answer;
   await page.click(`[data-drill="${miss}"][data-n="${right}"]`);
-  assert.match(await page.textContent('.weak-list'), /✓ Đúng/);
-  await page.click('#drill-reset');
+  assert.match(await page.textContent('.weak-drill'), /✓ Đúng[\s\S]*✓ Xong lượt luyện/);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'drill-again');
+  await page.click('#drill-again');
   await page.click(`[data-drill="${miss}"][data-n="${right}"]`);
-  assert.match(await page.textContent('.weak-list'), /✓ Đã thuộc/);
+  assert.match(await page.textContent('.weak-drill'), /✓ Đã thuộc/);
   await page.reload();
   await page.waitForSelector('#h-weaklist');
   assert.match(await page.textContent('#main'), /Bạn đã thuộc mọi câu từng sai/);
@@ -703,7 +811,7 @@ test('Sa hình: the gearbox, two steps, eleven exercises with the map, the exami
   await openSim(page);
   assert.match(await page.textContent('h1'), /Sa hình · Hạng B\s*Beta/);
   assert.match(await page.textContent('.crumbs'), /Danh mục › Hạng B › Sa hình$/);
-  assert.match(await page.textContent('.beta-note'), /Sa hình đang thử nghiệm/);
+  assert.equal(await page.locator('.beta-note').count(), 0);
   assert.ok(await page.isVisible('svg.course[role="img"]'));
   assert.equal(await page.locator('a.ex-pin').count(), 11);
   assert.equal(await page.locator('.ex-links > li').count(), 11);
@@ -1356,7 +1464,7 @@ test('a beginner learns a stage: told at once, missed questions come back last, 
   assert.match(await page.textContent('.reh-verdict'), /✕ Sai/);
   await visit(page, '#/m/b/weak', `[data-drill="${keyed}"]`);
   await page.click(`[data-drill="${keyed}"][data-n="1"]`);
-  assert.match(await page.textContent('.weak-list .explain'), /Vì sao:/);
+  assert.match(await page.textContent('.weak-drill .explain'), /Vì sao:/);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390);
   assert.deepEqual(page.errors, []);
 });

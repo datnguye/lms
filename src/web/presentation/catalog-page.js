@@ -6,7 +6,7 @@ import { betaTag } from './sim-page.js';
 const SEARCH_KEY = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
 
 /** The catalogue's groups of class cards as the learner sees them now. */
-export const catalogGroups = ({ catalog, progress }) => classGroups(catalog.classes, catalog.modules, progress.pins());
+export const catalogGroups = ({ catalog, progress }) => classGroups(catalog.classes, catalog.modules, progress.pins(), progress.learning(catalog.modules));
 
 function classCard({ id, title, group, covers, age, old, module }, pinned) {
   const about = [covers, ...(age ? [`từ ${age} tuổi`] : [])].map(esc).join(' · ');
@@ -26,7 +26,7 @@ export function catalogView(ctx) {
   const groups = catalogGroups(ctx);
   if (!groups.length) return `<h1>Danh mục</h1>${refused}${none}`;
   const pins = ctx.progress.pins();
-  return `<h1>Danh mục</h1><p class="muted">Chọn hạng bằng bạn cần. Ghim hạng đang học để thấy ngay ở đầu trang.</p>
+  return `<h1>Danh mục</h1><p class="muted">Chọn hạng bằng bạn cần. Ghim hạng bạn cần để luôn thấy ở đầu trang.</p>
     <div class="class-search"><label class="sr-only" for="class-q">Tìm hạng bằng</label>${ICON.search}<input id="class-q" type="search" placeholder="Tìm: B, xe tải, 16 chỗ…" value="${esc(ctx.ui.query)}" autocomplete="off" aria-describedby="class-keys" aria-keyshortcuts="Control+K Meta+K"><kbd aria-hidden="true">${SEARCH_KEY}</kbd>
       <span class="sr-only" id="class-keys">Mũi tên lên xuống để đi giữa các hạng, Enter để mở hạng vừa tìm, Escape để xóa.</span></div>
     ${groups.map((g) => `<section class="class-group" aria-labelledby="g-${esc(g.id)}"><h2 class="section-h" id="g-${esc(g.id)}">${esc(g.name)}</h2><ul class="class-list">${g.cards.map((c) => classCard(c, pins.includes(c.id))).join('')}</ul></section>`).join('')}

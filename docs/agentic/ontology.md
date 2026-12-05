@@ -62,6 +62,8 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Hạng bằng | `LicenceClass` (`id`, `name`, `group`, `covers`, `age`, `old`, `keywords`), `classes.json` | Một trong 15 hạng giấy phép lái xe; có module cùng `id` thì học được. |
 | Sắp có | hạng không có module | Hạng bằng hiện ở danh mục nhưng chưa có dữ liệu để học. |
 | Ghim | `lms:pins` | Đưa một hạng lên đầu danh mục. |
+| Đang học | `progress.learning()` | Nhóm đầu danh mục gồm các hạng chưa ghim mà người học đã trả lời câu nào. |
+| Chỗ đang đọc | `lms:<id>:study` | Câu ở đầu màn hình lần trước của một trang ôn tập; mở lại trang thì đọc tiếp từ đó. |
 | Menu | `menu()`, `nav.menu` | Hai mục ở đầu mọi trang: **Danh mục** và **Tin tức**. |
 | Tin tức | `newsPage()`, `#/news` | Tin về học và thi bằng lái hôm nay và hôm qua (không có thì 3 tin mới nhất): tiêu đề, ảnh nhỏ, đoạn mô tả, link về trang gốc. |
 | Từ khóa | `keywords` (`src/worker/sources.js`) | Chữ một tin RSS phải có, ở tiêu đề hay mô tả, để vào **Tin tức**; phân biệt dấu. |

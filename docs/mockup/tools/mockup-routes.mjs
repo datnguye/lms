@@ -2,6 +2,7 @@
 export const VIEWS = [
   ['catalog', 'catalog', '', []],
   ['catalog-pins', 'catalog-pins', '', []],
+  ['catalog-learning', 'catalog-learning', '', []],
   ['catalog-search', 'catalog-search', '', []],
   ['catalog-none', 'catalog-none', '', []],
   ['catalog-soon', 'catalog-soon', '', []],
@@ -41,8 +42,9 @@ export const VIEWS = [
   ['result-fail-critical', 'result-fail-critical', '', []],
   ['review', 'review', '', []],
   ['review-image', 'review-image', '', []],
-  ['review-only-wrong', 'review', '', ['#only-wrong']],
+  ['review-all', 'review', '', ['#only-wrong']],
   ['study', 'study', '', []],
+  ['study-resume', 'study-resume', '', []],
   ['study-critical', 'study-critical', '', ['#reveal-all']],
   ['study-group', 'study-group', '', []],
   ['sim', 'sim', '', []],
@@ -71,6 +73,7 @@ export const VIEWS = [
   ['donate', 'result-pass', '', ['#donate-open']],
   ['weak', 'weak', '', []],
   ['weak-drilled', 'weak-drilled', '', []],
+  ['weak-done', 'weak-done', '', []],
   ['weak-empty', 'weak-empty', '', []],
 ];
 
@@ -93,6 +96,7 @@ export const JOURNEYS = [
     ['chapter table', '#h-chap', 'see'],
     ['drill an answer', 'button.option.drill'],
     ['verdict shows', '.weak-list .option.right', 'see'],
+    ['next question', '#drill-next'],
     ['start over', '#drill-reset'],
   ]],
   ['ads-consent', 'ads-consent', '', [
@@ -121,8 +125,8 @@ export const JOURNEYS = [
     ['confirm', '#dlg-submit'],
     ['see verdict', '#h-verdict', 'see'],
     ['review', 'a.btn[href$="/review"]'],
-    ['only wrong', '#only-wrong'],
-    ['next wrong', '#rv-next'],
+    ['all questions', '#only-wrong'],
+    ['next question', '#rv-next'],
   ]],
   ['sim-learn', 'catalog', '', [
     ['enter module', 'a.card-link[href$="/b"]'],

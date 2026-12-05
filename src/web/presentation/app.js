@@ -13,12 +13,12 @@ import { answerRehearsal, nextQuestion, rehearsalPassed } from '../business/rehe
 import { poseTransform } from './course-map.js';
 import { TONES, clipLabel, dayView, exerciseView, heardText, pointsText, rehearsalView, simView } from './sim-page.js';
 import { createSound } from './sound.js';
-import { HISTORY_PAGE, clearDialog, consentBar, examView, flagLabel, header, hubView, leaveDialog, navGrid, privacyView, resultView, reviewIndexes, reviewView, rulePick, siteFooter, studyQuestions, studyView, submitDialog, theoryView, weakView, zoomDialog } from './views.js';
+import { HISTORY_MORE, HISTORY_PAGE, clearDialog, consentBar, examView, flagLabel, header, hubView, leaveDialog, navGrid, privacyView, resultView, reviewIndexes, reviewView, rulePick, siteFooter, studyPage, studyQuestions, studyView, submitDialog, theoryView, weakView, zoomDialog } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent, sim } = services;
 const sound = createSound();
-const ui = { install: null, installed: false, platform: 'desktop', card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {}, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '' };
+const ui = { install: null, installed: false, platform: 'desktop', card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, weakAt: 0, drill: {}, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false };
 const ctx = { ui, progress, sim, imageUrl: services.imageUrl, catalog: { base: '', modules: [], classes: NO_CLASSES, refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
 const $ = (id) => document.getElementById(id);
@@ -190,8 +190,38 @@ function markHidden(body) {
   more.innerHTML = `${ICON.down}Còn đáp án ${hidden.join(', ')} bên dưới`;
 }
 
+/** Ôn tập: the question at the top of the screen, under the sticky bar. */
+function studyTop() {
+  const below = (document.querySelector('.study-head')?.getBoundingClientRect().bottom ?? 0) + 8;
+  const items = [...document.querySelectorAll('.study-list > li')];
+  return Math.max(0, items.findIndex((li) => li.getBoundingClientRect().bottom > below));
+}
+
+let studyFrame = 0;
+const onStudyScroll = () => { studyFrame ||= requestAnimationFrame(trackStudy); };
+
+/** Keep Câu i/n and the Chỗ đang đọc in step with scrolling; the first question is not kept. */
+function trackStudy() {
+  studyFrame = 0;
+  const items = document.querySelectorAll('.study-list > li');
+  if (!items.length) return;
+  const m = currentModule();
+  const at = studyTop();
+  $('study-at').textContent = `Câu ${at + 1}/${items.length}`;
+  const page = studyPage(route()[3], route()[4]);
+  const id = at ? Number(items[at].dataset.q) : null;
+  if (progress.studyAt(m, page) !== id) progress.studyAt(m, page, id);
+}
+
 function onRendered() {
   document.querySelectorAll('.study-head [aria-current]').forEach((chip) => chip.scrollIntoView({ block: 'nearest', inline: 'center' }));
+  const resume = $('study-resume') && !ui.studyResumed && document.querySelector(`#sq-${progress.studyAt(currentModule(), studyPage(route()[3], route()[4]))}`);
+  if (resume) {
+    ui.studyResumed = true;
+    resume.scrollIntoView({ block: 'start' });
+    scrollBy(0, resume.getBoundingClientRect().top - document.querySelector('.study-head').getBoundingClientRect().bottom - 4);
+  }
+  if (document.querySelector('.study-list')) trackStudy();
   if ($('class-q')) filterClasses();
   document.querySelector('.nav-wrap [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const body = document.querySelector('.exam-page .q-body');
@@ -211,7 +241,7 @@ function stopPlay() {
 function leavePage() {
   sound.stop();
   stopPlay();
-  Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, drill: {}, card: null, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '' });
+  Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, weakAt: 0, drill: {}, card: null, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false });
 }
 
 /** Drive the car along the sample path from one step's position to another's, forwards or backwards as the path goes; jump when motion is reduced. */
@@ -307,7 +337,7 @@ const playClip = (m, id) => announce(playSound(m, id));
 
 function showMoreHistory(m) {
   const from = ui.historyShown;
-  ui.historyShown += HISTORY_PAGE;
+  ui.historyShown += HISTORY_MORE;
   render();
   (document.querySelectorAll('#h-hist ~ .table-wrap tbody tr')[from]?.querySelector('a') ?? $('clear-history')).focus();
   const total = progress.history(m).length;
@@ -403,7 +433,7 @@ function drill(m, id, choice) {
   const mastered = progress.weak(m).missed.find((row) => row.question.id === id)?.mastered ?? false;
   ui.drill[id] = { chosen: choice, mastered };
   render();
-  document.querySelector(`#qt-${id}`)?.focus();
+  ($('weak-next') ?? $('drill-again') ?? document.querySelector(`#qt-${id}`))?.focus();
   announce(outcome.right ? `Đúng${mastered ? ', đã thuộc' : ''}` : `Sai, đáp án đúng là ${questionOf(m, id).answer}`);
 }
 
@@ -586,7 +616,7 @@ function onClick(event) {
     autoStep(m, no);
     return;
   }
-  if (t.dataset.review) ui.reviewAt = Number(t.dataset.review);
+  if (t.dataset.review) Object.assign(ui, { reviewAt: Number(t.dataset.review), onlyWrong: t.dataset.onlyWrong === 'true' });
   if (t.id === 'dlg-leave') { $('dlg').close(); ui.followed = ''; location.hash = t.dataset.href; }
   else if (t.id === 'dlg-cancel' || t.id === 'dlg-close') $('dlg').close();
   else if (t.id === 'theme') { ui.theme = progress.theme(ui.theme === 'dark' ? 'light' : 'dark'); render(); $('theme').focus(); }
@@ -601,7 +631,9 @@ function onClick(event) {
   else if (t.dataset.drill) drill(m, Number(t.dataset.drill), Number(t.dataset.n));
   else if (t.dataset.learn) learn(m, Number(t.dataset.learn), Number(t.dataset.n));
   else if (t.id === 'learn-next') learnNext();
-  else if (t.id === 'drill-reset') { ui.drill = {}; render(); $('drill-reset').focus(); }
+  else if (t.id === 'drill-reset' || t.id === 'drill-again') { Object.assign(ui, { drill: {}, weakAt: 0 }); render(); $('drill-reset').focus(); }
+  else if (t.id === 'weak-next') { ui.weakAt += 1; render(); document.querySelector('.weak-drill .q-text')?.focus(); }
+  else if (t.id === 'study-top') { progress.studyAt(m, studyPage(route()[3], route()[4]), null); $('study-resume')?.remove(); scrollTo({ top: 0 }); $('main').focus({ preventScroll: true }); }
   else if (t.dataset.reveal) toggleReveal(t);
   else if (t.id === 'reveal-all') revealAll(m);
   else if (t.id === 'share-result') { const exam = progress.attempt(m, route()[3]); if (exam) sharePicture(shareSummary(m, exam, ctx.catalog.site)).then(({ file, html, focusId }) => { if ($('dlg').open || route()[2] !== 'h') return; ui.shareFile = file; openDialog(html, focusId, 'share'); }); }
@@ -679,7 +711,7 @@ window.addEventListener('hashchange', () => {
   ui.followed = null;
   leavePage();
   render();
-  if (followed !== null) scrollTo(0, 0);
+  if (followed !== null && !ui.studyResumed) scrollTo(0, 0);
   const details = followed && $(followed);
   if (details) {
     details.open = true;
@@ -688,6 +720,7 @@ window.addEventListener('hashchange', () => {
   if (pageOf() === 'rehearse') playHear(currentModule());
 });
 window.addEventListener('resize', fitQuestion);
+window.addEventListener('scroll', onStudyScroll, { passive: true });
 window.addEventListener('beforeunload', (event) => { if (runningHere()) event.preventDefault(); });
 ctx.catalog = await services.loadCatalog();
 ctx.catalog.refused.forEach((m) => console.warn(`lms-data/${m.id} refused:`, m.problems));

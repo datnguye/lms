@@ -38,7 +38,8 @@ export const goatSvg = (passed) => (passed ? HAPPY_GOAT : SAD_GOAT).replace('<sv
 /** The goat's line for an attempt: the same one every time that attempt is opened. */
 export const goatLine = (result, startedAt) => pickFor(result.passed ? CHEERS : failReason(result) === 'critical' ? CRITICAL_COMFORTS : COMFORTS, startedAt);
 
-export const HISTORY_PAGE = 10;
+export const HISTORY_PAGE = 3;
+export const HISTORY_MORE = 10;
 const MORE_BELOW = '<button class="more-below" id="more-below" hidden></button>';
 const FAIL_TEXT = { critical: () => 'Sai câu điểm liệt', score: (h) => `Dưới ${h.passMark} câu đúng` };
 
@@ -78,9 +79,10 @@ export function header(ctx, m, parts) {
 
 const upcomingAdvice = (rule, chosen) => (!rule.draw ? '; chưa công bố cấu trúc đề' : rule === chosen ? '. Bạn đang học theo luật này' : '. Thi từ ngày đó thì chọn <b>Luật mới</b> để học ngay từ bây giờ');
 
-export function upcomingNotice(ctx, m) {
+/** The coming rule sets; `short` (Lý thuyết) gives one line without the law's name or the advice, since **Luyện theo** sits right below. */
+export function upcomingNotice(ctx, m, short = false) {
   const chosen = ctx.progress.selectedRule(m);
-  return upcomingRuleSets(m.rules, ctx.progress.today()).map((r) => `<p class="notice" role="note">◷ Từ <b>${fmtDate(r.effective)}</b> đề thi đổi: ${r.questions} câu trong ${r.minutes} phút, đạt từ ${r.passMark}${r.criticalFails ? '' : ', bỏ câu điểm liệt'} (${esc(r.name)})${upcomingAdvice(r, chosen)}.</p>`).join('');
+  return upcomingRuleSets(m.rules, ctx.progress.today()).map((r) => `<p class="notice" role="note">◷ Từ <b>${fmtDate(r.effective)}</b> đề thi đổi: ${r.questions} câu trong ${r.minutes} phút, đạt từ ${r.passMark}${r.criticalFails ? '' : ', bỏ câu điểm liệt'}${short ? '' : ` (${esc(r.name)})${upcomingAdvice(r, chosen)}`}.</p>`).join('');
 }
 
 function ruleStatus(ctx, m, rule) {
@@ -97,9 +99,9 @@ function historyHtml(ctx, m, report) {
   return `<div class="table-wrap"><table><thead><tr><th>Thời gian</th><th class="hide-sm">Bộ luật</th><th class="num">Đúng</th><th class="num hide-sm">Làm trong</th><th>Kết quả</th></tr></thead><tbody>${history.slice(0, ctx.ui.historyShown).map((h) => {
     const at = esc(fmtDateTime(h.at));
     const rule = ruleById(m, h.rule);
-    return `<tr><td>${isValidAttempt(m, h.exam) ? `<a href="${attemptHref(m, h.exam)}" aria-label="Xem chi tiết bài thi ${at}">${at}</a>` : at}</td><td class="hide-sm">${esc(rule?.name ?? h.rule)}</td><td class="num">${esc(h.correct)}/${esc(h.total)}</td><td class="num hide-sm">${rule ? mmss(timeTaken(rule, h.startedAt, h.at)) : '—'}</td><td>${h.passed ? '<span class="tag ok">✓ Đạt</span>' : `<span class="tag bad">✕ Không đạt</span> <span class="muted">${esc(FAIL_TEXT[h.failReason]?.(h) ?? '')}${h.exam?.timedOut ? ' · hết giờ' : ''}</span>`}</td></tr>`;
+    return `<tr><td class="nowrap">${isValidAttempt(m, h.exam) ? `<a href="${attemptHref(m, h.exam)}" aria-label="Xem chi tiết bài thi ${at}">${at}</a>` : at}</td><td class="hide-sm">${esc(rule?.name ?? h.rule)}</td><td class="num">${esc(h.correct)}/${esc(h.total)}</td><td class="num hide-sm">${rule ? mmss(timeTaken(rule, h.startedAt, h.at)) : '—'}</td><td>${h.passed ? '<span class="tag ok">✓ Đạt</span>' : `<span class="tag bad">✕ Không đạt</span> <span class="muted">${esc(FAIL_TEXT[h.failReason]?.(h) ?? '')}${h.exam?.timedOut ? ' · hết giờ' : ''}</span>`}</td></tr>`;
   }).join('')}</tbody></table></div>
-      <div class="row" style="margin-top:12px">${history.length > ctx.ui.historyShown ? `<button id="history-more">${ICON.down}Xem thêm ${Math.min(HISTORY_PAGE, history.length - ctx.ui.historyShown)} lần</button>` : ''}<button id="clear-history">${ICON.trash}Xóa lịch sử</button></div>`;
+      <div class="row" style="margin-top:12px">${history.length > ctx.ui.historyShown ? `<button id="history-more">${ICON.down}Xem thêm ${Math.min(HISTORY_MORE, history.length - ctx.ui.historyShown)} lần</button>` : ''}<button id="clear-history">${ICON.trash}Xóa lịch sử</button></div>`;
 }
 
 /** How many questions of chapter `c` an exam of `rule` takes; a step shared by several chapters says so. */
@@ -271,20 +273,20 @@ export function theoryView(ctx, m) {
     ? `${resume}<button class="${resume || learning ? '' : 'primary'}" id="start-exam">${ICON.play}Thi đề mới${rule.effective > today ? ' theo luật mới' : ''}</button>`
     : `<button class="primary" disabled aria-describedby="no-draw">${ICON.play}Thi đề mới</button><p id="no-draw" class="muted" style="margin-top:8px">Cơ quan chưa công bố cấu trúc đề theo ${esc(rule.name)}. Ôn tập vẫn dùng được.</p>`;
   return `<h1>Lý thuyết · ${esc(m.short)}</h1>
-    ${upcomingNotice(ctx, m)}
+    ${upcomingNotice(ctx, m, true)}
     ${ruleLine(ctx, m)}
     <div class="grid-2">
       <div class="stack-col">${learnCard(ctx, m, stages)}<section class="panel" aria-labelledby="h-exam"><h2 id="h-exam">Thi thử lý thuyết</h2>
         <p class="muted">Đề rút từ bộ ${m.questions.length} câu theo cấu trúc đề của ${esc(rule.name)}, ưu tiên câu bạn hay sai và câu ít làm.${rule.provisional ? ' <b>Số câu mỗi chương là tạm tính</b> theo tỉ lệ đề hiện nay, vì cơ quan chưa công bố cấu trúc đề và bộ câu hỏi mới; đề thật có thể có nội dung mới.' : ''} Trượt nếu ${rule.criticalFails ? 'sai câu điểm liệt hoặc ' : ''}đúng dưới ${rule.passMark} câu. Nộp bài xong mới biết kết quả.</p>
         <div class="row">${start}</div></section>
       <section class="panel weak-card" aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>${weakCard(m, report)}</section></div>
-      <section class="panel" aria-labelledby="h-hist"><h2 id="h-hist" tabindex="-1">Lịch sử thi${progress.history(m).length ? ` (${progress.history(m).length} lần)` : ''}</h2>${historyHtml(ctx, m, report)}</section>
-    </div>
-    <section class="panel" style="margin-top:16px" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>${coverSummary(m, report, rule)}
+    <section class="panel" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>${coverSummary(m, report, rule)}
       <div class="table-wrap"><table class="cover-table"><thead><tr><th>Chương</th><th class="num hide-sm">Số câu</th><th class="num hide-sm">Trong đề${rule.provisional ? ' (tạm tính)' : ''}</th><th class="cover-col">Đã làm</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${m.chapters.map((c) => chapterCoverRow(report, `<td>${esc(c.short)}</td>`, m.questions.filter((q) => q.chapter === c.id), inDraw(rule, c), c.short, `#/m/${m.id}/study/${c.id}`, `Ôn ${esc(c.name)}`)).join('')}
       ${chapterCoverRow(report, '<td><span class="tag crit">⚠ Câu điểm liệt</span></td>', m.questions.filter((q) => q.critical), critCount(rule) || '—', 'câu điểm liệt', `#/m/${m.id}/study/critical`, 'Ôn câu điểm liệt')}
-      </tbody></table></div></section>`;
+      </tbody></table></div></section>
+    </div>
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-hist"><h2 id="h-hist" tabindex="-1">Lịch sử thi${progress.history(m).length ? ` (${progress.history(m).length} lần)` : ''}</h2>${historyHtml(ctx, m, report)}</section>`;
 }
 
 /** Đã làm for one row: a bar and n/total (✓ when every question was met), and how many were right. */
@@ -391,17 +393,21 @@ export function resultView(ctx, m, key) {
       <p class="muted">Làm trong <b>${mmss(timeTaken(rule, exam.startedAt, exam.at))}</b></p>
       <p>${esc(reason)}</p>
       <div class="mascot ${result.passed ? 'happy' : 'sad'}">${result.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(goatLine(result, exam.startedAt))}</p></div>
-      <div class="row" style="justify-content:center"><a class="btn primary" href="${attemptHref(m, exam)}/review" data-review="0">${ICON.eye}Xem lại bài</a>${ctx.progress.selectedRule(m).draw ? `<button id="start-exam">${ICON.play}Thi đề mới</button>` : ''}<a class="btn" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button></div>
+      <div class="row verdict-actions">${result.passed ? '' : weakLink(m, 'btn primary')}<a class="btn${result.passed ? ' primary' : ''}" href="${attemptHref(m, exam)}/review" data-review="0" data-only-wrong="${wrong.length > 0}">${ICON.eye}Xem lại bài</a>${ctx.progress.selectedRule(m).draw ? `<button id="start-exam">${ICON.play}Thi đề mới</button>` : ''}<a class="btn" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button></div>
       ${result.passed && ctx.catalog.donate ? donateAsk(ctx.catalog.donate, ctx.ui.touch) : ''}
     </section>
     <section class="panel" aria-labelledby="h-wrong"><h2 id="h-wrong">Câu sai (${wrong.length})</h2>
-      ${wrong.length ? `<div class="table-wrap"><table><thead><tr><th class="num">Câu</th><th>Nội dung</th><th class="num">Bạn chọn</th><th class="num">Đáp án</th></tr></thead><tbody>${wrong.map((row) => {
+      ${wrong.length ? `<div class="table-wrap"><table class="wrong-table"><thead><tr><th class="num">Câu</th><th>Nội dung</th><th class="num">Bạn chọn</th><th class="num">Đáp án</th></tr></thead><tbody>${wrong.map((row) => {
         const n = exam.ids.indexOf(row.question.id);
-        return `<tr><td class="num"><a class="wrong-link" href="${attemptHref(m, exam)}/review" data-review="${n}" aria-label="Xem lại câu ${n + 1}">${n + 1}</a></td><td>${row.critical ? '<span class="tag crit">⚠ Điểm liệt</span> ' : ''}${esc(row.question.text)}</td><td class="num">${esc(row.chosen ?? '—')}</td><td class="num">${row.question.answer}</td></tr>`;
+        return `<tr><td class="num"><a class="wrong-link" href="${attemptHref(m, exam)}/review" data-review="${n}" data-only-wrong="true" aria-label="Xem lại câu ${n + 1}">${n + 1}</a></td><td>${row.critical ? '<span class="tag crit">⚠ Điểm liệt</span> ' : ''}${esc(row.question.text)}</td><td class="num" data-label="Bạn chọn">${esc(row.chosen ?? '—')}</td><td class="num" data-label="Đáp án">${row.question.answer}</td></tr>`;
       }).join('')}</tbody></table></div>`
       : '<p class="muted">Không sai câu nào.</p>'}
-      ${wrong.length ? `<div class="row" style="margin-top:12px"><a class="btn" href="#/m/${m.id}/weak">${ICON.target}Ôn lại các câu sai</a></div>` : ''}
+      ${wrong.length && result.passed ? `<div class="row" style="margin-top:12px">${weakLink(m, 'btn')}</div>` : ''}
     </section></div>`;
+}
+
+function weakLink(m, kind) {
+  return `<a class="${kind}" href="#/m/${m.id}/weak">${ICON.target}Ôn lại các câu sai</a>`;
 }
 
 export function askGoogleLink(ctx, m, { question, chosen }) {
@@ -448,7 +454,7 @@ export function reviewView(ctx, m, key) {
 const missRate = (t) => Math.round((t.wrong / t.seen) * 100);
 function chapterRow(name, tally, href, label) {
   const rate = tally.seen ? `<span class="rate"><span class="rate-bar" aria-hidden="true"><i style="width:${missRate(tally)}%"></i></span>${missRate(tally)}%</span>` : '—';
-  return `<tr><td>${name}</td><td class="num">${tally.seen || '—'}</td><td class="num">${tally.seen ? tally.wrong : '—'}</td><td>${rate}</td><td><a href="${href}" aria-label="${label}">Ôn tập</a></td></tr>`;
+  return `<tr><td>${name}</td><td class="num hide-sm">${tally.seen || '—'}</td><td class="num hide-sm">${tally.seen ? tally.wrong : '—'}</td><td>${rate}</td><td><a href="${href}" aria-label="${label}">Ôn tập</a></td></tr>`;
 }
 
 function drillVerdict(q, done) {
@@ -464,18 +470,27 @@ export function weakView(ctx, m) {
   if (!report.seen.size) return `${title}<div class="empty">Chưa có câu trả lời nào. Phân tích câu hay sai có sau bài thi hoặc chặng đầu tiên. <a href="#/m/${m.id}/theory">Về lý thuyết</a></div>`;
   const byId = new Map(report.missed.map((row) => [row.question.id, row]));
   const rows = ctx.ui.weakIds.map((id) => byId.get(id)).filter(Boolean);
+  const at = Math.min(ctx.ui.weakAt, rows.length - 1);
+  const drillHtml = () => {
+    const { question: q, wrong, seen, lastChosen } = rows[at];
+    const done = ctx.ui.drill[q.id];
+    const last = at === rows.length - 1;
+    const next = last ? `<p class="drill-end"><b>✓ Xong lượt luyện</b></p><button class="primary" id="drill-again">${ICON.refresh}Làm lại từ đầu</button>` : `<button class="primary" id="weak-next">Câu tiếp theo${ICON.chev}</button>`;
+    return `<p class="muted" style="margin:6px 0 12px">Từng câu một: bấm một đáp án để luyện lại; đáp án đúng hiện ngay.</p>
+      <div class="weak-drill"><div class="row" style="margin-bottom:6px"><span class="tag">Câu ${at + 1}/${rows.length}</span><span class="tag">Câu ${q.id}</span><span class="tag bad">Sai ${wrong}/${seen} lần</span>${q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="muted">${lastChosen ? `Lần trước bạn chọn ${lastChosen}` : 'Lần trước bạn bỏ trống'}</span>${drillVerdict(q, done)}</div>
+        ${questionHtml(ctx, m, q, '')}${done ? optionsHtml(q, done.chosen, 'review') : `<fieldset class="options"><legend class="sr-only">Luyện lại câu ${q.id}</legend>${q.options.map((text, i) => `<button class="option drill" data-drill="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(text)}</span></button>`).join('')}</fieldset>`}${done ? `${explainHtml(q)}<div class="row" style="margin-top:12px">${next}</div>` : ''}</div>`;
+  };
   return `${title}<p class="muted">Từ ${attempts} bài thi đã lưu trên trình duyệt này, các chặng đã học và các lần luyện ở đây. Một câu <b>thuộc</b> khi ${MASTERY_STREAK} lần trả lời gần nhất đều đúng.</p>
-    <section class="panel" aria-labelledby="h-chap"><h2 id="h-chap">Sai theo chương</h2>
-      <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Làm</th><th class="num">Sai</th><th>Tỉ lệ sai</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
+    <section class="panel" aria-labelledby="h-weaklist"><div class="row"><h2 id="h-weaklist" style="margin:0">Câu hay sai (${rows.length})</h2>${rows.length ? `<button id="drill-reset" style="margin-left:auto">${ICON.refresh}Làm lại từ đầu</button>` : ''}</div>
+      ${rows.length ? drillHtml() : '<p>✓ Bạn đã thuộc mọi câu từng sai.</p>'}</section>
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-chap"><h2 id="h-chap">Sai theo chương</h2>
+      <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num hide-sm">Làm</th><th class="num hide-sm">Sai</th><th>Tỉ lệ sai</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${report.chapters.map((c) => chapterRow(esc(c.short), c, `#/m/${m.id}/study/${c.id}`, `Ôn ${esc(c.name)}`)).join('')}${chapterRow('<span class="tag crit">⚠ Câu điểm liệt</span>', report.critical, `#/m/${m.id}/study/critical`, 'Ôn câu điểm liệt')}
-      </tbody></table></div></section>
-    <section class="panel" style="margin-top:16px" aria-labelledby="h-weaklist"><div class="row"><h2 id="h-weaklist" style="margin:0">Câu hay sai (${rows.length})</h2>${rows.length ? `<button id="drill-reset" style="margin-left:auto">${ICON.refresh}Làm lại từ đầu</button>` : ''}</div>
-      ${rows.length ? `<p class="muted" style="margin:6px 0 12px">Bấm một đáp án để luyện lại; đáp án đúng hiện ngay.</p><ol class="study-list weak-list">${rows.map(({ question: q, wrong, seen, lastChosen }) => {
-        const done = ctx.ui.drill[q.id];
-        return `<li><div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span><span class="tag bad">Sai ${wrong}/${seen} lần</span>${q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="muted">${lastChosen ? `Lần trước bạn chọn ${lastChosen}` : 'Lần trước bạn bỏ trống'}</span>${drillVerdict(q, done)}</div>
-          ${questionHtml(ctx, m, q, '')}${done ? optionsHtml(q, done.chosen, 'review') : `<fieldset class="options"><legend class="sr-only">Luyện lại câu ${q.id}</legend>${q.options.map((text, i) => `<button class="option drill" data-drill="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(text)}</span></button>`).join('')}</fieldset>`}${done ? explainHtml(q) : ''}</li>`;
-      }).join('')}</ol>` : '<p>✓ Bạn đã thuộc mọi câu từng sai.</p>'}</section>`;
+      </tbody></table></div></section>`;
 }
+
+/** The page a study position is kept under: the chapter (or `critical`), and its group when one is open. */
+export const studyPage = (key, groupId) => (groupId ? `${key}/${groupId}` : key);
 
 const studyGroup = (m, key, groupId) => m.chapters.find((c) => String(c.id) === key)?.groups?.find((g) => g.id === groupId);
 
@@ -492,13 +507,14 @@ export function studyView(ctx, m, key, groupId) {
   const questions = studyQuestions(m, key, groupId);
   const group = studyGroup(m, key, groupId);
   const { reveal } = ctx.ui;
+  const resume = ctx.progress.studyAt(m, studyPage(key, groupId));
   const current = (here) => (here ? 'aria-current="page" style="border-color:var(--accent)"' : '');
-  return `<div class="exam-bar study-head"><div class="row"><h1>Ôn tập · ${esc(critical ? 'Câu điểm liệt' : chapter.short)} <span class="muted" style="font-weight:600;font-size:.9rem">(${questions.length} câu)</span></h1><button id="reveal-all">${questions.every((q) => reveal.has(q.id)) ? `${ICON.eyeOff}Ẩn mọi đáp án` : `${ICON.eye}Hiện mọi đáp án`}</button></div>
+  return `<div class="exam-bar study-head"><div class="row"><h1>Ôn tập · ${esc(critical ? 'Câu điểm liệt' : chapter.short)} <span class="muted" id="study-at" style="font-weight:600;font-size:.9rem" aria-live="off">Câu 1/${questions.length}</span></h1><button id="reveal-all">${questions.every((q) => reveal.has(q.id)) ? `${ICON.eyeOff}Ẩn mọi đáp án` : `${ICON.eye}Hiện mọi đáp án`}</button></div>
     <nav class="chips" aria-label="Chương">${m.chapters.map((c) => `<a class="btn" href="#/m/${m.id}/study/${c.id}" ${current(chapter === c)}>${esc(c.short)}</a>`).join('')}<a class="btn" href="#/m/${m.id}/study/critical" ${current(critical)}>⚠ Điểm liệt</a></nav>${chapter?.groups ? `<nav class="chips" aria-label="Nhóm"><a class="btn" href="#/m/${m.id}/study/${chapter.id}" ${current(!group)}>Mọi nhóm</a>${chapter.groups.map((g) => `<a class="btn" href="#/m/${m.id}/study/${chapter.id}/${esc(g.id)}" ${current(g === group)}>${esc(g.short)}</a>`).join('')}</nav>` : ''}</div>
     ${critical ? '' : `<p class="muted">${esc(group?.name ?? chapter.name)}</p>`}
     <ol class="study-list panel">${questions.map((q) => {
       const shown = reveal.has(q.id);
-      return `<li><div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}</div>
+      return `<li id="sq-${q.id}" data-q="${q.id}">${q.id === resume ? `<p class="notice row" id="study-resume" role="note">Đang đọc tiếp từ câu ${resume}. <button id="study-top">${ICON.back}Về đầu chương</button></p>` : ''}<div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}</div>
         ${questionHtml(ctx, m, q, '')}${optionsHtml(q, null, shown ? 'review' : 'study')}${shown ? explainHtml(q) : ''}
         <button data-reveal="${q.id}" aria-expanded="${shown}" style="margin-top:10px">${shown ? `${ICON.eyeOff}Ẩn đáp án` : `${ICON.eye}Hiện đáp án`}</button></li>`;
     }).join('')}</ol>`;

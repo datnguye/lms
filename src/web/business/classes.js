@@ -14,8 +14,8 @@ export function classProblems(data) {
   return ok ? [] : ['cần groups có id, name và classes có id, name, group, covers, age, old'];
 }
 
-/** The catalogue: pinned classes first, then by vehicle; a class is learnable when a module has its id, and a module outside the list is still shown. */
-export function classGroups({ groups, classes }, modules, pins) {
+/** The catalogue: pinned classes first, then the ones being learnt, then by vehicle; a class is learnable when a module has its id, and a module outside the list is still shown. */
+export function classGroups({ groups, classes }, modules, pins, learning) {
   const named = [...groups, OTHER];
   const cards = [
     ...classes.map((c) => ({ ...c, title: `Hạng ${c.name}`, module: modules.find((m) => m.id === c.id) ?? null })),
@@ -23,7 +23,8 @@ export function classGroups({ groups, classes }, modules, pins) {
   ].map((card) => ({ ...card, vehicle: named.find((g) => g.id === card.group).name }));
   return [
     { id: 'pinned', name: 'Đã ghim', cards: cards.filter((c) => pins.includes(c.id)) },
-    ...named.map((g) => ({ ...g, cards: cards.filter((c) => c.group === g.id && !pins.includes(c.id)) })),
+    { id: 'learning', name: 'Đang học', cards: cards.filter((c) => learning.includes(c.id) && !pins.includes(c.id)) },
+    ...named.map((g) => ({ ...g, cards: cards.filter((c) => c.group === g.id && !pins.includes(c.id) && !learning.includes(c.id)) })),
   ].filter((g) => g.cards.length);
 }
 

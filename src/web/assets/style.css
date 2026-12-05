@@ -53,7 +53,7 @@ table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { color: var(--muted); font-weight: 600; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; position: relative; }
 .bar { height: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; min-width: 60px; }
 .bar i { display: block; height: 100%; background: var(--accent-fill); }
 
@@ -133,7 +133,7 @@ dialog.share { max-width: 560px; }
 .kbd { font-family: ui-monospace, Menlo, monospace; font-size: .8em; border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 5px; }
 @media (max-width: 900px) {
   .exam { grid-template-columns: 1fr; }
-  .grid-2 { grid-template-columns: 1fr; }
+  .grid-2 { grid-template-columns: minmax(0, 1fr); }
   .facts { grid-template-columns: repeat(2, 1fr); }
   .nav-grid { grid-template-columns: repeat(10, 1fr); }
 }
@@ -256,15 +256,16 @@ button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit
   .exam-page .exam-bar:has(#submit) .timer { white-space: nowrap; padding: 2px 8px; font-size: 1.05rem; }
   .exam-page .exam-bar:has(#submit) #submit { padding: 6px 12px; white-space: nowrap; }
   .exam-page .exam-bar:has(#submit) .muted { white-space: nowrap; }
-  .exam-page .exam-bar:has(#submit) .muted b::before { content: "✓ " / ""; }
+  .exam-page .exam-bar:has(#submit) .muted b::before { content: "Đã làm " / ""; }
   .exam-back { display: block; line-height: 44px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .exam-page:has(.exam-bar #submit) #flag { font-size: 1.2rem; }
+  .exam-page:has(.exam-bar #submit) #flag .lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: .85rem; }
   .exam-page .exam-bar .lbl, .exam-page .q-actions .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .exam-page:has(.exam-bar #submit) .exam { grid-template-columns: 44px 44px 44px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "body body body body" "prev flag next strip"; gap: 0 6px; padding: 0 0 6px; }
+  .exam-page:has(.exam-bar #submit) .exam { grid-template-columns: 44px auto 44px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "body body body body" "prev flag next strip"; gap: 0 6px; padding: 0 0 6px; }
   .exam-page:has(.exam-bar #submit) .exam > section, .exam-page:has(.exam-bar #submit) .exam > aside, .exam-page:has(.exam-bar #submit) .q-actions { display: contents; }
   .exam-page:has(.exam-bar #submit) .q-body { grid-area: body; margin-bottom: 6px; padding: 10px 10px 6px; background-color: var(--panel); border-bottom: 1px solid var(--line); }
   .exam-page:has(.exam-bar #submit) #prev { grid-area: prev; margin-left: 6px; }
-  .exam-page:has(.exam-bar #submit) #flag { grid-area: flag; }
+  .exam-page:has(.exam-bar #submit) #flag { grid-area: flag; padding: 0 10px; white-space: nowrap; }
   .exam-page:has(.exam-bar #submit) #next { grid-area: next; }
   .exam-page:has(.exam-bar #submit) .nav-wrap { grid-area: strip; margin-right: 6px; }
   .exam-page:has(.exam-bar #submit) .q-actions button { padding: 0; justify-content: center; min-width: 44px; }
@@ -499,6 +500,34 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 .cover { display: flex; align-items: center; gap: 8px; min-width: 130px; } .cover .meter { flex: 1; min-width: 60px; } .cover-table .cover-col { padding-left: 16px; }
 .cover-n { font-variant-numeric: tabular-nums; white-space: nowrap; } .cover-n.full { color: var(--ok); font-weight: 700; } .cover-table td:last-child { white-space: nowrap; }
 .nowrap { white-space: nowrap; }
+.verdict-actions { justify-content: center; }
+#study-at { white-space: nowrap; }
+td.nowrap, td .tag, td > a { white-space: nowrap; }
+.rule-pick { max-width: 100%; flex-wrap: nowrap; }
+.rule-pick select { min-width: 0; flex: 1 1 auto; }
+.drill-end { margin: 0; align-self: center; }
+@media (max-width: 360px) { .exam-page .exam-bar:has(#submit) .muted b::before { content: none; } .rate-bar { width: 32px; } }
+@media (max-width: 520px) {
+  #app:has(main.exam-page #rv-next) { height: auto; display: block; }
+  main.exam-page:has(#rv-next) { display: block; }
+  main.exam-page:has(#rv-next) .exam > section, main.exam-page:has(#rv-next) .q-body { overflow: visible; }
+  main.exam-page:has(#rv-next) .more-below { display: none !important; }
+  .rate-bar { width: 44px; }
+  .exam-page .exam-bar:has(#submit) #submit .icon { display: none; }
+  main.exam-page:has(#rv-next) .q-actions { position: sticky; bottom: 0; z-index: 2; background: var(--panel); }
+}
+@media (max-width: 480px) {
+  .verdict-actions { flex-direction: column; align-items: stretch; }
+  .verdict-actions > :is(a, button) { justify-content: center; }
+  .wrong-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .wrong-table tr { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .wrong-table td { border: 0; padding: 0; text-align: left; }
+  .wrong-table td:nth-child(-n+2) { grid-column: 1 / -1; }
+  .wrong-table .wrong-link { min-height: 24px; }
+  .wrong-table .wrong-link::before { content: "Câu\a0"; }
+  .wrong-table td[data-label]::before { content: attr(data-label) " "; color: var(--muted); }
+  .wrong-table td[data-label]:last-child::before { content: "· " attr(data-label) " "; }
+}
 @media (max-width: 520px) { .cover { min-width: 0; } .cover .meter { min-width: 32px; } .cover-table .cover-col { padding-left: 6px; } }
 .menu { display: flex; gap: 4px; }
 .menu a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 10px; border-radius: 8px; color: var(--text); text-decoration: none; font-weight: 600; font-size: .92rem; border-bottom: 3px solid transparent; }

@@ -65,6 +65,7 @@ h1 .tag.beta { font-size: .8rem; }
 table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { color: var(--muted); font-weight: 600; }
+td.nowrap, td .tag, td > a { white-space: nowrap; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .table-wrap { overflow-x: auto; }
 .bar { height: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; min-width: 60px; }
@@ -73,7 +74,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .exam { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
 .exam-bar { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 8px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
 .exam-bar .grow { flex: 1; }
-.exam-back { display: none; }
+.exam-back, .lbl-sm { display: none; }
 .timer { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.25rem; padding: 4px 12px; border-radius: 8px; border: 2px solid var(--line-strong); }
 .timer.low { border-color: var(--bad); color: var(--bad); }
 .q-num { color: var(--muted); font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
@@ -112,6 +113,19 @@ button.option.drill { width: 100%; text-align: left; font: inherit; color: inher
 .verdict-box .big { font-size: 2.2rem; font-weight: 800; letter-spacing: .02em; }
 .verdict-box.pass .big { color: var(--ok); } .verdict-box.fail .big { color: var(--bad); }
 .verdict-box .score { font-size: 1.3rem; font-weight: 700; }
+.verdict-actions { justify-content: center; }
+@media (max-width: 480px) {
+  .verdict-actions { flex-direction: column; align-items: stretch; }
+  .verdict-actions > * { justify-content: center; }
+  .wrong-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .wrong-table tr { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .wrong-table td { border: 0; padding: 0; text-align: left; }
+  .wrong-table td:nth-child(-n+2) { grid-column: 1 / -1; }
+  .wrong-table .wrong-link { min-height: 24px; }
+  .wrong-table .wrong-link::before { content: "Câu\a0"; }
+  .wrong-table td[data-label]::before { content: attr(data-label) " "; color: var(--muted); }
+  .wrong-table td[data-label]:last-child::before { content: "· " attr(data-label) " "; }
+}
 .review-item { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
 .study-list { list-style: none; padding: 0 20px; margin: 0; }
 .study-list li:first-child { border-top: 0; }
@@ -177,9 +191,9 @@ main.exam-page { flex: 1; min-height: 0; width: 100%; display: flex; flex-direct
   .option .verdict { order: -1; flex-basis: 100%; margin-left: 0; }
   .option input + .key, .option .key { flex: none; }
   .exam-page .q-body { padding: 12px 12px 6px; }
-  .exam-page .q-actions { padding: 8px 12px; flex-wrap: nowrap; gap: 6px; }
-  .exam-page .q-actions :is(button, .btn) { padding: 6px 10px; font-size: .88rem; }
-  .exam-page .q-actions .grow { display: block; }
+  :is(.exam-page, .review-page) .q-actions { padding: 8px 12px; flex-wrap: nowrap; gap: 6px; }
+  :is(.exam-page, .review-page) .q-actions :is(button, .btn) { padding: 6px 10px; font-size: .88rem; }
+  :is(.exam-page, .review-page) .q-actions .grow { display: block; }
   .exam-page .q-body .option { padding: calc(8px * var(--fit)) 10px; }
   .exam-page .q-body .q-img { max-height: calc(24vh * var(--fit)); }
 }
@@ -216,9 +230,9 @@ dialog.zoom { max-width: 96vw; width: auto; padding: 12px; }
 .site-foot { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; text-align: center; }
 .study-head .chips { max-width: 100%; }
 .option .key + span { flex: 1 1 0; min-width: 0; }
-.exam-page .q-actions :is(button, .btn) { white-space: nowrap; }
-@media (max-width: 560px) { .exam-page .q-actions:has(#ask-google) { gap: 4px; padding-inline: 12px; } }
-.wrong-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+:is(.exam-page, .review-page) .q-actions :is(button, .btn) { white-space: nowrap; }
+@media (max-width: 560px) { :is(.exam-page, .review-page) .q-actions:has(#ask-google) { gap: 4px; padding-inline: 12px; } }
+.wrong-link { display: inline-flex; align-items: flex-start; justify-content: center; min-width: 44px; min-height: 44px; }
 @media (max-height: 500px) {
   #app:has(main.exam-page) header.top { display: none; }
   .exam-page .exam-bar { margin-bottom: 6px; }
@@ -227,8 +241,10 @@ dialog.zoom { max-width: 96vw; width: auto; padding: 12px; }
   .crumbs { order: 3; flex-basis: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tag, .fact span, .study-head .chips .btn, .option .verdict { font-size: .875rem; }
 }
+@media (max-width: 360px) { .exam-page .exam-bar:has(#submit) .lbl-sm { display: none; } .rate-bar { width: 32px; } }
+@media (max-width: 520px) { .review-page .exam-bar { position: static; } .rate-bar { width: 44px; } .review-page .q-actions { position: sticky; bottom: 0; z-index: 2; background: var(--panel); margin: 12px 0 0; padding: 8px 0; border-top: 1px solid var(--line); } }
 @media (max-width: 390px) {
-  .exam-page .q-actions :is(button, .btn) { padding: 6px 8px; }
+  :is(.exam-page, .review-page) .q-actions :is(button, .btn) { padding: 6px 8px; }
 }
 .exam-page .q-body { --fit: 1; font-size: calc(1rem * var(--fit)); position: relative; }
 .exam-page .q-body .q-text { font-size: 1.1em; margin-bottom: calc(16px * var(--fit)); }
@@ -532,11 +548,14 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
   .exam-page .exam-bar:has(#submit) .timer { white-space: nowrap; padding: 2px 8px; font-size: 1.05rem; }
   .exam-page .exam-bar:has(#submit) #submit { padding: 6px 12px; white-space: nowrap; }
   .exam-page .exam-bar:has(#submit) .muted { white-space: nowrap; }
-  .exam-page .exam-bar:has(#submit) .muted b::before { content: "✓ " / ""; }
   .exam-back { display: block; line-height: 44px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .exam-page:has(.exam-bar #submit) #flag { font-size: 1.2rem; }
-  .exam-page .exam-bar .lbl, .exam-page .q-actions .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .exam-page:has(.exam-bar #submit) .exam { grid-template-columns: 44px 44px 44px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "body body body body" "prev flag next strip"; gap: 0 6px; padding: 0 0 6px; }
+  .exam-page .exam-bar .lbl, :is(.exam-page, .review-page) .q-actions .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .exam-page .exam-bar .lbl-sm { display: inline; }
+  .exam-page .exam-bar:has(#submit) #submit .icon { display: none; }
+  .exam-page .exam-bar:has(#submit) .muted { font-size: .9rem; }
+  .exam-page .exam-bar:has(#submit) .lbl { display: none; }
+  .exam-page:has(.exam-bar #submit) #flag .lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  .exam-page:has(.exam-bar #submit) .exam { grid-template-columns: 44px max-content 44px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "body body body body" "prev flag next strip"; gap: 0 6px; padding: 0 0 6px; }
   .exam-page:has(.exam-bar #submit) .exam > section, .exam-page:has(.exam-bar #submit) .exam > aside, .exam-page:has(.exam-bar #submit) .q-actions { display: contents; }
   .exam-page:has(.exam-bar #submit) .q-body { grid-area: body; margin-bottom: 6px; padding: 10px 10px 6px; background-color: var(--panel); border-bottom: 1px solid var(--line); }
   .exam-page:has(.exam-bar #submit) #prev { grid-area: prev; margin-left: 6px; }
@@ -544,6 +563,7 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
   .exam-page:has(.exam-bar #submit) #next { grid-area: next; }
   .exam-page:has(.exam-bar #submit) .nav-wrap { grid-area: strip; margin-right: 6px; }
   .exam-page:has(.exam-bar #submit) .q-actions button { padding: 0; justify-content: center; min-width: 44px; }
+  .exam-page:has(.exam-bar #submit) #flag { padding: 0 10px; }
   #rv-prev, #rv-next { justify-content: center; min-width: 44px; }
   .exam-page .q-body .q-img { max-height: calc(20vh * var(--fit)); }
 }
@@ -729,7 +749,6 @@ function motoSimView(m) {
   const pins = m.course.exercises.map((e) => `<a class="ex-pin" style="left:${(e.at[0] / m.course.size[0]) * 100}%;top:${(e.at[1] / m.course.size[1]) * 100}%" href="#/m/${m.id}/sim/${e.no}" aria-label="Bài ${e.no}: ${esc(r.exercises[e.no - 1].name)}">${e.no}</a>`).join('');
   return `<div class="page-head"><h1>Sa hình · ${esc(m.short)} ${BETA}</h1></div>
     ${ruleLine(m, true)}
-    <p class="notice beta-note" role="note">${ICON.info}Sa hình đang thử nghiệm: nội dung có thể còn chỗ chưa khớp với sân bạn thi. Thấy sai ở đâu, hãy báo để trang sửa.</p>
     ${later.map((up) => `<p class="notice" role="note">${ICON.clock}Từ <b>${fmtDate(up.effective)}</b> sa hình đổi: ${up.minutes} phút, thêm ${added(up)} lỗi chung (${esc(up.name)}).</p>`).join('')}
     <div class="grid-2 paths">
       <a class="panel path-card" href="#/m/${m.id}/sim/1"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><h2>1. Học từng bài</h2><p class="muted">Ga, phanh, hướng nhìn theo thứ tự, mốc tham khảo, lỗi hay mắc.</p>${meter(0, n, `Đã học 0/${n} bài`)}<p class="path-state">Đã học <b>0/${n}</b> bài</p><span class="path-go">Bắt đầu từ bài 1 ${ICON.chev}</span></a>
@@ -1092,7 +1111,6 @@ function simView(m) {
         <label class="chip-radio"><input type="radio" name="gearbox" value="automatic" ${gb === 'automatic' ? 'checked' : ''}> Số tự động</label>
       </fieldset></div>
     ${ruleLine(m, true)}
-    <p class="notice beta-note" role="note">${ICON.info}Sa hình đang thử nghiệm: nội dung có thể còn chỗ chưa khớp với sân bạn thi. Thấy sai ở đâu, hãy báo để trang sửa.</p>
     ${upcoming ? `<p class="notice" role="note">${ICON.clock}Từ <b>01/03/2027</b> sa hình đổi: thêm 3 lỗi chung, ngã tư dừng cách vạch tới 1000 mm, đèn vàng mà chưa tới vạch dừng thì phải dừng (Thông tư 108/2026/TT-BCA).</p>` : ''}
     <div class="grid-2 paths">
       <a class="panel path-card" href="#/m/${m.id}/sim/${nextNo}"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><h2>1. Học từng bài</h2>
@@ -1330,6 +1348,7 @@ const IMG = (m, file) => `${window.LMS_DATA_BASE}${m.bank ?? m.id}/images/${file
 const SCENARIOS = [
   ['catalog', 'Danh mục'],
   ['catalog-pins', 'Danh mục: đã ghim hạng B và C1'],
+  ['catalog-learning', 'Danh mục: đang học hạng B'],
   ['catalog-search', 'Danh mục: tìm "xe tải"'],
   ['catalog-none', 'Danh mục: tìm không thấy'],
   ['catalog-soon', 'Danh mục: chỉ B và A1 có dữ liệu (hạng Sắp có)'],
@@ -1365,6 +1384,7 @@ const SCENARIOS = [
   ['review', 'Xem lại bài'],
   ['review-image', 'Xem lại bài, câu sai có hình'],
   ['study', 'Ôn tập theo chương'],
+  ['study-resume', 'Ôn tập: đọc tiếp từ chỗ lần trước'],
   ['study-critical', 'Ôn câu điểm liệt'],
   ['study-group', 'Ôn biển báo theo nhóm'],
   ['sim', 'Sa hình: học và diễn tập'],
@@ -1388,7 +1408,8 @@ const SCENARIOS = [
   ['ads-sim', 'Quảng cáo: thẻ bài sa hình'],
   ['share', 'Chia sẻ ảnh kết quả'],
   ['weak', 'Câu hay sai'],
-  ['weak-drilled', 'Câu hay sai: vừa luyện lại'],
+  ['weak-drilled', 'Câu hay sai: vừa luyện lại câu 2'],
+  ['weak-done', 'Câu hay sai: xong lượt luyện'],
   ['weak-empty', 'Câu hay sai: chưa thi lần nào'],
 ];
 const ICON = {
@@ -1401,6 +1422,7 @@ const ICON = {
   eyeOff: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
   refresh: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
   back: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+  up: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
   down: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
   check: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
   close: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -1465,8 +1487,8 @@ function ruleStatus(m, rule) {
   if (rule.effective > S.today) return `<span class="tag">◷ Sắp áp dụng từ ${fmtDate(rule.effective)}</span>`;
   return rule === currentRule(m, S.today) ? '<span class="tag ok">✓ Đang áp dụng</span>' : '<span class="tag">Hết hiệu lực</span>';
 }
-function upcomingNotice(m) {
-  return upcomingRules(m, S.today).map((r) => `<p class="notice" role="note">◷ Từ <b>${fmtDate(r.effective)}</b> đề thi đổi: ${r.questions} câu trong ${r.minutes} phút, đạt từ ${r.passMark}${r.criticalFails ? '' : ', bỏ câu điểm liệt'} (${esc(r.name)})${!r.draw ? '; chưa công bố cấu trúc đề' : r === selectedRule(m) ? '. Bạn đang học theo luật này' : '. Thi từ ngày đó thì chọn <b>Luật mới</b> để học ngay từ bây giờ'}.</p>`).join('');
+function upcomingNotice(m, short) {
+  return upcomingRules(m, S.today).map((r) => `<p class="notice" role="note">◷ Từ <b>${fmtDate(r.effective)}</b> đề thi đổi: ${r.questions} câu trong ${r.minutes} phút, đạt từ ${r.passMark}${r.criticalFails ? '' : ', bỏ câu điểm liệt'}${short ? '' : ` (${esc(r.name)})${!r.draw ? '; chưa công bố cấu trúc đề' : r === selectedRule(m) ? '. Bạn đang học theo luật này' : '. Thi từ ngày đó thì chọn <b>Luật mới</b> để học ngay từ bây giờ'}`}.</p>`).join('');
 }
 function drawExam(m, rule, random) {
   const criticalIds = [];
@@ -1514,17 +1536,17 @@ function fakeWeak(m) {
 
 function scenario(name) {
   const m = MODULES[0];
-  S.ads = name.startsWith('ads') || name === 'privacy'; S.consent = ['ads-module', 'ads-study', 'ads-sim'].includes(name) ? 'standard' : null; S.scenario = name; S.today = name.endsWith('-after-change') ? '2027-03-02' : '2026-12-01'; S.pick = {}; S.exam = null; S.history = []; S.historyShown = 10; S.study = { reveal: new Set(), onlyWrong: false };
+  S.ads = name.startsWith('ads') || name === 'privacy'; S.consent = ['ads-module', 'ads-study', 'ads-sim'].includes(name) ? 'standard' : null; S.scenario = name; S.today = name.endsWith('-after-change') ? '2027-03-02' : '2026-12-01'; S.pick = {}; S.exam = null; S.history = []; S.historyShown = 3; S.study = { reveal: new Set(), onlyWrong: false };
   if (!m) { S.route = '#/'; return; }
   const exam = drawExam(m, m.rules[0], seeded(7));
   const imageAt = exam.ids.findIndex((id) => qById(m, id).image);
   const routes = {
-    catalog: '#/', 'catalog-pins': '#/', 'catalog-search': '#/', 'catalog-none': '#/', 'catalog-soon': '#/', install: '#/', 'install-ios': '#/', 'install-android': '#/', hub: `#/m/${m.id}`, 'hub-new': `#/m/${m.id}`, module: `#/m/${m.id}/theory`, 'module-empty': `#/m/${m.id}/theory`, 'module-after-change': `#/m/${m.id}/theory`,
+    catalog: '#/', 'catalog-pins': '#/', 'catalog-learning': '#/', 'catalog-search': '#/', 'catalog-none': '#/', 'catalog-soon': '#/', install: '#/', 'install-ios': '#/', 'install-android': '#/', hub: `#/m/${m.id}`, 'hub-new': `#/m/${m.id}`, module: `#/m/${m.id}/theory`, 'module-empty': `#/m/${m.id}/theory`, 'module-after-change': `#/m/${m.id}/theory`,
     exam: `#/m/${m.id}/exam`, 'exam-image': `#/m/${m.id}/exam`, 'exam-time-low': `#/m/${m.id}/exam`, 'exam-confirm': `#/m/${m.id}/exam`,
     'result-pass': `#/m/${m.id}/result`, 'result-fail-score': `#/m/${m.id}/result`, 'result-fail-critical': `#/m/${m.id}/result`,
     'ads-consent': '#/', 'ads-module': `#/m/${m.id}`, 'ads-study': `#/m/${m.id}/study/${m.chapters[0].id}`, privacy: '#/privacy', news: '#/news', 'news-latest': '#/news', 'news-loading': '#/news', 'news-error': '#/news', 'news-empty': '#/news',
-    weak: `#/m/${m.id}/weak`, 'weak-drilled': `#/m/${m.id}/weak`, 'weak-empty': `#/m/${m.id}/weak`,
-    review: `#/m/${m.id}/review`, 'review-image': `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
+    weak: `#/m/${m.id}/weak`, 'weak-drilled': `#/m/${m.id}/weak`, 'weak-done': `#/m/${m.id}/weak`, 'weak-empty': `#/m/${m.id}/weak`,
+    review: `#/m/${m.id}/review`, 'review-image': `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-resume': `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
   };
   Object.assign(routes, { sim: `#/m/${m.id}/sim`, 'study-group': `#/m/${m.id}/study/5/warning`, journey: `#/m/${m.id}/journey`, 'journey-new-rule': `#/m/${m.id}/journey`, 'module-new-rule': `#/m/${m.id}/theory`, 'journey-a1': '#/m/a1/journey', 'journey-a1-new-rule': '#/m/a1/journey', 'learn-plain': `#/m/${m.id}/learn/4`, learn: `#/m/${m.id}/learn`, 'learn-stage': `#/m/${m.id}/learn/2`, 'learn-right': `#/m/${m.id}/learn/2`, 'learn-wrong': `#/m/${m.id}/learn/2`, 'learn-done': `#/m/${m.id}/learn/2` });
   Object.assign(routes, { 'sim-moto': '#/m/a1/sim', 'sim-moto-ex1': '#/m/a1/sim/1', 'sim-moto-rehearse': '#/m/a1/sim/rehearse' });
@@ -1539,8 +1561,10 @@ function scenario(name) {
   learnScenario(m, name);
   S.news = { news: 'ok', 'news-latest': 'latest', 'news-loading': 'loading', 'news-error': 'error', 'news-empty': 'empty' }[name] ?? 'ok'; S.newsSource = '';
   if (name.endsWith('-new-rule')) MODULES.forEach((x) => { S.pick[x.id] = x.rules.at(-1).id; });
-  S.drill = {};
-  if (name === 'weak-drilled') { const [a, b] = S.weak.rows; S.drill[a.q.id] = { chosen: a.q.answer, streak: 2 }; S.drill[b.q.id] = { chosen: (b.q.answer % b.q.options.length) + 1, streak: 0 }; }
+  S.drill = {}; S.drillAt = 0;
+  S.studyResume = name === 'study-resume' ? { route: `#/m/${m.id}/study/${m.chapters[0].id}`, id: m.questions.filter((q) => q.chapter === m.chapters[0].id)[11].id } : null;
+  if (name === 'weak-drilled') { const [a, b] = S.weak.rows; S.drill[a.q.id] = { chosen: a.q.answer, streak: 2 }; S.drill[b.q.id] = { chosen: (b.q.answer % b.q.options.length) + 1, streak: 0 }; S.drillAt = 1; }
+  if (name === 'weak-done') { S.weak.rows.forEach(({ q }) => { S.drill[q.id] = { chosen: q.answer, streak: 1 }; }); S.drillAt = S.weak.rows.length - 1; }
   if (name.startsWith('exam')) {
     S.exam = exam;
     exam.ids.slice(0, 11).forEach((id, i) => { if (i !== 4) exam.answers[id] = qById(m, id).answer; });
@@ -1559,6 +1583,7 @@ function scenario(name) {
       exam.answers[q.id] = (q.answer % q.options.length) + 1;
     }
     exam.submitted = true;
+    if (name.startsWith('review')) { const first = score(m, exam).rows.findIndex((x) => !x.right); S.study.onlyWrong = first >= 0; if (name === 'review') S.reviewAt = Math.max(first, 0); }
   }
 }
 
@@ -1697,10 +1722,11 @@ function catalogView() {
   if (!MODULES.length) return `<h1>Danh mục</h1><div class="empty">Chưa có module nào. Thêm module vào <span class="mono">lms-data</span>.</div>`;
   const { groups, classes } = window.LMS_CLASSES;
   const pinned = classes.filter((c) => S.pins.has(c.id));
+  const learning = classes.filter((c) => !S.pins.has(c.id) && c.id === MODULES[0].id && (S.history.length || S.learned.size));
   const section = (id, name, list) => (list.length ? `<section class="class-group" aria-labelledby="g-${id}"><h2 class="section-h" id="g-${id}">${esc(name)}</h2><ul class="class-list">${list.map(classCard).join('')}</ul></section>` : '');
-  return `<h1>Danh mục</h1><p class="muted">Chọn hạng bằng bạn cần. Ghim hạng đang học để thấy ngay ở đầu trang.</p>
+  return `<h1>Danh mục</h1><p class="muted">Chọn hạng bằng bạn cần. Ghim hạng bạn cần để luôn thấy ở đầu trang.</p>
     <div class="class-search"><label class="sr-only" for="class-q">Tìm hạng bằng</label>${ICON.search}<input id="class-q" type="search" placeholder="Tìm: B, xe tải, 16 chỗ…" value="${esc(S.query)}" autocomplete="off" aria-describedby="class-keys" aria-keyshortcuts="Control+K Meta+K"><kbd aria-hidden="true">${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd><span class="sr-only" id="class-keys">Mũi tên lên xuống để đi giữa các hạng, Enter để mở hạng vừa tìm, Escape để xóa.</span></div>
-    ${section('pinned', 'Đã ghim', pinned)}${groups.map((g) => section(g.id, g.name, classes.filter((c) => c.group === g.id && !S.pins.has(c.id)))).join('')}
+    ${section('pinned', 'Đã ghim', pinned)}${section('learning', 'Đang học', learning)}${groups.map((g) => section(g.id, g.name, classes.filter((c) => c.group === g.id && !S.pins.has(c.id) && !learning.includes(c)))).join('')}
     <div class="empty" id="class-none" hidden>Không có hạng nào khớp. <button id="class-clear">${ICON.close}Xóa tìm kiếm</button></div>
     ${installGuide(true)}
     <footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0) · <a href="#/privacy">Quyền riêng tư</a>${S.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''} · <a id="feedback" href="${esc(feedbackUrl())}" target="_blank" rel="noopener noreferrer">Góp ý<span class="sr-only"> (mở tab mới)</span></a></footer>`;
@@ -1803,11 +1829,11 @@ function moduleView(m) {
   const choices = [currentRule(m, S.today), ...upcomingRules(m, S.today).filter((r) => r.draw)];
   const crit = m.questions.filter((q) => q.critical).length;
   const history = S.history.length ? `<div class="table-wrap"><table><thead><tr><th>Thời gian</th><th class="hide-sm">Bộ luật</th><th class="num">Đúng</th><th class="num hide-sm">Làm trong</th><th>Kết quả</th></tr></thead><tbody>${S.history.slice(0, S.historyShown).map((h) => `
-      <tr><td><a href="#/m/${m.id}/result" aria-label="Xem chi tiết bài thi ${esc(h.at)}">${esc(h.at)}</a></td><td class="hide-sm">${esc(h.rule)}</td><td class="num">${h.correct}/${h.total}</td><td class="num hide-sm">${mmss(h.taken)}</td><td>${h.passed ? '<span class="tag ok">✓ Đạt</span>' : `<span class="tag bad">✕ Không đạt</span> <span class="muted">${esc(h.reason)}</span>`}</td></tr>`).join('')}</tbody></table></div>
+      <tr><td class="nowrap"><a href="#/m/${m.id}/result" aria-label="Xem chi tiết bài thi ${esc(h.at)}">${esc(h.at)}</a></td><td class="hide-sm">${esc(h.rule)}</td><td class="num">${h.correct}/${h.total}</td><td class="num hide-sm">${mmss(h.taken)}</td><td>${h.passed ? '<span class="tag ok">✓ Đạt</span>' : `<span class="tag bad">✕ Không đạt</span> <span class="muted">${esc(h.reason)}</span>`}</td></tr>`).join('')}</tbody></table></div>
       <div class="row" style="margin-top:12px">${S.history.length > S.historyShown ? `<button id="history-more">${ICON.down}Xem thêm ${Math.min(10, S.history.length - S.historyShown)} lần</button>` : ''}<button id="clear-history">${ICON.trash}Xóa lịch sử</button></div>`
     : `<div class="empty">Chưa có bài thi nào. Làm đề đầu tiên để xem kết quả ở đây.</div>`;
   return `<h1>Lý thuyết · ${esc(m.short)}</h1>
-    ${upcomingNotice(m)}
+    ${upcomingNotice(m, true)}
     ${ruleLine(m)}
     <div class="grid-2">
       <div class="stack-col">${learnCard(m)}<section class="panel" aria-labelledby="h-exam"><h2 id="h-exam">Thi thử lý thuyết</h2>
@@ -1815,15 +1841,14 @@ function moduleView(m) {
         ${S.exam && !S.exam.submitted ? `<a class="btn primary" href="#/m/${m.id}/exam" style="margin-right:8px">${ICON.play}Làm tiếp đề đang thi</a>` : ''}${rule.draw ? `<button class="${(S.exam && !S.exam.submitted) || !S.history.length ? '' : 'primary'}" id="start-exam">${ICON.play}Thi đề mới${rule.effective > S.today ? ' theo luật mới' : ''}</button>` : `<button class="primary" disabled aria-describedby="no-draw">${ICON.play}Thi đề mới</button><p id="no-draw" class="muted" style="margin-top:8px">Cơ quan chưa công bố cấu trúc đề theo ${esc(rule.name)}. Ôn tập vẫn dùng được.</p>`}</section>
 <section class="panel weak-card"  aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>
       ${S.history.length || S.learned.size ? `<p><b>${S.weak.rows.length} câu</b> bạn hay sai · ${S.weak.mastered} câu đã thuộc. Một câu thuộc khi 2 lần trả lời gần nhất đều đúng.</p><div class="row"><a class="btn primary" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a></div>` : '<p class="muted">Phân tích câu hay sai có sau bài thi hoặc chặng đầu tiên.</p>'}</section></div>
-      <section class="panel" aria-labelledby="h-hist"><h2 id="h-hist">Lịch sử thi${S.history.length ? ` (${S.history.length} lần)` : ''}</h2>${history}</section>
-    </div>
-
-    <section class="panel" style="margin-top:16px" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>
+      <section class="panel" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>
       ${coverSummary(m)}
       <div class="table-wrap"><table class="cover-table"><thead><tr><th>Chương</th><th class="num hide-sm">Số câu</th><th class="num hide-sm">Trong đề${rule.provisional ? ' (tạm tính)' : ''}</th><th class="cover-col">Đã làm</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${m.chapters.map((c) => `<tr><td>${esc(c.short)}</td><td class="num hide-sm">${m.questions.filter((q) => q.chapter === c.id).length}</td><td class="num hide-sm">${inDraw(rule, c)}</td><td class="cover-col">${coverCell(m.questions.filter((q) => q.chapter === c.id), c.short)}</td><td><a href="#/m/${m.id}/study/${c.id}" aria-label="Ôn ${esc(c.name)}">Ôn tập</a></td></tr>`).join('')}
       <tr><td><span class="tag crit">⚠ Câu điểm liệt</span></td><td class="num hide-sm">${crit}</td><td class="num hide-sm">${critCount(rule) || '—'}</td><td class="cover-col">${coverCell(m.questions.filter((q) => q.critical), 'câu điểm liệt')}</td><td><a href="#/m/${m.id}/study/critical" aria-label="Ôn câu điểm liệt">Ôn tập</a></td></tr>
-      </tbody></table></div></section>`;
+      </tbody></table></div></section>
+    </div>
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-hist"><h2 id="h-hist">Lịch sử thi${S.history.length ? ` (${S.history.length} lần)` : ''}</h2>${history}</section>`;
 }
 
 /** How much of a set of questions the learner has answered at least once, and answered right. */
@@ -1869,7 +1894,7 @@ function examView(m) {
   return `<div class="exam-bar">
       <a class="exam-back" href="#/m/${m.id}/theory">‹ ${esc(m.short)}</a>
       <h1 class="grow" style="margin:0;font-size:1.2rem">Thi thử · ${esc(m.short)}</h1>
-      <span class="muted"><span class="lbl">Đã trả lời </span><b>${answered}/${e.ids.length}</b></span>
+      <span class="muted"><span class="lbl">Đã trả lời </span><span class="lbl-sm">Đã làm </span><b>${answered}/${e.ids.length}</b></span>
       <span class="timer ${e.secondsLeft <= 60 ? 'low' : ''}" role="timer" aria-label="Thời gian còn lại ${mmss(e.secondsLeft)}">⏱ ${mmss(e.secondsLeft)}</span>
       <button class="primary" id="submit">${ICON.check}Nộp bài</button>
     </div>
@@ -1917,16 +1942,16 @@ function resultView(m) {
       <p class="muted">Làm trong <b>${mmss(taken(m, e))}</b></p>
       <p>${esc(reason)}</p>
       <div class="mascot ${r.passed ? 'happy' : 'sad'}">${r.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(pickFor(r.passed ? CHEERS : r.criticalMissed.length ? CRITICAL_COMFORTS : COMFORTS, e.ids[0]))}</p></div>
-      <div class="row" style="justify-content:center"><a class="btn primary" href="#/m/${m.id}/review">${ICON.eye}Xem lại bài</a><button id="start-exam">${ICON.play}Thi đề mới</button><a class="btn" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button></div>
+      <div class="row verdict-actions">${r.passed ? '' : `<a class="btn primary" href="#/m/${m.id}/weak">${ICON.target}Ôn lại các câu sai</a>`}<a class="btn${r.passed ? ' primary' : ''}" href="#/m/${m.id}/review">${ICON.eye}Xem lại bài</a><button id="start-exam">${ICON.play}Thi đề mới</button><a class="btn" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button></div>
       ${r.passed ? `<div class="donate-ask"><span class="muted">Trang giúp được bạn?</span><details class="donate"><summary class="btn" id="donate-open">${ICON.coffee}Mời mình ly cà phê</summary><div class="donate-qr"><img src="${DONATE}" loading="lazy" alt="Mã VietQR chuyển tiền cho chủ trang, quét bằng MoMo hoặc app ngân hàng">
       <p class="muted small">Quét mã bằng MoMo hoặc app ngân hàng. Trên điện thoại: tải ảnh mã về, rồi mở app › <b>Quét mã</b> › chọn ảnh vừa tải. Cảm ơn bạn!</p>
       <a class="btn" id="donate-download" href="${DONATE}" download="moi-ca-phe.png">${ICON.download}Tải ảnh mã</a></div></details></div>` : ''}
     </section>
     <section class="panel" aria-labelledby="h-wrong"><h2 id="h-wrong">Câu sai (${wrong.length})</h2>
-      ${wrong.length ? `<div class="table-wrap"><table><thead><tr><th class="num">Câu</th><th>Nội dung</th><th class="num">Bạn chọn</th><th class="num">Đáp án</th></tr></thead><tbody>${wrong.map((x) => `
-        <tr><td class="num"><a class="wrong-link" href="#/m/${m.id}/review" data-review="${e.ids.indexOf(x.q.id)}">${e.ids.indexOf(x.q.id) + 1}</a></td><td>${e.criticalIds.includes(x.q.id) ? '<span class="tag crit">⚠ Điểm liệt</span> ' : ''}${esc(x.q.text.slice(0, 110))}${x.q.text.length > 110 ? '…' : ''}</td><td class="num">${x.chosen ?? '—'}</td><td class="num">${x.q.answer}</td></tr>`).join('')}</tbody></table></div>`
+      ${wrong.length ? `<div class="table-wrap"><table class="wrong-table"><thead><tr><th class="num">Câu</th><th>Nội dung</th><th class="num">Bạn chọn</th><th class="num">Đáp án</th></tr></thead><tbody>${wrong.map((x) => `
+        <tr><td class="num"><a class="wrong-link" href="#/m/${m.id}/review" data-review="${e.ids.indexOf(x.q.id)}">${e.ids.indexOf(x.q.id) + 1}</a></td><td>${e.criticalIds.includes(x.q.id) ? '<span class="tag crit">⚠ Điểm liệt</span> ' : ''}${esc(x.q.text)}</td><td class="num" data-label="Bạn chọn">${x.chosen ?? '—'}</td><td class="num" data-label="Đáp án">${x.q.answer}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="muted">Không sai câu nào.</p>'}
-      ${wrong.length ? `<div class="row" style="margin-top:12px"><a class="btn" href="#/m/${m.id}/weak">${ICON.target}Ôn lại các câu sai</a></div>` : ''}
+      ${wrong.length && r.passed ? `<div class="row" style="margin-top:12px"><a class="btn" href="#/m/${m.id}/weak">${ICON.target}Ôn lại các câu sai</a></div>` : ''}
     </section></div>`;
 }
 
@@ -2047,21 +2072,26 @@ function weakView(m) {
   const { rows, chapters, critical } = S.weak;
   const rate = (t) => (t.seen ? Math.round((t.wrong / t.seen) * 100) : null);
   const bar = (t) => (t.seen ? `<span class="rate"><span class="rate-bar" aria-hidden="true"><i style="width:${rate(t)}%"></i></span>${rate(t)}%</span>` : '—');
-  const line = (name, t, href, label) => `<tr><td>${name}</td><td class="num">${t.seen || '—'}</td><td class="num">${t.seen ? t.wrong : '—'}</td><td>${bar(t)}</td><td><a href="${href}" aria-label="${label}">Ôn tập</a></td></tr>`;
+  const line = (name, t, href, label) => `<tr><td>${name}</td><td class="num hide-sm">${t.seen || '—'}</td><td class="num hide-sm">${t.seen ? t.wrong : '—'}</td><td>${bar(t)}</td><td><a href="${href}" aria-label="${label}">Ôn tập</a></td></tr>`;
+  const at = Math.min(S.drillAt ?? 0, rows.length - 1);
+  const drillHtml = () => {
+    const { q, wrong, seen, last } = rows[at];
+    const done = S.drill[q.id];
+    const right = done?.chosen === q.answer;
+    const tag = !done ? '' : right ? (done.streak >= 2 ? '<span class="tag ok">✓ Đã thuộc</span>' : '<span class="tag ok">✓ Đúng</span>') : `<span class="tag bad">✕ Sai, đáp án đúng là ${q.answer}</span>`;
+    const end = at === rows.length - 1;
+    return `<div class="weak-list"><p class="q-num" id="drill-pos" tabindex="-1">Câu ${at + 1}/${rows.length}</p><div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span><span class="tag bad">Sai ${wrong}/${seen} lần</span>${q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="muted">${last ? `Lần trước bạn chọn ${last}` : 'Lần trước bạn bỏ trống'}</span></div>
+      ${questionHtml(m, q, '')}${done ? optionsHtml(m, q, done.chosen, 'review') : `<fieldset class="options"><legend class="sr-only">Luyện lại câu ${q.id}</legend>${q.options.map((o, i) => `<button class="option drill" data-drill="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(o)}</span></button>`).join('')}</fieldset>`}
+      ${done ? `<div class="reh-verdict ${right ? '' : 'bad'}"><p>${tag}</p>${explainHtml(q)}${end ? `<p><b>✓ Xong lượt luyện</b></p><button class="primary" id="drill-again">${ICON.refresh}Làm lại từ đầu</button>` : `<button class="primary" id="drill-next">Câu tiếp theo${ICON.chev}</button>`}</div>` : ''}</div>`;
+  };
   return `<h1>Câu hay sai · ${esc(m.short)}</h1>
     <p class="muted">Từ ${S.history.length} bài thi đã lưu trên trình duyệt này và các lần luyện ở đây. Một câu <b>thuộc</b> khi 2 lần trả lời gần nhất đều đúng.</p>
-    <section class="panel" aria-labelledby="h-chap"><h2 id="h-chap">Sai theo chương</h2>
-      <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Làm</th><th class="num">Sai</th><th>Tỉ lệ sai</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
+    <section class="panel" aria-labelledby="h-weaklist"><div class="row"><h2 id="h-weaklist" style="margin:0">Câu hay sai (${rows.length})</h2>${rows.length ? `<button id="drill-reset" style="margin-left:auto">${ICON.refresh}Làm lại từ đầu</button>` : ''}</div>
+      ${rows.length ? `<p class="muted" style="margin:6px 0 12px">Từng câu một: bấm một đáp án để luyện lại; đáp án đúng hiện ngay.</p>${drillHtml()}` : '<p>✓ Bạn đã thuộc mọi câu từng sai.</p>'}</section>
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-chap"><h2 id="h-chap">Sai theo chương</h2>
+      <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num hide-sm">Làm</th><th class="num hide-sm">Sai</th><th>Tỉ lệ sai</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${chapters.map(({ c, ...t }) => line(esc(c.short), t, `#/m/${m.id}/study/${c.id}`, `Ôn ${esc(c.name)}`)).join('')}${line('<span class="tag crit">⚠ Câu điểm liệt</span>', critical, `#/m/${m.id}/study/critical`, 'Ôn câu điểm liệt')}
-      </tbody></table></div></section>
-    <section class="panel" style="margin-top:16px" aria-labelledby="h-weaklist"><div class="row"><h2 id="h-weaklist" style="margin:0">Câu hay sai (${rows.length})</h2><button id="drill-reset" style="margin-left:auto">${ICON.refresh}Làm lại từ đầu</button></div>
-      <p class="muted" style="margin:6px 0 12px">Bấm một đáp án để luyện lại; đáp án đúng hiện ngay.</p>
-      ${rows.length ? `<ol class="study-list weak-list">${rows.map(({ q, wrong, seen, last }) => {
-        const done = S.drill[q.id];
-        const verdict = done ? (done.chosen === q.answer ? (done.streak >= 2 ? '<span class="tag ok">✓ Đã thuộc</span>' : '<span class="tag ok">✓ Đúng</span>') : `<span class="tag bad">✕ Sai, đáp án đúng là ${q.answer}</span>`) : '';
-        return `<li><div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span><span class="tag bad">Sai ${wrong}/${seen} lần</span>${q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="muted">${last ? `Lần trước bạn chọn ${last}` : 'Lần trước bạn bỏ trống'}</span>${verdict}</div>
-          ${questionHtml(m, q, '')}${done ? optionsHtml(m, q, done.chosen, 'review') : `<fieldset class="options"><legend class="sr-only">Luyện lại câu ${q.id}</legend>${q.options.map((o, i) => `<button class="option drill" data-drill="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(o)}</span></button>`).join('')}</fieldset>`}${done ? explainHtml(q) : ''}</li>`;
-      }).join('')}</ol>` : '<p>✓ Bạn đã thuộc mọi câu từng sai.</p>'}</section>`;
+      </tbody></table></div></section>`;
 }
 
 function studyView(m, key, groupId) {
@@ -2071,18 +2101,22 @@ function studyView(m, key, groupId) {
   const groups = chapter?.groups ?? [];
   const group = groups.find((g) => g.id === groupId);
   const qs = m.questions.filter((q) => (critical ? q.critical : q.chapter === chapter.id) && (!group || q.group === group.id));
-  const title = critical ? 'Câu điểm liệt' : (group ? `${chapter.short}: ${group.short}` : chapter.name);
-  return `<div class="exam-bar"><h1 style="margin:0;flex:1 1 100%">Ôn tập · ${esc(title)}</h1><span class="muted grow">${qs.length} câu</span><button id="reveal-all">${S.study.reveal.size ? `${ICON.eyeOff}Ẩn mọi đáp án` : `${ICON.eye}Hiện mọi đáp án`}</button></div>
+  const title = critical ? 'Câu điểm liệt' : (group ? `${chapter.short}: ${group.short}` : chapter.short);
+  const resume = S.studyResume?.route === S.route ? S.studyResume.id : null;
+  return `<div class="exam-bar"><h1 style="margin:0;flex:1 1 100%">Ôn tập · ${esc(title)}</h1><span class="muted grow" id="study-pos">Câu 1/${qs.length}</span><button id="reveal-all">${S.study.reveal.size ? `${ICON.eyeOff}Ẩn mọi đáp án` : `${ICON.eye}Hiện mọi đáp án`}</button></div>
+    ${critical ? '' : `<p class="muted" style="margin:0 0 12px">${esc(chapter.name)}${group ? ` · ${esc(group.name ?? group.short)}` : ''}</p>`}
     <nav class="chips" aria-label="Chương" style="margin-bottom:16px">${m.chapters.map((c) => `<a class="btn" href="#/m/${m.id}/study/${c.id}" ${chapter && chapter.id === c.id ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>${esc(c.short)}</a>`).join('')}<a class="btn" href="#/m/${m.id}/study/critical" ${critical ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>⚠ Điểm liệt</a></nav>
     ${groups.length ? `<nav class="chips" aria-label="Nhóm" style="margin-bottom:16px">${[{ short: 'Mọi nhóm' }, ...groups].map((g) => `<a class="btn" href="#/m/${m.id}/study/${chapter.id}${g.id ? `/${g.id}` : ''}" ${g.id === group?.id ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>${esc(g.short)}</a>`).join('')}</nav>` : ''}
     <ol class="study-list panel">${qs.map((q, i) => {
       const shown = S.study.reveal.has(q.id);
-      return `<li><div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}</div>
+      return `<li data-q="${q.id}">${q.id === resume ? `<p class="notice resume" role="status">Đang đọc tiếp từ câu ${resume} <button class="btn-sm" id="study-top">${ICON.up}Về đầu chương</button></p>` : ''}<div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}</div>
         ${questionHtml(m, q, '')}${optionsHtml(m, q, null, shown ? 'review' : 'study')}${shown ? explainHtml(q) : ''}
         <button data-reveal="${q.id}" aria-expanded="${shown}" style="margin-top:10px">${shown ? `${ICON.eyeOff}Ẩn đáp án` : `${ICON.eye}Hiện đáp án`}</button></li>`;
     }).join('')}</ol>${adSlot()}`;
 }
 
+const PHONE = matchMedia('(max-width: 520px)');
+PHONE.addEventListener('change', () => { if (S.route.endsWith('/review')) render(); });
 function render() {
   document.documentElement.dataset.theme = S.theme;
   const parts = S.route.replace(/^#\/?/, '').split('/');
@@ -2096,15 +2130,25 @@ function render() {
     if (!m) body = `<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>`;
     else body = { undefined: hubView, theory: moduleView, day: dayView, journey: journeyView, exam: examView, result: resultView, review: reviewView, weak: weakView, learn: (mm) => (parts[3] ? stageView(mm, Number(parts[3])) : learnView(mm)), study: (mm) => studyView(mm, parts[3], parts[4]) }[parts[2]]?.(m) ?? hubView(m);
   }
-  document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) || (parts[2] === 'review' && S.exam?.submitted) ? 'exam-page' : ''}">${consentBar()}${body}</main>`;
+  document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) ? 'exam-page' : parts[2] === 'review' && S.exam?.submitted ? (PHONE.matches ? 'review-page' : 'exam-page') : ''}">${consentBar()}${body}</main>`;
   if (document.getElementById('class-q')) filterClasses();
   if (S.scenario === 'share' && !document.getElementById('dlg').open) openShare(MODULES[0]);
   if (S.scenario === 'exam-confirm' && S.exam && !S.exam.submitted && !document.getElementById('dlg').open) openConfirm();
   document.querySelector('.nav-wrap [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  const resumeAt = S.studyResume?.route === S.route && !S.studyResume.scrolled && document.querySelector(`.study-list > li[data-q="${S.studyResume.id}"]`);
+  if (resumeAt) { S.studyResume.scrolled = true; scrollTo(0, resumeAt.getBoundingClientRect().top + scrollY - document.querySelector('main .exam-bar').offsetHeight - 16); }
+  studyPos();
   const qBody = document.querySelector('.exam-page .q-body');
   if (qBody) { fitQuestion(qBody); qBody.addEventListener('scroll', () => markHidden(qBody), { passive: true }); qBody.querySelector('img')?.decode().then(() => fitQuestion(qBody), () => fitQuestion(qBody)); document.fonts?.ready.then(() => fitQuestion(qBody)); }
 }
 
+function studyPos() {
+  const pos = document.getElementById('study-pos'); if (!pos) return;
+  const top = document.querySelector('main .exam-bar').getBoundingClientRect().bottom;
+  const items = [...document.querySelectorAll('.study-list > li[data-q]')];
+  pos.textContent = `Câu ${Math.max(1, items.filter((li) => li.getBoundingClientRect().top < top + 24).length)}/${items.length}`;
+}
+window.addEventListener('scroll', studyPos, { passive: true });
 function fitQuestion(body) {
   let fit = 1; body.style.setProperty('--fit', fit);
   while (body.scrollHeight > body.clientHeight + 1 && fit > 0.78) { fit = Math.max(0.78, fit - 0.04); body.style.setProperty('--fit', fit); }
@@ -2178,7 +2222,7 @@ async function openShare(m, x = shareSummary(m)) {
     <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.close}Đóng</button><a class="btn" id="share-download" href="${url}" download="ket-qua-on-thi-bang-lai.png">${ICON.download}Tải ảnh</a>${canShare ? `<button class="primary" id="share-native">${ICON.share}Chia sẻ ảnh</button>` : ''}</div>`;
   dlg.showModal(); document.getElementById(canShare ? 'share-native' : 'share-download').focus();
 }
-function go(route) { S.openSteps = undefined; S.historyShown = 10; S.route = route; location.hash = route; render(); document.getElementById("main").focus(); }
+function go(route) { S.openSteps = undefined; S.historyShown = 3; S.route = route; location.hash = route; render(); document.getElementById("main").focus(); }
 function custom() { S.scenario = 'custom'; }
 function startExam(m) {
   S.exam = drawExam(m, selectedRule(m), Math.random); custom(); go(`#/m/${m.id}/exam`);
@@ -2214,7 +2258,7 @@ document.addEventListener('click', (ev) => {
   if (t.dataset.consent) { S.consent = t.dataset.consent; custom(); render(); announce(t.textContent); return; }
   if (t.id === 'ads-settings') { S.consent = null; custom(); render(); document.querySelector('[data-consent]')?.focus(); return; }
   if (t.id === 'more-below') { document.querySelector('.q-body .option:last-child')?.scrollIntoView({ block: 'end' }); return; }
-  if (t.dataset.review) S.reviewAt = Number(t.dataset.review);
+  if (t.matches('a[href$="/review"]') && S.exam?.submitted) { const first = score(mod(S.exam.module), S.exam).rows.findIndex((x) => !x.right); S.study.onlyWrong = first >= 0; S.reviewAt = t.dataset.review ? Number(t.dataset.review) : Math.max(first, 0); }
   const m = mod(S.route.split('/')[2]) ?? MODULES[0];
   if (t.dataset.source !== undefined) { S.newsSource = t.dataset.source; custom(); render(); document.querySelector(`[data-source="${S.newsSource}"]`).focus(); return; }
   if (t.id === 'news-retry') { S.news = 'ok'; custom(); render(); return; }
@@ -2230,13 +2274,15 @@ document.addEventListener('click', (ev) => {
   else if (t.id === 'rv-prev') reviewMove(-1);
   else if (t.id === 'rv-next') reviewMove(1);
   else if (t.id === 'only-wrong') { S.study.onlyWrong = !S.study.onlyWrong; render(); document.getElementById('only-wrong').focus(); }
-  else if (t.dataset.drill) { const q = qById(m, Number(t.dataset.drill)); const chosen = Number(t.dataset.n); const prev = S.drill[q.id]; S.drill[q.id] = { chosen, streak: chosen === q.answer ? (prev?.streak ?? 0) + 1 : 0 }; custom(); render(); document.querySelector(`#qt-${q.id}`)?.closest('li')?.querySelector('.tag')?.scrollIntoView({ block: 'nearest' }); announce(chosen === q.answer ? 'Đúng' : `Sai, đáp án đúng là ${q.answer}`); }
+  else if (t.dataset.drill) { const q = qById(m, Number(t.dataset.drill)); const chosen = Number(t.dataset.n); const prev = S.drill[q.id]; S.drill[q.id] = { chosen, streak: chosen === q.answer ? (prev?.streak ?? 0) + 1 : 0 }; custom(); render(); (document.getElementById('drill-next') ?? document.getElementById('drill-again')).focus(); announce(chosen === q.answer ? 'Đúng' : `Sai, đáp án đúng là ${q.answer}`); }
   else if (t.dataset.pin) { const id = t.dataset.pin; S.pins.has(id) ? S.pins.delete(id) : S.pins.add(id); custom(); render(); document.querySelector(`[data-pin="${id}"]`).focus(); announce(S.pins.has(id) ? 'Đã ghim' : 'Đã bỏ ghim'); }
   else if (t.id === 'class-clear') { S.query = ''; render(); document.getElementById('class-q').focus(); }
   else if (t.dataset.learn) { const q = qById(m, Number(t.dataset.learn)); const n = Number(t.dataset.n); S.pickNow = { id: q.id, n }; S.later = S.later.filter((id) => id !== q.id); if (n === q.answer) S.learned.add(q.id); else S.later.push(q.id); custom(); render(); document.getElementById('learn-next').focus(); announce(n === q.answer ? 'Đúng' : `Sai, đáp án đúng là ${q.answer}`); }
   else if (t.id === 'learn-next') { S.pickNow = null; custom(); render(); (document.querySelector('[data-learn]') ?? document.querySelector('#main a.btn')).focus(); }
-  else if (t.id === 'drill-reset') { S.drill = {}; custom(); render(); document.getElementById('drill-reset').focus(); }
+  else if (t.id === 'drill-reset' || t.id === 'drill-again') { S.drill = {}; S.drillAt = 0; custom(); render(); document.getElementById('drill-pos').focus(); announce(`Câu 1/${S.weak.rows.length}`); }
+  else if (t.id === 'drill-next') { S.drillAt += 1; custom(); render(); document.getElementById('drill-pos').focus(); announce(`Câu ${S.drillAt + 1}/${S.weak.rows.length}`); }
   else if (t.dataset.reveal) { const id = Number(t.dataset.reveal); S.study.reveal.has(id) ? S.study.reveal.delete(id) : S.study.reveal.add(id); render(); document.querySelector(`[data-reveal="${id}"]`).focus(); }
+  else if (t.id === 'study-top') { S.studyResume = null; render(); scrollTo(0, 0); document.querySelector('[data-reveal]').focus({ preventScroll: true }); announce('Về đầu chương'); }
   else if (t.id === 'reveal-all') { const [, , , , key, groupId] = S.route.split('/'); S.study.reveal = S.study.reveal.size ? new Set() : new Set(mod(S.route.split('/')[2]).questions.filter((q) => (key === 'critical' ? q.critical : String(q.chapter) === key && (!groupId || q.group === groupId))).map((q) => q.id)); render(); document.getElementById('reveal-all').focus(); }
   else if (t.id === 'history-more') { const from = S.historyShown; S.historyShown += 10; render(); document.querySelectorAll('#h-hist ~ .table-wrap tbody a')[from]?.focus(); announce(`Đang hiện ${Math.min(S.historyShown, S.history.length)}/${S.history.length} lần thi`); }
   else if (t.id === 'clear-history') {
@@ -2276,7 +2322,7 @@ document.addEventListener('keydown', (ev) => {
   else if (ev.key === 'ArrowLeft') { ev.preventDefault(); move(S.exam.current - 1, '#prev'); }
   else if (ev.key.toLowerCase() === 'f' && ev.target.tagName !== 'INPUT') { document.getElementById('flag').click(); }
 });
-window.addEventListener('hashchange', () => { S.cardPlay = false; clearTimeout(playTimer); if (location.hash !== S.route) { S.historyShown = 10; S.route = location.hash || '#/'; render(); document.getElementById('main').focus(); } });
+window.addEventListener('hashchange', () => { S.cardPlay = false; clearTimeout(playTimer); if (location.hash !== S.route) { S.historyShown = 3; S.route = location.hash || '#/'; render(); document.getElementById('main').focus(); } });
 window.addEventListener('beforeunload', (ev) => { if ((S.exam && !S.exam.submitted && S.scenario === 'custom')) ev.preventDefault(); });
 setInterval(() => {
   const e = S.exam;

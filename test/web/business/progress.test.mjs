@@ -195,6 +195,29 @@ test('the gearbox is manual until chosen, remembered per module, and a stored od
   assert.equal(progress.gearbox(MODULE), 'manual');
 });
 
+test('Đang học lists the modules with an attempt or a drill kept, nothing else', () => {
+  const { progress } = setup();
+  const other = { ...MODULE, id: 'other' };
+  assert.deepEqual(progress.learning([MODULE, other]), []);
+  progress.practise(MODULE, 1, 1);
+  assert.deepEqual(progress.learning([MODULE, other]), ['m']);
+  progress.start(other);
+  progress.submit(other);
+  assert.deepEqual(progress.learning([MODULE, other]), ['m', 'other']);
+});
+
+test('the study position is remembered per page, the first question is not kept, and nothing reads as the start', () => {
+  const { progress, backend } = setup();
+  assert.equal(progress.studyAt(MODULE, '1'), null);
+  assert.equal(progress.studyAt(MODULE, '1', 2), 2);
+  progress.studyAt(MODULE, '1/g', 3);
+  assert.deepEqual(stored(backend, 'study'), { 1: 2, '1/g': 3 });
+  progress.studyAt(MODULE, '1', null);
+  assert.equal(progress.studyAt(MODULE, '1'), null);
+  backend.setItem('lms:m:study', '[1]');
+  assert.equal(progress.studyAt(MODULE, '1/g'), null);
+});
+
 const SIM_MODULE = { ...MODULE, simulator: {}, course: { exercises: [{ no: 1 }, { no: 2 }] }, day: {} };
 
 test('the last rehearsal counts only under the rule set it was taken under, on the sa hình page and in Nên làm tiếp', () => {

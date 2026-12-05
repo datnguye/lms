@@ -216,6 +216,19 @@ export function createProgress({ storage, now, random }) {
       const saved = storage.get(key(module, 'gearbox'), null);
       return GEARBOXES.includes(saved) ? saved : 'manual';
     },
+    /** Chỗ đang đọc: the question at the top of a study page last time, per module and page; null forgets it. */
+    studyAt(module, page, id) {
+      const saved = storage.get(key(module, 'study'), {});
+      const places = saved && !Array.isArray(saved) && typeof saved === 'object' ? saved : {};
+      if (id === undefined) return places[page] ?? null;
+      const rest = Object.fromEntries(Object.entries(places).filter(([at]) => at !== page));
+      storage.set(key(module, 'study'), id === null ? rest : { ...rest, [page]: id });
+      return id;
+    },
+    /** Đang học: the ids of the modules with any attempt or drill kept in this browser. */
+    learning(modules) {
+      return modules.filter((module) => history(module).length || drills(module).length).map((module) => module.id);
+    },
     theme(value) {
       if (value) storage.set('lms:theme', value);
       return storage.get('lms:theme', null);

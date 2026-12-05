@@ -39,9 +39,9 @@ test('the news server comes from config.json, null when absent, and is read as J
   assert.deepEqual(await repository.news('https://news.example/'), { items: [] });
 });
 
-for (const [key, value] of [['site', 'example.org'], ['feedback', 'https://form.example/?m={module}'], ['donate', 'assets/donate-qr.png']]) {
+for (const [key, value] of [['site', 'example.org'], ['feedback', 'https://form.example/?m={module}'], ['donate', { qr: 'assets/donate-qr.png', link: null }]]) {
   test(`${key} comes from config.json, null when absent`, async () => {
-    assert.equal((await createRepository(fakeFetch(table({ 'config.json': { data: DATA, [key]: value } }))).load())[key], value);
+    assert.deepEqual((await createRepository(fakeFetch(table({ 'config.json': { data: DATA, [key]: value } }))).load())[key], value);
     assert.equal((await createRepository(fakeFetch(table())).load())[key], null);
   });
 }

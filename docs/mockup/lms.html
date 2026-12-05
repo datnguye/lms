@@ -297,7 +297,16 @@ button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit
 .fault-items li { padding: 4px 0; }
 dialog:has(.share-img) { max-width: 560px; }
 .share-img { display: block; width: 100%; height: auto; border-radius: 10px; margin: 0 0 10px; }
-.share-img.donate-img { max-width: 320px; margin: 0 auto 10px; }
+.donate-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--line-strong); }
+.donate { text-align: center; }
+.donate > summary { list-style: none; }
+.donate > summary::-webkit-details-marker { display: none; }
+.donate[open] { flex-basis: 100%; }
+.donate-qr { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 320px; margin: 14px auto 0; }
+.donate-qr img { width: 240px; max-width: 100%; height: auto; border-radius: 10px; background: #fff; }
+.donate-qr p { margin: 0; }
+#donate-open { background: #ffdd00; border-color: #8a6d00; color: #1a1a1a; font-weight: 800; }
+#donate-open:hover { background: #f2c800; }
 #report-question { display: inline-flex; align-items: center; min-height: 24px; }
 .voice-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px 16px; }
 .voice-list li { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; }
@@ -1422,6 +1431,7 @@ const ICON = {
   news: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4"/></svg>',
   pin: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1 7 3 3v2H6v-2l3-3zM12 15v6"/></svg>',
   search: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>',
+  coffee: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2.5M12 3.5v2.5"/></svg>',
   share: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9 15.8 7.1M8.2 13.1l7.6 3.8"/></svg>',
 };
 const S = { pins: new Set(), query: '', gearbox: {}, simFocus: null, seen: {}, checks: {}, reviewAt: 0, today: '2026-12-01', pick: {}, theme: 'dark', scenario: 'catalog', route: '#/', exam: null, history: [], study: { reveal: new Set(), onlyWrong: false } };
@@ -1906,9 +1916,11 @@ function resultView(m) {
       <p class="score">${r.correct}/${e.ids.length} câu đúng</p>
       <p class="muted">Làm trong <b>${mmss(taken(m, e))}</b></p>
       <p>${esc(reason)}</p>
-      ${r.passed ? `<p class="muted small">Nếu trang giúp được bạn, <button class="linkish" id="donate-open" aria-haspopup="dialog"><b>mời mình ly cà phê</b></button> nhé.</p>` : ''}
       <div class="mascot ${r.passed ? 'happy' : 'sad'}">${r.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(pickFor(r.passed ? CHEERS : r.criticalMissed.length ? CRITICAL_COMFORTS : COMFORTS, e.ids[0]))}</p></div>
       <div class="row" style="justify-content:center"><a class="btn primary" href="#/m/${m.id}/review">${ICON.eye}Xem lại bài</a><button id="start-exam">${ICON.play}Thi đề mới</button><a class="btn" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button></div>
+      ${r.passed ? `<div class="donate-ask"><span class="muted">Trang giúp được bạn?</span><details class="donate"><summary class="btn" id="donate-open">${ICON.coffee}Mời mình ly cà phê</summary><div class="donate-qr"><img src="${DONATE}" loading="lazy" alt="Mã VietQR chuyển tiền cho chủ trang, quét bằng MoMo hoặc app ngân hàng">
+      <p class="muted small">Quét mã bằng MoMo hoặc app ngân hàng. Trên điện thoại: tải ảnh mã về, rồi mở app › <b>Quét mã</b> › chọn ảnh vừa tải. Cảm ơn bạn!</p>
+      <a class="btn" id="donate-download" href="${DONATE}" download="moi-ca-phe.png">${ICON.download}Tải ảnh mã</a></div></details></div>` : ''}
     </section>
     <section class="panel" aria-labelledby="h-wrong"><h2 id="h-wrong">Câu sai (${wrong.length})</h2>
       ${wrong.length ? `<div class="table-wrap"><table><thead><tr><th class="num">Câu</th><th>Nội dung</th><th class="num">Bạn chọn</th><th class="num">Đáp án</th></tr></thead><tbody>${wrong.map((x) => `
@@ -1941,13 +1953,6 @@ function reviewView(m) {
 const FEEDBACK = 'https://docs.google.com/forms/d/e/1FAIpQLScarL5h0YpM_RCTbvl2QuxoTAVWlHx5mRApesgKSragTnfjrQ/viewform?usp=pp_url&entry.2013322924={module}&entry.553974513={question}';
 const DONATE = 'donate-qr.png';
 const feedbackUrl = (module = '', question = '') => FEEDBACK.replace('{module}', encodeURIComponent(module)).replace('{question}', encodeURIComponent(question));
-function openDonate() {
-  const dlg = document.getElementById('dlg'); dlg.className = '';
-  dlg.innerHTML = `<h2 id="dlg-title">Mời cà phê</h2><img class="share-img donate-img" src="${DONATE}" alt="Mã VietQR chuyển tiền cho chủ trang, quét bằng MoMo hoặc app ngân hàng">
-    <p class="muted">Quét mã bằng MoMo hoặc app ngân hàng. Đang dùng điện thoại: tải ảnh mã về, rồi mở app › <b>Quét mã</b> › chọn ảnh vừa tải. Cảm ơn bạn!</p>
-    <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.close}Đóng</button><a class="btn primary" id="donate-download" href="${DONATE}" download="moi-ca-phe.png">${ICON.download}Tải ảnh mã</a></div>`;
-  dlg.showModal(); document.getElementById('donate-download').focus();
-}
 function askGoogleUrl(m, q, chosen) {
   const prompt = [`Tôi đang ôn thi lý thuyết bằng lái xe ở Việt Nam và làm sai câu này${q.image ? ' (hình kèm theo)' : ''}.`, `Câu hỏi: ${q.text}`, ...q.options.map((text, i) => `${i + 1}. ${text}`), `${chosen ? `Tôi chọn: ${chosen}` : 'Tôi bỏ trống'}. Đáp án đúng: ${q.answer}.`, `Giải thích vì sao đáp án đúng là đúng, vì sao các đáp án còn lại sai, dựa vào ${q.image ? 'hình và ' : ''}luật giao thông đường bộ Việt Nam hiện hành (nêu điều khoản), rồi cho một mẹo dễ nhớ.`].join('\n');
   const image = q.image && `https://raw.githubusercontent.com/datnguye/lms-data/main/${m.bank ?? m.id}/images/${q.image}`;
@@ -2202,7 +2207,6 @@ document.addEventListener('click', (ev) => {
     dlg.showModal(); document.getElementById('dlg-cancel').focus(); return;
   }
   if (simClick(t)) return;
-  if (t.id === 'donate-open') { openDonate(); return; }
   if (t.id === 'share-result') { openShare(mod(S.route.split('/')[2]) ?? MODULES[0]); return; }
   if (t.id === 'share-link') { S.shareNote = 'Đã chép link, dán vào Zalo hay nhóm lớp để gửi.'; render(); return; }
   if (t.id === 'share-native' && S.shareFile) { navigator.share({ files: [S.shareFile] }).catch((error) => { if (error.name !== 'AbortError') announce('Không mở được bảng chia sẻ; tải ảnh về để chia sẻ.'); }); return; }

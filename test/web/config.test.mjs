@@ -15,8 +15,10 @@ test('feedback is null or a pre-filled Google Form link with the {module} and {q
   assert.deepEqual([...url.searchParams.values()].filter((v) => v.startsWith('{')), ['{module}', '{question}']);
 });
 
-test('donate is null or a relative path to a picture the page ships', () => {
+test('donate is null, or a QR picture the page ships by a relative path and a MoMo receive link or null', () => {
   if (config.donate === null) return;
-  assert.doesNotMatch(config.donate, /^[a-z]+:|^\//);
-  assert.ok(fs.existsSync(path.join(WEB, config.donate)), config.donate);
+  assert.deepEqual(Object.keys(config.donate), ['qr', 'link']);
+  assert.doesNotMatch(config.donate.qr, /^[a-z]+:|^\//);
+  assert.ok(fs.existsSync(path.join(WEB, config.donate.qr)), config.donate.qr);
+  if (config.donate.link !== null) assert.equal(new URL(config.donate.link).origin, 'https://me.momo.vn');
 });

@@ -390,9 +390,9 @@ export function resultView(ctx, m, key) {
       <p class="score">${result.correct}/${exam.ids.length} câu đúng</p>
       <p class="muted">Làm trong <b>${mmss(timeTaken(rule, exam.startedAt, exam.at))}</b></p>
       <p>${esc(reason)}</p>
-      ${result.passed && ctx.catalog.donate ? '<p class="muted small">Nếu trang giúp được bạn, <button class="linkish" id="donate-open" aria-haspopup="dialog"><b>mời mình ly cà phê</b></button> nhé.</p>' : ''}
       <div class="mascot ${result.passed ? 'happy' : 'sad'}">${result.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(goatLine(result, exam.startedAt))}</p></div>
       <div class="row" style="justify-content:center"><a class="btn primary" href="${attemptHref(m, exam)}/review" data-review="0">${ICON.eye}Xem lại bài</a>${ctx.progress.selectedRule(m).draw ? `<button id="start-exam">${ICON.play}Thi đề mới</button>` : ''}<a class="btn" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button></div>
+      ${result.passed && ctx.catalog.donate ? donateAsk(ctx.catalog.donate, ctx.ui.touch) : ''}
     </section>
     <section class="panel" aria-labelledby="h-wrong"><h2 id="h-wrong">Câu sai (${wrong.length})</h2>
       ${wrong.length ? `<div class="table-wrap"><table><thead><tr><th class="num">Câu</th><th>Nội dung</th><th class="num">Bạn chọn</th><th class="num">Đáp án</th></tr></thead><tbody>${wrong.map((row) => {
@@ -546,10 +546,14 @@ function feedbackLink(ctx, id, label, moduleId, questionId) {
   return url ? `<a id="${id}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}<span class="sr-only"> (mở tab mới)</span></a>` : '';
 }
 
-export function donateDialog(src) {
-  return `<h2 id="dlg-title">Mời cà phê</h2><img class="share-img donate-img" src="${esc(src)}" alt="Mã VietQR chuyển tiền cho chủ trang, quét bằng MoMo hoặc app ngân hàng">
-    <p class="muted">Quét mã bằng MoMo hoặc app ngân hàng. Đang dùng điện thoại: tải ảnh mã về, rồi mở app › <b>Quét mã</b> › chọn ảnh vừa tải. Cảm ơn bạn!</p>
-    ${dialogButtons(`<button id="dlg-cancel">${ICON.close}Đóng</button>`, `<a class="btn primary" id="donate-download" href="${esc(src)}" download="moi-ca-phe.png">${ICON.download}Tải ảnh mã</a>`)}`;
+function donateAsk({ qr, link }, touch) {
+  const label = `${ICON.coffee}Mời mình ly cà phê`;
+  const ask = link && touch
+    ? `<a class="btn" id="donate-open" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${label}<span class="sr-only"> (mở tab mới)</span></a>`
+    : `<details class="donate"><summary class="btn" id="donate-open">${label}</summary><div class="donate-qr"><img src="${esc(qr)}" loading="lazy" alt="Mã VietQR chuyển tiền cho chủ trang, quét bằng MoMo hoặc app ngân hàng">
+      <p class="muted small">Quét mã bằng MoMo hoặc app ngân hàng. Trên điện thoại: tải ảnh mã về, rồi mở app › <b>Quét mã</b> › chọn ảnh vừa tải. Cảm ơn bạn!</p>
+      <a class="btn" id="donate-download" href="${esc(qr)}" download="moi-ca-phe.png">${ICON.download}Tải ảnh mã</a></div></details>`;
+  return `<div class="donate-ask"><span class="muted">Trang giúp được bạn?</span>${ask}</div>`;
 }
 
 export function zoomDialog(src, alt) {

@@ -103,6 +103,14 @@ test('26 right fails on score', async () => {
 });
 
 const FORM = 'https://docs.google.com/forms/d/e/X/viewform?usp=pp_url&entry.1={module}&entry.2={question}';
+const MOMO = 'https://me.momo.vn/test-link';
+const DONATE = { qr: 'assets/donate-qr.png', link: MOMO };
+const passExam = async (page) => {
+  const exam = await startExam(page);
+  await setExam(page, { answers: rightAnswers(exam) });
+  await submit(page);
+  return exam;
+};
 const formValues = async (page, selector) => {
   const link = page.locator(selector);
   assert.deepEqual([await link.getAttribute('target'), await link.getAttribute('rel')], ['_blank', 'noopener noreferrer']);
@@ -113,18 +121,18 @@ const formValues = async (page, selector) => {
 };
 
 test('Góp ý opens the empty form, Báo lỗi câu hỏi fills in the class and question; a pass invites a coffee, a fail does not', async () => {
-  const page = await freshPage({ config: { feedback: FORM, donate: 'assets/donate-qr.png' } });
+  const page = await freshPage({ config: { feedback: FORM, donate: DONATE } });
   assert.deepEqual(await formValues(page, '#tail-foot #feedback'), ['', '']);
-  const exam = await startExam(page);
-  await setExam(page, { answers: rightAnswers(exam) });
-  await submit(page);
-  await page.click('#donate-open');
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'donate-download');
+  const exam = await passExam(page);
+  assert.equal(await page.isVisible('.donate-qr img'), false);
+  await page.focus('#donate-open');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('.donate-qr img').naturalWidth > 0);
+  assert.match(await page.textContent('.donate-qr'), /Quét mã bằng MoMo hoặc app ngân hàng/);
   assert.equal(await page.getAttribute('#donate-download', 'download'), 'moi-ca-phe.png');
-  assert.ok(await page.locator('#dlg .donate-img').evaluate((img) => img.decode().then(() => img.naturalWidth > 0)));
-  assert.match(await page.textContent('#dlg'), /Mời cà phê[\s\S]*Quét mã bằng MoMo hoặc app ngân hàng/);
-  await page.keyboard.press('Escape');
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'donate-open');
+  assert.deepEqual([await page.evaluate(() => document.activeElement.id), await page.evaluate(() => document.getElementById('dlg').open)], ['donate-open', false]);
+  await page.keyboard.press('Enter');
+  assert.equal(await page.isVisible('.donate-qr img'), false);
   await page.click('a.btn[href$="/review"]');
   assert.deepEqual(await formValues(page, '#report-question'), ['b', String(exam.ids[0])]);
   await page.click('#rv-next');
@@ -139,6 +147,20 @@ test('Góp ý opens the empty form, Báo lỗi câu hỏi fills in the class and
   await page.goto(`${URL}#/privacy`);
   assert.match(await page.textContent('.privacy'), /Báo lỗi câu hỏi[\s\S]*không có đáp án bạn chọn[\s\S]*Góp ý/);
   assert.deepEqual(page.errors, []);
+});
+
+test('on a touch phone Mời mình ly cà phê opens the MoMo link in a new tab; without a link it shows the QR', async () => {
+  const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+  const page = await freshPage({ ...phone, config: { donate: DONATE } });
+  await page.context().route(/me\.momo\.vn/, (route) => route.fulfill({ body: 'momo' }));
+  await passExam(page);
+  const [tab] = await Promise.all([page.context().waitForEvent('page'), page.tap('#donate-open')]);
+  assert.equal(tab.url(), MOMO);
+  assert.equal(await page.locator('.donate-qr').count(), 0);
+  const qrOnly = await freshPage({ ...phone, config: { donate: { ...DONATE, link: null } } });
+  await passExam(qrOnly);
+  await qrOnly.tap('#donate-open');
+  await qrOnly.waitForFunction(() => document.querySelector('.donate-qr img').naturalWidth > 0);
 });
 
 test('without a form or a QR picture there is no Góp ý, no Báo lỗi câu hỏi and no coffee line, even on a pass', async () => {

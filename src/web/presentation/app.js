@@ -13,7 +13,7 @@ import { answerRehearsal, nextQuestion, rehearsalPassed } from '../business/rehe
 import { poseTransform } from './course-map.js';
 import { TONES, clipLabel, dayView, exerciseView, heardText, pointsText, rehearsalView, simView } from './sim-page.js';
 import { createSound } from './sound.js';
-import { HISTORY_PAGE, clearDialog, consentBar, donateDialog, examView, flagLabel, header, hubView, leaveDialog, navGrid, privacyView, resultView, reviewIndexes, reviewView, rulePick, siteFooter, studyQuestions, studyView, submitDialog, theoryView, weakView, zoomDialog } from './views.js';
+import { HISTORY_PAGE, clearDialog, consentBar, examView, flagLabel, header, hubView, leaveDialog, navGrid, privacyView, resultView, reviewIndexes, reviewView, rulePick, siteFooter, studyQuestions, studyView, submitDialog, theoryView, weakView, zoomDialog } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent, sim } = services;
@@ -605,7 +605,6 @@ function onClick(event) {
   else if (t.dataset.reveal) toggleReveal(t);
   else if (t.id === 'reveal-all') revealAll(m);
   else if (t.id === 'share-result') { const exam = progress.attempt(m, route()[3]); if (exam) sharePicture(shareSummary(m, exam, ctx.catalog.site)).then(({ file, html, focusId }) => { if ($('dlg').open || route()[2] !== 'h') return; ui.shareFile = file; openDialog(html, focusId, 'share'); }); }
-  else if (t.id === 'donate-open') openDialog(donateDialog(ctx.catalog.donate), 'donate-download', 'share');
   else if (t.id === 'share-link') shareLink(m);
   else if (t.id === 'install-app') installApp();
   else if (t.id === 'share-native' && ui.shareFile) navigator.share({ files: [ui.shareFile] }).catch(shareFailed);
@@ -660,6 +659,7 @@ function tick() {
 }
 
 ui.theme = progress.theme() ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+ui.touch = matchMedia('(pointer: coarse)').matches;
 ui.installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 ui.platform = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(navigator.userAgent) ? 'android' : 'desktop';
 addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); ui.install = event; render(); });

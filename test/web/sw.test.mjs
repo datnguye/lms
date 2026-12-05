@@ -12,7 +12,7 @@ const DATA = 'https://data.test';
 /** sw.js run in a sandbox with an in-memory Cache Storage and a scripted network; `online` decides whether fetch answers. */
 function worker({ version = 'v2', files = ['assets/style.css'], stores = {}, putError = null, fill = true } = {}) {
   const handlers = {};
-  const net = { online: true, calls: [] };
+  const net = { online: true, calls: [], modes: [] };
   const storage = new Map(Object.entries(stores).map(([name, entries]) => [name, new Map(entries)]));
   const store = (name) => {
     if (!storage.has(name)) storage.set(name, new Map());
@@ -30,8 +30,9 @@ function worker({ version = 'v2', files = ['assets/style.css'], stores = {}, put
       return undefined;
     },
   };
-  const fetch = async (request) => {
+  const fetch = async (request, init) => {
     net.calls.push(request.url);
+    net.modes.push(init?.cache);
     if (!net.online) throw new TypeError('Failed to fetch');
     return { ok: !/missing|busy/.test(request.url), body: `net:${request.url}`, clone() { return this; } };
   };
@@ -63,6 +64,13 @@ test('pages, code and data JSON come from the network first and are kept; offlin
     assert.equal((await sw.ask(`${url}?v=2`)).body, `net:${url}`, 'offline: the kept copy, whatever the query');
     sw.net.online = true;
   }
+});
+
+test('code and data JSON skip the HTTP cache so every file is the same release; a page navigation is fetched as it is', async () => {
+  const sw = worker();
+  for (const url of [`${SITE}/presentation/app.js`, `${DATA}/user/data/main/b/questions.json`]) await sw.ask(url);
+  await sw.ask(`${SITE}/`, 'GET', 'navigate');
+  assert.deepEqual(sw.net.modes, ['no-cache', 'no-cache', undefined]);
 });
 
 test('offline with nothing kept the request fails as the network did; a failed answer is not kept', async () => {

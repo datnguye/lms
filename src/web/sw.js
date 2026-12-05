@@ -23,7 +23,7 @@ async function kept(request) {
 async function networkFirst(request) {
   let response;
   try {
-    response = await fetch(request);
+    response = await fetch(request, request.mode === 'navigate' ? undefined : { cache: 'no-cache' });
   } catch (error) {
     if (!(error instanceof TypeError)) throw error;
     const copy = await kept(request);

@@ -499,3 +499,14 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 .news-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px !important; }
 @media (max-width: 520px) { .news-card { grid-template-columns: 88px minmax(0, 1fr); gap: 10px; } .news-thumb { width: 88px; } }
 img.news-thumb { height: auto; }
+
+/* Pages for Google (src/site/): static, no script */
+.google-page > * + * { margin-top: 16px; }
+.google-page .q-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.google-page .q-list li { padding: 6px 0; }
+.google-page .q-list a { display: block; text-decoration: none; padding: 4px 0; min-height: 24px; }
+.google-page .q-list a:hover, .google-page .q-list a:focus-visible { text-decoration: underline; }
+.google-page .q-list li:has(.tag) { display: flex; gap: 8px; align-items: baseline; }
+.google-page h1.q-text { font-size: 1.35rem; }
+.google-foot { max-width: 1120px; margin: 0 auto; padding: 0 20px 48px; }
+.google-page ol.options { list-style: none; }

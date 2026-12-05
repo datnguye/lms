@@ -12,7 +12,7 @@ LMS (repo `lms-driver`): a static single-page learning app (plain HTML, CSS and 
 |---|---|
 | `npm start` | Dev static server on `127.0.0.1:4321`: `src/web/`, with `../lms-data` served at `/data/` |
 | `npm run e2e` | Playwright journeys against `npm start` (exam, critical fail, score fail, reload, time out) |
-| `npm run site [-- --cname host]` | Assemble `_site/` (with `.nojekyll`, optional `CNAME`); CI force-pushes it to the `gh-pages` branch |
+| `npm run site` | Assemble `_site/` (with `.nojekyll`, and `CNAME` from `config.json`'s `site`) plus the pages for Google from `../lms-data`; CI force-pushes it to the `gh-pages` branch, also daily |
 | `git clone https://github.com/datnguye/lms-data ../lms-data` | Data for dev, tests and the mockup (`LMS_DATA` overrides the path) |
 | `npm install` | Dev tools (Playwright, axe); also points git at `.claude/githooks` |
 | `npm run check` | `node --check` on every script, proposal names, retired terms in `src/` and `docs/mockup/` |
@@ -43,6 +43,7 @@ src/web/                index.html, config.json, assets/ (style.css, fonts/, bra
   presentation/         app.js views.js format.js: DOM, routing, events (e2e-tested)
   business/             exam.js catalog.js progress.js services.js: rules and progress, no DOM (100% unit coverage)
   data/                 repository.js storage.js load-error.js: fetch and Web Storage, no rules (100% unit coverage)
+src/site/               pages.js: the pages for Google (one per question, chapter, licence class), written by `npm run site` with sitemap.xml
 src/worker/             the news server (Cloudflare Worker): reads the papers' RSS for Tin tức; deployed by .github/workflows/news-worker.yml
 ../lms-data/            separate repo github.com/datnguye/lms-data (index.json; <id>/ module.json, questions.json, images/), cloned beside this one
 test/                   mirrors src/ (test/web/, test/worker/), .claude/hooks/ (test/hooks/) and .github/scripts/ (test/scripts/); e2e/ (Playwright); helpers.mjs

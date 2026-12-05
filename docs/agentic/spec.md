@@ -22,12 +22,12 @@ Từ 01/03/2027 mọi hạng bỏ điểm liệt và chưa có cấu trúc đề
 
 ## Nền tảng
 
-- **SPA tĩnh**: HTML, CSS, ES module thuần, không build, chạy dưới mọi đường dẫn gốc của mọi static host ([0002](decisions/0002-static-spa.md)). Node ≥ 22.12 chỉ để test và công cụ dev.
-- **Phát hành**: GitHub Pages tại <https://thibanglai.datnguye.me> khi `main` đổi và mọi kiểm tra xanh ([0007](decisions/0007-github-pages.md)). Dev: `npm start` phục vụ `src/web/` trên `127.0.0.1:4321`, dữ liệu từ bản clone `../lms-data`.
+- **SPA tĩnh**: HTML, CSS, ES module thuần, không build (chỉ **trang cho Google** được dựng lúc phát hành, [0017](decisions/0017-trang-cho-google.md)), chạy dưới mọi đường dẫn gốc của mọi static host ([0002](decisions/0002-static-spa.md)). Node ≥ 22.12 chỉ để test và công cụ dev.
+- **Phát hành**: GitHub Pages tại <https://thibanglai.datnguye.me> khi `main` đổi (và mỗi ngày khi `lms-data` có commit mới) và mọi kiểm tra xanh ([0007](decisions/0007-github-pages.md)). Dev: `npm start` phục vụ `src/web/` trên `127.0.0.1:4321`, dữ liệu từ bản clone `../lms-data`.
 - **Dữ liệu** ở repo riêng [lms-data](https://github.com/datnguye/lms-data); trang nạp từ URL trong `src/web/config.json`, mặc định `https://raw.githubusercontent.com/datnguye/lms-data/main/` ([0009](decisions/0009-data-repo.md)). Câu hỏi nguyên văn bản chính thức của Cục CSGT ([0005](decisions/0005-official-question-bank.md)).
 - **Tiến độ** chỉ trong `localStorage`; đáp án không rời trình duyệt, trừ câu người học bấm **Hỏi Google** ([0013](decisions/0013-hoi-google-bang-link.md)) ([0004](decisions/0004-progress-in-the-browser.md)).
 - **Quảng cáo** Google AdSense khi `config.json` có `ads`, chỉ sau khi người học chọn ở **Thanh hỏi ý quảng cáo** ([0011](decisions/0011-adsense-with-consent.md)).
-- **Giao diện**: tiếng Việt, Montserrat (400–800, đóng gói kèm, SIL OFL). Đỏ đen vintage, nhạt: đỏ son trầm trên nền đen ấm (tối) hoặc giấy ngà (sáng). Màu trạng thái luôn kèm chữ và ký hiệu (✓ ✕ ⚠ ⚑). Nút và nhãn dùng icon SVG nét (`ICON`, màu theo chữ), không dùng emoji. Giao diện đã duyệt: `docs/mockup/lms.html`.
+- **Giao diện**: tiếng Việt, Montserrat (400–800, đóng gói kèm, SIL OFL). Đỏ đen vintage, nhạt: đỏ son trầm trên nền đen ấm (tối) hoặc giấy ngà (sáng). Màu trạng thái luôn kèm chữ và ký hiệu (✓ ✕ ⚠ ⚑). Nút và nhãn dùng icon SVG nét (`ICON`, màu theo chữ), không dùng emoji. Giao diện đã duyệt: `docs/mockup/lms.html`; trang cho Google duyệt trên bản dựng thật (`npm run shots`, ảnh `google-*`).
 - **Hình thương hiệu**: logo là con dê giơ tấm bằng lái, vẽ nét (`src/web/assets/brand/goat-licence.svg`, cũng là favicon).
 
 ## Kiến trúc
@@ -36,7 +36,7 @@ Ba lớp, phụ thuộc một chiều **trình bày → nghiệp vụ → dữ l
 
 ```
 src/web/
-  index.html  config.json       trang; { "data": "<URL gốc của dữ liệu>", "news": "<URL máy chủ tin>" | null, "site": "<địa chỉ in trên ảnh kết quả, ví dụ thibanglai.datnguye.me>" | null, "ads": { "client": "ca-pub-…", "slots": { "catalog": "…", "module": "…", "result": "…", "study": "…", "sim": "…" } } | null }
+  index.html  config.json       trang; { "data": "<URL gốc của dữ liệu>", "news": "<URL máy chủ tin>" | null, "site": "<tên miền của trang: in trên ảnh kết quả, ghi vào `CNAME` và URL gốc của trang cho Google, ví dụ thibanglai.datnguye.me>" | null, "ads": { "client": "ca-pub-…", "slots": { "catalog": "…", "module": "…", "result": "…", "study": "…", "sim": "…" } } | null }
   assets/                       style.css, fonts/, brand/
   presentation/                 app.js views.js format.js: DOM, định tuyến hash, sự kiện, đồng hồ
   presentation/catalog-page.js  danh mục hạng bằng: thẻ, tìm kiếm, ghim
@@ -52,6 +52,7 @@ src/web/
   business/course.js            hình học sân: lấy mẫu tim đường (path SVG), đường viền mặt đường (hàm thuần)
   business/                     exam.js catalog.js progress.js weak.js stages.js journey.js classes.js news.js ask.js consent.js services.js: luật thi, tiến độ, câu hay sai, chặng, lộ trình, hạng bằng, lựa chọn quảng cáo; không DOM
   data/                         repository.js storage.js load-error.js: fetch, Web Storage; không luật
+src/site/                       pages.js: trang cho Google (hàm thuần, dữ liệu → HTML), `npm run site` ghi vào `_site/` cùng `sitemap.xml`, `robots.txt`, `hinh/`
 src/worker/                     máy chủ tin (Cloudflare Worker): index.js, feed.js (đọc RSS, hàm thuần), sources.js (nguồn tin, từ khóa, origin được phép), wrangler.toml; `.github/workflows/news-worker.yml` chạy test rồi đưa lên Cloudflare khi `src/worker/` đổi và có secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
 .github/scripts/question-bank.mjs dò tin về bộ câu hỏi mới trên RSS các báo, mở một issue mỗi lần chạy
 lms-data/
@@ -60,7 +61,7 @@ lms-data/
   <id>/                         module.json, questions.json và images/ (trừ module có `bank`), course.json và voice/*.mp3 (khi có sa hình)
 ```
 
-Trình bày gọi nghiệp vụ có dữ liệu qua `createServices` (sa hình qua `services.sim`); hàm thuần của `business/` không I/O, không trạng thái (luật đề, `answerRehearsal`, `rehearsalPassed`, `limitText`) thì trình bày import thẳng. Chỉ `services.js` nối nghiệp vụ với dữ liệu, nhận `fetch`, `localStorage`, đồng hồ và `random` từ trang. Trang tải `questions.json` của module `bank` khi module ghi `bank`, và `course.json` cùng module khi `simulator` khác `null`; tệp âm thanh chỉ tải khi phát, nên trang lý thuyết không tải âm thanh. Bản phát hành (`npm run site` → `_site/`) là nội dung `src/web/`, không kèm dữ liệu.
+Trình bày gọi nghiệp vụ có dữ liệu qua `createServices` (sa hình qua `services.sim`); hàm thuần của `business/` không I/O, không trạng thái (luật đề, `answerRehearsal`, `rehearsalPassed`, `limitText`) thì trình bày import thẳng. Chỉ `services.js` nối nghiệp vụ với dữ liệu, nhận `fetch`, `localStorage`, đồng hồ và `random` từ trang. Trang tải `questions.json` của module `bank` khi module ghi `bank`, và `course.json` cùng module khi `simulator` khác `null`; tệp âm thanh chỉ tải khi phát, nên trang lý thuyết không tải âm thanh. Bản phát hành (`npm run site` → `_site/`) là nội dung `src/web/`, cộng **trang cho Google** dựng từ `lms-data` bằng hàm thuần trong `src/site/` (dùng `format.js` và hàm thuần của `business/`) và hình bộ câu chép vào `hinh/` ([0017](decisions/0017-trang-cho-google.md)); SPA vẫn nạp dữ liệu lúc chạy.
 
 ## Module
 
@@ -157,13 +158,26 @@ Chỉ khi `config.json` có `news` (URL của **máy chủ tin**); `null` thì k
 
 `.github/workflows/question-bank.yml` chạy 6 giờ một lần (và chạy tay được) trên máy của GitHub; feed ngắn nhất (Tuổi Trẻ thời sự) chỉ giữ khoảng 20 giờ. Trang Cục CSGT từ chối kết nối từ nước ngoài (kiểm ngày 05/12/2026: quá thời gian chờ từ GitHub và Cloudflare), nên `.github/scripts/question-bank.mjs` dò RSS các báo trong `src/worker/sources.js` thay cho trang đó, dùng chung bộ đọc của máy chủ tin: tin đăng trong 14 ngày (để bắt lại sau vài lần chạy lỗi) có tiêu đề hay mô tả nói tới *bộ câu hỏi* (kể cả *bộ 600 câu hỏi*), *ngân hàng câu hỏi*, *{số} câu hỏi*, *câu hỏi sát hạch/thi/lý thuyết*, *bộ đề*, *đề thi*, *cấu trúc đề* hay *điểm liệt* **và** *sát hạch*, *bằng lái*, *giấy phép lái xe*, *GPLX* hay *lái xe*; thà mở thừa một issue còn hơn sót. Mỗi lần chạy có bài mới thì mở **một** issue *Có thể có bộ câu hỏi mới: {tiêu đề bài đầu} và {n} bài khác* nhãn `question-bank`, liệt kê từng bài (tiêu đề, báo, ngày đăng, link, đoạn mô tả) rồi việc cần làm (tìm văn bản gốc trên trang CSGT từ Việt Nam, kiểm chứng bằng `fact-prober`, cập nhật `lms-data` cho hạng B, A1, và A khi có module, hoặc đóng issue nếu không bài nào nói về bộ câu hỏi mới); một link ở hai báo chỉ một lần; bài đã có issue (tìm link trong issue cũ, kể cả đã đóng) thì bỏ qua. Tiêu đề issue cắt còn 220 ký tự; `@` và `#` trong bài không gọi ai hay liên kết issue nào; một feed lỗi thì các feed khác vẫn mở issue, rồi workflow báo lỗi kèm feed hỏng. Năm báo cùng đưa một tin thì nằm chung một issue.
 
+### Trang cho Google `/cau-hoi/…`, `/hang/…`
+
+HTML tĩnh dựng lúc build, không script, cùng `style.css`, giao diện tối. Đầu trang: logo **Ôn thi bằng lái** (về trang chủ), **Menu** (**Danh mục**, và **Tin tức** khi `config.json` có `news`, trỏ vào SPA), **đường dẫn** (*Bộ 600 câu › Chương {n} › Câu {số}*, *Các hạng bằng › Hạng {tên}*). Chân trang (sau `<main>`) ghi công và link **Quyền riêng tư** như mọi trang. Mỗi trang có `<title>`, `description`, `canonical` (`https://{site}/…/`), `og:title`, `og:description`, `og:url` (và `og:image` khi câu có hình).
+
+- `/cau-hoi/`: *Bộ 600 câu hỏi sát hạch lái xe và đáp án*, các chương với số câu, link tới từng chương, nút **Chọn hạng bằng để thi thử** (`/hang/`).
+- `/cau-hoi/chuong-<n>/`: các câu của chương (số, lời câu hỏi), nút **Ôn chương này** ngay dưới tiêu đề, rồi các câu, mỗi câu một link (*Câu {số}.* đậm); nhãn *Điểm liệt* cho câu điểm liệt của bộ 600.
+- `/cau-hoi/<số>/`: *Câu {số}* và lời câu hỏi (tiêu đề trang), hình (khi có), các đáp án theo đúng thứ tự gốc với đáp án đúng đánh dấu *✓ Đáp án đúng*, dòng *Đáp án: {n}*; **giải thích** khi có (*Vì sao*, *Mẹo nhớ*, *Căn cứ*); nhãn *⚠ Câu điểm liệt (đề thi tới {ngày})* cạnh đáp án khi có hạng coi là điểm liệt ({ngày} là hôm trước bộ luật đầu tiên bỏ điểm liệt; không có thì bỏ phần trong ngoặc); khối *Câu này trong đề thi*: *Có trong đề hạng* {các hạng, mỗi hạng một link}; *Câu điểm liệt (đề thi tới {ngày}) với hạng* {các hạng coi câu này là điểm liệt}, không có thì bỏ dòng; link chương, **Câu trước**, **Câu sau**; nút **Ôn chương này** (`#/m/b/study/<chương>`) và **Thi thử hạng B**.
+- `/hang/`: các hạng có module, theo loại xe như **Danh mục** (nhóm trống thì ẩn), mỗi hạng là một link cả dòng: *Hạng {tên}* và lái được xe gì.
+- `/hang/<id>/`: *Thi thử lý thuyết bằng lái hạng {tên}*, lái được xe gì, tuổi, tên cũ; mọi bộ luật kèm khoảng ngày (*Từ 01/06/2025 tới 28/02/2027*, *Từ 01/03/2027*), không phụ thuộc ngày build: số câu, phút, điểm đạt, câu điểm liệt, *tạm tính* khi `provisional`; các chương với số câu; danh sách *{n} câu điểm liệt hạng {tên} (đề thi tới {ngày})* (link tới trang câu theo số của bộ 600; câu của `a1` dùng `source600`); nút **Thi thử hạng {tên}** (`#/m/<id>/theory`) và **Học từ đầu** (`#/m/<id>/learn`).
+- `sitemap.xml` liệt kê trang chủ và mọi trang cho Google; `robots.txt` cho mọi bot và trỏ tới `sitemap.xml`. Phần giới thiệu của trang chủ (thấy được khi chưa chạy JavaScript) có link **Các hạng bằng** (`hang/`) và **Bộ 600 câu hỏi** (`cau-hoi/`).
+
+Mỗi lần chạy, workflow ghim một commit của `lms-data` (`git ls-remote`); kiểm tra và phát hành cùng dùng commit đó, và bản phát hành ghi nó vào `data-version.txt`. Workflow phát hành chạy thêm mỗi ngày (03:00 giờ Việt Nam): bước đầu so commit mới nhất của `lms-data` (`git ls-remote`) với `data-version.txt` trên site; giống nhau thì bỏ qua test, build và phát hành; khác (hay không đọc được tệp) thì chạy đủ. Đẩy code hay chạy tay thì luôn chạy đủ.
+
 ### Quyền riêng tư `#/privacy`
 
 Tiếng Việt, đọc được không cần đồng ý: tiến độ, đáp án và lịch sử thi chỉ ở trong trình duyệt và trang không gửi đi; không có tài khoản, không đăng ký; khi có quảng cáo, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo (cá nhân hóa chỉ khi đồng ý), kèm link [Cài đặt quảng cáo của Google](https://adssettings.google.com) và cách người học rút lại đồng ý (nút **Cài đặt quảng cáo** ngay trên trang này); ảnh kết quả để chia sẻ được vẽ ngay trong trình duyệt, chỉ rời máy khi người học tự chia sẻ hay tải về; bấm **Hỏi Google** thì câu đó và đáp án đã chọn được gửi cho Google; trang **Tin tức** lấy tin qua máy chủ tin của trang và ảnh nhỏ tải thẳng từ báo gốc, nên báo thấy địa chỉ IP như khi người học mở báo; dữ liệu và hình ở lms-data; liên hệ chủ trang qua GitHub. Khi có quảng cáo, trang này có nút **Cài đặt quảng cáo** của riêng nó.
 
 ### Danh mục `#/`
 
-`index.html` có sẵn (không cần JavaScript) một đoạn giới thiệu: *Ôn thi bằng lái*, trang ôn thi lý thuyết hạng B và A1 miễn phí, không cần tài khoản, bộ câu hỏi chính thức giữ nguyên lời; ôn tập theo chương, thi thử đúng cấu trúc, xem lại bài; tiến độ chỉ ở trong trình duyệt. Trang dựng xong thì thay đoạn này, nhưng máy quét không chạy JavaScript vẫn thấy trang có nội dung.
+`index.html` có sẵn (không cần JavaScript) một đoạn giới thiệu: *Ôn thi bằng lái*, trang ôn thi lý thuyết mọi hạng, từ xe máy A1 tới xe kéo rơ moóc DE, miễn phí, không cần tài khoản, bộ câu hỏi chính thức giữ nguyên lời; ôn tập theo chương, thi thử đúng cấu trúc, xem lại bài; tiến độ chỉ ở trong trình duyệt. Trang dựng xong thì thay đoạn này, nhưng máy quét không chạy JavaScript vẫn thấy trang có nội dung.
 
 Chân trang ghi công (bắt buộc theo giấy phép code), ở mọi trang trừ thi và xem lại bài: *Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · github.com/datnguye · Hình minh họa © datnguye (CC BY-ND 4.0)*, kèm link **Quyền riêng tư** và (khi có quảng cáo) **Cài đặt quảng cáo**.
 
@@ -324,4 +338,4 @@ Phân tích cá nhân từ mọi câu đã trả lời, tính hoàn toàn trong 
 - Không có máy chủ của sản phẩm ngoài **máy chủ tin** ([0015](decisions/0015-may-chu-tin.md)), không tài khoản; `npm start` chỉ phục vụ trên `127.0.0.1`. Máy chủ tin chỉ nhận một `GET` trơn từ trang, không có đáp án hay tiến độ nào.
 - Không tài nguyên từ xa ngoài URL dữ liệu trong `config.json`, script Google AdSense chỉ sau khi người học đồng ý ([0011](decisions/0011-adsense-with-consent.md)), và ở **Tin tức**: máy chủ tin trong `config.json` › `news` cùng ảnh nhỏ tải thẳng từ trang gốc (`referrerpolicy="no-referrer"`) ([0015](decisions/0015-may-chu-tin.md)).
 - Code của trang không gửi đáp án hay tiến độ đi đâu (trừ ảnh kết quả người học tự chia sẻ hay tải về, và câu người học bấm **Hỏi Google**); bên thứ ba chạy trong trang chỉ có script quảng cáo (sau khi đồng ý).
-- Nội dung câu hỏi tới HTML chỉ qua `escape()`.
+- Nội dung câu hỏi tới HTML chỉ qua `esc()`, ở cả trang cho Google; trang cho Google không có script và không tải gì từ xa.

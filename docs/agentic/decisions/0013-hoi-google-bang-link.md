@@ -15,7 +15,7 @@ Bộ câu hỏi chính thức không có lời giải thích. Người học ph�
 
 ## Hệ quả
 
-Người học có lời giải thích sau một lần bấm, trang vẫn tĩnh. Đổi lại: Google không công bố dạng link này và có thể đổi bất cứ lúc nào; lời giải thích là của Google, trang không kiểm được.
+Người học có lời giải thích sau một lần bấm, trang vẫn tĩnh. Đổi lại: Google không công bố dạng link này và có thể đổi bất cứ lúc nào; lời giải thích là của Google, trang không kiểm được. Mới kiểm trên máy tính; trên điện thoại chưa đăng nhập Google thì chưa kiểm, nên thử trên máy thật khi đổi link.
 
 ## Xem lại khi
 

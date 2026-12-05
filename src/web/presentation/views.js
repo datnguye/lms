@@ -2,7 +2,7 @@ import { askGoogleUrl } from '../business/ask.js';
 import { currentRuleSet, examsToCover, failReason, questionOf, resultReason, score, timeTaken, upcomingRuleSets } from '../business/exam.js';
 import { isValidAttempt, ruleById } from '../business/progress.js';
 import { MASTERY_STREAK, coverage } from '../business/weak.js';
-import { ICON, esc, fmtDate, fmtDateTime, mmss } from './format.js';
+import { CREDIT, ICON, esc, fmtDate, fmtDateTime, mmss } from './format.js';
 import { betaTag, meter } from './sim-page.js';
 
 const critCount = (rule) => rule.draw?.find((d) => d.from === 'critical')?.count ?? 0;
@@ -505,7 +505,7 @@ export function privacyView(ctx) {
 }
 
 export function siteFooter(ctx) {
-  return `Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0) · <a href="#/privacy">Quyền riêng tư</a>${ctx.catalog.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''}`;
+  return `${CREDIT} · <a href="#/privacy">Quyền riêng tư</a>${ctx.catalog.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''}`;
 }
 
 export function zoomDialog(src, alt) {

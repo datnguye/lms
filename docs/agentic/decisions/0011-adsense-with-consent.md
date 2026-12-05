@@ -5,7 +5,7 @@
 
 ## Bối cảnh
 
-Trang miễn phí cần thu nhập. [0002](0002-static-spa.md) cấm tài nguyên từ xa (trừ URL dữ liệu) và [0004](0004-progress-in-the-browser.md) hứa đáp án không rời trình duyệt. Script quảng cáo không vendor được, chạy trong trang và gửi URL, cookie, mã định danh cho Google. Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 (từ 01/01/2026) coi dữ liệu theo dõi hành vi trên mạng là nhạy cảm và không nhận im lặng là đồng ý. Kiểm chứng chi tiết: [đề xuất 20261201-fc08](../proposals/20261201-fc08-ads.md).
+Trang miễn phí cần thu nhập. [0002](0002-static-spa.md) cấm tài nguyên từ xa (trừ URL dữ liệu) và [0004](0004-progress-in-the-browser.md) hứa đáp án không rời trình duyệt. Script quảng cáo không vendor được, chạy trong trang và gửi URL, cookie, mã định danh cho Google. Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 (từ 01/01/2026) coi dữ liệu theo dõi hành vi trên mạng là nhạy cảm và không nhận im lặng là đồng ý. Kiểm chứng chi tiết: đề xuất 20261201-fc08 (đề xuất 20261201-fc08, đã gộp vào đặc tả).
 
 ## Quyết định
 

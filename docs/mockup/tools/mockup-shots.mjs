@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-/** Screenshot every mockup view and list layout, console and accessibility problems, then walk the journeys.
+/** Screenshot every mockup view and list layout, console and accessibility problems, then walk the journeys; also build the site and shoot sample pages for Google.
  *  Run: npm run shots [-- --only <view>] [-- --no-axe] */
 import { AxeBuilder } from '@axe-core/playwright';
 import { chromium } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -48,6 +50,34 @@ async function shootViews(pages, only, runAxe) {
       }
     }
   }
+  return problems;
+}
+
+const GOOGLE_PAGES = ['cau-hoi/', 'cau-hoi/chuong-1/', 'cau-hoi/chuong-6/', 'cau-hoi/1/', 'cau-hoi/19/', 'cau-hoi/486/', 'cau-hoi/600/', 'hang/', 'hang/a1/', 'hang/b1/', 'hang/c/'];
+
+/** The pages for Google are built, not mocked: build _site/ from lms-data and shoot a sample of each kind. */
+async function shootGoogle(page, runAxe) {
+  execFileSync(process.execPath, [path.join(import.meta.dirname, 'site.mjs')], { stdio: 'inherit' });
+  const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg' };
+  const server = http.createServer((req, res) => {
+    const file = path.join(ROOT, '_site', decodeURIComponent(new URL(req.url, 'http://x').pathname), req.url.endsWith('/') ? 'index.html' : '');
+    if (!file.startsWith(path.join(ROOT, '_site')) || !fs.existsSync(file)) return res.writeHead(404).end();
+    res.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' }).end(fs.readFileSync(file));
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const problems = [];
+  for (const where of GOOGLE_PAGES) {
+    for (const width of WIDTHS) {
+      const label = `google-${where.replace(/\/$/, '').replace(/\//g, '-')}-${width}`;
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`http://127.0.0.1:${server.address().port}/${where}`);
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: shot(label), fullPage: true });
+      problems.push(...(await page.evaluate(`(${LAYOUT_JS.trim()})()`)).map((p) => `${label}: ${p}`));
+      if (runAxe && width === AXE_WIDTH) problems.push(...(await axeProblems(page, label)));
+    }
+  }
+  server.close();
   return problems;
 }
 
@@ -116,6 +146,7 @@ const page = watch(await (await browser.newContext()).newPage());
 const gpu = watch(await (await gpuBrowser.newContext()).newPage());
 problems.push(...(await shootViews({ plain: page, gpu }, values.only, !values['no-axe'])));
 problems.push(...(await shootPhones(gpuBrowser, values.only)));
+if (!values.only || values.only === 'google') problems.push(...(await shootGoogle(page, !values['no-axe'])));
 if (!values.only) for (const journey of JOURNEYS) await walk(page, journey, problems);
 await browser.close();
 await gpuBrowser.close();

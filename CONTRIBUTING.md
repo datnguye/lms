@@ -26,7 +26,7 @@ Tài liệu hợp đồng viết bằng **tiếng Việt**; code, định danh v
 6. **Duyệt:** `/review` chạy người duyệt đặc tả, code và giao diện cùng `/lazy:lazy-review`, chung sổ `temp/review-ledger.md` qua các vòng.
 7. **Giao:** `/ship` commit một dòng conventional và hỏi trước khi push.
 
-Refactor thuần bỏ qua bước 1; nói rõ trong PR. Thêm module là dữ liệu, không phải code: một thư mục trong repo `lms-data` đúng hình dạng đặc tả nói (xem đặc tả › Module), đẩy lên `main` là trang thấy trong vài phút.
+Refactor thuần bỏ qua bước 1; nói rõ trong PR. Thêm module là dữ liệu, không phải code: một thư mục trong repo `lms-data` đúng hình dạng đặc tả nói (xem đặc tả › Module), đẩy lên `main` là trang thấy trong vài phút. Thay đổi cần cả hai repo: đẩy trước phía mà bản đang chạy của phía kia vẫn đọc được (dữ liệu mới cần code mới thì đẩy code trước; workflow phát hành test với `lms-data` `main`, nên khi đó chạy lại nó sau khi đẩy dữ liệu).
 
 ## Cài đặt
 

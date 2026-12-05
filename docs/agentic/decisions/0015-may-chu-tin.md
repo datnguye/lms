@@ -5,7 +5,7 @@
 
 ## Bối cảnh
 
-Người học muốn đọc tin giao thông mới ngay trên trang, lấy lúc mở trang. Kiểm ngày 05/12/2026: RSS của VnExpress, Tuổi Trẻ, Thanh Niên, Dân trí và VietNamNet không gửi `Access-Control-Allow-Origin`, nên trình duyệt không đọc thẳng được. Trang tĩnh (0002) không có chỗ nào chạy được việc đó.
+Gói miễn phí của Cloudflare Workers cho 10 ms CPU mỗi lần gọi, nên máy chủ chỉ đọc 64 KB đầu mỗi feed và giữ kết quả vài phút. Người học muốn đọc tin giao thông mới ngay trên trang, lấy lúc mở trang. Kiểm ngày 05/12/2026: RSS của VnExpress, Tuổi Trẻ, Thanh Niên, Dân trí và VietNamNet không gửi `Access-Control-Allow-Origin`, nên trình duyệt không đọc thẳng được. Trang tĩnh (0002) không có chỗ nào chạy được việc đó.
 
 ## Quyết định
 

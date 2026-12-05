@@ -1,6 +1,6 @@
 # 0007. Phát hành lên GitHub Pages, tên miền riêng
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Chấp nhận, thu hẹp bởi [0017](0017-trang-cho-google.md)
 - Ngày: 2026-12-01
 
 ## Bối cảnh
@@ -10,7 +10,7 @@ Trang là SPA tĩnh ([0002](0002-static-spa.md)); cần một chỗ công khai, 
 ## Quyết định
 
 - Workflow `.github/workflows/pages.yml` (runner ghim `ubuntu-24.04`: `ubuntu-latest` là 26.04, Playwright 1.56.1 chưa hỗ trợ): mọi pull request và mọi push chạy `check`, `npm test` (100%), `npm run e2e`.
-- Chỉ push lên `main` (hoặc chạy tay) mới deploy, và chỉ khi mọi kiểm tra xanh: `npm run site -- --cname thibanglai.datnguye.me` dựng `_site/` (nội dung `src/web/`, `CNAME`, `.nojekyll`), rồi force-push thành một commit duy nhất lên nhánh **`gh-pages`**.
+- Chỉ push lên `main` (hoặc chạy tay) mới deploy, và chỉ khi mọi kiểm tra xanh: `npm run site` dựng `_site/` (tệp `CNAME` lấy từ `site` trong `src/web/config.json`) (nội dung `src/web/`, `CNAME`, `.nojekyll`), rồi force-push thành một commit duy nhất lên nhánh **`gh-pages`**.
 - GitHub Pages phục vụ từ nhánh `gh-pages`, thư mục gốc, tên miền `thibanglai.datnguye.me` (tệp `CNAME` nằm trên `gh-pages`, không nằm trên `main`).
 
 ## Hệ quả

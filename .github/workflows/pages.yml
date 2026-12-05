@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '0 20 * * *'
 
 permissions:
   contents: read
@@ -14,7 +16,31 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changed:
+    runs-on: ubuntu-24.04
+    outputs:
+      build: ${{ steps.data.outputs.build }}
+      data: ${{ steps.data.outputs.data }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'schedule'
+        with:
+          sparse-checkout: src/web/config.json
+          sparse-checkout-cone-mode: false
+      - id: data
+        name: Pin the lms-data commit to test and publish; on a schedule, build only when the site was not built from it
+        run: |
+          latest=$(git ls-remote https://github.com/datnguye/lms-data.git HEAD | cut -f1)
+          echo "data=$latest" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" != schedule ]; then echo build=true >> "$GITHUB_OUTPUT"; exit 0; fi
+          site=$(node -p "require('./src/web/config.json').site")
+          built=$(curl -fsS "https://$site/data-version.txt" || true)
+          echo "lms-data $latest, site built from ${built:-nothing}"
+          if [ "$latest" = "$built" ]; then echo build=false >> "$GITHUB_OUTPUT"; else echo build=true >> "$GITHUB_OUTPUT"; fi
+
   verify:
+    needs: changed
+    if: needs.changed.outputs.build == 'true'
     runs-on: ubuntu-24.04
     env:
       LMS_DATA: lms-data
@@ -23,6 +49,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: datnguye/lms-data
+          ref: ${{ needs.changed.outputs.data }}
           path: lms-data
       - uses: actions/setup-node@v7
         with:
@@ -36,16 +63,24 @@ jobs:
 
   deploy:
     if: github.event_name != 'pull_request'
-    needs: verify
+    needs: [changed, verify]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    env:
+      LMS_DATA: lms-data
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: datnguye/lms-data
+          ref: ${{ needs.changed.outputs.data }}
+          path: lms-data
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: npm run site -- --cname thibanglai.datnguye.me
+      - run: npm run site
+      - run: git -C lms-data rev-parse HEAD > _site/data-version.txt
       - name: Publish _site to the gh-pages branch
         working-directory: _site
         run: |

@@ -1,6 +1,6 @@
 # 0009. Dữ liệu module nằm ở repo riêng, trang nạp qua link raw đặt trong cấu hình
 
-- Trạng thái: Chấp nhận (thay một phần 0002: dữ liệu được nạp từ xa)
+- Trạng thái: Chấp nhận (thay một phần 0002: dữ liệu được nạp từ xa), thu hẹp bởi [0017](0017-trang-cho-google.md)
 - Ngày: 2026-12-01
 
 ## Bối cảnh

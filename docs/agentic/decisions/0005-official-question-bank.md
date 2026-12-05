@@ -26,4 +26,4 @@ Người học luyện đúng bộ thi thật. Khi cấu trúc đề đổi (Th�
 
 ## Xem lại khi
 
-Cục CSGT ban hành bộ câu mới, hoặc có bộ dữ liệu chính thức máy đọc được.
+Cục CSGT ban hành bộ câu mới, hoặc có bộ dữ liệu chính thức máy đọc được. Bộ luật Hình sự mới có hiệu lực từ 01/03/2027: giải thích của câu 22 (`explain.source`) đang dẫn Bộ luật Hình sự 2015, phải đổi số điều khi đó.

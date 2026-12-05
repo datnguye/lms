@@ -7,7 +7,7 @@ import { catalogGroups, catalogView } from './catalog-page.js';
 import { ICON, esc, mmss } from './format.js';
 import { journeyView, learnView, stageView } from './learn-page.js';
 import { newsPage } from './news-page.js';
-import { sharePicture, shareSummary } from './share.js';
+import { classLink, linkDialog, sharePicture, shareSummary } from './share.js';
 import { answerRehearsal, nextQuestion, rehearsalPassed } from '../business/rehearsal.js';
 import { poseTransform } from './course-map.js';
 import { TONES, clipLabel, dayView, exerciseView, heardText, pointsText, rehearsalView, simView } from './sim-page.js';
@@ -500,6 +500,29 @@ function runningHere() {
   return m && route()[2] === 'exam' && progress.running(m) ? m : null;
 }
 
+/** Rủ bạn ôn cùng: the phone's share sheet (Zalo is on it), else copy the link, else show it to copy by hand. */
+async function shareLink(m) {
+  const link = classLink(m, ctx.catalog.site);
+  const say = (text) => { $('share-status').textContent = text; };
+  if (navigator.share) {
+    try {
+      await navigator.share(link);
+      return;
+    } catch (error) {
+      if (['AbortError', 'InvalidStateError'].includes(error.name)) return;
+      if (!['NotAllowedError', 'DataError', 'TypeError'].includes(error.name)) throw error;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(link.url);
+    say('Đã chép link, dán vào Zalo hay nhóm lớp để gửi.');
+  } catch (error) {
+    if (!(error instanceof TypeError) && error.name !== 'NotAllowedError') throw error;
+    openDialog(linkDialog(link.url), 'share-url', 'share-link');
+    $('share-url').select();
+  }
+}
+
 function shareFailed(error) {
   if (error.name === 'AbortError') return;
   if (!['NotAllowedError', 'DataError', 'TypeError'].includes(error.name)) throw error;
@@ -567,6 +590,7 @@ function onClick(event) {
   else if (t.dataset.reveal) toggleReveal(t);
   else if (t.id === 'reveal-all') revealAll(m);
   else if (t.id === 'share-result') { const exam = progress.attempt(m, route()[3]); if (exam) sharePicture(shareSummary(m, exam, ctx.catalog.site)).then(({ file, html, focusId }) => { if ($('dlg').open || route()[2] !== 'h') return; ui.shareFile = file; openDialog(html, focusId, 'share'); }); }
+  else if (t.id === 'share-link') shareLink(m);
   else if (t.id === 'share-native' && ui.shareFile) navigator.share({ files: [ui.shareFile] }).catch(shareFailed);
   else if (t.id === 'history-more') showMoreHistory(m);
   else if (t.id === 'clear-history') openDialog(clearDialog(progress.history(m).length));
@@ -619,6 +643,11 @@ function tick() {
 }
 
 ui.theme = progress.theme() ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch((error) => {
+    if (error.name !== 'SecurityError' && !(error instanceof TypeError)) throw error;
+  });
+}
 document.addEventListener('click', onClick);
 document.addEventListener('change', onChange);
 document.addEventListener('keydown', onKey);

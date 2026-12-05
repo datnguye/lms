@@ -510,3 +510,9 @@ img.news-thumb { height: auto; }
 .google-page h1.q-text { font-size: 1.35rem; }
 .google-foot { max-width: 1120px; margin: 0 auto; padding: 0 20px 48px; }
 .google-page ol.options { list-style: none; }
+
+/* Rủ bạn ôn cùng */
+.row.share-row { align-items: center; margin: 24px 0 16px; }
+.share-row p { margin: 0; }
+#share-status:empty { display: none; }
+.share-url { width: 100%; font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; margin: 8px 0 12px; }

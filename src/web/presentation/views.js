@@ -214,6 +214,7 @@ export function hubView(ctx, m) {
       ${sim ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${betaTag(m)}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${simGuide(sim)}</details>` : ''}
       ${m.day ? `<a class="panel guide-card" href="#/m/${m.id}/day"><span class="path-ico" aria-hidden="true">${ICON.calendar}</span><span><b>Chuẩn bị ngày thi</b><span class="muted">Thứ tự, mang theo gì, giữ bình tĩnh</span></span>${ICON.chev}</a>` : ''}
     </div>
+    ${ctx.catalog.site ? `<div class="row share-row"><p class="muted">Có bạn cũng đang học? Gửi link cho bạn.</p><button id="share-link">${ICON.share}Rủ bạn ôn cùng</button><p id="share-status" class="muted" role="status"></p></div>` : ''}
     <details class="panel rules-card"><summary><b>Bộ luật thi</b><span class="muted">${esc(rule.name)} · ${ruleStatus(ctx, m, rule)}</span>${ICON.down}</summary>
       ${sim ? '<p class="muted small" style="margin:12px 0 0">Một văn bản quy định cả hai phần thi.</p>' : ''}
       <h3 class="facts-h">${ICON.book}Lý thuyết</h3><div class="facts">
@@ -297,7 +298,7 @@ export function optionsHtml(q, chosen, mode) {
 
 export function questionHtml(ctx, m, q, label) {
   const url = q.image && ctx.imageUrl(ctx.catalog.base, m.bank ?? m.id, q.image);
-  return `${label ? `<div class="q-num">${label}</div>` : ''}<p class="q-text" id="qt-${q.id}" tabindex="-1">${esc(q.text)}</p>${url ? `<button class="q-img-btn" data-zoom aria-label="Phóng to hình câu ${q.id}"><img class="q-img" srcset="${url} 2x" src="${url}" alt="Hình minh họa cho câu ${q.id}"><span class="zoom-hint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg></span></button>` : ''}`;
+  return `${label ? `<div class="q-num">${label}</div>` : ''}<p class="q-text" id="qt-${q.id}" tabindex="-1">${esc(q.text)}</p>${url ? `<button class="q-img-btn" data-zoom aria-label="Phóng to hình câu ${q.id}"><img class="q-img" crossorigin="anonymous" srcset="${url} 2x" src="${url}" alt="Hình minh họa cho câu ${q.id}"><span class="zoom-hint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg></span></button>` : ''}`;
 }
 
 /** The flag button's content; the words hide on phones, where the button is icon-only. */
@@ -509,7 +510,7 @@ export function siteFooter(ctx) {
 }
 
 export function zoomDialog(src, alt) {
-  return `<h2 id="dlg-title" class="sr-only">${esc(alt)}</h2><img class="zoom-img" src="${esc(src)}" alt="${esc(alt)}">
+  return `<h2 id="dlg-title" class="sr-only">${esc(alt)}</h2><img class="zoom-img" crossorigin="anonymous" src="${esc(src)}" alt="${esc(alt)}">
     ${dialogButtons('', `<button class="primary" id="dlg-close">${ICON.close}Đóng</button>`)}`;
 }
 

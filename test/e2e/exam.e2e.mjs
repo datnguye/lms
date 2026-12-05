@@ -991,6 +991,43 @@ test('b1 keeps the bank numbers: its guide and table name the shared chapter 3�
   assert.deepEqual(page.errors, []);
 });
 
+test('Rủ bạn ôn cùng shares the class page through the share sheet; without one it copies the link; failing that it shows the link', async () => {
+  const shared = await freshPage({ index: ['b', 'a1'] });
+  await shared.evaluate(() => { window.sent = []; navigator.share = async (data) => { window.sent.push(data); }; });
+  await shared.click('a.card-link[href="#/m/b"]');
+  await shared.click('#share-link');
+  const [sent] = await shared.evaluate(() => window.sent);
+  assert.match(sent.url, /^https:\/\/[^/]+\/hang\/b\/$/);
+  assert.match(sent.text, /bằng lái hạng B miễn phí/);
+  assert.equal(await shared.textContent('#share-status'), '');
+  await shared.evaluate(() => { navigator.share = async () => { throw new DOMException('cancel', 'AbortError'); }; });
+  await shared.click('#share-link');
+  assert.equal(await shared.textContent('#share-status'), '', 'cancelling the sheet says nothing');
+
+  const copied = await freshPage({ index: ['b', 'a1'] });
+  await copied.evaluate(() => { delete Navigator.prototype.share; window.copied = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied.push(text); } } }); });
+  await copied.click('a.card-link[href="#/m/a1"]');
+  await copied.click('#share-link');
+  assert.match(await copied.textContent('#share-status'), /Đã chép link/);
+  assert.match((await copied.evaluate(() => window.copied))[0], /\/hang\/a1\/$/);
+
+  const shown = await freshPage({ index: ['b', 'a1'] });
+  await shown.evaluate(() => { delete Navigator.prototype.share; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw new DOMException('no', 'NotAllowedError'); } } }); });
+  await shown.click('a.card-link[href="#/m/b"]');
+  await shown.click('#share-link');
+  await shown.waitForSelector('#dlg[open] #share-url');
+  assert.match(await shown.inputValue('#share-url'), /\/hang\/b\/$/);
+  assert.equal(await shown.evaluate(() => document.activeElement.id), 'share-url');
+  assert.deepEqual(await shown.$eval('#share-url', (box) => [box.selectionStart, box.selectionEnd]), [0, (await shown.inputValue('#share-url')).length], 'the link is selected');
+
+  const refused = await freshPage({ index: ['b', 'a1'] });
+  await refused.evaluate(() => { navigator.share = async () => { throw new DOMException('policy', 'NotAllowedError'); }; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} } }); });
+  await refused.click('a.card-link[href="#/m/b"]');
+  await refused.click('#share-link');
+  assert.match(await refused.textContent('#share-status'), /Đã chép link/, 'a refusing share sheet falls through to copying');
+  for (const page of [shared, copied, shown, refused]) assert.deepEqual(page.errors, []);
+});
+
 test('the catalogue shows all 15 classes, finds one by keyboard without accents, and keeps pins', async () => {
   const page = await freshPage({ index: ['b', 'a1'] });
   assert.equal(await page.locator('.class-card').count(), 15);

@@ -13,6 +13,7 @@
     "test": "node --test --experimental-test-coverage --test-coverage-include='.claude/hooks/**' --test-coverage-include='src/web/business/**' --test-coverage-include='src/web/data/**' --test-coverage-include='src/site/**' --test-coverage-include='src/worker/**' --test-coverage-include='.github/scripts/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 'test/**/*.test.mjs'",
     "spec-guard": "node .claude/hooks/spec-guard.mjs",
     "shots": "node docs/mockup/tools/mockup-shots.mjs",
+    "brand": "node docs/mockup/tools/brand.mjs",
     "verify": "npm run check && npm test && npm run spec-guard",
     "prepare": "git config core.hooksPath .claude/githooks 2>/dev/null || true",
     "mockup-data": "node docs/mockup/tools/mockup-data.mjs",

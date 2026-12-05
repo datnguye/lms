@@ -540,6 +540,10 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 .intro li, .guide li { margin: 6px 0; }
 .guide p { margin: 0; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+/* Rủ bạn ôn cùng */
+.row.share-row { align-items: center; margin: 24px 0 16px; }
+.share-row p { margin: 0; }
+#share-status:empty { display: none; }
 </style>
 </head>
 <body>
@@ -1662,6 +1666,7 @@ function hubView(m) {
       ${hasSim(m) ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${BETA}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${simGuide(m)}</details>` : ''}
       <a class="panel guide-card" href="#/m/${m.id}/day"><span class="path-ico" aria-hidden="true">${ICON.calendar}</span><span><b>Chuẩn bị ngày thi</b><span class="muted">Thứ tự, mang theo gì, giữ bình tĩnh</span></span>${ICON.chev}</a>
     </div>
+    <div class="row share-row"><p class="muted">Có bạn cũng đang học? Gửi link cho bạn.</p><button id="share-link">${ICON.share}Rủ bạn ôn cùng</button><p id="share-status" class="muted" role="status">${S.shareNote ?? ''}</p></div>
     <details class="panel rules-card"><summary><b>Bộ luật thi</b><span class="muted">${esc(rule.name)} · ${ruleStatus(m, rule)}</span>${ICON.down}</summary>
       <p class="muted small" style="margin:12px 0 0">Một văn bản quy định cả hai phần thi.</p>
       <h3 class="facts-h">${ICON.book}Lý thuyết</h3><div class="facts"><div class="fact"><b>${rule.questions}</b><span>câu mỗi đề</span></div><div class="fact"><b>${rule.minutes} phút</b><span>thời gian làm bài</span></div><div class="fact"><b>${rule.passMark}/${rule.questions}</b><span>đúng để đạt</span></div><div class="fact"><b>${rule.criticalFails ? critCount(rule) : 'Không'}</b><span>${rule.criticalFails ? 'câu điểm liệt mỗi đề, sai là trượt' : 'còn câu điểm liệt'}</span></div></div>
@@ -2072,6 +2077,7 @@ document.addEventListener('click', (ev) => {
   }
   if (simClick(t)) return;
   if (t.id === 'share-result') { openShare(mod(S.route.split('/')[2]) ?? MODULES[0]); return; }
+  if (t.id === 'share-link') { S.shareNote = 'Đã chép link, dán vào Zalo hay nhóm lớp để gửi.'; render(); return; }
   if (t.id === 'share-native' && S.shareFile) { navigator.share({ files: [S.shareFile] }).catch((error) => { if (error.name !== 'AbortError') announce('Không mở được bảng chia sẻ; tải ảnh về để chia sẻ.'); }); return; }
   if (t.id === 'dlg-leave') { document.getElementById('dlg').close(); go(t.dataset.href); return; }
   if (t.dataset.consent) { S.consent = t.dataset.consent; custom(); render(); announce(t.textContent); return; }

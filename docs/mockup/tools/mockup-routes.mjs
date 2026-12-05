@@ -16,6 +16,7 @@ export const VIEWS = [
   ['news-error', 'news-error', '', []],
   ['news-empty', 'news-empty', '', []],
   ['hub', 'hub', '', []],
+  ['hub-shared', 'hub', '', ['#share-link']],
   ['hub-new', 'hub-new', '', []],
   ['module', 'module', '', []],
   ['module-empty', 'module-empty', '', []],

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { buildCatalog } from '../../src/web/business/catalog.js';
-import { robots, sitePages, sitemap } from '../../src/site/pages.js';
+import { fillServiceWorker, homeMeta, robots, sitePages, sitemap } from '../../src/site/pages.js';
 import { dataIds, readData } from '../helpers.mjs';
 
 const CURRENT = { id: 'current', name: 'Thông tư 12/2025/TT-BCA', effective: '2025-06-01', questions: 2, minutes: 20, passMark: 2, criticalFails: true, draw: null };
@@ -40,7 +40,7 @@ test('one page for the bank, each chapter, each question, the class list and eac
 test('every page has its meta, canonical, relative assets, the logo home, the menu into the app, crumbs and the footer with privacy, dark theme and no script', () => {
   for (const [where, html] of Object.entries(PAGES)) {
     const up = '../'.repeat(where.split('/').filter(Boolean).length);
-    for (const part of ['<html lang="vi" data-theme="dark">', `<link rel="canonical" href="https://example.org/${where}">`, `<meta property="og:url" content="https://example.org/${where}">`, '<meta property="og:title" content="', '<meta name="description" content="', `href="${up}assets/style.css"`, `<a class="brand" href="${up}">${LOGO}`, `href="${up}#/"`, `href="${up}#/news"`, 'aria-current="page"', 'CC BY-ND 4.0', `<a href="${up}#/privacy">Quyền riêng tư</a>`]) assert.ok(html.includes(part), `${where}: ${part}`);
+    for (const part of ['<html lang="vi" data-theme="dark">', `<link rel="canonical" href="https://example.org/${where}">`, `<meta property="og:url" content="https://example.org/${where}">`, '<meta property="og:title" content="', '<meta property="og:image" content="https://example.org/', `href="${up}manifest.webmanifest"`, `href="${up}assets/brand/apple-touch-icon.png"`, '<meta name="theme-color" content="#141110">', '<meta name="description" content="', `href="${up}assets/style.css"`, `<a class="brand" href="${up}">${LOGO}`, `href="${up}#/"`, `href="${up}#/news"`, 'aria-current="page"', 'CC BY-ND 4.0', `<a href="${up}#/privacy">Quyền riêng tư</a>`]) assert.ok(html.includes(part), `${where}: ${part}`);
     assert.doesNotMatch(html, /<script/, where);
   }
 });
@@ -62,7 +62,7 @@ test('a question page: picture, options in order with the right one marked, expl
 
 test('a question page without picture, tip, source or critical class leaves those out; a long question is cut in the title', () => {
   const second = PAGES['cau-hoi/2/'];
-  assert.ok(!second.includes('<img') && !second.includes('og:image') && !second.includes('Mẹo nhớ') && !second.includes('Căn cứ') && !second.includes('với hạng:'));
+  assert.ok(!second.includes('<img') && second.includes('content="https://example.org/assets/brand/og.png"') && !second.includes('Mẹo nhớ') && !second.includes('Căn cứ') && !second.includes('với hạng:'));
   assert.ok(second.includes('Câu trước') && second.includes('Câu sau'));
   const third = PAGES['cau-hoi/3/'];
   assert.ok(!third.includes('Giải thích') && !third.includes('Câu sau'));
@@ -98,6 +98,20 @@ test('without a news server the menu has no Tin tức', () => assert.ok(Object.v
 test('the home page intro links the class list and the bank, both pages that exist', () => {
   const home = fs.readFileSync(path.join(import.meta.dirname, '../../src/web/index.html'), 'utf8');
   for (const href of ['hang/', 'cau-hoi/']) assert.ok(home.includes(`<a href="${href}">`) && PAGES[href], href);
+});
+
+test('the home page gets canonical and Open Graph tags with the preview picture, its description escaped', () => {
+  const tags = homeMeta('example.org', 'Thi thử <mọi> hạng');
+  for (const part of ['<link rel="canonical" href="https://example.org/">', '<meta property="og:url" content="https://example.org/">', '<meta property="og:image" content="https://example.org/assets/brand/og.png">', 'content="Thi thử &lt;mọi&gt; hạng"']) assert.ok(tags.includes(part), part);
+  const home = fs.readFileSync(path.join(import.meta.dirname, '../../src/web/index.html'), 'utf8');
+  assert.ok(home.includes('<!-- home-meta -->'), 'the build has a place to put them');
+});
+
+test('the published service worker gets its version, the app files with the root, and the data origin', () => {
+  const worker = fs.readFileSync(path.join(import.meta.dirname, '../../src/web/sw.js'), 'utf8');
+  const filled = fillServiceWorker(worker, { version: 'abc1234', files: ['assets/style.css'], data: 'https://raw.example/user/data/main/' });
+  assert.ok(filled.includes(`const VERSION = "abc1234";`) && filled.includes('const FILES = ["./","assets/style.css"];') && filled.includes('const DATA = "https://raw.example";'));
+  assert.ok(!/const (VERSION|DATA) = '__|\/\* FILES \*\//.test(filled));
 });
 
 test('sitemap lists the home page and every page; robots points at it', () => {

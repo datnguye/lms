@@ -21,3 +21,4 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0015](0015-may-chu-tin.md) | Máy chủ tin nhỏ cho trang Tin tức (thu hẹp 0002) | Chấp nhận |
 | [0016](0016-bo-cau-goc.md) | Hạng dùng chung bộ câu gốc (thu hẹp 0003) | Chấp nhận |
 | [0017](0017-trang-cho-google.md) | Trang tĩnh cho Google lúc build (thu hẹp 0002, 0007, 0009) | Chấp nhận |
+| [0018](0018-dung-khong-mang.md) | Cài lên màn hình chính và dùng không cần mạng (thu hẹp 0002, 0009) | Chấp nhận |

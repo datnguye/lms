@@ -6,6 +6,12 @@ import { goatLine, goatSvg } from './views.js';
 const FILE = 'ket-qua-on-thi-bang-lai.png';
 const LOGO = 'assets/brand/goat-licence.svg';
 
+/** What Rủ bạn ôn cùng sends: the class page for Google, which has a link preview, not the app's # route. */
+export const classLink = (m, site) => ({ title: 'Ôn thi bằng lái', text: `Ôn thi lý thuyết bằng lái ${m.short.replace(/^Hạng/, 'hạng')} miễn phí: đề thi thử đúng cấu trúc, bộ câu chính thức.`, url: `https://${site}/hang/${m.id}/` });
+
+/** The dialog when the link can be neither shared nor copied: the link to copy by hand (the page selects it). */
+export const linkDialog = (url) => `<h2 id="dlg-title">Gửi link cho bạn</h2><p>Chép link này rồi dán vào Zalo hay nhóm lớp:</p><input id="share-url" class="share-url" type="text" readonly value="${esc(url)}" aria-labelledby="dlg-title"><div class="row"><button id="dlg-cancel">${ICON.close}Đóng</button></div>`;
+
 /** What the share picture says about one attempt. */
 export function shareSummary(m, exam, site) {
   const rule = ruleById(m, exam.rule);

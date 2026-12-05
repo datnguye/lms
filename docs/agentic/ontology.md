@@ -15,6 +15,8 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Hạng A, B1, C1, C, D1, D2, D, BE, C1E, CE, D1E, D2E, DE | `a`, `b1`, `c1`, `c`, `d1`, `d2`, `d`, `be`, `c1e`, `ce`, `d1e`, `d2e`, `de` | Module lý thuyết của các hạng còn lại; đọc **bộ câu gốc** `b` (A đọc `a1`), có luật thi riêng. |
 | Chương | `Chapter` | Một nhóm câu hỏi trong bộ, theo cách bộ chính thức chia. |
 | Bộ câu hỏi | `questions.json` | Mọi câu hỏi của module; với `b` là bộ 600 câu chính thức. |
+| Rủ bạn ôn cùng | `share-link`, `classLink()` | Gửi link trang hạng cho bạn qua bảng chia sẻ của máy (có Zalo), hay chép link. |
+| Cài lên màn hình chính | `manifest.webmanifest`, `sw.js` | Trang cài như app và dùng được khi mất mạng sau lần mở đầu. |
 | Trang cho Google | `src/site/`, `sitePages()` | HTML tĩnh dựng lúc build cho từng câu, chương và hạng, để Google tìm thấy; dẫn vào trang học. |
 | Bộ câu gốc | `Module.bank`, `ownQuestions()` | Module có bộ câu và hình mà hạng khác đọc chung; hạng lấy cả bộ hay một phần (`pool`), với câu điểm liệt riêng (`critical`). |
 | Câu hỏi | `Question` | Nội dung, 2–4 đáp án, đáp án đúng, có thể kèm hình. |

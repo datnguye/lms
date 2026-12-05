@@ -4,6 +4,25 @@ import { CREDIT, ICON, esc, fmtDate } from '../web/presentation/format.js';
 /** The module that holds the 600 bank and its pictures. */
 export const BANK = 'b';
 
+const PREVIEW = 'assets/brand/og.png';
+
+/** The icon, home-screen and manifest links every page shares, relative to the site root `up`. */
+const appLinks = (up) => `<link rel="icon" href="${up}assets/brand/goat-licence.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${up}assets/brand/apple-touch-icon.png">
+<link rel="manifest" href="${up}manifest.webmanifest">
+<meta name="theme-color" content="#141110">`;
+
+/** The tags the home page gets at build: canonical, Open Graph with the preview picture. */
+export const homeMeta = (site, description) => `<link rel="canonical" href="https://${site}/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ôn thi bằng lái">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="https://${site}/">
+<meta property="og:image" content="https://${site}/${PREVIEW}">`;
+
+/** sw.js as published: its cache version, the app files to keep on install (relative, with the root `./`) and the data origin. */
+export const fillServiceWorker = (text, { version, files, data }) => text.replace("'__VERSION__'", JSON.stringify(version)).replace('/* FILES */[]', JSON.stringify(['./', ...files])).replace("'__DATA__'", JSON.stringify(new URL(data).origin));
+
 const cut = (text, n) => (text.length > n ? `${text.slice(0, n - 1).trimEnd()}…` : text);
 const bankNo = (q) => q.source600 ?? q.id;
 
@@ -24,8 +43,9 @@ function page({ path, site, logo, news, title, description, crumbs, body, image 
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${url}">${image ? `\n<meta property="og:image" content="https://${site}/hinh/${encodeURIComponent(image)}">` : ''}
-<link rel="icon" href="${up}assets/brand/goat-licence.svg" type="image/svg+xml">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${image ? `https://${site}/hinh/${encodeURIComponent(image)}` : `https://${site}/${PREVIEW}`}">
+${appLinks(up)}
 <link rel="stylesheet" href="${up}assets/style.css">
 </head>
 <body>

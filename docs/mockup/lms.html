@@ -269,6 +269,7 @@ dialog.zoom { max-width: 96vw; width: auto; padding: 12px; }
 button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .option:active { transform: scale(.995); }
 .icon-btn { width: 44px; min-width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 1.2rem; }
+#me-link[aria-current="page"] { border-color: var(--accent); background: var(--sel); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
 :root, [data-theme="dark"] { --grass: #23301f; --tree: #2e4428; --building: #3b3430; --asphalt: #4a4542; --paint: #f4efe6; --slope: #6d625a; --rail: #c9c2b8; --rail-bed: #6b5a48; --sign: #3d7bd9; --hazard: #f0b43c; --car: #c8433a; --glass: #2a2f38; --tyre: #111; --light-red: #ff4b3e; }
 [data-theme="light"] { --grass: #b9cda6; --tree: #8fae78; --building: #d8ccbb; --asphalt: #5a5552; --paint: #ffffff; --slope: #7b706a; --rail: #e6e1d9; --rail-bed: #8a735c; --sign: #2f6ec4; --hazard: #e09b12; --car: #b3352c; --glass: #2a2f38; --tyre: #111; --light-red: #e0281c; }
@@ -479,6 +480,41 @@ a.path-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 2p
 .news-note { margin-top: 20px; }
 .news-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px !important; }
 @media (max-width: 520px) { .news-card { grid-template-columns: 88px minmax(0, 1fr); gap: 10px; } .news-thumb { width: 88px; } }
+.backup h3 { margin-bottom: 8px; } .me-sec > h2 { margin: 24px 0 10px; } .backup .row { margin-top: 12px; } .me-classes { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 12px; } .me-sec + .me-sec { margin-top: 28px; }
+.file-pick:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.restore-msg { margin: 12px 0 0; font-weight: 700; } .restore-msg.ok { color: var(--ok); } .restore-msg.bad { color: var(--bad); } .restore-msg:empty { display: none; }
+.stats > * + * { margin-top: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1100px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tile { padding: 14px 12px; display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; min-width: 0; }
+a.tile:hover { border-color: var(--accent); } a.tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.tile-label { font-size: .85rem; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tile-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; } .tile-head .tag { flex: none; font-size: .75rem; padding: 0 6px; }
+.tile-value { font-size: 1.75rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--text); }
+.tile-sub { font-size: .8rem; color: var(--muted); } .tile-value small { font-size: .55em; font-weight: 600; }
+@media (max-width: 720px) { .tile { padding: 12px; } .tile-value { font-size: 1.4rem; } }
+.ready-list { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 6px; }
+.ready-list li { display: flex; gap: 8px; } .ready-list li > span[aria-hidden] { font-weight: 800; width: 1.1em; flex: none; }
+.chart { padding: 14px 14px 14px 2.6rem; }
+.chart-area { position: relative; height: clamp(160px, 42vw, 240px); }
+.score-chart { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.score-chart .base { stroke: var(--line-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.score-chart .pass-line { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; }
+.score-chart .score-line { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.chart .axis { position: absolute; right: calc(100% + 10px); transform: translateY(-50%); color: var(--muted); font-size: .9rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.chart .dot { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; font-weight: 800; line-height: 1; }
+.dot.pass, .dot-key.pass { background: var(--ok); color: var(--panel); }
+.dot.fail, .dot-key.fail { background: var(--panel); border: 2px solid var(--bad); color: var(--bad); }
+.dot-key { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: .6rem; font-weight: 800; vertical-align: middle; }
+.dash-key { display: inline-block; width: 18px; border-top: 2px dashed var(--muted); vertical-align: middle; }
+.chart-key { margin: 6px 0 0; }
+.acc-table td { vertical-align: middle; } .acc-table .acc { display: flex; align-items: center; gap: 8px; min-width: 150px; } .acc-table .acc .meter { flex: 1; margin: 0; }
+.acc-table .acc b { white-space: nowrap; font-variant-numeric: tabular-nums; } .acc-table .small { display: block; }
+@media (max-width: 360px) { .acc-table .acc { min-width: 72px !important; } .stats .panel { padding: 14px; } .acc-table td .tag { white-space: normal; } .acc-table td, .acc-table th { padding-left: 4px; padding-right: 4px; } .tile-value { font-size: 1.25rem !important; } .tile-label { font-size: .78rem; } .tile { padding: 10px !important; } .tile-head { gap: 4px; } }
+@media (max-width: 520px) { .acc-table .acc { display: grid; gap: 4px; min-width: 96px; } .acc-table .acc .meter { width: 100%; } .menu a { white-space: nowrap; padding: 4px 6px; gap: 4px; } }
+.stats-link { margin: 0; font-weight: 600; } .stats-link a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.hist-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; } .hist-head h2 { margin: 0; flex: 1; }
+.hub-stats { margin: 12px 0 0; }
 .journey { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 10px; }
 .journey .guide-card > summary > .stage-no { font-size: 1.3rem; min-width: 1.4em; text-align: center; }
 .journey dl, .journey .step-foot { margin: 0; padding: 0 16px 12px; }
@@ -497,6 +533,7 @@ a.guide-card:hover, .guide-card > summary:hover { color: var(--accent); }
 .voice-card > summary .muted { font-size: .85rem; }
 details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 .rules-card .facts, .rules-card .rule-pick { margin-top: 8px; }
+.rule-pick { max-width: 100%; min-width: 0; } .rule-pick select { max-width: 100%; min-width: 0; }
 .facts-h { display: flex; gap: 8px; align-items: center; font-size: .95rem; margin: 14px 0 0; }
 .facts-h .icon { color: var(--accent); }
 .page-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
@@ -730,11 +767,37 @@ function isMoto(m) { return m.course?.kind === 'motorbike'; }
 function motoRule(m) { return m.simulator.rules.find((r) => r.id === simRuleId(m)) ?? m.simulator.rules[0]; }
 function motoPoints(f) { return f.points === null ? 'Đình chỉ' : `−${f.points}${f.every === 'once' ? '' : ` mỗi ${f.every === '60s' ? '1 phút' : f.every.replace('s', ' giây')}`}`; }
 function motoFaults(r) { return `<table class="fault-table"><tbody>${[...r.general, ...r.extra].map((f) => `<tr><td>${esc(f.text)}</td><td class="num${f.points === null ? ' stop' : ''}">${motoPoints(f)}</td></tr>`).join('')}</tbody></table>`; }
-function motoSvg(m, view, label, mark) {
+/** Xe máy thi seen from above, nose +x: two narrow tyres, body, handlebar, rider's helmet; 1.9 × 0.7 m. */
+function bikeGlyph([x, y, h]) {
+  const tyres = [0.7, -0.7].map((t) => `<rect x="${t - 0.27}" y="-.08" width=".54" height=".16" rx=".06" fill="var(--tyre)" stroke="var(--paint)" stroke-width=".05"/>`).join('');
+  return `<g class="car" transform="translate(${x} ${y}) rotate(${h})">${tyres}<rect x="-.72" y="-.22" width="1.36" height=".44" rx=".18" fill="var(--car)" stroke="var(--paint)" stroke-width=".08"/><path d="M.45 -.4 .45 .4" stroke="var(--paint)" stroke-width=".12" stroke-linecap="round"/><path d="M.66 -.2 .98 0 .66 .2" fill="var(--paint)"/><circle cx="-.3" r=".24" fill="var(--glass)" stroke="var(--paint)" stroke-width=".07"/></g>`;
+}
+/** Where the bike stands at a step: its `at` point once the course has a path, its `mark` until then; heading toward the next place it goes. */
+function bikePose(steps, i) {
+  const p = (s) => (Array.isArray(s.at) ? s.at : s.mark);
+  const [x, y] = p(steps[i]);
+  const next = steps.slice(i + 1).map(p).find(([a, b]) => a !== x || b !== y);
+  const prev = steps.slice(0, i).map(p).reverse().find(([a, b]) => a !== x || b !== y);
+  const h = next ? Math.atan2(next[1] - y, next[0] - x) : prev ? Math.atan2(y - prev[1], x - prev[0]) : 0;
+  return [x, y, (h * 180) / Math.PI];
+}
+function moveBike(m, no, from, to) {
+  const g = document.querySelector('#step-fig .car'); const steps = motoSteps(m, no);
+  cancelAnimationFrame(carAnim);
+  if (!g || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const a = bikePose(steps, from); const b = bikePose(steps, to);
+  const turn = ((b[2] - a[2] + 540) % 360) - 180; const len = Math.min(2200, 300 + Math.hypot(b[0] - a[0], b[1] - a[1]) * 150);
+  if (len <= 300) return;
+  const t0 = performance.now();
+  const frame = (now) => { const u = Math.min(1, (now - t0) / len); g.setAttribute('transform', `translate(${a[0] + (b[0] - a[0]) * u} ${a[1] + (b[1] - a[1]) * u}) rotate(${a[2] + turn * u})`); if (u < 1) carAnim = requestAnimationFrame(frame); };
+  g.setAttribute('transform', `translate(${a[0]} ${a[1]}) rotate(${a[2]})`);
+  carAnim = requestAnimationFrame(frame);
+}
+function motoSvg(m, view, label, mark, bike) {
   const [W, H] = m.course.size;
   const box = view ?? [0, 0, W, H];
   const texts = m.course.texts.map(({ text, at, size }) => `<text class="mk-text${size < 0.7 ? ' minor' : ''}" x="${at[0]}" y="${at[1]}" font-size="${size}" text-anchor="middle" dominant-baseline="middle">${esc(text)}</text>`).join('');
-  return `<svg class="course moto${view ? ' fig' : ''}" viewBox="${box.join(' ')}" role="img" aria-label="${esc(label)}"><rect width="${W}" height="${H}" fill="var(--asphalt)"/>${m.course.marks.map(({ kind, d }) => `<path class="mk-${kind}" d="${d}"/>`).join('')}${texts}${mark ? markRing(mark) : ''}</svg>`;
+  return `<svg class="course moto${view ? ' fig' : ''}" viewBox="${box.join(' ')}" role="img" aria-label="${esc(label)}"><rect width="${W}" height="${H}" fill="var(--asphalt)"/>${m.course.marks.map(({ kind, d }) => `<path class="mk-${kind}" d="${d}"/>`).join('')}${texts}${mark ? markRing(mark) : ''}${bike ? bikeGlyph(bike) : ''}</svg>`;
 }
 function motoSteps(m, no) { const r = motoRule(m); return m.course.exercises.find((x) => x.no === no).lesson.steps.filter((s) => !s.rule || s.rule === r.id); }
 function motoGuide(r) {
@@ -766,14 +829,16 @@ function motoExView(m, no) {
   const ex = r.exercises[no - 1];
   const { goal, look, traps } = e.lesson;
   const steps = motoSteps(m, no);
+  const at = S.card?.no === no ? Math.min(S.card.step, steps.length - 1) : 0;
   const last = m.course.exercises.length;
   return `<div class="ex-head"><h1><span class="ex-no big" aria-hidden="true">${no}</span>Bài ${no} · ${esc(ex.name)}</h1><div class="row">${no > 1 ? `<a class="btn" href="#/m/${m.id}/sim/${no - 1}">${ICON.left}Bài ${no - 1}</a>` : ''}${no < m.course.exercises.length ? `<a class="btn" href="#/m/${m.id}/sim/${no + 1}">Bài ${no + 1}${ICON.right}</a>` : ''}</div></div>
     <p class="lead">${esc(goal)}</p>
     <div class="ex-grid">
-      <section class="panel" aria-labelledby="h-watch"><h2 id="h-watch">Xem từng bước</h2><div class="step-fig">${motoSvg(m, e.view, `Bài ${no}, bước 1: ${steps[0].text}`, steps[0].mark)}</div>
-        <p class="step-now"><b>Bước 1/${steps.length}</b> · ${esc(steps[0].text)}</p>
-        <div class="row step-ctl"><button disabled>${ICON.left}Bước trước</button><button class="primary">${ICON.play}Tự chạy</button><button>Bước sau${ICON.right}</button></div></section>
-      <section class="panel" aria-labelledby="h-steps"><h2 id="h-steps">Các bước</h2><ol class="step-list">${steps.map((s, i) => `<li class="${i ? '' : 'now'}"><button class="step-btn"${i ? '' : ' aria-current="step"'}><span class="step-no">${i + 1}</span><span>${esc(s.text)}</span></button></li>`).join('')}</ol></section>
+      <section class="panel" aria-labelledby="h-watch"><h2 id="h-watch">Xem từng bước</h2><div class="step-fig" id="step-fig">${motoSvg(m, e.view, `Bài ${no}, bước ${at + 1}: ${steps[at].text}`, steps[at].mark, bikePose(steps, at))}</div>
+        <p class="step-now" aria-live="polite"><b>Bước ${at + 1}/${steps.length}</b> · ${esc(steps[at].text)}</p>
+        <div class="row step-ctl"><button id="step-prev" ${at === 0 ? 'disabled' : ''}>${ICON.left}Bước trước</button><button id="step-play" class="${at === steps.length - 1 ? '' : 'primary'}" ${S.cardPlay ? `>${ICON.pause}Tạm dừng` : `>${ICON.play}Tự chạy`}</button><button id="step-next" ${at === steps.length - 1 ? 'disabled' : ''}>Bước sau${ICON.right}</button></div>
+        <p class="muted fig-key"><span class="key-car" aria-hidden="true"></span> xe thi · <svg class="lg" viewBox="-2 -2 4 4" aria-hidden="true"><circle r="1.6" fill="none" stroke="#f0c419" stroke-width=".35"/><circle r=".35" fill="#f0c419"/></svg> chỗ cần căn</p></section>
+      <section class="panel" aria-labelledby="h-steps"><h2 id="h-steps">Các bước</h2><ol class="step-list">${steps.map((s, i) => `<li class="${i === at ? 'now' : i < at ? 'done' : ''}"><button class="step-btn" data-step="${i}" ${i === at ? 'aria-current="step"' : ''}><span class="step-no">${i + 1}</span><span>${esc(s.text)}</span></button></li>`).join('')}</ol></section>
     </div>
     <div class="ex-grid" style="margin-top:16px">
       <section class="panel" aria-labelledby="h-look"><h2 id="h-look">Cách đi tham khảo</h2><ul class="tick-list">${look.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="muted small">Theo cách các trường hay dạy, trên sân mẫu.</p></section>
@@ -789,7 +854,7 @@ function motoRehView(m) {
   const ex = r.exercises[q.no - 1];
   const e = m.course.exercises.find((x) => x.no === q.no);
   return `<div class="reh-bar"><h1>Diễn tập ${m.course.exercises.length} bài</h1><span class="muted">Câu 1/${asked.length}</span><b class="reh-score"><small>Điểm </small>${r.start}<small>/${r.start}</small></b></div>
-    <div class="reh-grid"><div class="panel reh-fig"><p class="reh-where"><span class="ex-no" aria-hidden="true">${q.no}</span><span><b>Bài ${q.no}</b> · ${esc(ex.name)}</span></p>${motoSvg(m, e.view, `Bài ${q.no}: ${ex.name}`)}</div>
+    <div class="reh-grid"><div class="panel reh-fig"><p class="reh-where"><span class="ex-no" aria-hidden="true">${q.no}</span><span><b>Bài ${q.no}</b> · ${esc(ex.name)}</span></p>${motoSvg(m, e.view, `Bài ${q.no}: ${ex.name}`, null, Array.isArray(q.at) ? [...q.at, 0] : bikePose(motoSteps(m, q.no), 0))}</div>
       <section class="panel reh-q" aria-labelledby="reh-h"><p class="reh-scene">${esc(q.scene)}</p><h2 id="reh-h" tabindex="-1">Bạn làm gì tiếp?</h2>
         <div class="reh-opts">${q.options.map((o, k) => `<button class="reh-opt"><span class="opt-k">${'ABC'[k]}</span><span>${esc(o.text)}</span></button>`).join('')}</div></section></div>`;
 }
@@ -1087,7 +1152,7 @@ function poseAt(i) {
 }
 const fillTol = (m, t) => t.replace('{tol}', SIM_RULES[simRuleId(m)]?.crossTol / 10 || 50);
 const stepText = (m, s) => fillTol(m, gearbox(m) === 'automatic' && s.a ? s.a : s.t);
-function exSteps(m, no) { return EX_CARDS[no].steps.filter((s, i, all) => gearbox(m) !== 'automatic' || no !== 10 || i === 0 || s.a !== all[0].a); }
+function exSteps(m, no) { if (isMoto(m)) return motoSteps(m, no); return EX_CARDS[no].steps.filter((s, i, all) => gearbox(m) !== 'automatic' || no !== 10 || i === 0 || s.a !== all[0].a); }
 function markRing([x, y]) { return `<g class="mark-ring" aria-hidden="true"><circle cx="${x}" cy="${y}" r="1.6" fill="none" stroke="#f0c419" stroke-width=".35"/><circle cx="${x}" cy="${y}" r=".35" fill="#f0c419"/></g>`; }
 function stepFigure(m, no, i) {
   const s = exSteps(m, no)[i];
@@ -1259,6 +1324,7 @@ function simRoute(m, sub, arg) {
 }
 let carAnim = 0;
 function moveCar(m, no, from, to) {
+  if (isMoto(m)) { moveBike(m, no, from, to); return; }
   const fig = document.getElementById('step-fig'); if (!fig) return;
   const s = exSteps(m, no); const a = stepIdx(s[from].at); const b = stepIdx(s[to].at);
   const g = fig.querySelector('.car'); const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1391,6 +1457,7 @@ const SCENARIOS = [
   ['sim-ex3', 'Sa hình: bài 3, dốc (số sàn)'],
   ['sim-moto', 'Sa hình xe mô tô (hạng A1)'],
   ['sim-moto-ex1', 'Sa hình xe mô tô: bài 1, hình số 8'],
+  ['sim-moto-lesson-bike', 'Sa hình A1: bài 1, xe máy ở bước 4'],
   ['sim-moto-rehearse', 'Sa hình xe mô tô: diễn tập'],
   ['sim-ex7', 'Sa hình: bài 7, ghép dọc'],
   ['sim-ex10-auto', 'Sa hình: bài 10, số tự động'],
@@ -1411,6 +1478,15 @@ const SCENARIOS = [
   ['weak-drilled', 'Câu hay sai: vừa luyện lại câu 2'],
   ['weak-done', 'Câu hay sai: xong lượt luyện'],
   ['weak-empty', 'Câu hay sai: chưa thi lần nào'],
+  ['stats', 'Phân tích: chưa sẵn sàng'],
+  ['stats-ready', 'Phân tích: sẵn sàng đi thi'],
+  ['stats-few', 'Phân tích: mới thi 3 đề'],
+  ['stats-learned', 'Phân tích: đã học chặng 1, chưa thi'],
+  ['stats-empty', 'Phân tích: chưa có dữ liệu'],
+  ['me', 'Cá nhân: có tiến độ'],
+  ['me-empty', 'Cá nhân: chưa có tiến độ'],
+  ['me-restored', 'Cá nhân: vừa khôi phục'],
+  ['me-bad-file', 'Cá nhân: tệp sao lưu sai'],
 ];
 const ICON = {
   book: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/><path d="M8 7h8"/></svg>',
@@ -1454,6 +1530,8 @@ const ICON = {
   pin: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1 7 3 3v2H6v-2l3-3zM12 15v6"/></svg>',
   search: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>',
   coffee: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2.5M12 3.5v2.5"/></svg>',
+  chart: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7 15l4-5 3 3 5-6"/></svg>',
+  upload: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>',
   share: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9 15.8 7.1M8.2 13.1l7.6 3.8"/></svg>',
 };
 const S = { pins: new Set(), query: '', gearbox: {}, simFocus: null, seen: {}, checks: {}, reviewAt: 0, today: '2026-12-01', pick: {}, theme: 'dark', scenario: 'catalog', route: '#/', exam: null, history: [], study: { reveal: new Set(), onlyWrong: false } };
@@ -1545,20 +1623,22 @@ function scenario(name) {
     exam: `#/m/${m.id}/exam`, 'exam-image': `#/m/${m.id}/exam`, 'exam-time-low': `#/m/${m.id}/exam`, 'exam-confirm': `#/m/${m.id}/exam`,
     'result-pass': `#/m/${m.id}/result`, 'result-fail-score': `#/m/${m.id}/result`, 'result-fail-critical': `#/m/${m.id}/result`,
     'ads-consent': '#/', 'ads-module': `#/m/${m.id}`, 'ads-study': `#/m/${m.id}/study/${m.chapters[0].id}`, privacy: '#/privacy', news: '#/news', 'news-latest': '#/news', 'news-loading': '#/news', 'news-error': '#/news', 'news-empty': '#/news',
+    stats: `#/m/${m.id}/stats`, 'stats-ready': `#/m/${m.id}/stats`, 'stats-few': `#/m/${m.id}/stats`, 'stats-empty': `#/m/${m.id}/stats`, 'stats-learned': `#/m/${m.id}/stats`, me: '#/me', 'me-empty': '#/me', 'me-restored': '#/me', 'me-bad-file': '#/me',
     weak: `#/m/${m.id}/weak`, 'weak-drilled': `#/m/${m.id}/weak`, 'weak-done': `#/m/${m.id}/weak`, 'weak-empty': `#/m/${m.id}/weak`,
     review: `#/m/${m.id}/review`, 'review-image': `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-resume': `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
   };
   Object.assign(routes, { sim: `#/m/${m.id}/sim`, 'study-group': `#/m/${m.id}/study/5/warning`, journey: `#/m/${m.id}/journey`, 'journey-new-rule': `#/m/${m.id}/journey`, 'module-new-rule': `#/m/${m.id}/theory`, 'journey-a1': '#/m/a1/journey', 'journey-a1-new-rule': '#/m/a1/journey', 'learn-plain': `#/m/${m.id}/learn/4`, learn: `#/m/${m.id}/learn`, 'learn-stage': `#/m/${m.id}/learn/2`, 'learn-right': `#/m/${m.id}/learn/2`, 'learn-wrong': `#/m/${m.id}/learn/2`, 'learn-done': `#/m/${m.id}/learn/2` });
-  Object.assign(routes, { 'sim-moto': '#/m/a1/sim', 'sim-moto-ex1': '#/m/a1/sim/1', 'sim-moto-rehearse': '#/m/a1/sim/rehearse' });
+  Object.assign(routes, { 'sim-moto': '#/m/a1/sim', 'sim-moto-ex1': '#/m/a1/sim/1', 'sim-moto-lesson-bike': '#/m/a1/sim/1', 'sim-moto-rehearse': '#/m/a1/sim/rehearse' });
   Object.assign(routes, { 'sim-ex3': `#/m/${m.id}/sim/3`, 'sim-ex7': `#/m/${m.id}/sim/7`, 'sim-ex10-auto': `#/m/${m.id}/sim/10`, rehearse: `#/m/${m.id}/sim/rehearse`, 'rehearse-wrong': `#/m/${m.id}/sim/rehearse`, 'rehearse-done': `#/m/${m.id}/sim/rehearse`, 'sim-day': `#/m/${m.id}/day`, 'ads-sim': `#/m/${m.id}/sim/3`, 'rehearse-fail': `#/m/${m.id}/sim/rehearse` });
   simScenario(name);
   S.route = routes[name];
-  if (!['module-empty', 'catalog', 'ads-consent', 'privacy', 'weak-empty', 'hub-new', 'learn', 'learn-stage', 'learn-right', 'learn-wrong', 'learn-done', 'learn-plain'].includes(name)) S.history = fakeHistory(m);
+  if (!['module-empty', 'catalog', 'ads-consent', 'privacy', 'weak-empty', 'stats-empty', 'stats-learned', 'me-empty', 'hub-new', 'learn', 'learn-stage', 'learn-right', 'learn-wrong', 'learn-done', 'learn-plain'].includes(name)) S.history = fakeHistory(m);
   S.weak = fakeWeak(m);
   S.soon = name === 'catalog-soon';
   S.pins = new Set(name === 'catalog-pins' ? ['b', 'c1'] : []); S.query = { 'catalog-search': 'xe tải', 'catalog-none': 'máy bay' }[name] ?? '';
   S.seenIds = new Set(S.history.length ? m.questions.filter((q) => q.critical || (q.id * 7) % 10 < [9, 6, 8, 10, 4, 5][q.chapter - 1]).map((q) => q.id) : []);
   learnScenario(m, name);
+  statsScenario(m, name);
   S.news = { news: 'ok', 'news-latest': 'latest', 'news-loading': 'loading', 'news-error': 'error', 'news-empty': 'empty' }[name] ?? 'ok'; S.newsSource = '';
   if (name.endsWith('-new-rule')) MODULES.forEach((x) => { S.pick[x.id] = x.rules.at(-1).id; });
   S.drill = {}; S.drillAt = 0;
@@ -1587,11 +1667,24 @@ function scenario(name) {
   }
 }
 
+/** Stats and Cá nhân states: ready has 5 passes and 95% of the bank answered; few has 3 attempts and two chapters untouched. */
+function statsScenario(m, name) {
+  S.restore = { 'me-restored': { ok: true, exams: 12, drills: 30 }, 'me-bad-file': { ok: false } }[name] ?? null;
+  if (name === 'me-restored') S.history = [...S.history, ...fakeHistory(m).slice(0, 12).map((h) => ({ ...h, at: h.at.replace('/11/', '/10/') }))];
+  if (name === 'stats-learned') stagesOf(m)[0].ids.forEach((id) => S.learned.add(id));
+  if (name === 'stats-few') { S.history = S.history.slice(0, 3); S.weak.chapters = S.weak.chapters.map((x, i) => (i >= 4 ? { ...x, seen: 0, wrong: 0 } : x)); }
+  if (name === 'stats-ready') {
+    S.history = [29, 28, 30, 27, 28].map((correct, i) => ({ ...S.history[0], at: `${30 - i}/11/2026 20:1${i}`, taken: 760 + i * 41, correct })).concat(S.history.slice(5));
+    S.seenIds = new Set(m.questions.filter((q) => q.id % 20).map((q) => q.id));
+    S.weak.chapters = S.weak.chapters.map((x) => ({ ...x, wrong: Math.ceil(x.wrong / 3) })); S.weak.critical = { seen: 60, wrong: 0 };
+  }
+}
+
 function simScenario(name) {
   const mod1 = MODULES[0];
   S.gearbox = name === 'sim-ex10-auto' ? { [mod1.id]: 'automatic' } : {}; S.simFocus = null; S.sound = true; S.cardPlay = false; S.checks = {};
   S.seen = name === 'sim' || name === 'hub' || name.startsWith('rehearse') || name === 'sim-day' ? { 1: true, 2: true, 3: true, 4: true } : {};
-  S.card = { 'sim-ex3': { no: 3, step: 3 }, 'sim-ex7': { no: 7, step: 4 }, 'sim-ex10-auto': { no: 10, step: 0 } }[name] ?? null;
+  S.card = { 'sim-moto-lesson-bike': { no: 1, step: 3 }, 'sim-ex3': { no: 3, step: 3 }, 'sim-ex7': { no: 7, step: 4 }, 'sim-ex10-auto': { no: 10, step: 0 } }[name] ?? null;
   S.rehLast = ['sim', 'hub-new'].includes(name) ? null : { score: 85, pass: true };
   S.reh = null;
   if (name.startsWith('rehearse')) { newRehearsal(0, 0); S.reh.i = name === 'rehearse' ? 2 : 3; S.reh.score = 95; S.reh.log = [{ no: 1, fault: 'Không tắt xi nhan trong 5 m sau vạch', p: '−5' }]; }
@@ -1602,6 +1695,7 @@ function simScenario(name) {
 
 function crumbs(parts, m) {
   if (!m && parts[1] === 'news') return '<span aria-current="page">Tin tức</span>';
+  if (!m && parts[1] === 'me') return '<span aria-current="page">Cá nhân</span>';
   if (!m) return parts[1] === 'privacy' ? '<a href="#/">Danh mục</a> › <span aria-current="page">Quyền riêng tư</span>' : '<span aria-current="page">Danh mục</span>';
   const hub = `<a href="#/">Danh mục</a> › `;
   if (!parts[3]) return `${hub}<span aria-current="page">${esc(m.short)}</span>`;
@@ -1609,7 +1703,7 @@ function crumbs(parts, m) {
   if (parts[3] === 'day') return `${top}<span aria-current="page">Ngày thi</span>`;
   if (parts[3] === 'journey') return `${top}<span aria-current="page">Lộ trình lấy bằng</span>`;
   const sim = parts[3] === 'sim';
-  const sub = sim ? (parts[4] ? (/^\d+$/.test(parts[4]) ? `Bài ${parts[4]}` : 'Diễn tập') : '') : ({ exam: 'Thi thử', result: 'Kết quả', review: 'Xem lại bài', study: 'Ôn tập', weak: 'Câu hay sai', learn: parts[4] ? `Chặng ${parts[4]}` : 'Học từ đầu' }[parts[3]] ?? '');
+  const sub = sim ? (parts[4] ? (/^\d+$/.test(parts[4]) ? `Bài ${parts[4]}` : 'Diễn tập') : '') : ({ exam: 'Thi thử', result: 'Kết quả', review: 'Xem lại bài', study: 'Ôn tập', weak: 'Câu hay sai', stats: 'Phân tích', learn: parts[4] ? `Chặng ${parts[4]}` : 'Học từ đầu' }[parts[3]] ?? '');
   const name = sim ? 'Sa hình' : 'Lý thuyết';
   if (parts[3] === 'learn' && parts[4]) return `${top}<a href="#/m/${m.id}/learn">Học từ đầu</a> › <span aria-current="page">${sub}</span>`;
   return top + (sub ? `<a href="#/m/${m.id}/${sim ? 'sim' : 'theory'}">${name}</a> › <span aria-current="page">${sub}</span>` : `<span aria-current="page">${name}</span>`);
@@ -1618,7 +1712,7 @@ function crumbs(parts, m) {
 function menu() {
   const news = S.route.startsWith('#/news');
   const item = (href, icon, label, here) => `<a href="${href}" class="${here ? 'here' : ''}" ${here && (S.route === href || (href === '#/' && S.route === '#/')) ? 'aria-current="page"' : ''}>${icon}${label}</a>`;
-  return `<nav class="menu" aria-label="Menu">${item('#/', ICON.grid, 'Danh mục', !news && S.route !== '#/privacy')}${item('#/news', ICON.news, 'Tin tức', news)}</nav>`;
+  return `<nav class="menu" aria-label="Menu">${item('#/', ICON.grid, 'Danh mục', !news && !['#/privacy', '#/me'].includes(S.route))}${item('#/news', ICON.news, 'Tin tức', news)}</nav>`;
 }
 function header() {
   const parts = S.route.split('/');
@@ -1630,6 +1724,7 @@ function header() {
     <div class="top-tools">
       <div class="scenario"><label for="scenario"><span class="long">Kịch bản </span>mockup</label>
         <select id="scenario">${S.scenario === 'custom' ? '<option value="custom" selected disabled>Tự thao tác</option>' : ''}${SCENARIOS.map(([v, l]) => `<option value="${v}" ${S.scenario === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <a class="btn icon-btn" id="me-link" href="#/me" aria-label="Cá nhân" title="Cá nhân" ${S.route === '#/me' ? 'aria-current="page"' : ''}>${ICON.user}</a>
       <button id="theme" class="icon-btn" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối">${S.theme === 'dark' ? '☀' : '☾'}</button>
     </div>
   </header>`;
@@ -1675,12 +1770,31 @@ function privacyView() {
   return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
     <p><b>Tiến độ, đáp án, lịch sử và điểm sa hình</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Trang không gửi chúng đi đâu, trừ câu bạn bấm <b>Hỏi Google</b>.</p>
     <p><b>Ảnh kết quả</b> để chia sẻ được vẽ ngay trong trình duyệt; ảnh chỉ rời máy khi bạn tự chia sẻ hay tải về.</p>
+    <p><b>Bản sao lưu</b> cũng vậy: tạo và đọc trong trình duyệt, chỉ rời máy khi bạn tự gửi tệp.</p>
     <p><b>Tin tức</b>: trang lấy tin qua máy chủ tin của trang; ảnh nhỏ tải thẳng từ báo gốc nên báo thấy địa chỉ IP của bạn, như khi bạn mở báo.</p>
     <p><b>Hỏi Google</b>: khi bạn bấm nút này ở một câu sai, câu đó và đáp án bạn chọn được gửi cho Google.</p>
     <p><b>Báo lỗi câu hỏi</b>: mở Google Form của chủ trang, hạng và số câu nằm trong link nên Google thấy ngay khi mở (không có đáp án bạn chọn). <b>Góp ý</b> mở form trống. Google nhận thêm những gì bạn tự gõ.</p>
     <p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://adssettings.google.com">Cài đặt quảng cáo của Google</a>.</p>
     <p><b>Rút lại đồng ý</b> bất cứ lúc nào: ${S.ads ? '<button id="ads-settings">Cài đặt quảng cáo</button>' : 'bấm <b>Cài đặt quảng cáo</b>.'}</p>
     <p><b>Dữ liệu câu hỏi và hình</b> lấy từ <a href="https://github.com/datnguye/lms-data">lms-data</a>. Liên hệ chủ trang qua <a href="https://github.com/datnguye">GitHub</a>.</p></div>`;
+}
+/** Cá nhân: a Phân tích row per class being learnt, then Sao lưu tiến độ (download, restore and the result of the last restore). */
+function meView() {
+  const exams = S.history.length; const drills = exams ? 41 + (S.restore?.drills ?? 0) : 0;
+  const learning = MODULES.filter((m) => m.id === MODULES[0].id && (exams || S.learned.size));
+  const row = (m) => { const r = readiness(m, selectedRule(m)); const word = r.n < 5 ? 'Chưa đủ 5 đề' : r.miss ? 'Chưa sẵn sàng' : '<span class="ok-t">✓ Sẵn sàng</span>'; return `<li><a class="panel guide-card" href="#/m/${m.id}/stats"><span class="path-ico" aria-hidden="true">${ICON.chart}</span><span><b>${esc(m.short)}</b><span class="muted">${word} · ${exams ? `Lần gần nhất ${S.history[0].correct}/${S.history[0].total}` : 'Chưa thi lần nào'}</span></span>${ICON.chev}</a></li>`; };
+  const summary = exams ? `<p><b>${exams} lần thi, ${drills} lần luyện ở 1 hạng</b></p>` : '<p class="muted">Chưa có tiến độ nào để sao lưu.</p>';
+  const msg = !S.restore ? '' : S.restore.ok ? `✓ Đã khôi phục: thêm ${S.restore.exams} lần thi và ${S.restore.drills} lần luyện. Tiến độ đang có được giữ nguyên.` : '✕ Tệp này không phải bản sao lưu của Ôn thi bằng lái.';
+  return `<h1>Cá nhân</h1>
+    <section class="me-sec" aria-labelledby="h-me-stats"><h2 id="h-me-stats">Phân tích kết quả</h2>${learning.length ? `<ul class="me-classes">${learning.map(row).join('')}</ul>` : '<div class="empty">Chưa có hạng nào có tiến độ. Chọn một hạng ở <a href="#/">Danh mục</a> để bắt đầu.</div>'}</section>
+    <section class="me-sec" aria-labelledby="h-me-backup"><h2 id="h-me-backup">Sao lưu tiến độ</h2><p class="muted">Tiến độ chỉ nằm trong trình duyệt này. Muốn ôn tiếp trên máy hay trình duyệt khác: tải bản sao lưu, gửi tệp sang máy kia (Zalo, email, Drive), rồi khôi phục ở đó.</p>
+    <div class="grid-2 backup">
+      <section class="panel" aria-labelledby="h-save"><h3 id="h-save">Tải bản sao lưu</h3>${summary}<div class="row"><button class="primary" id="backup-download" ${exams ? '' : 'disabled'}>${ICON.download}Tải bản sao lưu</button></div></section>
+      <section class="panel" aria-labelledby="h-restore"><h3 id="h-restore">Khôi phục</h3><p class="muted">Chọn tệp sao lưu từ máy kia. Trang gộp vào tiến độ đang có, không xóa gì.</p>
+        <div class="row"><label class="btn file-pick">${ICON.upload}Chọn tệp sao lưu<input type="file" id="restore-file" class="sr-only" accept=".json,application/json"></label></div>
+        <p class="restore-msg ${S.restore?.ok ? 'ok' : 'bad'}" role="status">${msg}</p></section>
+    </div>
+    <p class="muted small" style="margin-top:16px">Tệp chỉ tạo và đọc trong trình duyệt, không gửi đi đâu.</p></section>`;
 }
 const plain = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('đ', 'd');
 const className = (text) => plain(text).trim().replace(/^((giay phep lai xe|gplx|bang( lai( xe)?)?|hang|xe(?=\s+(hang\s+)?[a-e]\d?e?$))\b\s*)+/, '');
@@ -1809,6 +1923,7 @@ function hubView(m) {
         ${meter(seen, 11, `Đã học ${seen}/11 bài`)}<p class="path-state">Đã học <b>${seen}/11</b> bài${reh ? ` · diễn tập ${reh.score}/100` : ''}</p>
         <span class="path-go">Học từng bài, diễn tập bài thi ${ICON.chev}</span></a>` : isMoto(m) ? `<a class="panel path-card" href="#/m/${m.id}/sim" aria-labelledby="h-p-sim"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2 id="h-p-sim">Sa hình ${BETA}</h2><p class="muted">${motoRule(m).exercises.length} bài liên hoàn · ${motoRule(m).minutes} phút · đạt từ ${motoRule(m).passMark}/${motoRule(m).start}</p>${meter(0, motoRule(m).exercises.length, `Đã học 0/${motoRule(m).exercises.length} bài`)}<p class="path-state">Đã học <b>0/${motoRule(m).exercises.length}</b> bài</p><span class="path-go">Học từng bài, diễn tập bài thi ${ICON.chev}</span></a>` : `<div class="panel path-card off"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2>Sa hình</h2><p class="muted">Sắp có</p></div>`}
     </div>
+    <p class="stats-link hub-stats"><a href="#/m/${m.id}/stats">${ICON.chart}Phân tích kết quả ôn thi lý thuyết${ICON.chev}</a></p>
     <h2 class="section-h">Hướng dẫn</h2>
     <div class="guide-grid">
       ${m.journey ? `<a class="panel guide-card wide" href="#/m/${m.id}/journey"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><span><b>Lộ trình lấy bằng ${esc(m.short)}</b><span class="muted">Từ chọn trường, học, đăng ký thi tới từng phần thi và nhận bằng</span></span>${ICON.chev}</a>` : ''}
@@ -1848,7 +1963,7 @@ function moduleView(m) {
       <tr><td><span class="tag crit">⚠ Câu điểm liệt</span></td><td class="num hide-sm">${crit}</td><td class="num hide-sm">${critCount(rule) || '—'}</td><td class="cover-col">${coverCell(m.questions.filter((q) => q.critical), 'câu điểm liệt')}</td><td><a href="#/m/${m.id}/study/critical" aria-label="Ôn câu điểm liệt">Ôn tập</a></td></tr>
       </tbody></table></div></section>
     </div>
-    <section class="panel" style="margin-top:16px" aria-labelledby="h-hist"><h2 id="h-hist">Lịch sử thi${S.history.length ? ` (${S.history.length} lần)` : ''}</h2>${history}</section>`;
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-hist"><div class="hist-head"><h2 id="h-hist">Lịch sử thi${S.history.length ? ` (${S.history.length} lần)` : ''}</h2><p class="stats-link"><a href="#/m/${m.id}/stats">${ICON.chart}Phân tích</a></p></div>${history}</section>`;
 }
 
 /** How much of a set of questions the learner has answered at least once, and answered right. */
@@ -2117,18 +2232,91 @@ function studyView(m, key, groupId) {
 
 const PHONE = matchMedia('(max-width: 520px)');
 PHONE.addEventListener('change', () => { if (S.route.endsWith('/review')) render(); });
+/** Phân tích: readiness, the score chart, accuracy by chapter and time, all from this browser's progress for the selected rule. */
+function statsView(m) {
+  const head = `<h1>Phân tích · ${esc(m.short)}</h1>`;
+  if (!S.history.length && !S.learned.size) return `${head}<div class="empty">Chưa có dữ liệu. Phân tích có sau bài thi hoặc chặng đầu tiên. <a class="nowrap" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a></div>`;
+  const rule = selectedRule(m);
+  return `${head}<p class="muted">Theo ${esc(rule.name)}, từ các lần thi, chặng và lần luyện trên trình duyệt này.</p><div class="stats">${tilesHtml(m, rule)}<div class="grid-2">${readinessHtml(m, rule)}${timeHtml(rule)}</div>${scoreChartHtml(rule)}${chapterAccuracyHtml(m)}</div>`;
+}
+/** Six headline tiles: label with a ✓/✕ status tag, the number in text colour, a line saying what it counts and the bar it is held to. */
+function tilesHtml(m, rule) {
+  const recent = S.history.slice(0, 5); const n = recent.length; const p = recent.filter((h) => h.passed).length;
+  const avg = n ? recent.reduce((a, h) => a + h.correct, 0) / n : 0;
+  const { total, seen } = coverOf(m.questions); const x = Math.floor((seen / total) * 100);
+  const allPassed = S.history.filter((h) => h.passed).length; const last10 = S.history.slice(0, 10); const perExam = last10.reduce((a, h) => a + h.taken, 0) / (last10.length || 1);
+  const mark = (ok) => (ok === null ? '' : ok ? '<span class="tag ok">✓<span class="sr-only"> đạt mức</span></span>' : '<span class="tag bad">✕<span class="sr-only"> chưa đạt mức</span></span>');
+  const tile = (label, ok, value, sub, href) => `<${href ? `a href="${href}"` : 'div'} class="panel tile"><span class="tile-head"><span class="tile-label">${label}</span>${mark(ok)}${href ? ICON.chev : ''}</span><span class="tile-value">${value}</span><span class="tile-sub">${sub}</span></${href ? 'a' : 'div'}>`;
+  return `<section class="tiles" aria-label="Tóm tắt">
+    ${tile('Đạt gần nhất', n ? p >= 4 : null, n ? `${p}/${n}` : '—', n ? 'đề gần nhất · cần 4/5' : 'Chưa thi lần nào')}
+    ${tile('Điểm TB', n ? avg >= rule.passMark : null, n ? `${avg.toFixed(1).replace('.', ',')}/${rule.questions}` : '—', n ? `${n} đề gần nhất · đạt từ ${rule.passMark}` : 'Chưa thi lần nào')}
+    ${tile('Đã làm qua', x >= 90, `${x}%`, `${seen}/${total} câu · cần 90%`)}
+    ${tile('Đề đã thi', null, S.history.length, S.history.length ? `${allPassed} lần đạt · tỉ lệ đạt ${Math.round((allPassed / S.history.length) * 100)}%` : 'Chưa thi lần nào')}
+    ${tile('Câu hay sai', null, S.weak.rows.length, 'câu chưa thuộc', `#/m/${m.id}/weak`)}
+    ${tile('Tốc độ làm bài', null, last10.length ? `${Math.round(perExam / rule.questions)} <small>giây/câu</small>` : '—', last10.length ? `${mmss(Math.round(perExam))} mỗi đề · đề cho ${Math.round((rule.minutes * 60) / rule.questions)} giây/câu` : 'Chưa thi lần nào')}
+  </section>`;
+}
+/** The three Mức sẵn sàng lines, each [met, text, next-step button], and the first one not met. */
+function readiness(m, rule) {
+  const recent = S.history.slice(0, 5); const n = recent.length; const p = recent.filter((h) => h.passed).length;
+  const { total, seen } = coverOf(m.questions); const x = Math.floor((seen / total) * 100);
+  const lines = [[p >= 4, `Đạt ${p}/${n} đề gần nhất (cần 4/5)`, `<button class="primary" id="start-exam">${ICON.play}Thi đề mới</button>`], [x >= 90, `Đã làm qua ${x}% bộ câu (cần 90%)`, `<a class="btn primary" href="#/m/${m.id}/learn">${ICON.cap}Học từ đầu</a>`]];
+  if (rule.criticalFails) lines.push([n > 0 && !recent.some((h) => h.reason === 'Sai câu điểm liệt'), `Không sai câu điểm liệt trong ${n} đề gần nhất`, `<a class="btn primary" href="#/m/${m.id}/study/critical">${ICON.book}Ôn câu điểm liệt</a>`]);
+  return { n, lines, miss: lines.find(([ok]) => !ok) };
+}
+function readinessHtml(m, rule) {
+  const { n, lines, miss } = readiness(m, rule);
+  const verdict = n < 5 ? `<b>Thi đủ 5 đề để biết mức sẵn sàng (đã thi ${n}).</b>` : miss ? '<b class="bad-t">Chưa sẵn sàng</b>' : '<b class="ok-t">✓ Bạn sẵn sàng đi thi lý thuyết.</b>';
+  return `<section class="panel" aria-labelledby="h-ready"><h2 id="h-ready">Mức sẵn sàng</h2><p>${verdict}</p>
+    <ul class="ready-list">${lines.map(([ok, text]) => `<li><span aria-hidden="true" class="${ok ? 'ok-t' : 'bad-t'}">${ok ? '✓' : '✕'}</span><span><span class="sr-only">${ok ? 'Đạt: ' : 'Chưa đạt: '}</span>${text}</span></li>`).join('')}</ul>
+    ${miss ? `<div class="row">${miss[2]}</div>` : ''}
+    <p class="muted small" style="margin:12px 0 0">Ngưỡng 4/5 và 90% là lựa chọn của trang, không phải luật thi.</p></section>`;
+}
+/** Điểm các lần thi: correct answers per attempt, oldest left, each a ✓ / ✕ dot, the pass mark dashed; the y axis starts just under the lowest score or the pass mark; the lines stretch, dots and labels keep their size; a table says the same to screen readers. */
+function scoreChartHtml(rule) {
+  const runs = S.history.slice(0, 20).reverse();
+  const title = '<h2 id="h-score">Điểm các lần thi</h2>';
+  if (!runs.length) return `<section class="panel" aria-labelledby="h-score">${title}<p class="muted">Chưa có lần thi nào theo ${esc(rule.name)}.</p></section>`;
+  const total = rule.questions;
+  const floor = Math.max(0, Math.min(rule.passMark, ...runs.map((h) => h.correct)) - 3);
+  const x = (i) => (runs.length === 1 ? 50 : (i * 100) / (runs.length - 1));
+  const y = (v) => (1 - (v - floor) / (total - floor)) * 100;
+  const passed = runs.filter((h) => h.passed).length;
+  const label = `Điểm ${runs.length} lần thi gần nhất: từ ${runs[0].correct} tới ${runs.at(-1).correct}, đạt ${passed} lần`;
+  const line = runs.length > 1 ? `<polyline class="score-line" points="${runs.map((h, i) => `${x(i)},${y(h.correct)}`).join(' ')}"/>` : '';
+  const dots = runs.map((h, i) => `<span class="dot ${h.passed ? 'pass' : 'fail'}" style="left:${x(i).toFixed(2)}%;top:${y(h.correct).toFixed(2)}%" title="${esc(h.at)}: ${h.correct}/${total}${h.passed ? '' : `, không đạt: ${esc(h.reason.toLowerCase())}`}">${h.passed ? '✓' : '✕'}</span>`).join('');
+  const axis = [total, rule.passMark, floor].map((v) => `<span class="axis" style="top:${y(v).toFixed(2)}%">${v}</span>`).join('');
+  return `<section class="panel" aria-labelledby="h-score">${title}<div class="chart" role="img" aria-label="${esc(label)}"><div class="chart-area" aria-hidden="true">${axis}
+      <svg class="score-chart" viewBox="0 0 100 100" preserveAspectRatio="none"><line class="pass-line" x1="0" x2="100" y1="${y(rule.passMark)}" y2="${y(rule.passMark)}"/><line class="base" x1="0" x2="100" y1="100" y2="100"/>${line}</svg>${dots}</div></div>
+    <p class="muted small chart-key">Cũ bên trái, mới bên phải · <span class="dot-key pass" aria-hidden="true">✓</span> đạt · <span class="dot-key fail" aria-hidden="true">✕</span> không đạt${rule.criticalFails ? ' (✕ từ vạch đạt trở lên: sai câu điểm liệt)' : ''} · <span class="dash-key" aria-hidden="true"></span> điểm đạt ${rule.passMark}</p>
+    <div class="sr-only"><table><caption>${esc(label)}</caption><thead><tr><th>Lần</th><th>Ngày</th><th>Điểm</th><th>Kết quả</th></tr></thead><tbody>${runs.map((h, i) => `<tr><td>${i + 1}</td><td>${esc(h.at)}</td><td>${h.correct}/${total}</td><td>${h.passed ? 'Đạt' : `Không đạt: ${esc(h.reason)}`}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+function chapterAccuracyHtml(m) {
+  const rows = [...S.weak.chapters.map(({ c, seen, wrong }) => ({ name: esc(c.short), full: c.name, seen, wrong, href: `#/m/${m.id}/study/${c.id}` })), { name: '⚠ Câu điểm liệt', full: 'câu điểm liệt', ...S.weak.critical, href: `#/m/${m.id}/study/critical` }];
+  const acc = (r) => (r.seen ? (r.seen - r.wrong) / r.seen : 2);
+  const line = (r) => { const pct = Math.round(acc(r) * 100); return `<tr><td>${r.name}${r.seen ? `<span class="muted small">${r.seen - r.wrong}/${r.seen} lần trả lời</span>` : ''}</td><td>${r.seen ? `<span class="acc">${meter(r.seen - r.wrong, r.seen, `${r.full}: ${pct}% đúng`)}<b>${pct}%</b></span>` : '<span class="muted">Chưa làm</span>'}</td><td><a href="${r.href}" aria-label="Ôn ${esc(r.full)}">Ôn tập</a></td></tr>`; };
+  return `<section class="panel" aria-labelledby="h-acc"><h2 id="h-acc">Theo chương</h2><p class="muted small" style="margin:0 0 4px">Yếu nhất trước. Tính từ mọi lần thi, chặng và lần luyện.</p>
+    <div class="table-wrap"><table class="acc-table"><thead><tr><th>Chương</th><th>Đúng</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>${rows.sort((a, b) => acc(a) - acc(b)).map(line).join('')}</tbody></table></div></section>`;
+}
+function timeHtml(rule) {
+  const t = S.history.slice(0, 10).map((h) => h.taken);
+  const body = t.length ? `<p>Trung bình <b>${mmss(Math.round(t.reduce((a, b) => a + b, 0) / t.length))}</b> mỗi đề, đề cho ${rule.minutes} phút</p><p class="muted" style="margin:0">Nhanh nhất ${mmss(Math.min(...t))}, chậm nhất ${mmss(Math.max(...t))}</p>` : `<p class="muted" style="margin:0">Chưa có lần thi nào theo ${esc(rule.name)}.</p>`;
+  return `<section class="panel" aria-labelledby="h-time"><h2 id="h-time">Thời gian làm bài</h2>${body}</section>`;
+}
+
 function render() {
   document.documentElement.dataset.theme = S.theme;
   const parts = S.route.replace(/^#\/?/, '').split('/');
   let body;
   if (parts[0] === 'privacy') body = privacyView();
   else if (parts[0] === 'news') body = newsView();
+  else if (parts[0] === 'me') body = meView();
   else if (parts[2] === 'sim' && mod(parts[1])) body = simRoute(mod(parts[1]), parts[3], parts[4]);
   else if (parts[0] !== 'm') body = catalogView();
   else {
     const m = mod(parts[1]);
     if (!m) body = `<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>`;
-    else body = { undefined: hubView, theory: moduleView, day: dayView, journey: journeyView, exam: examView, result: resultView, review: reviewView, weak: weakView, learn: (mm) => (parts[3] ? stageView(mm, Number(parts[3])) : learnView(mm)), study: (mm) => studyView(mm, parts[3], parts[4]) }[parts[2]]?.(m) ?? hubView(m);
+    else body = { undefined: hubView, theory: moduleView, day: dayView, journey: journeyView, exam: examView, result: resultView, review: reviewView, weak: weakView, stats: statsView, learn: (mm) => (parts[3] ? stageView(mm, Number(parts[3])) : learnView(mm)), study: (mm) => studyView(mm, parts[3], parts[4]) }[parts[2]]?.(m) ?? hubView(m);
   }
   document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) ? 'exam-page' : parts[2] === 'review' && S.exam?.submitted ? (PHONE.matches ? 'review-page' : 'exam-page') : ''}">${consentBar()}${body}</main>`;
   if (document.getElementById('class-q')) filterClasses();
@@ -2264,6 +2452,7 @@ document.addEventListener('click', (ev) => {
   if (t.id === 'news-retry') { S.news = 'ok'; custom(); render(); return; }
   if (t.id === 'theme') { S.theme = S.theme === 'dark' ? 'light' : 'dark'; render(); document.getElementById('theme').focus(); }
   else if (t.id === 'start-exam') startExam(m);
+  else if (t.id === 'backup-download') { const url = URL.createObjectURL(new Blob([JSON.stringify({ kind: 'on-thi-bang-lai', version: 1, at: new Date().toISOString(), data: { 'lms:b:history': S.history } })], { type: 'application/json' })); const link = Object.assign(document.createElement('a'), { href: url, download: `on-thi-bang-lai-${S.today}.json` }); link.click(); URL.revokeObjectURL(url); announce('Đã tải bản sao lưu'); }
   else if (t.id === 'prev') move(S.exam.current - 1, '#prev');
   else if (t.id === 'next') move(S.exam.current + 1, '#next');
   else if (t.id === 'flag') { const id = S.exam.ids[S.exam.current]; S.exam.flagged.has(id) ? S.exam.flagged.delete(id) : S.exam.flagged.add(id); custom(); render(); document.getElementById('flag').focus(); }
@@ -2295,6 +2484,7 @@ document.addEventListener('click', (ev) => {
 document.addEventListener('change', (ev) => {
   if (ev.target.id === 'rule-pick') { const steps = [...document.querySelectorAll('.journey details')]; S.openSteps = steps.length ? steps.flatMap((d, i) => (d.open ? [i] : [])) : undefined; const m = mod(S.route.split('/')[2]); S.pick[m.id] = ev.target.value; custom(); render(); document.getElementById('rule-pick').focus(); announce(`Luyện theo ${selectedRule(m).name}`); return; }
   if (ev.target.name === 'gearbox') { const m = mod(S.route.split('/')[2]); S.gearbox[m.id] = ev.target.value; custom(); render(); document.querySelector(`input[name=gearbox][value=${ev.target.value}]`).focus(); announce(ev.target.value === 'manual' ? 'Số sàn' : 'Số tự động'); return; }
+  if (ev.target.id === 'restore-file' && ev.target.files[0]) { ev.target.files[0].text().then((text) => { let kind; try { kind = JSON.parse(text).kind; } catch { kind = null; } S.restore = kind === 'on-thi-bang-lai' ? { ok: true, exams: 0, drills: 0 } : { ok: false }; custom(); render(); document.getElementById('restore-file').focus(); announce(document.querySelector('.restore-msg').textContent); }); return; }
   if (ev.target.dataset.check) { S.checks[ev.target.dataset.check] = ev.target.checked; custom(); return; }
   if (ev.target.id === 'scenario') { scenario(ev.target.value); location.hash = S.route; render(); document.getElementById('scenario').focus(); }
   else if (ev.target.dataset.answer && S.exam && !S.exam.submitted) answer(Number(ev.target.dataset.answer));

@@ -9,7 +9,8 @@ const tick = (ok) => (ok ? '<span class="tag ok">✓</span>' : '<span class="tag
 function checkText(check) {
   if (check.id === 'passes') return check.total ? `Đạt ${check.passes}/${check.total} đề gần nhất (cần ${READY.passes}/${READY.recent})` : `Chưa thi đề nào theo luật này (cần đạt ${READY.passes}/${READY.recent} đề gần nhất)`;
   if (check.id === 'coverage') return `Đã làm qua ${check.percent}% bộ câu (cần ${READY.coverage}%)`;
-  return `Không sai câu điểm liệt trong ${check.total} đề gần nhất`;
+  if (!check.total) return 'Chưa thi đề nào để biết có sai câu điểm liệt không';
+  return check.ok ? `Không sai câu điểm liệt trong ${check.total} đề gần nhất` : `Sai câu điểm liệt ${check.misses} lần trong ${check.total} đề gần nhất`;
 }
 
 function nextAction(m, next, rule) {
@@ -62,7 +63,7 @@ function chartHtml(series, rule) {
   const axis = [total, rule.passMark, floor].map((v) => `<span class="axis" style="top:${y(v).toFixed(2)}%">${v}</span>`).join('');
   return `<div class="chart" role="img" aria-label="${label}"><div class="chart-area" aria-hidden="true">${axis}
       <svg class="score-chart" viewBox="0 0 100 100" preserveAspectRatio="none"><line class="pass-line" x1="0" x2="100" y1="${y(rule.passMark)}" y2="${y(rule.passMark)}"/><line class="base" x1="0" x2="100" y1="100" y2="100"/>${line}</svg>${dots}</div></div>
-    <p class="muted small chart-key">Cũ bên trái, mới bên phải · <span class="dot-key pass" aria-hidden="true">✓</span> đạt · <span class="dot-key fail" aria-hidden="true">✕</span> không đạt · <span class="dash-key" aria-hidden="true"></span> điểm đạt ${rule.passMark}</p>
+    <p class="muted small chart-key">Cũ bên trái, mới bên phải · <span class="dot-key pass" aria-hidden="true">✓</span> đạt · <span class="dot-key fail" aria-hidden="true">✕</span> không đạt · <span class="dash-key" aria-hidden="true"></span> điểm đạt ${rule.passMark}${rule.criticalFails ? ' (✕ từ vạch đạt trở lên: sai câu điểm liệt)' : ''}</p>
     <div class="sr-only"><table><caption>${label}</caption><thead><tr><th>Lần</th><th>Ngày</th><th>Điểm</th><th>Kết quả</th></tr></thead><tbody>${series.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(fmtDateTime(s.at))}</td><td>${esc(s.correct)}/${esc(s.total)}</td><td>${s.passed ? 'Đạt' : 'Không đạt'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 

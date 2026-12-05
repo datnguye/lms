@@ -19,7 +19,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Cài lên màn hình chính | `manifest.webmanifest`, `sw.js` | Trang cài như app và dùng được khi mất mạng sau lần mở đầu. |
 | Từ lúc học tới ngày thi | `journey.timeline`, `timelineHtml()` | Dòng thời gian ở đầu **Lộ trình lấy bằng**: các mốc từ khai giảng tới ngày thi, mỗi mốc kèm thời hạn luật cho. |
 | Trang cho Google | `src/site/`, `sitePages()` | HTML tĩnh dựng lúc build cho từng câu, chương và hạng, để Google tìm thấy; dẫn vào trang học. |
-| Sân xe mô tô | `course.kind: "motorbike"`, `isMotorbike()` | Sân sa hình hạng A1, A: hình số 8, vạch đường thẳng, đường có vạch cản, đường gồ ghề, vẽ tĩnh theo kích thước QCVN 15:2026; không đường đi mẫu, không khẩu lệnh. |
+| Sân xe mô tô | `course.kind: "motorbike"`, `isMotorbike()` | Sân sa hình hạng A1, A: hình số 8, vạch đường thẳng, đường có vạch cản, đường gồ ghề, vẽ theo kích thước QCVN 15:2026, có đường đi mẫu cho xe máy thi; không khẩu lệnh. |
 | Bộ câu gốc | `Module.bank`, `ownQuestions()` | Module có bộ câu và hình mà hạng khác đọc chung; hạng lấy cả bộ hay một phần (`pool`), với câu điểm liệt riêng (`critical`). |
 | Câu hỏi | `Question` | Nội dung, 2–4 đáp án, đáp án đúng, có thể kèm hình. |
 | Đáp án | `Question.options[i]` | Một lựa chọn của câu hỏi, đánh số từ 1. |
@@ -88,7 +88,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Sa hình | `Module.simulator`, `#/m/<id>/sim` | Học từng bài và diễn tập bài thi sa hình; người học không lái trên trang. |
 | Beta | `simulator.beta`, `.tag.beta` | Nhãn cho phần đang thử nghiệm; bỏ bằng cách sửa dữ liệu. |
 | Học từng bài | `.path-card[href*="/sim/"]` | Thẻ trên trang Sa hình dẫn tới bài nhỏ nhất chưa xem, có thanh *Đã học n/11 bài*. |
-| Thẻ bài | `exerciseView()`, `#/m/<id>/sim/<no>`, `Exercise.lesson` | Trang của một bài: các bước trên hình 2D (sân ô tô: xe chạy theo đường đi mẫu; sân xe mô tô: vòng mốc trên sơ đồ tĩnh), mốc căn hay cách đi tham khảo, hay sai và cách tránh, bảng lỗi. |
+| Thẻ bài | `exerciseView()`, `#/m/<id>/sim/<no>`, `Exercise.lesson` | Trang của một bài: các bước trên hình 2D (xe ô tô hay xe máy chạy theo đường đi mẫu, vòng mốc ở chỗ của bước), mốc căn hay cách đi tham khảo, hay sai và cách tránh, bảng lỗi. |
 | Bước | `Lesson.steps[]` (`text`, `auto`, `at`, `mark`, `sound`, `say`, `light`, `manual`, `rule`), `#step-next`, `[data-step]` | Một việc người học làm ở bài, theo thứ tự, với vị trí xe (hay vòng mốc) trên hình; bước có `rule` chỉ thuộc bộ luật đó. |
 | Xem từng bước | `#step-fig`, `#step-play` | Hình 2D thu vào bài, xe chạy dọc đường đi mẫu từ bước này sang bước khác; **Tự chạy** / **Tạm dừng**. |
 | Mốc căn | `Step.mark`, `Lesson.look` | Chỗ người lái căn để dừng hay đánh lái (vòng vàng trên hình) và các dòng mốc tham khảo theo cách trường dạy; ở sân xe mô tô, vòng vàng là chỗ của bước và khối tên *Cách đi tham khảo*. |
@@ -133,10 +133,11 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Vạch vào bài | `Exercise.lines.start` | Vạch ngang đường ở đầu bài; bánh trước qua là vào bài. Sơn vàng ở bài 2, 3, 5 tới 9; vạch cảm biến ẩn ở bài 4, 10. |
 | Vạch dừng | `Exercise.lines.stop` | Vạch trắng 0,2 m mà mũi xe phải dừng trước, cách không quá khoảng dừng của bộ luật. |
 | Vệt bánh xe | `Exercise.lines.track` | Hai vạch dọc bên phải làn ở bài 4; bánh trước và bánh sau bên phải lăn giữa chúng. |
-| Đường đi mẫu | `buildPath()` (`business/path.js`), `Course.path.segments` | Các tư thế xe cách nhau 0,2 m qua sân: theo tim đường, đường thẳng, hoặc quỹ đạo tìm trước; để đặt xe trên hình. |
+| Đường đi mẫu | `buildPath()` (`business/path.js`), `Course.path.segments` | Các tư thế xe cách nhau 0,2 m qua sân: theo tim đường, đường thẳng, quỹ đạo tìm trước, hoặc path SVG (`d`); để đặt xe trên hình. |
 | Quỹ đạo tìm trước | `Course.path.trajectories` | Tư thế và góc lái tìm trước trên mô hình xe cho các đoạn khó (bài 4, 6, vào và ra chuồng thi). |
 | Sân mẫu | `Course.note` | Sân dựng theo công thức QCVN 15:2026, không phải sơ đồ của một trung tâm cụ thể. |
 | Xe sát hạch | `Course.car` | Kích thước xe mà sân được tính theo: dài, rộng, chiều dài cơ sở, vết bánh, lốp, bán kính quay vòng, và số xe (`number`) sơn trên capo và đọc trong câu chào. |
+| Xe máy thi | `bikeGlyph()` | Hình xe máy nhìn từ trên trên hình của sân xe mô tô: thân, hai bánh, ghi đông, mũ người lái. |
 | Bộ luật sa hình | `SimRuleSet`, `Module.simulator.rules[]` | Thời gian, điểm khởi đầu, điểm đạt, giới hạn tốc độ, bài và lỗi theo một văn bản, có ngày hiệu lực; cùng `id` với bộ luật thi cùng văn bản. |
 | Bài sát hạch | `Exercise` | Một trong 11 bài hạng B, theo số thứ tự chính thức (`no`). |
 | Lỗi | `Fault` (`id`, `text`, `points`, `every`, `limit`, `exempt`) | Điều thiết bị chấm (định nghĩa trong bộ luật): bao nhiêu điểm bị trừ, mỗi lần hay mỗi khoảng thời gian, hoặc đình chỉ. |

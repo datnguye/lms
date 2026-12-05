@@ -52,6 +52,8 @@ export const VIEWS = [
   ['sim-ex3', 'sim-ex3', '', []],
   ['sim-moto', 'sim-moto', '', []],
   ['sim-moto-ex1', 'sim-moto-ex1', '', []],
+  ['sim-moto-lesson-bike', 'sim-moto-lesson-bike', '', []],
+  ['sim-moto-bike-next', 'sim-moto-lesson-bike', '', ['#step-next']],
   ['sim-moto-rehearse', 'sim-moto-rehearse', '', []],
   ['sim-ex7', 'sim-ex7', '', []],
   ['sim-ex10-auto', 'sim-ex10-auto', '', []],
@@ -75,6 +77,15 @@ export const VIEWS = [
   ['weak-drilled', 'weak-drilled', '', []],
   ['weak-done', 'weak-done', '', []],
   ['weak-empty', 'weak-empty', '', []],
+  ['stats', 'stats', '', []],
+  ['stats-ready', 'stats-ready', '', []],
+  ['stats-few', 'stats-few', '', []],
+  ['stats-learned', 'stats-learned', '', []],
+  ['stats-empty', 'stats-empty', '', []],
+  ['me', 'me', '', []],
+  ['me-empty', 'me-empty', '', []],
+  ['me-restored', 'me-restored', '', []],
+  ['me-bad-file', 'me-bad-file', '', []],
 ];
 
 export const JOURNEYS = [
@@ -139,6 +150,19 @@ export const JOURNEYS = [
     ['answer', '[data-pick="0"]'],
     ['verdict', '.reh-verdict', 'see'],
     ['next question', '#reh-next'],
+  ]],
+  ['stats-from-theory', 'module', '', [
+    ['open stats', 'a[href$="/stats"]'],
+    ['readiness', '#h-ready', 'see'],
+    ['chart', '.chart[role="img"]', 'see'],
+    ['next step', '#start-exam'],
+  ]],
+  ['me-from-menu', 'hub', '', [
+    ['open Cá nhân', '#me-link'],
+    ['download', '#backup-download'],
+    ['file picker', '.file-pick', 'see'],
+    ['open Phân tích of hạng B', '.me-classes a[href$="/stats"]'],
+    ['readiness', '#h-ready', 'see'],
   ]],
   ['study', 'module', '', [
     ['open critical', 'a[href$="/study/critical"]'],

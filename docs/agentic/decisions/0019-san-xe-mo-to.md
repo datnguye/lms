@@ -1,6 +1,6 @@
 # 0019. Sân xe mô tô: sơ đồ tĩnh có mốc từng bước, không khẩu lệnh (thu hẹp 0012)
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Chấp nhận, thay một phần bởi [0020](0020-xe-may-chay.md) (đường đi mẫu và xe chạy)
 - Ngày: 2026-12-05
 
 ## Bối cảnh

@@ -1,7 +1,7 @@
 import { isMotorbike } from '../business/catalog.js';
 import { upcomingRuleSets } from '../business/exam.js';
 import { limitText, optionOrder, rehearsalPassed } from '../business/rehearsal.js';
-import { carGlyph, courseSvg, figureSvg, hazardGlyph, markRing, motorbikeSvg } from './course-map.js';
+import { bikeGlyph, carGlyph, courseSvg, figureSvg, hazardGlyph, markRing, motorbikeSvg } from './course-map.js';
 import { ICON, esc, fmtDate } from './format.js';
 
 const CLIP_LABEL = { welcome: 'Câu chào khi vào xe', start: 'Bắt đầu', pass: 'Kết thúc: đạt', fail: 'Kết thúc: trượt' };
@@ -51,9 +51,9 @@ function baseSvg(ctx, m) {
 
 /** The course cropped to `view` with the car at path position `at`, the step's mark and light. */
 function figure(ctx, m, view, { at, mark, light, label }) {
-  if (isMotorbike(m)) return figureSvg(baseSvg(ctx, m), view, { label, overlay: mark ? markRing(mark) : '' });
-  const pose = ctx.sim.pose(m, ctx.sim.at(m, at));
-  return figureSvg(baseSvg(ctx, m), view, { label, light, overlay: `${mark ? markRing(mark) : ''}${carGlyph(m.course.car, pose)}` });
+  const pose = m.course.path && ctx.sim.pose(m, ctx.sim.at(m, at));
+  const vehicle = !pose ? '' : isMotorbike(m) ? bikeGlyph(pose) : carGlyph(m.course.car, pose);
+  return figureSvg(baseSvg(ctx, m), view, { label, light, overlay: `${mark ? markRing(mark) : ''}${vehicle}` });
 }
 
 function courseMap(ctx, m, rule) {
@@ -140,7 +140,7 @@ export function exerciseView(ctx, m, no) {
         <div class="step-fig" id="step-fig">${fig}</div>
         <p class="step-now"><b>Bước ${at + 1}/${steps.length}</b> · ${esc(step.text)}</p>
         <div class="row step-ctl"><button id="step-prev" ${at === 0 ? 'disabled' : ''}>${ICON.left}Bước trước</button><button id="step-play" class="${at === steps.length - 1 ? '' : 'primary'}">${ctx.ui.cardPlay ? `${ICON.pause}Tạm dừng` : `${ICON.play}Tự chạy`}</button><button id="step-next" ${at === steps.length - 1 ? 'disabled' : ''}>Bước sau${ICON.right}</button></div>
-        ${moto ? '' : '<p class="muted fig-key"><span class="key-car" aria-hidden="true"></span> xe thi · <svg class="lg" viewBox="-2 -2 4 4" aria-hidden="true"><circle r="1.6" fill="none" stroke="#f0c419" stroke-width=".35"/><circle r=".35" fill="#f0c419"/></svg> chỗ cần căn</p>'}
+        <p class="muted fig-key"><span class="key-car" aria-hidden="true"></span> xe thi · <svg class="lg" viewBox="-2 -2 4 4" aria-hidden="true"><circle r="1.6" fill="none" stroke="#f0c419" stroke-width=".35"/><circle r=".35" fill="#f0c419"/></svg> chỗ cần căn</p>
       </section>
       <section class="panel" aria-labelledby="h-steps"><h2 id="h-steps">Các bước${moto ? '' : ` (${gearbox === 'automatic' ? 'số tự động' : 'số sàn'})`}</h2>
         <ol class="step-list">${steps.map((s, i) => `<li class="${i === at ? 'now' : i < at ? 'done' : ''}"><button class="step-btn" data-step="${i}"${i === at ? ' aria-current="step"' : ''}><span class="step-no">${i + 1}</span><span>${esc(s.text)}${soundTag(s)}</span></button></li>`).join('')}</ol>

@@ -14,6 +14,7 @@ for (const [name, rows, seen, rule, want] of [
   ['too few questions met', [{}, {}, {}, {}, {}], 60, RULE, { ready: false, enough: true, next: 'coverage', checks: [['passes', true, 5, 5], ['coverage', false, 60], ['critical', true, 5]] }],
   ['a critical miss among the last five', [{}, {}, { passed: false, failReason: 'critical' }, {}, {}], 99, RULE, { ready: false, enough: true, next: 'critical', checks: [['passes', true, 4, 5], ['coverage', true, 99], ['critical', false, 5]] }],
   ['fewer than five attempts', [{}, {}], 99, RULE, { ready: false, enough: false, next: 'passes', checks: [['passes', false, 2, 2], ['coverage', true, 99], ['critical', true, 2]] }],
+  ['no attempt yet: the critical check is not met either', [], 99, RULE, { ready: false, enough: false, next: 'passes', checks: [['passes', false, 0, 0], ['coverage', true, 99], ['critical', false, 0]] }],
   ['no critical questions under the new rules', [{ rule: 'other' }, { rule: 'other' }, { rule: 'other' }, { rule: 'other' }, { rule: 'other' }, {}], 90, { ...OTHER, criticalFails: false }, { ready: true, enough: true, next: null, checks: [['passes', true, 5, 5], ['coverage', true, 90]] }],
 ]) {
   test(`readiness: ${name}`, () => {

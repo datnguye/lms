@@ -22,4 +22,5 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0016](0016-bo-cau-goc.md) | Hạng dùng chung bộ câu gốc (thu hẹp 0003) | Chấp nhận |
 | [0017](0017-trang-cho-google.md) | Trang tĩnh cho Google lúc build (thu hẹp 0002, 0007, 0009) | Chấp nhận |
 | [0018](0018-dung-khong-mang.md) | Cài lên màn hình chính và dùng không cần mạng (thu hẹp 0002, 0009) | Chấp nhận |
-| [0019](0019-san-xe-mo-to.md) | Sân xe mô tô: sơ đồ tĩnh có mốc từng bước, không khẩu lệnh (thu hẹp 0012) | Chấp nhận |
+| [0019](0019-san-xe-mo-to.md) | Sân xe mô tô: sơ đồ tĩnh có mốc từng bước, không khẩu lệnh (thu hẹp 0012) | Chấp nhận, thay một phần bởi 0020 |
+| [0020](0020-xe-may-chay.md) | Xe máy chạy trên sân xe mô tô theo đường đi mẫu (thay một phần 0019) | Chấp nhận |

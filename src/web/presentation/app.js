@@ -1,4 +1,3 @@
-import { isMotorbike } from '../business/catalog.js';
 import { adSlot, isNarrower, showConsentBar } from '../business/consent.js';
 import { questionOf, score } from '../business/exam.js';
 import { ruleById } from '../business/progress.js';
@@ -250,10 +249,12 @@ function leavePage() {
 }
 
 /** Drive the car along the sample path from one step's position to another's, forwards or backwards as the path goes; jump when motion is reduced. */
-function moveCar(m, from, to) {
+function moveCar(m, fromAt, toAt) {
   const car = document.querySelector('#step-fig .car');
   cancelAnimationFrame(carFrame);
-  if (!car || reduceMotion() || from === to) return;
+  if (!car || reduceMotion()) return;
+  const [from, to] = [sim.at(m, fromAt), sim.at(m, toAt)];
+  if (from === to) return;
   const started = performance.now();
   const length = Math.min(2200, 300 + Math.abs(to - from) * 12);
   const frame = (now) => {
@@ -274,7 +275,7 @@ function goStep(m, no, to, focus) {
   ui.card = { no, step: at };
   const held = document.activeElement.id;
   render();
-  if (!isMotorbike(m)) moveCar(m, sim.at(m, steps[from].at), sim.at(m, steps[at].at));
+  moveCar(m, steps[from].at, steps[at].at);
   const step = steps[at];
   const heard = [step.sound, step.say].filter(Boolean);
   heard.forEach((id) => playSound(m, id));

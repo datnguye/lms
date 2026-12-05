@@ -41,6 +41,19 @@ const cubic = (p0, p1, p2, p3) => (t) => {
 };
 const quadratic = (p0, p1, p2) => (t) => [0, 1].map((k) => (1 - t) * (1 - t) * p0[k] + 2 * (1 - t) * t * p1[k] + t * t * p2[k]);
 
+const isNumber = (token) => token !== '' && Number.isFinite(Number(token));
+
+/** Whether `d` is an absolute SVG path that `pathPieces` reads whole: starts with M, only M L H V A C S Q (no relative commands, no Z), whole sets of numbers per command, sampled every `step` into at least two finite points. */
+export function isAbsolutePath(d, step) {
+  const commands = d.trimStart().startsWith('M') ? d.match(COMMAND) : [];
+  const whole = commands.length > 0 && commands.every((c) => {
+    const tokens = c.slice(1).trim().split(/[\s,]+/);
+    return tokens.length % ARITY[c[0]] === 0 && tokens.every(isNumber);
+  });
+  const points = whole ? samplePath(d, step) : [];
+  return points.length > 1 && points.flat().every(Number.isFinite);
+}
+
 /** An absolute SVG path (M L H V A C S Q) as pieces: `{ curve: false, from, to }` for straights, `{ curve: true, at(t) }` for curves. */
 export function pathPieces(d) {
   const pieces = [];

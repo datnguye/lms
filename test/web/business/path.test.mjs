@@ -31,6 +31,28 @@ test('a reverse stretch of route faces the car against its travel; poses interpo
   assert.deepEqual(poseAt(path, 1e6), poseAt(path, path.poses.length - 1));
 });
 
+const tangent = ([x, y]) => [-y, x];
+for (const [name, d, along] of [
+  ['a straight H', 'M0 0 H4', () => [1, 0]],
+  ['a quarter arc, clockwise on the figure', 'M2 0 A2 2 0 0 1 0 2', tangent],
+  ['a smooth C and S', 'M2 0 C2 1.1 1.1 2 0 2 S-2 1.1 -2 0', tangent],
+]) {
+  test(`a course with no route samples a d piece every 0.2 m, heading along ${name}`, () => {
+    const { poses } = buildPath({ path: { segments: [{ dir: 1, pieces: [{ d }] }] } });
+    poses.slice(1, -1).forEach((p, i) => assert.ok(Math.abs(Math.hypot(p.x - poses[i].x, p.y - poses[i].y) - 0.2) < 0.02, `step ${i}`));
+    for (const p of poses.slice(1, -1)) {
+      const [ux, uy] = along([p.x, p.y]);
+      assert.ok(Math.cos(p.h) * ux + Math.sin(p.h) * uy > 0.99 * Math.hypot(ux, uy), `${p.x}, ${p.y}`);
+    }
+  });
+}
+
+test('two d segments that do not join keep their own heading where they meet', () => {
+  const path = buildPath({ path: { segments: [{ dir: 1, pieces: [{ d: 'M0 0 H2' }] }, { dir: 1, pieces: [{ d: 'M5 5 V7' }] }] } });
+  assert.deepEqual(path.marks, [0, 11]);
+  assert.deepEqual([path.poses[10].h, path.poses[11].h, path.poses[11].x, path.poses[11].y], [0, Math.PI / 2, 5, 5]);
+});
+
 const path = SIM ? buildPath(SIM.course) : null;
 const exercise = (no) => SIM.course.exercises.find((e) => e.no === no);
 const steps = (no, gearbox = 'manual') => lesson(SIM.course, TT12, no, gearbox).steps.map((s) => ({ ...s, pose: poseAt(path, pathIndex(path, s.at)) }));

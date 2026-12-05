@@ -3,14 +3,15 @@ import { filletPath, nearestIndex, resample, samplePath, wrapAngle } from './cou
 
 const STEP = 0.2;
 const ROUTE_SAMPLE = 0.5;
+const JOIN = 0.01;
 
 function pieceStart(traj, ref) { return typeof ref === 'string' ? traj[ref][0] : ref; }
 function pieceEnd(traj, ref) { return typeof ref === 'string' ? traj[ref].at(-1) : ref; }
 
-/** Poses every 0.2 m along the course's path segments: route stretches (filleted centreline), straight lines, and precomputed trajectories. */
+/** Poses every 0.2 m along the course's path segments: route stretches (filleted centreline, when the course has a route), straight lines, SVG paths `d`, and precomputed trajectories. */
 export function buildPath(course) {
   const { fillet, segments, trajectories } = course.path;
-  const route = resample(filletPath(samplePath(course.route, ROUTE_SAMPLE, false), fillet), STEP);
+  const route = course.route && resample(filletPath(samplePath(course.route, ROUTE_SAMPLE, false), fillet), STEP);
   const poses = [];
   const marks = [];
   segments.forEach(({ dir, pieces }, seg) => {
@@ -20,10 +21,11 @@ export function buildPath(course) {
         poses.push(...trajectories[piece.traj].map(([x, y, h]) => ({ x, y, h, dir, seg, fixed: true })));
         continue;
       }
-      const pts = piece.route
+      const pts = piece.d ? samplePath(piece.d, STEP) : piece.route
         ? route.slice(nearestIndex(route, pieceEnd(trajectories, piece.route[0])), nearestIndex(route, pieceStart(trajectories, piece.route[1])) + 1)
         : resample(piece.line, STEP);
-      poses.push(...pts.slice(poses.length ? 1 : 0).map(([x, y]) => ({ x, y, dir, seg })));
+      const joins = poses.length && Math.hypot(pts[0][0] - poses.at(-1).x, pts[0][1] - poses.at(-1).y) <= JOIN;
+      poses.push(...pts.slice(joins ? 1 : 0).map(([x, y]) => ({ x, y, dir, seg })));
     }
   });
   poses.forEach((p, i) => {

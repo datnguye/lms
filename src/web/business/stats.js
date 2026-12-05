@@ -15,7 +15,7 @@ export function readiness({ history, rule, cover }) {
   const checks = [
     { id: 'passes', ok: passes >= READY.passes, passes, total: last.length },
     { id: 'coverage', ok: percent >= READY.coverage, percent },
-    ...(rule.criticalFails ? [{ id: 'critical', ok: !last.some((h) => h.failReason === 'critical'), total: last.length }] : []),
+    ...(rule.criticalFails ? [{ id: 'critical', ok: last.length > 0 && !last.some((h) => h.failReason === 'critical'), misses: last.filter((h) => h.failReason === 'critical').length, total: last.length }] : []),
   ];
   const enough = last.length >= READY.recent;
   return { ready: enough && checks.every((c) => c.ok), enough, next: checks.find((c) => !c.ok)?.id ?? null, checks };

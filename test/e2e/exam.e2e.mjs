@@ -1059,7 +1059,7 @@ test('the motorbike sa hình of A1: no gearbox or voice, the course drawn, a les
   await page.click('#ex-1');
   await page.waitForSelector('#h-steps');
   assert.equal(await page.textContent('#h-steps'), 'Các bước');
-  assert.equal(await page.locator('.fig-key, [data-play]').count(), 0);
+  assert.equal(await page.locator('[data-play]').count(), 0);
   const today = course.exercises[0].lesson.steps.filter((s) => !s.rule || s.rule === 'tt12-2025');
   assert.deepEqual(await page.$$eval('.step-list .step-btn span:last-child', (all) => all.map((s) => s.textContent)), today.map((s) => s.text), 'only the steps of the rule set in force');
   assert.equal(await page.textContent('#h-look'), 'Cách đi tham khảo');
@@ -1684,4 +1684,29 @@ test('without a news server there is no menu, and the news page says so', async 
   assert.equal(await page.locator('.menu').count(), 0);
   await visit(page, '#/news', '.empty');
   assert.match(await page.textContent('.empty'), /Trang chưa bật tin tức/);
+});
+
+test('the A1 lesson drives the motorbike to each step, and with reduced motion it jumps there', async () => {
+  for (const [reducedMotion, still] of [['reduce', true], ['no-preference', false]]) {
+    const page = await freshPage({ reducedMotion });
+    await visit(page, '#/m/a1/sim/1', '#step-fig');
+    const bike = () => page.getAttribute('#step-fig .car', 'transform');
+    assert.equal(await page.locator('#step-fig .car').count(), 1, 'the motorbike is on the figure');
+    assert.equal(await page.locator('#step-fig .mark-ring').count(), 1);
+    const before = await bike();
+    await page.click('#step-next');
+    const first = await bike();
+    await page.waitForTimeout(300);
+    const later = await bike();
+    assert.notEqual(later, before, `${reducedMotion}: Bước sau moves the motorbike`);
+    assert.equal(first === later, still, reducedMotion);
+    assert.deepEqual(page.errors, []);
+  }
+});
+
+test('the A1 rehearsal puts the motorbike on the figure', async () => {
+  const page = await freshPage();
+  await visit(page, '#/m/a1/sim/rehearse', '#reh-h');
+  assert.equal(await page.locator('svg.course.moto .car').count(), 1);
+  assert.deepEqual(page.errors, []);
 });

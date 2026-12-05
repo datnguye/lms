@@ -115,6 +115,12 @@ export function carGlyph(car, pose) {
   return `<g class="car" transform="${poseTransform(pose)}"><rect x="${n(-l)}" y="${n(-w)}" width="${n(2 * l)}" height="${n(2 * w)}" rx=".45" fill="var(--car)"/><rect x=".55" y="${n(-w + 0.15)}" width=".9" height="${n(2 * w - 0.3)}" rx=".2" fill="var(--glass)"/><rect x="-1.75" y="${n(-w + 0.15)}" width=".7" height="${n(2 * w - 0.3)}" rx=".2" fill="var(--glass)"/>${tyres}<path d="M${n(l - 0.3)} -.5 ${n(l)} 0 ${n(l - 0.3)} .5" fill="none" stroke="var(--paint)" stroke-width=".12"/></g>`;
 }
 
+/** The exam motorbike from above, nose along +x, about 1.9 × 0.7 m: two tyres, body, handlebar, the rider's helmet; `.car` like the car so it moves the same way. */
+export function bikeGlyph(pose) {
+  const tyres = [0.7, -0.7].map((x) => `<rect x="${n(x - 0.27)}" y="-.08" width=".54" height=".16" rx=".06" fill="var(--tyre)" stroke="var(--paint)" stroke-width=".05"/>`).join('');
+  return `<g class="car" transform="${poseTransform(pose)}">${tyres}<rect x="-.72" y="-.22" width="1.36" height=".44" rx=".18" fill="var(--car)" stroke="var(--paint)" stroke-width=".08"/><path d="M.45 -.4 .45 .4" stroke="var(--paint)" stroke-width=".12" stroke-linecap="round"/><path d="M.66 -.2 .98 0 .66 .2" fill="var(--paint)"/><circle cx="-.3" r=".24" fill="var(--glass)" stroke="var(--paint)" stroke-width=".07"/></g>`;
+}
+
 /** Mốc căn: a yellow ring on the figure (it pulses unless the learner reduces motion). */
 export const markRing = ([x, y]) => `<g class="mark-ring" aria-hidden="true"><circle cx="${n(x)}" cy="${n(y)}" r="1.6" fill="none" stroke="#f0c419" stroke-width=".35"/><circle cx="${n(x)}" cy="${n(y)}" r=".35" fill="#f0c419"/></g>`;
 

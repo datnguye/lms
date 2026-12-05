@@ -242,6 +242,9 @@ test('Phân tích shows readiness, the scores, chapters weakest first and the ti
   assert.ok(await page.locator('.accuracy').evaluate((t) => t.parentElement.scrollWidth <= t.parentElement.clientWidth), 'Theo chương fits at 320px, Ôn tập included');
   assert.match(await page.textContent('[aria-labelledby="h-time"]'), /Trung bình \d\d:\d\d mỗi đề, đề cho 20 phút/);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 320);
+  await page.selectOption('#rule-pick', { label: 'Luật mới (thi từ 01/03/2027)' });
+  await page.waitForFunction(() => /1 lần thi theo luật khác/.test(document.querySelector('.notice')?.textContent));
+  assert.match(await page.textContent('.ready-checks'), /Chưa thi đề nào theo luật này/);
   assert.deepEqual(page.errors, []);
 });
 

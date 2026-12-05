@@ -1,12 +1,13 @@
 import { attemptsTaken, averageScore, chapterAccuracy, READY, readiness, scoreSeries, timeSummary } from '../business/stats.js';
 import { coverage } from '../business/weak.js';
 import { ICON, esc, fmtDateTime, mmss } from './format.js';
+import { rulePick } from './views.js';
 
 
 const tick = (ok) => (ok ? '<span class="tag ok">✓</span>' : '<span class="tag bad">✕</span>');
 
 function checkText(check) {
-  if (check.id === 'passes') return `Đạt ${check.passes}/${check.total} đề gần nhất (cần ${READY.passes}/${READY.recent})`;
+  if (check.id === 'passes') return check.total ? `Đạt ${check.passes}/${check.total} đề gần nhất (cần ${READY.passes}/${READY.recent})` : `Chưa thi đề nào theo luật này (cần đạt ${READY.passes}/${READY.recent} đề gần nhất)`;
   if (check.id === 'coverage') return `Đã làm qua ${check.percent}% bộ câu (cần ${READY.coverage}%)`;
   return `Không sai câu điểm liệt trong ${check.total} đề gần nhất`;
 }
@@ -85,7 +86,9 @@ export function statsView(ctx, m) {
   const cover = coverage(m.questions, report);
   const verdict = readiness({ history, rule, cover });
   const time = timeSummary(history, rule);
-  return `${title}<p class="muted">Theo ${esc(rule.name)}, từ các lần thi, chặng và lần luyện trên trình duyệt này.</p>
+  const elsewhere = history.filter((h) => h.rule !== rule.id).length;
+  const moved = elsewhere && !series.length ? `<p class="notice" role="note">${ICON.info}Bạn có ${elsewhere} lần thi theo luật khác, không tính ở đây. Đổi <b>Luyện theo</b> để xem.</p>` : '';
+  return `${title}<div class="row rule-line"><p class="muted">Theo ${esc(rule.name)}, từ các lần thi, chặng và lần luyện trên trình duyệt này.</p>${rulePick(ctx, m)}</div>${moved}
     ${tilesHtml(m, { verdict, average: averageScore(history, rule), cover, taken: attemptsTaken(history, rule), weak: report.questions.length, rule, time })}
     <div class="grid-2">
       <section class="panel" aria-labelledby="h-ready"><h2 id="h-ready">Mức sẵn sàng</h2>${readinessHtml(m, verdict, rule, series.length)}</section>

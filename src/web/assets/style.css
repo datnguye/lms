@@ -518,6 +518,8 @@ img.news-thumb { height: auto; }
 .share-url { width: 100%; font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; margin: 8px 0 12px; }
 
 /* Cài lên điện thoại */
-.install-card { margin-top: 24px; }
-.install-card ol { margin: 12px 0 0; padding-left: 1.2em; display: grid; gap: 8px; }
-.install-card .row { margin-top: 12px; }
+.install-card, .install-now { margin-top: 24px; }
+.install-now { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 14px 16px; }
+.install-now > span:nth-child(2) { flex: 1 1 200px; display: flex; flex-direction: column; }
+.install-steps { margin: 4px 0 12px; padding-left: 1.4em; }
+.install-steps li { margin: 8px 0; padding-left: 4px; }

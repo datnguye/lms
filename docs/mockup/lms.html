@@ -545,9 +545,11 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 .share-row p { margin: 0; }
 #share-status:empty { display: none; }
 /* Cài lên điện thoại */
-.install-card { margin-top: 24px; }
-.install-card ol { margin: 12px 0 0; padding-left: 1.2em; display: grid; gap: 8px; }
-.install-card .row { margin-top: 12px; }
+.install-card, .install-now { margin-top: 24px; }
+.install-now { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 14px 16px; }
+.install-now > span:nth-child(2) { flex: 1 1 200px; display: flex; flex-direction: column; }
+.install-steps { margin: 4px 0 12px; padding-left: 1.4em; }
+.install-steps li { margin: 8px 0; padding-left: 4px; }
 </style>
 </head>
 <body>
@@ -1238,6 +1240,8 @@ const SCENARIOS = [
   ['catalog-none', 'Danh mục: tìm không thấy'],
   ['catalog-soon', 'Danh mục: chỉ B và A1 có dữ liệu (hạng Sắp có)'],
   ['install', 'Danh mục: Cài lên điện thoại, trình duyệt cho cài ngay'],
+  ['install-ios', 'Danh mục: Cài lên điện thoại trên iPhone'],
+  ['install-android', 'Danh mục: Cài lên điện thoại trên Android'],
   ['ads-consent', 'Quảng cáo: thanh hỏi ý'],
   ['ads-module', 'Quảng cáo: trang module'],
   ['ads-study', 'Quảng cáo: ôn tập'],
@@ -1319,6 +1323,7 @@ const ICON = {
   user: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
   full: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
   camera: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  phone: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/></svg>',
   download: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
   motorbike: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3"/><circle cx="18.5" cy="16.5" r="3"/><path d="M5.5 16.5 9 11h5.5l-3 5.5h-6M18.5 16.5 15 7h-2.5M5.5 10H9"/></svg>',
   car: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 17H3v-4.5L5.5 7H14l4 5 3 1v4h-2.5M9.5 17h5M3.5 12H18M10 7v5"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/></svg>',
@@ -1416,7 +1421,7 @@ function scenario(name) {
   const exam = drawExam(m, m.rules[0], seeded(7));
   const imageAt = exam.ids.findIndex((id) => qById(m, id).image);
   const routes = {
-    catalog: '#/', 'catalog-pins': '#/', 'catalog-search': '#/', 'catalog-none': '#/', 'catalog-soon': '#/', install: '#/', hub: `#/m/${m.id}`, 'hub-new': `#/m/${m.id}`, module: `#/m/${m.id}/theory`, 'module-empty': `#/m/${m.id}/theory`, 'module-after-change': `#/m/${m.id}/theory`,
+    catalog: '#/', 'catalog-pins': '#/', 'catalog-search': '#/', 'catalog-none': '#/', 'catalog-soon': '#/', install: '#/', 'install-ios': '#/', 'install-android': '#/', hub: `#/m/${m.id}`, 'hub-new': `#/m/${m.id}`, module: `#/m/${m.id}/theory`, 'module-empty': `#/m/${m.id}/theory`, 'module-after-change': `#/m/${m.id}/theory`,
     exam: `#/m/${m.id}/exam`, 'exam-image': `#/m/${m.id}/exam`, 'exam-time-low': `#/m/${m.id}/exam`, 'exam-confirm': `#/m/${m.id}/exam`,
     'result-pass': `#/m/${m.id}/result`, 'result-fail-score': `#/m/${m.id}/result`, 'result-fail-critical': `#/m/${m.id}/result`,
     'ads-consent': '#/', 'ads-module': `#/m/${m.id}`, 'ads-study': `#/m/${m.id}/study/${m.chapters[0].id}`, privacy: '#/privacy', news: '#/news', 'news-latest': '#/news', 'news-loading': '#/news', 'news-error': '#/news', 'news-empty': '#/news',
@@ -1575,15 +1580,18 @@ function filterClasses() {
   document.getElementById('class-none').hidden = left > 0;
   return left;
 }
+const INSTALL_STEPS = {
+  ios: ['Mở trang này bằng <b>Safari</b>.', 'Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên).', 'Chọn <b>Thêm vào MH chính</b>, rồi bấm <b>Thêm</b>.'],
+  android: ['Mở trang này bằng <b>Chrome</b>.', 'Bấm <b>⋮</b> ở góc trên bên phải.', 'Chọn <b>Cài đặt ứng dụng</b> (có máy ghi <b>Thêm vào màn hình chính</b>).'],
+  desktop: ['Mở trang này bằng <b>Chrome</b> hoặc <b>Edge</b>.', 'Bấm biểu tượng cài đặt ở cuối thanh địa chỉ.', 'Chọn <b>Cài đặt</b>.'],
+};
 function installGuide(wide) {
-  return `<details class="panel guide-card install-card${wide ? ' wide' : ''}" ${S.scenario === 'install' ? 'open' : ''}><summary><span class="path-ico" aria-hidden="true">${ICON.download}</span><span><b>Cài lên điện thoại</b><span class="muted">Dùng như app, ôn cả khi mất sóng</span></span>${ICON.down}</summary>
-    <ol>
-      <li><b>Android (Chrome):</b> bấm <b>⋮</b> ở góc trên, chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.</li>
-      <li><b>iPhone, iPad (Safari):</b> bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên), chọn <b>Thêm vào MH chính</b>.</li>
-      <li>Mở trang một lần khi có mạng, lần sau mất sóng vẫn ôn được.</li>
-      <li class="muted">Trên iPhone, app trên màn hình chính có tiến độ riêng, không chung với Safari.</li>
-    </ol>
-    ${S.scenario === 'install' ? `<div class="row"><button class="primary" id="install-app">${ICON.download}Cài ngay</button></div>` : ''}</details>`;
+  const title = `<span class="path-ico" aria-hidden="true">${ICON.phone}</span><span><b>Cài lên điện thoại</b><span class="muted">Dùng như app, ôn cả khi mất sóng</span></span>`;
+  if (S.scenario === 'install') return `<div class="panel guide-card install-now${wide ? ' wide' : ''}">${title}<button class="primary" id="install-app">${ICON.download}Cài ngay</button></div>`;
+  const platform = { 'install-ios': 'ios', 'install-android': 'android' }[S.scenario] ?? 'desktop';
+  const note = `Mở trang một lần khi có mạng, lần sau mất sóng vẫn ôn được.${platform === 'ios' ? ' App trên màn hình chính có tiến độ riêng, không chung với Safari.' : ''}${platform === 'desktop' ? ' Muốn cài lên điện thoại thì mở trang này trên điện thoại.' : ''}`;
+  return `<details class="panel guide-card install-card${wide ? ' wide' : ''}" ${S.scenario.startsWith('install-') ? 'open' : ''}><summary>${title}${ICON.down}</summary>
+    <div class="guide"><ol class="install-steps">${INSTALL_STEPS[platform].map((step) => `<li>${step}</li>`).join('')}</ol><p class="muted">${note}</p></div></details>`;
 }
 function catalogView() {
   if (!MODULES.length) return `<h1>Danh mục</h1><div class="empty">Chưa có module nào. Thêm module vào <span class="mono">lms-data</span>.</div>`;

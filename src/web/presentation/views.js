@@ -152,17 +152,20 @@ export const stageTitle = (stage) => `${stage.name}${stage.parts > 1 ? ` (${stag
 export const criticalNote = (rule) => (rule.criticalFails ? 'Câu điểm liệt: sai một câu là trượt cả bài thi, dù đủ điểm.' : 'Luật mới bỏ câu điểm liệt, nhưng các câu này vẫn có thể có trong đề.');
 
 /** Why the right answer is right: shown only once the learner has answered or asked to see it. */
-/** Cài lên điện thoại: how to put the site on the home screen, with Cài ngay when the browser offers it; nothing once it runs as an app. */
+const INSTALL_STEPS = {
+  ios: ['Mở trang này bằng <b>Safari</b>.', 'Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên).', 'Chọn <b>Thêm vào MH chính</b>, rồi bấm <b>Thêm</b>.'],
+  android: ['Mở trang này bằng <b>Chrome</b>.', 'Bấm <b>⋮</b> ở góc trên bên phải.', 'Chọn <b>Cài đặt ứng dụng</b> (có máy ghi <b>Thêm vào màn hình chính</b>).'],
+  desktop: ['Mở trang này bằng <b>Chrome</b> hoặc <b>Edge</b>.', 'Bấm biểu tượng cài đặt ở cuối thanh địa chỉ.', 'Chọn <b>Cài đặt</b>.'],
+};
+
+/** Cài lên điện thoại: Cài ngay when the browser offers it, else the steps for this device; nothing once it runs as an app. */
 export function installGuide({ ui }, wide = false) {
   if (ui.installed) return '';
-  return `<details class="panel guide-card install-card${wide ? ' wide' : ''}"><summary><span class="path-ico" aria-hidden="true">${ICON.download}</span><span><b>Cài lên điện thoại</b><span class="muted">Dùng như app, ôn cả khi mất sóng</span></span>${ICON.down}</summary>
-    <ol>
-      <li><b>Android (Chrome):</b> bấm <b>⋮</b> ở góc trên, chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.</li>
-      <li><b>iPhone, iPad (Safari):</b> bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên), chọn <b>Thêm vào MH chính</b>.</li>
-      <li>Mở trang một lần khi có mạng, lần sau mất sóng vẫn ôn được.</li>
-      <li class="muted">Trên iPhone, app trên màn hình chính có tiến độ riêng, không chung với Safari.</li>
-    </ol>
-    ${ui.install ? `<div class="row"><button class="primary" id="install-app">${ICON.download}Cài ngay</button></div>` : ''}</details>`;
+  const title = `<span class="path-ico" aria-hidden="true">${ICON.phone}</span><span><b>Cài lên điện thoại</b><span class="muted">Dùng như app, ôn cả khi mất sóng</span></span>`;
+  if (ui.install) return `<div class="panel guide-card install-now${wide ? ' wide' : ''}">${title}<button class="primary" id="install-app">${ICON.download}Cài ngay</button></div>`;
+  const note = `Mở trang một lần khi có mạng, lần sau mất sóng vẫn ôn được.${ui.platform === 'ios' ? ' App trên màn hình chính có tiến độ riêng, không chung với Safari.' : ''}${ui.platform === 'desktop' ? ' Muốn cài lên điện thoại thì mở trang này trên điện thoại.' : ''}`;
+  return `<details class="panel guide-card install-card${wide ? ' wide' : ''}"><summary>${title}${ICON.down}</summary>
+    <div class="guide"><ol class="install-steps">${INSTALL_STEPS[ui.platform].map((step) => `<li>${step}</li>`).join('')}</ol><p class="muted">${note}</p></div></details>`;
 }
 
 export function explainHtml({ explain }) {

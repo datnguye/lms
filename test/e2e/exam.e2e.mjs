@@ -1041,24 +1041,39 @@ test('Rủ bạn ôn cùng shares the class page through the share sheet; withou
   for (const page of [shared, copied, shown, refused]) assert.deepEqual(page.errors, []);
 });
 
-test('Cài lên điện thoại explains how to install on Android and iPhone, offers Cài ngay when the browser can, and hides once installed', async () => {
-  const page = await freshPage({ index: ['b', 'a1'] });
-  assert.match(await page.textContent('.install-card'), /Android \(Chrome\)[\s\S]*iPhone, iPad \(Safari\)[\s\S]*Thêm vào MH chính/);
-  assert.equal(await page.locator('#install-app').count(), 0);
-  await page.evaluate(() => { const offer = new Event('beforeinstallprompt', { cancelable: true }); offer.prompt = async () => { window.prompted = true; }; dispatchEvent(offer); });
-  await page.click('.install-card summary');
-  await page.click('#install-app');
-  assert.ok(await page.evaluate(() => window.prompted));
-  assert.equal(await page.locator('#install-app').count(), 0, 'offered once');
-  await page.click('a.card-link[href="#/m/b"]');
-  await page.waitForSelector('.guide-grid');
-  assert.equal(await page.locator('.guide-grid .install-card').count(), 1);
-  await page.evaluate(() => dispatchEvent(new Event('appinstalled')));
-  assert.equal(await page.locator('.install-card').count(), 0);
-  const app = await freshPage({ index: ['b', 'a1'], colorScheme: 'dark' });
-  await app.evaluate(() => dispatchEvent(new Event('appinstalled')));
-  assert.equal(await app.locator('.install-card').count(), 0);
-  for (const p of [page, app]) assert.deepEqual(p.errors, []);
+const PHONES = {
+  ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+  android: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+};
+
+test('Cài lên điện thoại shows the steps for this device, a Cài ngay card when the browser can install, and nothing once installed', async () => {
+  const steps = async (page) => { await page.click('.install-card summary'); return page.textContent('.install-card'); };
+  const desk = await freshPage({ index: ['b', 'a1'] });
+  assert.match(await steps(desk), /Chrome[\s\S]*Edge[\s\S]*thanh địa chỉ[\s\S]*Muốn cài lên điện thoại/);
+  const iphone = await freshPage({ index: ['b', 'a1'], userAgent: PHONES.ios, viewport: { width: 390, height: 844 } });
+  const ios = await steps(iphone);
+  assert.match(ios, /Safari[\s\S]*Chia sẻ[\s\S]*Thêm vào MH chính[\s\S]*tiến độ riêng/);
+  assert.doesNotMatch(ios, /Chrome|⋮/);
+  assert.equal(await iphone.locator('.install-steps li').count(), 3);
+  const pixel = await freshPage({ index: ['b', 'a1'], userAgent: PHONES.android, viewport: { width: 390, height: 844 } });
+  const android = await steps(pixel);
+  assert.match(android, /Chrome[\s\S]*⋮[\s\S]*Cài đặt ứng dụng/);
+  assert.doesNotMatch(android, /Safari|MH chính/);
+  const [list, card] = await Promise.all([pixel.locator('.install-steps').boundingBox(), pixel.locator('.install-card').boundingBox()]);
+  assert.ok(list.x - card.x >= 16, 'the numbers sit inside the card');
+
+  await pixel.evaluate(() => { const offer = new Event('beforeinstallprompt', { cancelable: true }); offer.prompt = async () => { window.prompted = true; }; dispatchEvent(offer); });
+  assert.ok(await pixel.isVisible('.install-now #install-app'), 'Cài ngay shows without opening anything');
+  assert.equal(await pixel.locator('.install-card').count(), 0);
+  await pixel.click('#install-app');
+  assert.ok(await pixel.evaluate(() => window.prompted));
+  assert.equal(await pixel.locator('#install-app').count(), 0, 'offered once');
+  await pixel.click('a.card-link[href="#/m/b"]');
+  await pixel.waitForSelector('.guide-grid');
+  assert.equal(await pixel.locator('.guide-grid .install-card').count(), 1);
+  await pixel.evaluate(() => dispatchEvent(new Event('appinstalled')));
+  assert.equal(await pixel.locator('.install-card, .install-now').count(), 0);
+  for (const page of [desk, iphone, pixel]) assert.deepEqual(page.errors, []);
 });
 
 test('the light/dark button sits at the right edge of the top row on a phone and on a desktop', async () => {

@@ -558,6 +558,8 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 .timeline li:last-child::before { background: var(--ok); box-shadow: 0 0 0 2px var(--ok); }
 .timeline p { margin: 4px 0 0; }
 .timeline .tag.span { display: flex; width: fit-content; margin: 4px 0 0; }
+.course .mk-line, .course .mk-bar { fill: none; stroke: var(--paint); stroke-width: .12; stroke-linecap: round; }
+.course .mk-bump { fill: var(--paint); }
 </style>
 </head>
 <body>
@@ -691,6 +693,68 @@ const EX_SHORT = { 1: 'Xuất phát', 2: 'Người đi bộ', 3: 'Dốc', 4: 'V�
 
 function simRuleId(m) { return selectedRule(m).id; }
 function hasSim(m) { return m.id === 'b'; }
+function isMoto(m) { return m.course?.kind === 'motorbike'; }
+function motoRule(m) { return m.simulator.rules.find((r) => r.id === simRuleId(m)) ?? m.simulator.rules[0]; }
+function motoPoints(f) { return f.points === null ? 'Đình chỉ' : `−${f.points}${f.every === 'once' ? '' : ` mỗi ${f.every === '60s' ? '1 phút' : f.every.replace('s', ' giây')}`}`; }
+function motoFaults(r) { return `<table class="fault-table"><tbody>${[...r.general, ...r.extra].map((f) => `<tr><td>${esc(f.text)}</td><td class="num${f.points === null ? ' stop' : ''}">${motoPoints(f)}</td></tr>`).join('')}</tbody></table>`; }
+function motoSvg(m, view, label) {
+  const [W, H] = m.course.size;
+  const box = view ?? [0, 0, W, H];
+  return `<svg class="course moto${view ? ' fig' : ''}" viewBox="${box.join(' ')}" role="img" aria-label="${esc(label)}"><rect width="${W}" height="${H}" fill="var(--asphalt)"/>${m.course.marks.map(({ kind, d }) => `<path class="mk-${kind}" d="${d}"/>`).join('')}</svg>`;
+}
+function motoGuide(r) {
+  return `<div class="guide"><p>Bạn đi <b>${r.exercises.length} bài liên hoàn</b> trên sân xe mô tô trong <b>${r.minutes} phút</b>. Sát hạch viên chấm cùng thiết bị: bắt đầu <b>${r.start} điểm</b>, mỗi lỗi bị trừ, còn từ <b>${r.passMark} điểm</b> là đạt. Mắc một lỗi <b>đình chỉ</b> là trượt ngay. Phải đạt lý thuyết mới được thi sa hình; hạng này không thi đường trường.</p>
+    <ul><li><b>Học từng bài trước.</b> Mỗi bài có các bước theo thứ tự, mốc tham khảo và lỗi hay mắc.</li><li><b>Diễn tập tới khi đạt đều.</b> Đọc tình huống, chọn việc phải làm; chọn sai bị trừ điểm như máy chấm.</li><li><b>Tập trên sân thật.</b> Trang này không thay giờ tập lái.</li></ul></div>`;
+}
+function motoSimView(m) {
+  const r = motoRule(m);
+  const n = m.course.exercises.length;
+  const later = m.simulator.rules.filter((x) => x.effective > r.effective);
+  const pins = m.course.exercises.map((e) => `<a class="ex-pin" style="left:${(e.at[0] / m.course.size[0]) * 100}%;top:${(e.at[1] / m.course.size[1]) * 100}%" href="#/m/${m.id}/sim/${e.no}" aria-label="Bài ${e.no}: ${esc(r.exercises[e.no - 1].name)}">${e.no}</a>`).join('');
+  return `<div class="page-head"><h1>Sa hình · ${esc(m.short)} ${BETA}</h1></div>
+    ${ruleLine(m, true)}
+    <p class="notice beta-note" role="note">${ICON.info}Sa hình đang thử nghiệm: nội dung có thể còn chỗ chưa khớp với sân bạn thi. Thấy sai ở đâu, hãy báo để trang sửa.</p>
+    ${later.map((up) => `<p class="notice" role="note">${ICON.clock}Từ <b>${fmtDate(up.effective)}</b> sa hình đổi: ${up.minutes} phút, thêm ${up.general.length - r.general.length} lỗi chung (${esc(up.name)}).</p>`).join('')}
+    <div class="grid-2 paths">
+      <a class="panel path-card" href="#/m/${m.id}/sim/1"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><h2>1. Học từng bài</h2><p class="muted">Ga, phanh, hướng nhìn theo thứ tự, mốc tham khảo, lỗi hay mắc.</p>${meter(0, n, `Đã học 0/${n} bài`)}<p class="path-state">Đã học <b>0/${n}</b> bài</p><span class="path-go">Bắt đầu từ bài 1 ${ICON.chev}</span></a>
+      <a class="panel path-card" href="#/m/${m.id}/sim/rehearse"><span class="path-ico" aria-hidden="true">${ICON.play}</span><h2>2. Diễn tập bài thi</h2><p class="muted">Đọc tình huống, chọn việc phải làm; chọn sai bị trừ điểm như máy chấm.</p><p class="path-state">Chưa diễn tập lần nào</p><span class="path-go">Diễn tập ${n} bài ${ICON.chev}</span></a>
+    </div>
+    <div class="sim-grid list-first" style="margin-top:16px">
+      <section class="panel" aria-labelledby="h-ex"><h2 id="h-ex">${n} bài sát hạch</h2><ol class="ex-links">${r.exercises.map((e) => `<li><a href="#/m/${m.id}/sim/${e.no}"><span class="ex-no" aria-hidden="true">${e.no}</span><span class="ex-name">Bài ${e.no} · ${esc(e.name)}<span class="ex-sub">Không giới hạn giờ riêng</span></span>${ICON.chev}</a></li>`).join('')}</ol>
+        <details class="general"><summary>Lỗi chung (mọi nơi trên sân) ${ICON.down}</summary>${motoFaults(r)}</details></section>
+      <section class="panel" aria-labelledby="h-course"><h2 id="h-course">Sơ đồ sân</h2><div class="course-wrap">${motoSvg(m, null, `Sơ đồ sân sát hạch: ${m.course.name}`)}${pins}</div><p class="muted course-note">${esc(m.course.note)} Bấm số trên sơ đồ để mở bài.</p></section>
+    </div>`;
+}
+function motoExView(m, no) {
+  const r = motoRule(m);
+  const e = m.course.exercises.find((x) => x.no === no);
+  const ex = r.exercises[no - 1];
+  const { goal, steps, look, traps } = e.lesson;
+  return `<div class="ex-head"><h1><span class="ex-no big" aria-hidden="true">${no}</span>Bài ${no} · ${esc(ex.name)}</h1><div class="row">${no > 1 ? `<a class="btn" href="#/m/${m.id}/sim/${no - 1}">${ICON.left}Bài ${no - 1}</a>` : ''}${no < m.course.exercises.length ? `<a class="btn" href="#/m/${m.id}/sim/${no + 1}">Bài ${no + 1}${ICON.right}</a>` : ''}</div></div>
+    <p class="lead">${esc(goal)}</p>
+    <div class="ex-grid">
+      <section class="panel" aria-labelledby="h-watch"><h2 id="h-watch">Xem từng bước</h2><div class="step-fig">${motoSvg(m, e.view, `Bài ${no}, bước 1: ${steps[0].text}`)}</div>
+        <p class="step-now"><b>Bước 1/${steps.length}</b> · ${esc(steps[0].text)}</p>
+        <div class="row step-ctl"><button disabled>${ICON.left}Bước trước</button><button class="primary">${ICON.play}Tự chạy</button><button>Bước sau${ICON.right}</button></div></section>
+      <section class="panel" aria-labelledby="h-steps"><h2 id="h-steps">Các bước</h2><ol class="step-list">${steps.map((s, i) => `<li class="${i ? '' : 'now'}"><button class="step-btn"${i ? '' : ' aria-current="step"'}><span class="step-no">${i + 1}</span><span>${esc(s.text)}</span></button></li>`).join('')}</ol></section>
+    </div>
+    <div class="ex-grid" style="margin-top:16px">
+      <section class="panel" aria-labelledby="h-look"><h2 id="h-look">Mốc căn tham khảo</h2><ul class="tick-list">${look.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="muted small">Mốc theo cách các trường hay dạy, trên sân mẫu. Mỗi xe, mỗi sân lệch một chút: hỏi thầy mốc của đúng xe bạn thi.</p></section>
+      <section class="panel" aria-labelledby="h-traps"><h2 id="h-traps">Hay sai và cách tránh</h2><dl class="traps">${traps.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></section>
+    </div>
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-faults"><h2 id="h-faults">Lỗi bị trừ (cả lượt thi)</h2>${motoFaults(r)}</section>
+    <div class="row ex-foot"><a class="btn primary" href="#/m/${m.id}/sim/rehearse/${no}">${ICON.play}Diễn tập bài ${no}</a><a class="btn" href="#/m/${m.id}/sim">${ICON.back}Về sa hình</a></div>`;
+}
+function motoRehView(m) {
+  const r = motoRule(m);
+  const q = m.course.rehearsal[0];
+  const ex = r.exercises[q.no - 1];
+  const e = m.course.exercises.find((x) => x.no === q.no);
+  return `<div class="reh-bar"><h1>Diễn tập ${m.course.exercises.length} bài</h1><span class="muted">Câu 1/${m.course.rehearsal.length}</span><b class="reh-score"><small>Điểm </small>${r.start}<small>/${r.start}</small></b></div>
+    <div class="reh-grid"><div class="panel reh-fig"><p class="reh-where"><span class="ex-no" aria-hidden="true">${q.no}</span><span><b>Bài ${q.no}</b> · ${esc(ex.name)}</span></p>${motoSvg(m, e.view, `Bài ${q.no}: ${ex.name}`)}</div>
+      <section class="panel reh-q" aria-labelledby="reh-h"><p class="reh-scene">${esc(q.scene)}</p><h2 id="reh-h" tabindex="-1">Bạn làm gì tiếp?</h2>
+        <div class="reh-opts">${q.options.map((o, k) => `<button class="reh-opt"><span class="opt-k">${'ABC'[k]}</span><span>${esc(o.text)}</span></button>`).join('')}</div></section></div>`;
+}
 const BETA = '<span class="tag beta" title="Đang thử nghiệm">Beta</span>';
 function gearbox(m) { return S.gearbox?.[m.id] ?? 'manual'; }
 function signGlyph(x, y, kind) {
@@ -1150,6 +1214,7 @@ function journeyView(m) {
     <div class="row">${m.day ? `<a class="btn" href="#/m/${m.id}/day">${ICON.calendar}Chuẩn bị ngày thi</a>` : ''}<a class="btn" href="#/m/${m.id}">${ICON.back}Về ${esc(m.short)}</a></div>`;
 }
 function simRoute(m, sub, arg) {
+  if (isMoto(m)) return /^\d+$/.test(sub ?? '') ? motoExView(m, Number(sub)) : sub === 'rehearse' ? motoRehView(m) : motoSimView(m);
   if (!hasSim(m)) return simView(m);
   if (/^\d+$/.test(sub ?? '')) { S.seen = { ...(S.seen ?? {}), [sub]: true }; return exView(m, Number(sub)); }
   if (sub === 'rehearse') return rehearsalView(m, arg ? Number(arg) : 0);
@@ -1285,6 +1350,9 @@ const SCENARIOS = [
   ['study-group', 'Ôn biển báo theo nhóm'],
   ['sim', 'Sa hình: học và diễn tập'],
   ['sim-ex3', 'Sa hình: bài 3, dốc (số sàn)'],
+  ['sim-moto', 'Sa hình xe mô tô (hạng A1)'],
+  ['sim-moto-ex1', 'Sa hình xe mô tô: bài 1, hình số 8'],
+  ['sim-moto-rehearse', 'Sa hình xe mô tô: diễn tập'],
   ['sim-ex7', 'Sa hình: bài 7, ghép dọc'],
   ['sim-ex10-auto', 'Sa hình: bài 10, số tự động'],
   ['rehearse', 'Diễn tập: câu hỏi'],
@@ -1439,6 +1507,7 @@ function scenario(name) {
     review: `#/m/${m.id}/review`, 'review-image': `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
   };
   Object.assign(routes, { sim: `#/m/${m.id}/sim`, 'study-group': `#/m/${m.id}/study/5/warning`, journey: `#/m/${m.id}/journey`, 'journey-new-rule': `#/m/${m.id}/journey`, 'module-new-rule': `#/m/${m.id}/theory`, 'journey-a1': '#/m/a1/journey', 'journey-a1-new-rule': '#/m/a1/journey', 'learn-plain': `#/m/${m.id}/learn/4`, learn: `#/m/${m.id}/learn`, 'learn-stage': `#/m/${m.id}/learn/2`, 'learn-right': `#/m/${m.id}/learn/2`, 'learn-wrong': `#/m/${m.id}/learn/2`, 'learn-done': `#/m/${m.id}/learn/2` });
+  Object.assign(routes, { 'sim-moto': '#/m/a1/sim', 'sim-moto-ex1': '#/m/a1/sim/1', 'sim-moto-rehearse': '#/m/a1/sim/rehearse' });
   Object.assign(routes, { 'sim-ex3': `#/m/${m.id}/sim/3`, 'sim-ex7': `#/m/${m.id}/sim/7`, 'sim-ex10-auto': `#/m/${m.id}/sim/10`, rehearse: `#/m/${m.id}/sim/rehearse`, 'rehearse-wrong': `#/m/${m.id}/sim/rehearse`, 'rehearse-done': `#/m/${m.id}/sim/rehearse`, 'sim-day': `#/m/${m.id}/day`, 'ads-sim': `#/m/${m.id}/sim/3`, 'rehearse-fail': `#/m/${m.id}/sim/rehearse` });
   simScenario(name);
   S.route = routes[name];
@@ -1577,7 +1646,7 @@ function classCard(c) {
     <span class="class-badge" aria-hidden="true">${ICON[c.group]}</span>
     <div><h3>${m ? `<a class="card-link" href="#/m/${m.id}">Hạng ${esc(c.name)}</a>` : `Hạng ${esc(c.name)}`}${m ? '' : ' <span class="tag">Sắp có</span>'}</h3>
       <p class="muted">${esc(c.covers)} · từ ${c.age} tuổi${c.old.length ? `<br>Trước 2025 là hạng ${c.old.join(', ')}` : ''}</p>
-      ${m ? `<ul class="card-tracks"><li>${ICON.book}<span><b>${m.questions.length}</b> câu lý thuyết</span></li><li class="${hasSim(m) ? '' : 'muted'}">${ICON.wheel}<span>Sa hình ${hasSim(m) ? BETA : 'sắp có'}</span></li></ul>` : ''}</div>
+      ${m ? `<ul class="card-tracks"><li>${ICON.book}<span><b>${m.questions.length}</b> câu lý thuyết</span></li><li class="${hasSim(m) || isMoto(m) ? '' : 'muted'}">${ICON.wheel}<span>Sa hình ${hasSim(m) || isMoto(m) ? BETA : 'sắp có'}</span></li></ul>` : ''}</div>
     <button class="icon-btn pin" data-pin="${c.id}" aria-pressed="${on}" aria-label="${on ? 'Bỏ ghim' : 'Ghim'} hạng ${esc(c.name)}" title="${on ? 'Bỏ ghim' : 'Ghim'}">${ICON.pin}</button></li>`;
 }
 function filterClasses() {
@@ -1643,7 +1712,7 @@ function rulePick(m) {
 }
 function ruleLine(m, sim) {
   const rule = selectedRule(m);
-  return `<div class="row rule-line"><p class="muted">${esc(rule.name)} · ${sim ? '11 bài · 18 phút · đạt từ 80/100' : `${rule.questions} câu · ${rule.minutes} phút · đạt từ ${rule.passMark}/${rule.questions}`}</p>${rulePick(m)}</div>`;
+  return `<div class="row rule-line"><p class="muted">${esc(rule.name)} · ${sim && isMoto(m) ? `${motoRule(m).exercises.length} bài · ${motoRule(m).minutes} phút · đạt từ ${motoRule(m).passMark}/${motoRule(m).start}` : sim ? '11 bài · 18 phút · đạt từ 80/100' : `${rule.questions} câu · ${rule.minutes} phút · đạt từ ${rule.passMark}/${rule.questions}`}</p>${rulePick(m)}</div>`;
 }
 function simGuide(m) {
   return `<div class="guide">
@@ -1691,13 +1760,13 @@ function hubView(m) {
         <h2 id="h-p-sim">Sa hình ${BETA}</h2>
         <p class="muted">11 bài liên hoàn · 18 phút · đạt từ 80/100</p>
         ${meter(seen, 11, `Đã học ${seen}/11 bài`)}<p class="path-state">Đã học <b>${seen}/11</b> bài${reh ? ` · diễn tập ${reh.score}/100` : ''}</p>
-        <span class="path-go">Học từng bài, diễn tập bài thi ${ICON.chev}</span></a>` : `<div class="panel path-card off"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2>Sa hình</h2><p class="muted">Sắp có</p></div>`}
+        <span class="path-go">Học từng bài, diễn tập bài thi ${ICON.chev}</span></a>` : isMoto(m) ? `<a class="panel path-card" href="#/m/${m.id}/sim" aria-labelledby="h-p-sim"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2 id="h-p-sim">Sa hình ${BETA}</h2><p class="muted">${motoRule(m).exercises.length} bài liên hoàn · ${motoRule(m).minutes} phút · đạt từ ${motoRule(m).passMark}/${motoRule(m).start}</p>${meter(0, motoRule(m).exercises.length, `Đã học 0/${motoRule(m).exercises.length} bài`)}<p class="path-state">Đã học <b>0/${motoRule(m).exercises.length}</b> bài</p><span class="path-go">Học từng bài, diễn tập bài thi ${ICON.chev}</span></a>` : `<div class="panel path-card off"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2>Sa hình</h2><p class="muted">Sắp có</p></div>`}
     </div>
     <h2 class="section-h">Hướng dẫn</h2>
     <div class="guide-grid">
       ${m.journey ? `<a class="panel guide-card wide" href="#/m/${m.id}/journey"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><span><b>Lộ trình lấy bằng ${esc(m.short)}</b><span class="muted">Từ chọn trường, học, đăng ký thi tới từng phần thi và nhận bằng</span></span>${ICON.chev}</a>` : ''}
       <details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.book}</span><span><b>Cách thi lý thuyết ${esc(m.short)}</b><span class="muted">${rule.questions} câu, ${rule.minutes} phút, những điều cần nhớ</span></span>${ICON.down}</summary>${guideHtml(m, rule)}</details>
-      ${hasSim(m) ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${BETA}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${simGuide(m)}</details>` : ''}
+      ${hasSim(m) ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${BETA}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${simGuide(m)}</details>` : isMoto(m) ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${BETA}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${motoGuide(motoRule(m))}</details>` : ''}
       ${installGuide(false)}
       <a class="panel guide-card" href="#/m/${m.id}/day"><span class="path-ico" aria-hidden="true">${ICON.calendar}</span><span><b>Chuẩn bị ngày thi</b><span class="muted">Thứ tự, mang theo gì, giữ bình tĩnh</span></span>${ICON.chev}</a>
     </div>

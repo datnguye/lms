@@ -1,3 +1,4 @@
+import { isMotorbike } from '../business/catalog.js';
 import { askGoogleUrl } from '../business/ask.js';
 import { currentRuleSet, examsToCover, failReason, questionOf, resultReason, score, timeTaken, upcomingRuleSets } from '../business/exam.js';
 import { isValidAttempt, ruleById } from '../business/progress.js';
@@ -123,6 +124,16 @@ function guideHtml(m, rule) {
 }
 
 /** A short guide to the sa hình exam, from the simulator rule set in use. */
+function motorbikeGuide(rule) {
+  return `<div class="guide">
+    <p>Bạn đi <b>${rule.exercises.length} bài liên hoàn</b> trên sân xe mô tô trong <b>${rule.minutes} phút</b>. Sát hạch viên chấm cùng thiết bị: bắt đầu <b>${rule.start} điểm</b>, mỗi lỗi bị trừ, còn từ <b>${rule.passMark} điểm</b> là đạt. Mắc một lỗi <b>đình chỉ</b> là trượt ngay. Phải đạt lý thuyết mới được thi sa hình; hạng này không thi đường trường.</p>
+    <ul>
+      <li><b>Học từng bài trước.</b> Mỗi bài có các bước theo thứ tự, mốc tham khảo và lỗi hay mắc.</li>
+      <li><b>Diễn tập tới khi đạt đều.</b> Đọc tình huống, chọn việc phải làm; chọn sai bị trừ điểm như máy chấm.</li>
+      <li><b>Tập trên sân thật.</b> Trang này không thay giờ tập lái.</li>
+    </ul></div>`;
+}
+
 function simGuide(rule) {
   return `<div class="guide">
     <p>Bạn lái <b>${rule.exercises.length} bài liên hoàn</b> trên sân, theo thứ tự trung tâm bố trí, trong <b>${rule.minutes} phút</b>. Xe gắn thiết bị chấm: bắt đầu <b>${rule.start} điểm</b>, mỗi lỗi bị trừ, còn từ <b>${rule.passMark} điểm</b> là đạt. Mắc một lỗi <b>đình chỉ</b> là trượt ngay. Phải đạt lý thuyết mới được thi sa hình, đạt sa hình mới được thi đường trường.</p>
@@ -227,7 +238,7 @@ export function hubView(ctx, m) {
     <div class="guide-grid">
       ${m.journey ? `<a class="panel guide-card wide" href="#/m/${m.id}/journey"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><span><b>Lộ trình lấy bằng ${esc(m.short)}</b><span class="muted">Từ chọn trường, học, đăng ký thi tới từng phần thi và nhận bằng</span></span>${ICON.chev}</a>` : ''}
       <details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.book}</span><span><b>Cách thi lý thuyết ${esc(m.short)}</b><span class="muted">${rule.questions} câu, ${rule.minutes} phút, những điều cần nhớ</span></span>${ICON.down}</summary>${guideHtml(m, rule)}</details>
-      ${sim ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${betaTag(m)}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${simGuide(sim)}</details>` : ''}
+      ${sim ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${betaTag(m)}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${isMotorbike(m) ? motorbikeGuide(sim) : simGuide(sim)}</details>` : ''}
       ${installGuide(ctx)}
       ${m.day ? `<a class="panel guide-card" href="#/m/${m.id}/day"><span class="path-ico" aria-hidden="true">${ICON.calendar}</span><span><b>Chuẩn bị ngày thi</b><span class="muted">Thứ tự, mang theo gì, giữ bình tĩnh</span></span>${ICON.chev}</a>` : ''}
     </div>

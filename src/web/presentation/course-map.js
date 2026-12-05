@@ -98,6 +98,12 @@ export function courseSvg(course, roads, label) {
   </svg>`;
 }
 
+/** The motorbike course (A1, A) from above: its boundary lines, obstacle bars and bump strips, from course.json's marks. */
+export function motorbikeSvg(course, label) {
+  const [W, H] = course.size;
+  return `<svg class="course moto" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}"><rect width="${W}" height="${H}" fill="var(--asphalt)"/>${course.marks.map(({ kind, d }) => `<path class="mk-${kind}" d="${esc(d)}"/>`).join('')}</svg>`;
+}
+
 /** Where the car glyph sits: its centre and heading (radians) as an SVG transform. */
 export const poseTransform = ({ x, y, h }) => `translate(${n(x)} ${n(y)}) rotate(${n((h * 180) / Math.PI)})`;
 

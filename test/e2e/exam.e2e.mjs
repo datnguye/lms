@@ -776,18 +776,52 @@ test('ads sit on the module, sa hình, lesson and exam-day pages, never on the r
 
 test('a module without sa hình or exam day says so with a way back, and its module page shows sa hình as coming', async () => {
   const page = await freshPage();
-  await page.evaluate(() => { location.hash = '#/m/a1/sim'; });
+  await page.evaluate(() => { location.hash = '#/m/b1/sim'; });
   await page.waitForSelector('.empty');
   assert.match(await page.textContent('.empty'), /Module này chưa có sa hình\./);
-  assert.equal(await page.getAttribute('.empty a', 'href'), '#/m/a1');
+  assert.equal(await page.getAttribute('.empty a', 'href'), '#/m/b1');
   assert.equal(await page.locator('.ad-slot').count(), 0);
-  await page.evaluate(() => { location.hash = '#/m/a1/day'; });
+  await page.evaluate(() => { location.hash = '#/m/b1/day'; });
   await page.waitForSelector('.empty');
   assert.match(await page.textContent('.empty'), /chưa có trang ngày thi/);
-  await page.evaluate(() => { location.hash = '#/m/a1'; });
+  await page.evaluate(() => { location.hash = '#/m/b1'; });
   await page.waitForSelector('.path-card.off');
   assert.match(await page.textContent('.path-card.off'), /Sa hình[\s\S]*Sắp có/);
-  assert.deepEqual(await page.$$eval('a.guide-card', (all) => all.map((a) => a.getAttribute('href'))), ['#/m/a1/journey']);
+  assert.deepEqual(await page.$$eval('a.guide-card', (all) => all.map((a) => a.getAttribute('href'))), []);
+  assert.deepEqual(page.errors, []);
+});
+
+test('the motorbike sa hình of A1: no gearbox or voice, the course drawn, a lesson card, a full rehearsal scored by the fault table', async () => {
+  const course = JSON.parse(fs.readFileSync(path.join(DATA, 'a1/course.json'), 'utf8'));
+  const page = await freshPage({ viewport: { width: 390, height: 844 } });
+  await page.goto(`${URL}#/m/a1`);
+  await page.waitForSelector('.next-step');
+  assert.match(await page.locator('.guide-card .guide').nth(1).textContent(), /sân xe mô tô[\s\S]*không thi đường trường/);
+  await page.goto(`${URL}#/m/a1/sim`);
+  await page.waitForSelector('#h-course');
+  assert.equal(await page.locator('fieldset.gearbox, .voice-card, .legend-inline').count(), 0);
+  assert.ok(await page.locator('#h-course ~ .course-wrap svg.course.moto .mk-bar').count() > 0);
+  assert.equal(await page.locator('.ex-links li').count(), course.exercises.length);
+  await page.click('#ex-1');
+  await page.waitForSelector('#h-steps');
+  assert.equal(await page.locator('.step-list li').count(), course.exercises[0].lesson.steps.length);
+  assert.match(await page.textContent('#h-faults ~ .fault-table'), /Chạm chân xuống đất[\s\S]*Đình chỉ/);
+  assert.equal(await page.textContent('#h-faults'), 'Lỗi bị trừ (cả lượt thi)');
+  await page.click('#step-next');
+  assert.match(await page.textContent('.step-now'), /^Bước 2\//);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390);
+  await page.goto(`${URL}#/m/a1/sim/rehearse`);
+  await page.waitForSelector('#reh-h');
+  await page.click(`[data-pick="${wrong(course.rehearsal[0])}"]`);
+  assert.match(await page.textContent('.reh-verdict'), /Máy chấm: −5/);
+  assert.match(await page.textContent('.reh-score'), /95/);
+  await page.click('#reh-next');
+  for (const q of course.rehearsal.slice(1)) {
+    await page.click(`[data-pick="${right(q)}"]`);
+    await page.click('#reh-next');
+  }
+  await page.waitForSelector('#h-rr');
+  assert.match(await page.textContent('#h-rr'), /✓ Đạt · 95\/100/);
   assert.deepEqual(page.errors, []);
 });
 

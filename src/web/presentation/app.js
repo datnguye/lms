@@ -1,3 +1,4 @@
+import { isMotorbike } from '../business/catalog.js';
 import { adSlot, isNarrower, showConsentBar } from '../business/consent.js';
 import { questionOf, score } from '../business/exam.js';
 import { ruleById } from '../business/progress.js';
@@ -234,7 +235,7 @@ function goStep(m, no, to, focus) {
   ui.card = { no, step: at };
   const held = document.activeElement.id;
   render();
-  moveCar(m, sim.at(m, steps[from].at), sim.at(m, steps[at].at));
+  if (!isMotorbike(m)) moveCar(m, sim.at(m, steps[from].at), sim.at(m, steps[at].at));
   const step = steps[at];
   const heard = [step.sound, step.say].filter(Boolean);
   heard.forEach((id) => playSound(m, id));
@@ -266,7 +267,7 @@ function pickOption(m, index) {
   const { fault } = question.options[index];
   keep(answerRehearsal(state, question, index));
   render();
-  const clip = fault && m.simulator.voice.faults[fault.id];
+  const clip = fault && m.simulator.voice?.faults[fault.id];
   if (clip) playSound(m, `fault-${clip}`);
   $('reh-next').focus();
   announce(fault ? `Sai. Máy chấm ${pointsText(fault)}: ${fault.text}` : 'Đúng');
@@ -279,7 +280,7 @@ function nextRehearsal(m) {
   if (next.done) {
     const pass = rehearsalPassed(next, sim.rule(m));
     if (!no) progress.rehearsed(m, next.score, pass);
-    playClip(m, pass ? 'pass' : 'fail');
+    if (m.simulator.voice) playClip(m, pass ? 'pass' : 'fail');
   } else playHear(m);
   render();
   $(next.done ? 'h-rr' : 'reh-h').focus();

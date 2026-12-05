@@ -4,14 +4,16 @@ import { samplePath } from './course.js';
 import { stepPool } from './exam.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const EVERY = ['once', '3s', '5s', '120s'];
+const EVERY = ['once', '3s', '5s', '15s', '60s', '120s'];
+const MARKS = ['line', 'bar', 'bump'];
 const LIMIT_KEYS = ['seconds', 'mm', 'rpm', 'm', 'kmh'];
 const AMBER = ['go', 'stopUnlessPastLine'];
 const SIGN_KINDS = ['stop', 'pedestrian', 'slopeUp', 'slopeDown', 'straight', 'junction', 'signals', 'parking', 'railNoBarrier', 'railCross', 'gearUp', 'gearDown', 'gearEnd'];
 const REQUIRED_SIGNS = { 2: ['stop', 'pedestrian'], 3: ['stop', 'slopeUp', 'slopeDown'], 5: ['straight', 'junction', 'signals'], 7: ['parking'], 8: ['parking'], 9: ['railNoBarrier', 'railCross', 'stop'], 10: ['gearUp', 'gearDown', 'gearEnd'] };
 const HAZARDS_BY_TYPE = { 1: 5, 2: 3 };
 const TOLERANCE = 0.05;
-const NOS = Array.from({ length: 11 }, (_, i) => i + 1);
+const upTo = (count) => Array.from({ length: count }, (_, i) => i + 1);
+const NOS = upTo(11);
 
 const isNote = (value) => value === null || isText(value);
 
@@ -72,19 +74,20 @@ const centre = ([x1, y1, x2, y2]) => [(x1 + x2) / 2, (y1 + y2) / 2];
 const along = (point, [x1, y1, x2, y2]) => ((point[0] - x1) * (x2 - x1) + (point[1] - y1) * (y2 - y1)) / Math.hypot(x2 - x1, y2 - y1);
 const offset = (point, [x1, y1, x2, y2]) => Math.abs((point[0] - x1) * (y2 - y1) - (point[1] - y1) * (x2 - x1)) / Math.hypot(x2 - x1, y2 - y1);
 
-function faultProblems(where, faults) {
+function faultProblems(where, faults, nos = NOS) {
   const problems = new Set(faults.map((f) => f.id)).size === faults.length ? [] : [`${where}: id lỗi phải duy nhất`];
   for (const fault of faults) {
     if (!fault.text) problems.push(`${where}: lỗi ${fault.id} thiếu text`);
     if (!EVERY.includes(fault.every)) problems.push(`${where}: lỗi ${fault.id} có every ${fault.every} không hợp lệ`);
     if (!(fault.points === null || fault.points > 0)) problems.push(`${where}: lỗi ${fault.id} có points phải lớn hơn 0 hoặc null`);
     if (fault.limit && !LIMIT_KEYS.some((key) => typeof fault.limit[key] === 'number')) problems.push(`${where}: lỗi ${fault.id} có limit không hợp lệ`);
-    if (!Array.isArray(fault.exempt) || !fault.exempt.every((no) => NOS.includes(no))) problems.push(`${where}: lỗi ${fault.id} có exempt phải là danh sách số bài 1–11`);
+    if (!Array.isArray(fault.exempt) || !fault.exempt.every((no) => nos.includes(no))) problems.push(`${where}: lỗi ${fault.id} có exempt phải là danh sách số bài 1–${nos.length}`);
   }
   return problems;
 }
 
-function simRuleProblems(rules, theoryRules) {
+/** Rule sets of a course with `nos` exercises; the speed, stop tolerance and amber light belong to the car course only. */
+function simRuleProblems(rules, theoryRules, nos = NOS, car = true) {
   if (!rules.length) return ['sa hình: không có bộ luật sa hình nào'];
   return rules.flatMap((rule, i) => {
     const where = `bộ luật sa hình ${rule.id}`;
@@ -92,15 +95,20 @@ function simRuleProblems(rules, theoryRules) {
     if (i && rule.effective <= rules[i - 1].effective) problems.push(`${where}: effective phải tăng dần`);
     if (!(rule.minutes > 0)) problems.push(`${where}: minutes phải lớn hơn 0`);
     if (!(rule.passMark >= 1 && rule.passMark <= rule.start)) problems.push(`${where}: passMark phải từ 1 đến ${rule.start}`);
-    if (!(rule.speedLimit > 0 && rule.stopTolerance.default > 0)) problems.push(`${where}: speedLimit và stopTolerance.default phải lớn hơn 0`);
-    const unknown = Object.keys(rule.stopTolerance).filter((id) => id !== 'default' && !rule.exercises.some((e) => e.id === id));
-    if (unknown.length) problems.push(`${where}: stopTolerance có khóa ${unknown.join(', ')}, phải là default hoặc id một bài`);
-    if (!AMBER.includes(rule.amber)) problems.push(`${where}: amber phải là go hoặc stopUnlessPastLine`);
-    if (rule.exercises.map((e) => e.no).join() !== NOS.join()) problems.push(`${where}: cần 11 bài, no từ 1 tới 11`);
-    problems.push(...faultProblems(`${where}, lỗi chung`, [...rule.general, ...rule.extra]));
-    rule.exercises.forEach((e) => problems.push(...faultProblems(`${where}, bài ${e.no}`, e.faults)));
+    if (car) problems.push(...carRuleProblems(where, rule));
+    if (rule.exercises.map((e) => e.no).join() !== nos.join()) problems.push(`${where}: cần ${nos.length} bài, no từ 1 tới ${nos.length}`);
+    problems.push(...faultProblems(`${where}, lỗi chung`, [...rule.general, ...rule.extra], nos));
+    rule.exercises.forEach((e) => problems.push(...faultProblems(`${where}, bài ${e.no}`, e.faults, nos)));
     return problems;
   });
+}
+
+function carRuleProblems(where, rule) {
+  const problems = rule.speedLimit > 0 && rule.stopTolerance.default > 0 ? [] : [`${where}: speedLimit và stopTolerance.default phải lớn hơn 0`];
+  const unknown = Object.keys(rule.stopTolerance).filter((id) => id !== 'default' && !rule.exercises.some((e) => e.id === id));
+  if (unknown.length) problems.push(`${where}: stopTolerance có khóa ${unknown.join(', ')}, phải là default hoặc id một bài`);
+  if (!AMBER.includes(rule.amber)) problems.push(`${where}: amber phải là go hoặc stopUnlessPastLine`);
+  return problems;
 }
 
 function voiceProblems({ voice, rules }) {
@@ -281,8 +289,42 @@ function journeyProblems({ journey, simulator }) {
   return [...(timeline ? [] : ['lộ trình: timeline cần ít nhất hai mốc, mỗi mốc có label, text và span (không bắt buộc) là chữ']), ...(!simulator && journey.steps.some((step) => step.exam === 'sim') ? ['lộ trình: bước exam sim cần simulator'] : [])];
 }
 
+/** A module whose sa hình is the motorbike course (A1, A): drawn still from its marks, no sample path, no voice, no gearbox. */
+export const isMotorbike = (module) => module.course?.kind === 'motorbike';
+
+const isMotorbikeLesson = ({ at, view, lesson }) => isPoint(at) && isRect(view) && isText(lesson?.goal) && Array.isArray(lesson.steps) && lesson.steps.length > 0 && lesson.steps.every((step) => isText(step?.text)) && isTexts(lesson.look) && isPairs(lesson.traps);
+
+function motorbikeQuestionProblems(q, i, rules, nos) {
+  const where = `câu diễn tập ${i + 1}`;
+  const problems = nos.includes(q.no) && isText(q.scene) && isText(q.why) ? [] : [`${where}: cần no từ 1 tới ${nos.length}, scene và why`];
+  if (!Array.isArray(q.options) || q.options.length < 2 || q.options.length > 3) return [...problems, `${where}: cần 2 hoặc 3 lựa chọn`];
+  if (q.options.filter((o) => o.fault === null).length !== 1) problems.push(`${where}: cần đúng một lựa chọn fault null`);
+  for (const { text, fault } of q.options) {
+    const missing = fault ? rules.filter((rule) => ![...rule.general, ...rule.extra].some((f) => f.id === fault)) : [];
+    if (!isText(text) || missing.length) problems.push(`${where}: lựa chọn cần text${missing.length ? `; lỗi ${fault} không có trong lỗi chung của ${missing.map((r) => r.id).join(', ')}` : ''}`);
+  }
+  return problems;
+}
+
+/** The motorbike course: its rule sets for as many exercises as it draws, its marks and lessons, then (once those are sound) its rehearsal questions. */
+function motorbikeProblems(simulator, theoryRules, course) {
+  if (![course.marks, course.exercises, course.rehearsal].every(Array.isArray)) return ['sa hình: sân xe mô tô cần marks, exercises và rehearsal là danh sách'];
+  const nos = upTo(course.exercises.length);
+  const problems = simulator.voice === null ? [] : ['sa hình: sân xe mô tô không có khẩu lệnh, voice phải là null'];
+  problems.push(...simRuleProblems(simulator.rules, theoryRules, nos, false));
+  if (course.exercises.map((e) => e.no).join() !== nos.join()) problems.push(`sân: cần ${nos.length} bài, no từ 1 tới ${nos.length}`);
+  problems.push(...course.marks.filter((m) => !MARKS.includes(m?.kind) || !isText(m.d)).map((m) => `sân: nét ${m?.kind} cần kind là line, bar hoặc bump và d là chữ`));
+  problems.push(...course.exercises.filter((e) => !isMotorbikeLesson(e)).map((e) => `sân, bài ${e.no}: cần at, view, lesson với goal, steps (mỗi bước có text), look và traps`));
+  if (problems.length) return problems;
+  return [
+    ...course.rehearsal.flatMap((q, i) => motorbikeQuestionProblems(q, i, simulator.rules, nos)),
+    ...nos.filter((no) => !course.rehearsal.some((q) => q.no === no)).map((no) => `sân: bài ${no} chưa có câu diễn tập nào`),
+  ];
+}
+
 function simulatorProblems(module, course) {
   if (!module.simulator) return [];
+  if (isMotorbike({ course })) return motorbikeProblems(module.simulator, module.rules, course);
   const shape = shapeProblems(module.simulator, course);
   if (shape.length) return shape;
   const rules = simRuleProblems(module.simulator.rules, module.rules);

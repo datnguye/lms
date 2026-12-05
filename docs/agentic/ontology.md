@@ -19,6 +19,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Cài lên màn hình chính | `manifest.webmanifest`, `sw.js` | Trang cài như app và dùng được khi mất mạng sau lần mở đầu. |
 | Từ lúc học tới ngày thi | `journey.timeline`, `timelineHtml()` | Dòng thời gian ở đầu **Lộ trình lấy bằng**: các mốc từ khai giảng tới ngày thi, mỗi mốc kèm thời hạn luật cho. |
 | Trang cho Google | `src/site/`, `sitePages()` | HTML tĩnh dựng lúc build cho từng câu, chương và hạng, để Google tìm thấy; dẫn vào trang học. |
+| Sân xe mô tô | `course.kind: "motorbike"`, `isMotorbike()` | Sân sa hình hạng A1, A: hình số 8, vạch đường thẳng, đường có vạch cản, đường gồ ghề, vẽ tĩnh theo kích thước QCVN 15:2026; không đường đi mẫu, không khẩu lệnh. |
 | Bộ câu gốc | `Module.bank`, `ownQuestions()` | Module có bộ câu và hình mà hạng khác đọc chung; hạng lấy cả bộ hay một phần (`pool`), với câu điểm liệt riêng (`critical`). |
 | Câu hỏi | `Question` | Nội dung, 2–4 đáp án, đáp án đúng, có thể kèm hình. |
 | Đáp án | `Question.options[i]` | Một lựa chọn của câu hỏi, đánh số từ 1. |

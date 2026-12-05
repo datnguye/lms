@@ -33,7 +33,7 @@ function readMp3(bytes) {
 
 for (const id of dataIds) {
   const module = readData(id, 'module.json');
-  if (!module.simulator) continue;
+  if (!module.simulator?.voice) continue;
   const folder = path.join(DATA, id, 'voice');
   const catalogue = voiceCatalogue(module.simulator, readData(id, module.simulator.course).car);
 

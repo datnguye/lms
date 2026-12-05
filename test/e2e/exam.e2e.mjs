@@ -1041,6 +1041,34 @@ test('Rủ bạn ôn cùng shares the class page through the share sheet; withou
   for (const page of [shared, copied, shown, refused]) assert.deepEqual(page.errors, []);
 });
 
+test('Cài lên điện thoại explains how to install on Android and iPhone, offers Cài ngay when the browser can, and hides once installed', async () => {
+  const page = await freshPage({ index: ['b', 'a1'] });
+  assert.match(await page.textContent('.install-card'), /Android \(Chrome\)[\s\S]*iPhone, iPad \(Safari\)[\s\S]*Thêm vào MH chính/);
+  assert.equal(await page.locator('#install-app').count(), 0);
+  await page.evaluate(() => { const offer = new Event('beforeinstallprompt', { cancelable: true }); offer.prompt = async () => { window.prompted = true; }; dispatchEvent(offer); });
+  await page.click('.install-card summary');
+  await page.click('#install-app');
+  assert.ok(await page.evaluate(() => window.prompted));
+  assert.equal(await page.locator('#install-app').count(), 0, 'offered once');
+  await page.click('a.card-link[href="#/m/b"]');
+  await page.waitForSelector('.guide-grid');
+  assert.equal(await page.locator('.guide-grid .install-card').count(), 1);
+  await page.evaluate(() => dispatchEvent(new Event('appinstalled')));
+  assert.equal(await page.locator('.install-card').count(), 0);
+  const app = await freshPage({ index: ['b', 'a1'], colorScheme: 'dark' });
+  await app.evaluate(() => dispatchEvent(new Event('appinstalled')));
+  assert.equal(await app.locator('.install-card').count(), 0);
+  for (const p of [page, app]) assert.deepEqual(p.errors, []);
+});
+
+test('the light/dark button sits at the right edge of the top row on a phone and on a desktop', async () => {
+  for (const width of [390, 1440]) {
+    const page = await freshPage({ viewport: { width, height: 800 } });
+    const [button, bar] = await Promise.all([page.locator('#theme').boundingBox(), page.locator('header.top').boundingBox()]);
+    assert.ok(bar.x + bar.width - (button.x + button.width) <= 24, `${width}px: ${bar.x + bar.width - (button.x + button.width)}px from the right`);
+  }
+});
+
 test('the catalogue shows all 15 classes, finds one by keyboard without accents, and keeps pins', async () => {
   const page = await freshPage({ index: ['b', 'a1'] });
   assert.equal(await page.locator('.class-card').count(), 15);
@@ -1108,8 +1136,9 @@ test('a beginner learns a stage: told at once, missed questions come back last, 
   assert.match(await page.textContent('.cover-table tbody tr:first-child'), /20\/180/, 'the critical questions just learned belong to chapter 1');
   assert.match(await page.textContent('.cover-table tbody tr:nth-child(2)'), /Chưa làm/);
   await visit(page, '#/m/b/learn/4', '[data-learn]');
-  await reply(wrongAnswer);
-  assert.match(await page.getAttribute('#ask-google', 'href'), /^https:\/\/(www|lens)\.google\.com\//, 'a missed question with no explanation can ask Google');
+  const missedHere = await reply(wrongAnswer);
+  if (QUESTIONS[missedHere - 1].explain) assert.equal(await page.locator('#ask-google').count(), 0, 'an explained question needs no Google');
+  else assert.match(await page.getAttribute('#ask-google', 'href'), /^https:\/\/(www|lens)\.google\.com\//, 'a missed question with no explanation can ask Google');
   await page.evaluate((drill) => localStorage.setItem('lms:b:drill', JSON.stringify(drill)), QUESTIONS.filter((q) => q.chapter === 2 && !q.critical).slice(1).map((q) => ({ id: q.id, chosen: q.answer, at: 1 })));
   await visit(page, '#/m/b/learn/11', '[data-learn]');
   await reply((id) => QUESTIONS[id - 1].answer);

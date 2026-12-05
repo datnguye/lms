@@ -17,7 +17,7 @@ import { HISTORY_PAGE, clearDialog, consentBar, examView, flagLabel, header, hub
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent, sim } = services;
 const sound = createSound();
-const ui = { card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {}, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '' };
+const ui = { install: null, installed: false, card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, drill: {}, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '' };
 const ctx = { ui, progress, sim, imageUrl: services.imageUrl, catalog: { base: '', modules: [], classes: NO_CLASSES, refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
 const $ = (id) => document.getElementById(id);
@@ -500,6 +500,14 @@ function runningHere() {
   return m && route()[2] === 'exam' && progress.running(m) ? m : null;
 }
 
+/** Cài ngay: the browser's own install prompt, offered once. */
+async function installApp() {
+  const offer = ui.install;
+  ui.install = null;
+  await offer.prompt();
+  render();
+}
+
 /** Rủ bạn ôn cùng: the phone's share sheet (Zalo is on it), else copy the link, else show it to copy by hand. */
 async function shareLink(m) {
   const link = classLink(m, ctx.catalog.site);
@@ -591,6 +599,7 @@ function onClick(event) {
   else if (t.id === 'reveal-all') revealAll(m);
   else if (t.id === 'share-result') { const exam = progress.attempt(m, route()[3]); if (exam) sharePicture(shareSummary(m, exam, ctx.catalog.site)).then(({ file, html, focusId }) => { if ($('dlg').open || route()[2] !== 'h') return; ui.shareFile = file; openDialog(html, focusId, 'share'); }); }
   else if (t.id === 'share-link') shareLink(m);
+  else if (t.id === 'install-app') installApp();
   else if (t.id === 'share-native' && ui.shareFile) navigator.share({ files: [ui.shareFile] }).catch(shareFailed);
   else if (t.id === 'history-more') showMoreHistory(m);
   else if (t.id === 'clear-history') openDialog(clearDialog(progress.history(m).length));
@@ -643,6 +652,9 @@ function tick() {
 }
 
 ui.theme = progress.theme() ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+ui.installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); ui.install = event; render(); });
+addEventListener('appinstalled', () => { ui.installed = true; ui.install = null; render(); });
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch((error) => {
     if (error.name !== 'SecurityError' && !(error instanceof TypeError)) throw error;

@@ -152,6 +152,19 @@ export const stageTitle = (stage) => `${stage.name}${stage.parts > 1 ? ` (${stag
 export const criticalNote = (rule) => (rule.criticalFails ? 'Câu điểm liệt: sai một câu là trượt cả bài thi, dù đủ điểm.' : 'Luật mới bỏ câu điểm liệt, nhưng các câu này vẫn có thể có trong đề.');
 
 /** Why the right answer is right: shown only once the learner has answered or asked to see it. */
+/** Cài lên điện thoại: how to put the site on the home screen, with Cài ngay when the browser offers it; nothing once it runs as an app. */
+export function installGuide({ ui }, wide = false) {
+  if (ui.installed) return '';
+  return `<details class="panel guide-card install-card${wide ? ' wide' : ''}"><summary><span class="path-ico" aria-hidden="true">${ICON.download}</span><span><b>Cài lên điện thoại</b><span class="muted">Dùng như app, ôn cả khi mất sóng</span></span>${ICON.down}</summary>
+    <ol>
+      <li><b>Android (Chrome):</b> bấm <b>⋮</b> ở góc trên, chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.</li>
+      <li><b>iPhone, iPad (Safari):</b> bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên), chọn <b>Thêm vào MH chính</b>.</li>
+      <li>Mở trang một lần khi có mạng, lần sau mất sóng vẫn ôn được.</li>
+      <li class="muted">Trên iPhone, app trên màn hình chính có tiến độ riêng, không chung với Safari.</li>
+    </ol>
+    ${ui.install ? `<div class="row"><button class="primary" id="install-app">${ICON.download}Cài ngay</button></div>` : ''}</details>`;
+}
+
 export function explainHtml({ explain }) {
   if (!explain) return '';
   const tip = explain.tip ? `<p><b>Mẹo nhớ:</b> ${esc(explain.tip)}</p>` : '';
@@ -212,6 +225,7 @@ export function hubView(ctx, m) {
       ${m.journey ? `<a class="panel guide-card wide" href="#/m/${m.id}/journey"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><span><b>Lộ trình lấy bằng ${esc(m.short)}</b><span class="muted">Từ chọn trường, học, đăng ký thi tới từng phần thi và nhận bằng</span></span>${ICON.chev}</a>` : ''}
       <details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.book}</span><span><b>Cách thi lý thuyết ${esc(m.short)}</b><span class="muted">${rule.questions} câu, ${rule.minutes} phút, những điều cần nhớ</span></span>${ICON.down}</summary>${guideHtml(m, rule)}</details>
       ${sim ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${betaTag(m)}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${simGuide(sim)}</details>` : ''}
+      ${installGuide(ctx)}
       ${m.day ? `<a class="panel guide-card" href="#/m/${m.id}/day"><span class="path-ico" aria-hidden="true">${ICON.calendar}</span><span><b>Chuẩn bị ngày thi</b><span class="muted">Thứ tự, mang theo gì, giữ bình tĩnh</span></span>${ICON.chev}</a>` : ''}
     </div>
     ${ctx.catalog.site ? `<div class="row share-row"><p class="muted">Có bạn cũng đang học? Gửi link cho bạn.</p><button id="share-link">${ICON.share}Rủ bạn ôn cùng</button><p id="share-status" class="muted" role="status"></p></div>` : ''}

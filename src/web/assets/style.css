@@ -35,7 +35,7 @@ header.top { display: flex; align-items: center; gap: 16px; padding: 10px 20px; 
 .brand svg { width: 34px; height: 34px; color: var(--accent); stroke: currentColor; --logo-bg: var(--panel); }
 .crumbs { flex: 1; color: var(--muted); font-size: .9rem; min-width: 0; }
 .crumbs a { color: var(--muted); }
-.top-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.top-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-left: auto; }
 main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -516,3 +516,8 @@ img.news-thumb { height: auto; }
 .share-row p { margin: 0; }
 #share-status:empty { display: none; }
 .share-url { width: 100%; font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; margin: 8px 0 12px; }
+
+/* Cài lên điện thoại */
+.install-card { margin-top: 24px; }
+.install-card ol { margin: 12px 0 0; padding-left: 1.2em; display: grid; gap: 8px; }
+.install-card .row { margin-top: 12px; }

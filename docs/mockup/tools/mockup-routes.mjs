@@ -5,6 +5,7 @@ export const VIEWS = [
   ['catalog-search', 'catalog-search', '', []],
   ['catalog-none', 'catalog-none', '', []],
   ['catalog-soon', 'catalog-soon', '', []],
+  ['install', 'install', '', []],
   ['ads-consent', 'ads-consent', '', []],
   ['ads-module', 'ads-module', '', []],
   ['ads-study', 'ads-study', '', []],

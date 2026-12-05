@@ -43,7 +43,7 @@ header.top { display: flex; align-items: center; gap: 16px; padding: 10px 20px; 
 .brand svg { width: 34px; height: 34px; color: var(--accent); stroke: currentColor; --logo-bg: var(--panel); }
 .crumbs { flex: 1; color: var(--muted); font-size: .9rem; min-width: 0; }
 .crumbs a { color: var(--muted); }
-.top-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.top-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-left: auto; }
 .scenario { display: flex; gap: 6px; align-items: center; font-size: .85rem; color: var(--muted); min-width: 0; max-width: 100%; }
 #scenario { max-width: min(320px, 70vw); }
 main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 64px; }
@@ -544,6 +544,10 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 .row.share-row { align-items: center; margin: 24px 0 16px; }
 .share-row p { margin: 0; }
 #share-status:empty { display: none; }
+/* Cài lên điện thoại */
+.install-card { margin-top: 24px; }
+.install-card ol { margin: 12px 0 0; padding-left: 1.2em; display: grid; gap: 8px; }
+.install-card .row { margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -1233,6 +1237,7 @@ const SCENARIOS = [
   ['catalog-search', 'Danh mục: tìm "xe tải"'],
   ['catalog-none', 'Danh mục: tìm không thấy'],
   ['catalog-soon', 'Danh mục: chỉ B và A1 có dữ liệu (hạng Sắp có)'],
+  ['install', 'Danh mục: Cài lên điện thoại, trình duyệt cho cài ngay'],
   ['ads-consent', 'Quảng cáo: thanh hỏi ý'],
   ['ads-module', 'Quảng cáo: trang module'],
   ['ads-study', 'Quảng cáo: ôn tập'],
@@ -1411,7 +1416,7 @@ function scenario(name) {
   const exam = drawExam(m, m.rules[0], seeded(7));
   const imageAt = exam.ids.findIndex((id) => qById(m, id).image);
   const routes = {
-    catalog: '#/', 'catalog-pins': '#/', 'catalog-search': '#/', 'catalog-none': '#/', 'catalog-soon': '#/', hub: `#/m/${m.id}`, 'hub-new': `#/m/${m.id}`, module: `#/m/${m.id}/theory`, 'module-empty': `#/m/${m.id}/theory`, 'module-after-change': `#/m/${m.id}/theory`,
+    catalog: '#/', 'catalog-pins': '#/', 'catalog-search': '#/', 'catalog-none': '#/', 'catalog-soon': '#/', install: '#/', hub: `#/m/${m.id}`, 'hub-new': `#/m/${m.id}`, module: `#/m/${m.id}/theory`, 'module-empty': `#/m/${m.id}/theory`, 'module-after-change': `#/m/${m.id}/theory`,
     exam: `#/m/${m.id}/exam`, 'exam-image': `#/m/${m.id}/exam`, 'exam-time-low': `#/m/${m.id}/exam`, 'exam-confirm': `#/m/${m.id}/exam`,
     'result-pass': `#/m/${m.id}/result`, 'result-fail-score': `#/m/${m.id}/result`, 'result-fail-critical': `#/m/${m.id}/result`,
     'ads-consent': '#/', 'ads-module': `#/m/${m.id}`, 'ads-study': `#/m/${m.id}/study/${m.chapters[0].id}`, privacy: '#/privacy', news: '#/news', 'news-latest': '#/news', 'news-loading': '#/news', 'news-error': '#/news', 'news-empty': '#/news',
@@ -1570,6 +1575,16 @@ function filterClasses() {
   document.getElementById('class-none').hidden = left > 0;
   return left;
 }
+function installGuide(wide) {
+  return `<details class="panel guide-card install-card${wide ? ' wide' : ''}" ${S.scenario === 'install' ? 'open' : ''}><summary><span class="path-ico" aria-hidden="true">${ICON.download}</span><span><b>Cài lên điện thoại</b><span class="muted">Dùng như app, ôn cả khi mất sóng</span></span>${ICON.down}</summary>
+    <ol>
+      <li><b>Android (Chrome):</b> bấm <b>⋮</b> ở góc trên, chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.</li>
+      <li><b>iPhone, iPad (Safari):</b> bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên), chọn <b>Thêm vào MH chính</b>.</li>
+      <li>Mở trang một lần khi có mạng, lần sau mất sóng vẫn ôn được.</li>
+      <li class="muted">Trên iPhone, app trên màn hình chính có tiến độ riêng, không chung với Safari.</li>
+    </ol>
+    ${S.scenario === 'install' ? `<div class="row"><button class="primary" id="install-app">${ICON.download}Cài ngay</button></div>` : ''}</details>`;
+}
 function catalogView() {
   if (!MODULES.length) return `<h1>Danh mục</h1><div class="empty">Chưa có module nào. Thêm module vào <span class="mono">lms-data</span>.</div>`;
   const { groups, classes } = window.LMS_CLASSES;
@@ -1579,6 +1594,7 @@ function catalogView() {
     <div class="class-search"><label class="sr-only" for="class-q">Tìm hạng bằng</label>${ICON.search}<input id="class-q" type="search" placeholder="Tìm: B, xe tải, 16 chỗ…" value="${esc(S.query)}" autocomplete="off" aria-describedby="class-keys" aria-keyshortcuts="Control+K Meta+K"><kbd aria-hidden="true">${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd><span class="sr-only" id="class-keys">Mũi tên lên xuống để đi giữa các hạng, Enter để mở hạng vừa tìm, Escape để xóa.</span></div>
     ${section('pinned', 'Đã ghim', pinned)}${groups.map((g) => section(g.id, g.name, classes.filter((c) => c.group === g.id && !S.pins.has(c.id)))).join('')}
     <div class="empty" id="class-none" hidden>Không có hạng nào khớp. <button id="class-clear">${ICON.close}Xóa tìm kiếm</button></div>
+    ${installGuide(true)}
     <footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0) · <a href="#/privacy">Quyền riêng tư</a>${S.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''}</footer>`;
 }
 
@@ -1664,6 +1680,7 @@ function hubView(m) {
       ${m.journey ? `<a class="panel guide-card wide" href="#/m/${m.id}/journey"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><span><b>Lộ trình lấy bằng ${esc(m.short)}</b><span class="muted">Từ chọn trường, học, đăng ký thi tới từng phần thi và nhận bằng</span></span>${ICON.chev}</a>` : ''}
       <details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.book}</span><span><b>Cách thi lý thuyết ${esc(m.short)}</b><span class="muted">${rule.questions} câu, ${rule.minutes} phút, những điều cần nhớ</span></span>${ICON.down}</summary>${guideHtml(m, rule)}</details>
       ${hasSim(m) ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${BETA}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${simGuide(m)}</details>` : ''}
+      ${installGuide(false)}
       <a class="panel guide-card" href="#/m/${m.id}/day"><span class="path-ico" aria-hidden="true">${ICON.calendar}</span><span><b>Chuẩn bị ngày thi</b><span class="muted">Thứ tự, mang theo gì, giữ bình tĩnh</span></span>${ICON.chev}</a>
     </div>
     <div class="row share-row"><p class="muted">Có bạn cũng đang học? Gửi link cho bạn.</p><button id="share-link">${ICON.share}Rủ bạn ôn cùng</button><p id="share-status" class="muted" role="status">${S.shareNote ?? ''}</p></div>

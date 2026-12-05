@@ -62,6 +62,11 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Hạng bằng | `LicenceClass` (`id`, `name`, `group`, `covers`, `age`, `old`, `keywords`), `classes.json` | Một trong 15 hạng giấy phép lái xe; có module cùng `id` thì học được. |
 | Sắp có | hạng không có module | Hạng bằng hiện ở danh mục nhưng chưa có dữ liệu để học. |
 | Ghim | `lms:pins` | Đưa một hạng lên đầu danh mục. |
+| Cá nhân | `#/me`, `mePage()` | Trang của người học: phân tích từng hạng đang học và sao lưu tiến độ. |
+| Sao lưu | `makeBackup()` | Tệp JSON chứa tiến độ trong trình duyệt, để mang sang máy hay trình duyệt khác. |
+| Khôi phục | `mergeBackup()` | Gộp một bản sao lưu vào tiến độ đang có, không ghi đè. |
+| Phân tích | `#/m/<id>/stats` | Trang kết quả ôn thi lý thuyết của một module: mức sẵn sàng, điểm các lần thi, theo chương, thời gian. |
+| Mức sẵn sàng | `readiness()` | Ba điều kiện (đạt 4/5 đề gần nhất, đã làm 90% bộ câu, không sai câu điểm liệt) cho biết đã nên đi thi lý thuyết chưa. |
 | Đang học | `progress.learning()` | Nhóm đầu danh mục gồm các hạng chưa ghim mà người học đã trả lời câu nào. |
 | Chỗ đang đọc | `lms:<id>:study` | Câu ở đầu màn hình lần trước của một trang ôn tập; mở lại trang thì đọc tiếp từ đó. |
 | Menu | `menu()`, `nav.menu` | Hai mục ở đầu mọi trang: **Danh mục** và **Tin tức**. |

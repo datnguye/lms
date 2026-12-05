@@ -39,6 +39,25 @@ test('loadNews groups what the news server sends, null when it cannot be read, a
   await assert.rejects(broken.loadNews('n/ok'), RangeError);
 });
 
+test('backup gathers the progress kept here and restore merges a file back, refusing what is not a backup', () => {
+  const attempt = { rule: 'r', startedAt: 1, at: 2, correct: 1, total: 1, passed: true };
+  const here = memoryStorage({ 'lms:b:history': JSON.stringify([attempt]), 'lms:consent': '"none"' });
+  const s = createServices({ fetch: fakeFetch({}), storage: here, now: () => 99, random: () => 0 });
+  const file = s.backup();
+  assert.deepEqual([file.at, Object.keys(file.data)], [99, ['lms:b:history']]);
+  const there = createServices({ fetch: fakeFetch({}), storage: memoryStorage({ 'lms:b:drill': '[]' }), now: () => 0, random: () => 0 });
+  assert.deepEqual(there.restore(JSON.stringify(file)), { attempts: 1, drills: 0 });
+  assert.deepEqual(there.backup().data['lms:b:history'], [attempt]);
+  assert.equal(there.restore('{}'), null);
+});
+
+test('restore says when the browser store is full, and rethrows any other storage error', () => {
+  const file = JSON.stringify({ kind: 'on-thi-bang-lai', version: 1, at: 0, data: { 'lms:pins': ['b'] } });
+  const failing = (error) => createServices({ fetch: fakeFetch({}), storage: { ...memoryStorage(), length: 0, setItem() { throw error; } }, now: () => 0, random: () => 0 });
+  assert.equal(failing(Object.assign(new Error('full'), { name: 'QuotaExceededError' })).restore(file), 'full');
+  assert.throws(() => failing(new TypeError('denied')).restore(file), TypeError);
+});
+
 test('services expose progress and image URLs', () => {
   const s = services({});
   assert.equal(typeof s.progress.start, 'function');

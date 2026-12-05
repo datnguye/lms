@@ -20,3 +20,7 @@ test('storage.get rethrows what is not a JSON error', () => {
   const backend = { getItem() { throw new TypeError('denied'); } };
   assert.throws(() => createStorage(backend).get('k', null), TypeError);
 });
+
+test('storage lists its keys', () => {
+  assert.deepEqual(createStorage(memoryStorage({ a: '1', 'lms:b': '2' })).keys(), ['a', 'lms:b']);
+});

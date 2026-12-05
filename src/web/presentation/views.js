@@ -43,13 +43,13 @@ export const HISTORY_MORE = 10;
 const MORE_BELOW = '<button class="more-below" id="more-below" hidden></button>';
 const FAIL_TEXT = { critical: () => 'Sai câu điểm liệt', score: (h) => `Dưới ${h.passMark} câu đúng` };
 
-const PAGE_NAMES = { exam: 'Thi thử', h: 'Kết quả', study: 'Ôn tập', weak: 'Câu hay sai', learn: 'Học từ đầu' };
+const PAGE_NAMES = { exam: 'Thi thử', h: 'Kết quả', study: 'Ôn tập', weak: 'Câu hay sai', learn: 'Học từ đầu', stats: 'Phân tích' };
 
 /** Danh mục › {module} › {Lý thuyết | Học từ đầu | Sa hình | Ngày thi | Lộ trình} › {page}: every item but the page being read is a link. */
 function crumbs(m, [top0, , page, arg, sub]) {
   const here = (text) => `<span aria-current="page">${text}</span>`;
   const top = '<a href="#/">Danh mục</a> › ';
-  if (!m) return { privacy: `${top}${here('Quyền riêng tư')}`, news: here('Tin tức') }[top0] ?? here('Danh mục');
+  if (!m) return { privacy: `${top}${here('Quyền riêng tư')}`, news: here('Tin tức'), me: here('Cá nhân') }[top0] ?? here('Danh mục');
   if (!page) return `${top}${here(esc(m.short))}`;
   const hub = `${top}<a href="#/m/${m.id}">${esc(m.short)}</a> › `;
   if (page === 'day') return `${hub}${here('Ngày thi')}`;
@@ -73,7 +73,7 @@ export function header(ctx, m, parts) {
     <a class="brand" href="#/">${ctx.template('logo')}Ôn thi bằng lái</a>
     ${menu(ctx, parts[0])}
     <nav class="crumbs" aria-label="Vị trí">${crumbs(m, parts)}</nav>
-    <div class="top-tools"><button id="theme" class="icon-btn" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối">${ctx.ui.theme === 'dark' ? ICON.sun : ICON.moon}</button></div>
+    <div class="top-tools"><a class="btn icon-btn" id="me-link" href="#/me" aria-label="Cá nhân" title="Cá nhân" ${parts[0] === 'me' ? 'aria-current="page"' : ''}>${ICON.user}</a><button id="theme" class="icon-btn" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối">${ctx.ui.theme === 'dark' ? ICON.sun : ICON.moon}</button></div>
   </header>`;
 }
 
@@ -237,6 +237,7 @@ export function hubView(ctx, m) {
         ${meter(state.seen.length, total, `Đã học ${state.seen.length}/${total} bài`)}<p class="path-state">Đã học <b>${state.seen.length}/${total}</b> bài${state.rehearsal ? ` · diễn tập ${esc(state.rehearsal.score)}/${sim.start}` : ''}</p>
         <span class="path-go">Học từng bài, diễn tập bài thi ${ICON.chev}</span></a>` : `<div class="panel path-card off"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2>Sa hình</h2><p class="muted">Sắp có</p></div>`}
     </div>
+    <p class="hub-stats"><a href="#/m/${m.id}/stats">${ICON.chart}Phân tích kết quả ôn thi lý thuyết${ICON.chev}</a></p>
     <h2 class="section-h">Hướng dẫn</h2>
     <div class="guide-grid">
       ${m.journey ? `<a class="panel guide-card wide" href="#/m/${m.id}/journey"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><span><b>Lộ trình lấy bằng ${esc(m.short)}</b><span class="muted">Từ chọn trường, học, đăng ký thi tới từng phần thi và nhận bằng</span></span>${ICON.chev}</a>` : ''}
@@ -286,7 +287,7 @@ export function theoryView(ctx, m) {
       ${chapterCoverRow(report, '<td><span class="tag crit">⚠ Câu điểm liệt</span></td>', m.questions.filter((q) => q.critical), critCount(rule) || '—', 'câu điểm liệt', `#/m/${m.id}/study/critical`, 'Ôn câu điểm liệt')}
       </tbody></table></div></section>
     </div>
-    <section class="panel" style="margin-top:16px" aria-labelledby="h-hist"><h2 id="h-hist" tabindex="-1">Lịch sử thi${progress.history(m).length ? ` (${progress.history(m).length} lần)` : ''}</h2>${historyHtml(ctx, m, report)}</section>`;
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-hist"><div class="row"><h2 id="h-hist" tabindex="-1" style="margin:0">Lịch sử thi${progress.history(m).length ? ` (${progress.history(m).length} lần)` : ''}</h2><a class="btn" id="stats-link" href="#/m/${m.id}/stats" style="margin-left:auto">${ICON.chart}Phân tích</a></div>${historyHtml(ctx, m, report)}</section>`;
 }
 
 /** Đã làm for one row: a bar and n/total (✓ when every question was met), and how many were right. */

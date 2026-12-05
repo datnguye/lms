@@ -1,5 +1,6 @@
 import { createRepository } from '../data/repository.js';
 import { createStorage } from '../data/storage.js';
+import { makeBackup, mergeBackup, readBackup } from './backup.js';
 import { buildCatalog, voiceCatalogue } from './catalog.js';
 import { NO_CLASSES } from './classes.js';
 import { createConsent } from './consent.js';
@@ -43,8 +44,24 @@ export function createServices({ fetch, storage, now, random }) {
   const repository = createRepository(fetch);
   const store = createStorage(storage);
   const progress = createProgress({ storage: store, now, random });
+  const entries = () => Object.fromEntries(store.keys().map((key) => [key, store.get(key, null)]));
   return {
     progress,
+    /** Sao lưu: the progress kept in this browser, as a backup file's content. */
+    backup: () => makeBackup(entries(), now()),
+    /** Khôi phục: merge a backup file's text into this browser; null when the text is not a backup. */
+    restore(text) {
+      const incoming = readBackup(text);
+      if (!incoming) return null;
+      const { data, attempts, drills } = mergeBackup(entries(), incoming);
+      try {
+        for (const [key, value] of Object.entries(data)) store.set(key, value);
+      } catch (error) {
+        if (error?.name !== 'QuotaExceededError') throw error;
+        return 'full';
+      }
+      return { attempts, drills };
+    },
     consent: createConsent({ storage: store, now }),
     sim: createSim({ repository, progress, random }),
     imageUrl: repository.imageUrl,

@@ -47,7 +47,7 @@ export function seeded(seed) {
 /** A Web Storage stand-in backed by a Map. */
 export function memoryStorage(entries = {}) {
   const map = new Map(Object.entries(entries));
-  return { map, getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k) };
+  return { map, getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k), get length() { return map.size; }, key: (i) => [...map.keys()][i] ?? null };
 }
 
 /** A fetch stand-in serving a { url: body | status } table; a string body is returned raw so tests can serve broken JSON. */

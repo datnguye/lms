@@ -11,5 +11,6 @@ export function createStorage(backend) {
     },
     set(key, value) { backend.setItem(key, JSON.stringify(value)); },
     drop(key) { backend.removeItem(key); },
+    keys() { return Array.from({ length: backend.length }, (_, i) => backend.key(i)); },
   };
 }

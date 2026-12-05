@@ -180,6 +180,71 @@ const failExam = async (page, misses = 4) => {
   return exam;
 };
 
+test('Cá nhân lists the classes being learnt with their readiness, saves the progress, and another browser restores it once and refuses a wrong file', async () => {
+  const page = await phone();
+  await failExam(page);
+  await page.click('#me-link');
+  await page.waitForSelector('#backup-download');
+  assert.equal(await page.getAttribute('#me-link', 'aria-current'), 'page');
+  assert.match(await page.textContent('h1'), /Cá nhân/);
+  assert.match(await page.textContent('.me-list a[href="#/m/b/stats"]'), /Hạng B[\s\S]*Chưa đủ 5 đề · Lần gần nhất 26\/30/);
+  assert.match(await page.textContent('[aria-labelledby="h-save"]'), /1 lần thi, 0 lần luyện ở 1 hạng/);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#backup-download')]);
+  assert.match(download.suggestedFilename(), /^on-thi-bang-lai-\d{4}-\d{2}-\d{2}\.json$/);
+  const file = await download.path();
+  const other = await phone();
+  await visit(other, '#/me', '#restore-file');
+  assert.ok(await other.isDisabled('#backup-download'));
+  assert.match(await other.textContent('[aria-labelledby="h-me-stats"]'), /Chưa có hạng nào có tiến độ/);
+  await other.setInputFiles('#restore-file', file);
+  await other.waitForSelector('#restore-result');
+  assert.equal(await other.evaluate(() => document.activeElement.id), 'restore-result');
+  assert.match(await other.textContent('#restore-result'), /✓ Đã khôi phục: thêm 1 lần thi và 0 lần luyện/);
+  await other.setInputFiles('#restore-file', file);
+  await other.waitForFunction(() => /thêm 0 lần thi/.test(document.getElementById('restore-result')?.textContent));
+  await other.setInputFiles('#restore-file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"kind":"x"}') });
+  await other.waitForFunction(() => /không phải bản sao lưu/.test(document.getElementById('restore-result')?.textContent));
+  await visit(other, '#/', '#g-learning');
+  assert.deepEqual(await other.locator('[aria-labelledby="g-learning"] .class-card').evaluateAll((all) => all.map((c) => c.dataset.class)), ['b']);
+  assert.deepEqual([...page.errors, ...other.errors], []);
+});
+
+test('Phân tích shows readiness, the scores, chapters weakest first and the time, and says when there is nothing yet', async () => {
+  const empty = await phone();
+  await visit(empty, '#/m/b/stats', '.empty');
+  assert.match(await empty.textContent('.empty'), /Chưa có dữ liệu/);
+  const page = await freshPage({ viewport: { width: 320, height: 640 } });
+  await failExam(page);
+  await page.click('a.btn[href="#/m/b/theory"]');
+  await page.click('#stats-link');
+  await page.waitForSelector('#h-ready');
+  const tiles = await page.locator('.stat-tile').evaluateAll((all) => all.map((t) => [t.querySelector('.tile-head').textContent, t.querySelector('.tile-value').textContent]));
+  assert.deepEqual(tiles.map(([label]) => label.replace(/[✓✕]/, '')), ['Đạt gần nhất', 'Điểm TB', 'Đã làm qua', 'Đề đã thi', 'Câu hay sai', 'Tốc độ làm bài']);
+  assert.deepEqual(tiles.slice(0, 2), [['Đạt gần nhất✕', '0/1'], ['Điểm TB✕', '26/30']]);
+  const labels = await page.locator('.tile-label').evaluateAll((all) => all.map((l) => l.getBoundingClientRect().height));
+  assert.ok(labels.every((h) => h < 24), `every label on one line at 320px: ${labels}`);
+  assert.equal(await page.locator('.tile-label').evaluateAll((all) => all.filter((l) => l.scrollWidth > l.clientWidth).length), 0, 'no label cut');
+  assert.deepEqual(tiles[3], ['Đề đã thi', '1']);
+  assert.match(await page.locator('.stat-tile').nth(3).textContent(), /0 lần đạt · tỉ lệ đạt 0%/);
+  assert.equal(tiles[4][1], '4');
+  assert.match(await page.locator('.stat-tile').nth(5).textContent(), /\d+ giây\/câu[\s\S]*\d\d:\d\d mỗi đề · đề cho 40 giây\/câu/);
+  assert.equal(await page.locator('.stat-tile').nth(4).getAttribute('href'), '#/m/b/weak');
+  assert.match(await page.textContent('.ready-verdict'), /Thi đủ 5 đề để biết mức sẵn sàng \(đã thi 1\)/);
+  assert.equal(await page.locator('.ready-checks li').count(), 3);
+  assert.match(await page.textContent('.ready-checks'), /✕\s*Đạt 0\/1 đề gần nhất \(cần 4\/5\)[\s\S]*Đã làm qua \d+% bộ câu \(cần 90%\)[\s\S]*điểm liệt/);
+  assert.equal(await page.locator('.chart .dot.fail').count(), 1);
+  assert.equal(await page.textContent('.chart .dot.fail'), '✕');
+  assert.ok((await page.locator('.chart-area').boundingBox()).height >= 150, 'the chart keeps its height on a phone');
+  assert.match(await page.getAttribute('.chart', 'aria-label'), /Điểm 1 lần thi gần nhất: từ 26 tới 26, đạt 0 lần/);
+  const rates = await page.locator('.accuracy tbody tr').evaluateAll((rows) => rows.map((r) => r.textContent.match(/(\d+)%/)?.[1]).filter(Boolean).map(Number));
+  assert.ok(rates.length >= 2, `rates read: ${rates}`);
+  assert.deepEqual(rates, [...rates].sort((a, b) => a - b), 'weakest first');
+  assert.ok(await page.locator('.accuracy').evaluate((t) => t.parentElement.scrollWidth <= t.parentElement.clientWidth), 'Theo chương fits at 320px, Ôn tập included');
+  assert.match(await page.textContent('[aria-labelledby="h-time"]'), /Trung bình \d\d:\d\d mỗi đề, đề cho 20 phút/);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 320);
+  assert.deepEqual(page.errors, []);
+});
+
 test('on a phone a failed result leads to Ôn lại các câu sai, stacks its buttons and shows each wrong question as a card', async () => {
   const page = await phone();
   const exam = await failExam(page);
@@ -203,7 +268,7 @@ test('the theory page puts chapter study before the history, and the catalogue k
   await failExam(page, 1);
   await page.click('a.btn[href$="/theory"]');
   await page.waitForSelector('#h-hist');
-  const time = await page.locator('#h-hist ~ .table-wrap tbody a').first().boundingBox();
+  const time = await page.locator('[aria-labelledby="h-hist"] .table-wrap tbody a').first().boundingBox();
   assert.ok(time.height < 30, `the attempt time stays on one line (${time.height}px)`);
   assert.ok(await page.evaluate(() => document.getElementById('h-study').compareDocumentPosition(document.getElementById('h-hist')) & Node.DOCUMENT_POSITION_FOLLOWING));
   await page.click('.crumbs a[href="#/"]');
@@ -540,7 +605,7 @@ test('every history row opens that attempt\'s result and review', async () => {
   await submit(page);
   await page.goto(`${URL}#/m/b/theory`);
   await page.waitForSelector('#h-hist');
-  const rows = page.locator('#h-hist ~ .table-wrap tbody a');
+  const rows = page.locator('[aria-labelledby="h-hist"] .table-wrap tbody a');
   assert.equal(await rows.count(), 2);
   await rows.nth(1).click();
   await page.waitForSelector('#h-verdict');
@@ -551,7 +616,7 @@ test('every history row opens that attempt\'s result and review', async () => {
   await page.click('a.btn[href*="/h/"]:not([href$="/review"])');
   await rows.first().waitFor({ state: 'detached' }).catch(() => {});
   await page.goto(`${URL}#/m/b/theory`);
-  await page.locator('#h-hist ~ .table-wrap tbody a').first().click();
+  await page.locator('[aria-labelledby="h-hist"] .table-wrap tbody a').first().click();
   await page.waitForSelector('#h-verdict');
   assert.match(await page.textContent('#main'), /KHÔNG ĐẠT[\s\S]*25\/30/);
   assert.deepEqual(page.errors, []);
@@ -565,13 +630,13 @@ test('the history shows three attempts, then ten more at a time on demand', asyn
   }))));
   await page.goto(`${URL}#/m/b/theory`);
   await page.waitForSelector('#h-hist');
-  const rows = page.locator('#h-hist ~ .table-wrap tbody tr');
+  const rows = page.locator('[aria-labelledby="h-hist"] .table-wrap tbody tr');
   assert.match(await page.textContent('#h-hist'), /Lịch sử thi \(23 lần\)/);
   assert.equal(await rows.count(), 3);
   assert.equal(await page.textContent('#history-more'), 'Xem thêm 10 lần');
   await page.click('#history-more');
   assert.equal(await rows.count(), 13);
-  assert.equal(await page.evaluate(() => document.activeElement.closest('tr') === document.querySelectorAll('#h-hist ~ .table-wrap tbody tr')[3]), true);
+  assert.equal(await page.evaluate(() => document.activeElement.closest('tr') === document.querySelectorAll('[aria-labelledby="h-hist"] .table-wrap tbody tr')[3]), true);
   assert.equal(await page.textContent('#live'), 'Đang hiện 13/23 lần thi');
   await page.click('#history-more');
   assert.equal(await rows.count(), 23);

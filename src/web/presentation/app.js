@@ -7,7 +7,9 @@ import { NO_CLASSES, findClasses } from '../business/classes.js';
 import { catalogGroups, catalogView } from './catalog-page.js';
 import { ICON, esc, mmss } from './format.js';
 import { journeyView, learnView, stageView } from './learn-page.js';
+import { mePage } from './me-page.js';
 import { newsPage } from './news-page.js';
+import { statsView } from './stats-page.js';
 import { classLink, linkDialog, sharePicture, shareSummary } from './share.js';
 import { answerRehearsal, nextQuestion, rehearsalPassed } from '../business/rehearsal.js';
 import { poseTransform } from './course-map.js';
@@ -18,8 +20,8 @@ import { HISTORY_MORE, HISTORY_PAGE, clearDialog, consentBar, examView, flagLabe
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent, sim } = services;
 const sound = createSound();
-const ui = { install: null, installed: false, platform: 'desktop', card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, weakAt: 0, drill: {}, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false };
-const ctx = { ui, progress, sim, imageUrl: services.imageUrl, catalog: { base: '', modules: [], classes: NO_CLASSES, refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
+const ui = { install: null, installed: false, platform: 'desktop', card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, weakAt: 0, drill: {}, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false, restored: null };
+const ctx = { ui, progress, sim, backup: services.backup, imageUrl: services.imageUrl, catalog: { base: '', modules: [], classes: NO_CLASSES, refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
 const $ = (id) => document.getElementById(id);
 const announce = (text) => { $('live').textContent = text; };
@@ -40,10 +42,11 @@ function pageOf() {
   const [top, , page, arg, sub] = route();
   if (top === 'privacy') return 'privacy';
   if (top === 'news') return 'news';
+  if (top === 'me') return 'me';
   if (top !== 'm') return 'catalog';
   if (page === 'sim') return arg === 'rehearse' ? 'rehearse' : arg ? 'lesson' : 'sim';
   if (page === 'h') return sub === 'review' ? 'review' : 'result';
-  return ['exam', 'study', 'weak', 'theory', 'day', 'learn', 'journey'].includes(page) ? page : 'module';
+  return ['exam', 'study', 'weak', 'theory', 'day', 'learn', 'journey', 'stats'].includes(page) ? page : 'module';
 }
 
 function loadAdsScript(choice) {
@@ -143,6 +146,7 @@ function render() {
   const m = top === 'm' ? mod(id) : null;
   let body;
   if (top === 'privacy') body = privacyView(ctx);
+  else if (top === 'me') body = mePage(ctx);
   else if (top === 'news') { if (ui.news === undefined && ctx.catalog.news) loadNews(); body = newsPage(ctx); }
   else if (top !== 'm') body = catalogView(ctx);
   else if (!m) body = '<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>';
@@ -152,6 +156,7 @@ function render() {
   else if (page === 'learn') body = arg ? stageView(ctx, m, Number(arg)) : learnView(ctx, m);
   else if (page === 'journey') body = journeyView(ctx, m);
   else if (page === 'sim') body = !m.simulator ? `<div class="empty">Module này chưa có sa hình. <a href="#/m/${m.id}">Về ${esc(m.short)}</a></div>` : simPage(m, arg);
+  else if (page === 'stats') body = statsView(ctx, m);
   else if (page === 'weak') { ui.weakIds ??= progress.weak(m).questions.map((row) => row.question.id); body = weakView(ctx, m); }
   else if (page === 'theory') body = theoryView(ctx, m);
   else if (page === 'day') body = dayView(ctx, m);
@@ -241,7 +246,7 @@ function stopPlay() {
 function leavePage() {
   sound.stop();
   stopPlay();
-  Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, weakAt: 0, drill: {}, card: null, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false });
+  Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, weakAt: 0, drill: {}, card: null, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false, restored: null });
 }
 
 /** Drive the car along the sample path from one step's position to another's, forwards or backwards as the path goes; jump when motion is reduced. */
@@ -339,7 +344,7 @@ function showMoreHistory(m) {
   const from = ui.historyShown;
   ui.historyShown += HISTORY_MORE;
   render();
-  (document.querySelectorAll('#h-hist ~ .table-wrap tbody tr')[from]?.querySelector('a') ?? $('clear-history')).focus();
+  (document.querySelectorAll('[aria-labelledby="h-hist"] .table-wrap tbody tr')[from]?.querySelector('a') ?? $('clear-history')).focus();
   const total = progress.history(m).length;
   announce(`Đang hiện ${Math.min(ui.historyShown, total)}/${total} lần thi`);
 }
@@ -638,6 +643,7 @@ function onClick(event) {
   else if (t.id === 'reveal-all') revealAll(m);
   else if (t.id === 'share-result') { const exam = progress.attempt(m, route()[3]); if (exam) sharePicture(shareSummary(m, exam, ctx.catalog.site)).then(({ file, html, focusId }) => { if ($('dlg').open || route()[2] !== 'h') return; ui.shareFile = file; openDialog(html, focusId, 'share'); }); }
   else if (t.id === 'share-link') shareLink(m);
+  else if (t.id === 'backup-download') downloadBackup();
   else if (t.id === 'install-app') installApp();
   else if (t.id === 'share-native' && ui.shareFile) navigator.share({ files: [ui.shareFile] }).catch(shareFailed);
   else if (t.id === 'history-more') showMoreHistory(m);
@@ -645,7 +651,25 @@ function onClick(event) {
   else if (t.id === 'dlg-clear') { const exams = progress.history(m).length; progress.clearHistory(m); $('dlg').close(); render(); $('h-hist').focus(); announce(exams ? 'Đã xóa lịch sử thi' : 'Đã xóa tiến độ học'); }
 }
 
+/** Sao lưu: the backup as a JSON file named after today. */
+function downloadBackup() {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(services.backup())], { type: 'application/json' }));
+  link.download = `on-thi-bang-lai-${progress.today()}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href));
+}
+
+/** Khôi phục: merge the chosen file and say what it added, or that it was not a backup. */
+async function restoreBackup(file) {
+  ui.restored = services.restore(await file.text()) ?? 'bad';
+  render();
+  $('restore-result').focus();
+  announce($('restore-result').textContent);
+}
+
 function onChange(event) {
+  if (event.target.id === 'restore-file' && event.target.files[0]) { restoreBackup(event.target.files[0]); return; }
   const m = currentModule();
   if (event.target.id === 'rule-pick') {
     progress.pick(m, event.target.value);

@@ -53,6 +53,7 @@ for (const [name, module, questions] of [
   ['sign groups', GROUPED, grouped],
   ['an explanation with no tip or source', MODULE, withQuestion(0, { explain: { why: 'vì', tip: null, source: null } })],
   ['a journey', withJourney({}), QUESTIONS],
+  ['a journey with a timeline', withJourney({ timeline: [{ label: 'Khai giảng', text: 'Ngày đầu' }, { label: 'Thi', span: 'Ít nhất 7 ngày', text: 'Ngày thi' }] }), QUESTIONS],
   ['a provisional draw over every question of a chapter', withRule({ criticalFails: false, provisional: true, draw: [{ chapter: 1, count: 2 }] }), QUESTIONS],
 ]) {
   test(`moduleProblems accepts ${name}`, () => assert.deepEqual(moduleProblems(module, questions, IMAGES), []));
@@ -68,6 +69,10 @@ for (const [name, module, questions, fragment] of [
   ['an explanation with a bad tip', MODULE, withQuestion(0, { explain: { why: 'vì', tip: 3, source: null } }), 'explain'],
   ['a journey with no check date', withJourney({ checked: 'hôm nay' }), QUESTIONS, 'lộ trình'],
   ['a journey with no steps', withJourney({ steps: [] }), QUESTIONS, 'lộ trình'],
+  ['a timeline of one milestone', withJourney({ timeline: [{ label: 'Thi', text: 'Ngày thi' }] }), QUESTIONS, 'timeline'],
+  ['a timeline that is not a list', withJourney({ timeline: {} }), QUESTIONS, 'timeline'],
+  ['a milestone with no text', withJourney({ timeline: [{ label: 'A', text: 'a' }, { label: 'B' }] }), QUESTIONS, 'timeline'],
+  ['a milestone whose span is not text', withJourney({ timeline: [{ label: 'A', text: 'a' }, { label: 'B', text: 'b', span: 7 }] }), QUESTIONS, 'timeline'],
   ['a journey whose steps are not a list', withJourney({ steps: null }), QUESTIONS, 'lộ trình'],
   ['a journey item with a bad date', withJourney({ steps: [{ ...STEP, items: [{ label: 'a', text: 'b', until: 'mai' }] }] }), QUESTIONS, 'lộ trình'],
   ['a journey step about an unknown exam', withJourney({ steps: [{ ...STEP, exam: 'road' }] }), QUESTIONS, 'lộ trình'],

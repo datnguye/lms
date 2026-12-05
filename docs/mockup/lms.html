@@ -550,6 +550,14 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 .install-now > span:nth-child(2) { flex: 1 1 200px; display: flex; flex-direction: column; }
 .install-steps { margin: 4px 0 12px; padding-left: 1.4em; }
 .install-steps li { margin: 8px 0; padding-left: 4px; }
+/* Từ lúc học tới ngày thi */
+.timeline { list-style: none; margin: 8px 0 24px; padding: 0; position: relative; }
+.timeline li { position: relative; padding: 0 0 18px 32px; }
+.timeline li::before { content: ''; position: absolute; left: 6px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent-fill); border: 2px solid var(--panel); box-shadow: 0 0 0 2px var(--accent); }
+.timeline li:not(:last-child)::after { content: ''; position: absolute; left: 11px; top: 22px; bottom: 0; width: 2px; background: var(--line-strong); }
+.timeline li:last-child::before { background: var(--ok); box-shadow: 0 0 0 2px var(--ok); }
+.timeline p { margin: 4px 0 0; }
+.timeline .tag.span { display: flex; width: fit-content; margin: 4px 0 0; }
 </style>
 </head>
 <body>
@@ -1132,6 +1140,8 @@ function journeyView(m) {
     <p class="lead">${m.journey.steps.length} bước, từ lúc chưa đăng ký học tới khi cầm bằng. Bấm từng bước để xem chi tiết.</p>
     ${upcomingNotice(m)}
     ${rulePick(m)}
+    ${m.journey.timeline ? `<section aria-labelledby="h-timeline"><h2 id="h-timeline" class="section-h">Từ lúc học tới ngày thi</h2>
+    <ol class="timeline">${m.journey.timeline.map((x) => `<li><b>${esc(x.label)}</b>${x.span ? ` <span class="tag span">${esc(x.span)}</span>` : ''}<p class="muted">${esc(x.text)}</p></li>`).join('')}</ol></section>` : ''}
     <ol class="journey">${m.journey.steps.map((st, i) => `<li><details class="panel guide-card" ${(S.openSteps ?? [0]).includes(i) ? 'open' : ''}><summary><span class="stage-no">${i + 1}</span><span><b>${esc(st.title)}</b><span class="muted">${esc(st.summary)}</span></span>${ICON.down}</summary>
       <dl>${items(st).map((x) => `<dt>${esc(x.label)}${x.from > asOf ? `<span class="tag">◷ Từ ${fmtDate(x.from)}</span>` : ''}</dt><dd>${esc(x.text)}</dd>`).join('')}
       ${st.exam === 'sim' ? `<dt>Từng bài thi</dt><dd><ol class="exam-list">${ruleById(m.simulator, rule.id).exercises.map((e) => `<li><a href="#/m/${m.id}/sim/${e.no}">${esc(e.name)}</a></li>`).join('')}</ol></dd>` : ''}</dl>

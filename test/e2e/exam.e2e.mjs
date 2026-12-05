@@ -10,6 +10,7 @@ const PORT = process.env.E2E_PORT ?? '4399';
 const URL = `http://127.0.0.1:${PORT}/`;
 const DATA = path.resolve(ROOT, process.env.LMS_DATA ?? '../lms-data');
 const QUESTIONS = JSON.parse(fs.readFileSync(path.join(DATA, 'b/questions.json'), 'utf8'));
+const TIMELINE_B = JSON.parse(fs.readFileSync(path.join(DATA, 'b/module.json'), 'utf8')).journey.timeline.length;
 const KEY = 'lms:b:exam';
 let server;
 let browser;
@@ -1207,6 +1208,9 @@ test('the journey explains every exam part, leads to its practice, and follows t
   const page = await freshPage({ now: Date.parse('2026-12-05T09:00:00+07:00') });
   await page.click('a.card-link[href="#/m/b"]');
   await page.click('a.guide-card[href$="/journey"]');
+  const timeline = await page.textContent('.timeline');
+  assert.match(timeline, /Khai giảng[\s\S]*Tối đa 90 ngày[\s\S]*Sở Xây dựng kiểm dữ liệu DAT[\s\S]*Tới 7 ngày[\s\S]*Ít nhất 7 ngày làm việc trước kỳ thi[\s\S]*không bắt chờ 20 ngày[\s\S]*Thi sát hạch/);
+  assert.equal(await page.locator('.timeline > li').count(), TIMELINE_B);
   const road = page.locator('.journey > li').nth(7);
   await road.locator('summary').click();
   assert.match(await road.textContent(), /Thi đường trường[\s\S]*ít nhất 2 km/);

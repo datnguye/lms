@@ -61,6 +61,13 @@ function stepHtml(m, step, i, open, exercises) {
 }
 
 /** Lộ trình lấy bằng `#/m/<id>/journey`: from choosing a school to holding the licence, under the chosen rule set. */
+/** Từ lúc học tới ngày thi: the journey's milestones on one line, each with the time the rules allow. */
+export function timelineHtml({ timeline }) {
+  if (!timeline) return '';
+  return `<section aria-labelledby="h-timeline"><h2 id="h-timeline" class="section-h">Từ lúc học tới ngày thi</h2>
+    <ol class="timeline">${timeline.map((t) => `<li><b>${esc(t.label)}</b>${t.span ? ` <span class="tag span">${esc(t.span)}</span>` : ''}<p class="muted">${esc(t.text)}</p></li>`).join('')}</ol></section>`;
+}
+
 export function journeyView(ctx, m) {
   if (!m.journey) return `<div class="empty">Module này chưa có lộ trình. <a href="#/m/${m.id}">Về ${esc(m.short)}</a></div>`;
   const simRule = m.simulator && ctx.sim.rule(m);
@@ -68,6 +75,7 @@ export function journeyView(ctx, m) {
   return `<h1>Lộ trình lấy bằng ${esc(m.short)}</h1>
     <p class="lead">${steps.length} bước, từ lúc chưa đăng ký học tới khi cầm bằng. Bấm từng bước để xem chi tiết.</p>
     ${upcomingNotice(ctx, m)}${rulePick(ctx, m)}
+    ${timelineHtml(m.journey)}
     <ol class="journey">${steps.map((step, i) => stepHtml(m, step, i, ctx.ui.openSteps.includes(i), simRule?.exercises)).join('')}</ol>
     <p class="muted">Kiểm chứng ngày ${fmtDate(m.journey.checked)}. Lệ phí và thủ tục có thể đổi: hỏi lại trường trước khi đóng tiền.</p>
     <div class="row">${m.day ? `<a class="btn" href="#/m/${m.id}/day">${ICON.calendar}Chuẩn bị ngày thi</a>` : ''}<a class="btn" href="#/m/${m.id}">${ICON.back}Về ${esc(m.short)}</a></div>`;

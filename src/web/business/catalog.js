@@ -277,7 +277,8 @@ const isStep = (step) => [step?.title, step?.summary, step?.source].every(isText
 function journeyProblems({ journey, simulator }) {
   if (journey === undefined || journey === null) return [];
   if (!DATE.test(journey.checked) || !Array.isArray(journey.steps) || !journey.steps.length || !journey.steps.every(isStep)) return ['lộ trình: cần checked là ngày, mỗi bước có title, summary, source và items gồm label, text'];
-  return !simulator && journey.steps.some((step) => step.exam === 'sim') ? ['lộ trình: bước exam sim cần simulator'] : [];
+  const timeline = journey.timeline === undefined || (Array.isArray(journey.timeline) && journey.timeline.length > 1 && journey.timeline.every((t) => isText(t?.label) && isText(t.text) && (t.span === undefined || isText(t.span))));
+  return [...(timeline ? [] : ['lộ trình: timeline cần ít nhất hai mốc, mỗi mốc có label, text và span (không bắt buộc) là chữ']), ...(!simulator && journey.steps.some((step) => step.exam === 'sim') ? ['lộ trình: bước exam sim cần simulator'] : [])];
 }
 
 function simulatorProblems(module, course) {

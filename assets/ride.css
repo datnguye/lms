@@ -1,0 +1,42 @@
+.ride-pick { border: 0; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ride-pick legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
+.ride-intro .row { margin-top: 16px; }
+.ride kbd { font: inherit; font-size: .85em; font-weight: 700; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
+.ride-hud { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+.ride-title { flex: 1 1 auto; }
+.ride-score, .ride-time { font-weight: 800; font-variant-numeric: tabular-nums; }
+.ride-stage { position: relative; height: min(68svh, 640px); min-height: 280px; border-radius: 12px; overflow: hidden; background: var(--grass); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ride-stage:focus { outline: none; }
+.ride-stage:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+#ride-view, #ride-view .course { width: 100%; height: 100%; border-radius: 0; }
+.ride-ghost { display: none; fill: none; stroke: var(--hazard); stroke-width: .12; stroke-dasharray: .45 .3; stroke-linecap: round; }
+.ride-stage.ghost .ride-ghost { display: inline; }
+.ride-pad { position: absolute; bottom: 12px; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--panel) 75%, transparent); color: var(--text); pointer-events: none; }
+.ride-pad.left { left: 12px; }
+.ride-pad.right { right: 12px; }
+.ride-pad.on { border-color: var(--accent); background: var(--sel); }
+.ride-pad .icon { width: 28px; height: 28px; }
+.ride-pops { position: absolute; left: 50%; top: 30%; pointer-events: none; }
+.ride-pop { position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: 1.7rem; font-weight: 800; color: #fff; background: #9a3412; border-radius: 999px; padding: 2px 14px; animation: ride-pop 1.2s ease-out forwards; }
+.ride-pop.stop { background: #7a1d14; }
+@keyframes ride-pop { from { opacity: 1; translate: 0 0; } 70% { opacity: 1; } to { opacity: 0; translate: 0 -48px; } }
+.ride-paused { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 16px; text-align: center; background: color-mix(in srgb, var(--bg) 82%, transparent); }
+.ride-paused[hidden] { display: none; }
+.ride-help { margin: 8px 0 0; }
+.ride-touch { display: none; }
+@media (pointer: coarse) { .ride-keys { display: none; } .ride-touch { display: block; } }
+.ride-end h1.ok { color: var(--ok); }
+.ride-end h1.bad { color: var(--bad); }
+.ride-end h1:focus { outline: none; }
+.ride-total b { font-size: 1.6rem; }
+.ride-faults { list-style: none; padding-left: 0; margin: 0 0 16px; }
+.ride-faults li { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.ride-faults .num { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ride-faults .num.stop { color: var(--bad); }
+@media (max-width: 520px) { .ride-stage { height: min(62svh, 560px); } .ride-hud .btn-sm { padding: 6px 10px; } }
+@media (prefers-reduced-motion: reduce) { .ride-pop { animation: none; } }
+.ride-best b { font-size: 1.2rem; }
+.ride-intro .game-switch { margin-top: 8px; }
+.ride-hud button .icon.off { opacity: .4; }
+.ride-rider { image-rendering: pixelated; }
+body:has(#ride-play:not([hidden])) :is(#tail, main .back-row) { display: none; }

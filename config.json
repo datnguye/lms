@@ -1,0 +1,11 @@
+{
+  "data": "https://raw.githubusercontent.com/datnguye/lms-data/main/",
+  "site": "thibanglai.datnguye.me",
+  "ads": null,
+  "news": "https://thibanglai-news.datnguyen-it09.workers.dev/",
+  "feedback": "https://docs.google.com/forms/d/e/1FAIpQLScarL5h0YpM_RCTbvl2QuxoTAVWlHx5mRApesgKSragTnfjrQ/viewform?usp=pp_url&entry.2013322924={module}&entry.553974513={question}",
+  "donate": {
+    "qr": "assets/donate-qr.png",
+    "link": "https://me.momo.vn/ontaplaixe"
+  }
+}

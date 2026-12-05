@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://thibanglai.datnguye.me/sitemap.xml

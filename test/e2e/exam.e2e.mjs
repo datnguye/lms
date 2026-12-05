@@ -1166,6 +1166,20 @@ test('the light/dark button sits at the right edge of the top row on a phone and
   }
 });
 
+test('while the data loads, the loader and the whole intro fit one screen on a phone and a desktop', async () => {
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    const context = await browser.newContext({ viewport: { width, height } });
+    await context.route('**/index.json', () => new Promise(() => {}));
+    const page = await context.newPage();
+    await page.goto(URL);
+    await page.waitForSelector('.loading');
+    const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
+    assert.ok(scroll <= inner + 1, `${width}x${height}: loading page is ${scroll} tall`);
+    assert.ok(await page.isVisible('.intro a[href="cau-hoi/"]'), 'the last intro line shows');
+    await context.close();
+  }
+});
+
 test('the catalogue shows all 15 classes, finds one by keyboard without accents, and keeps pins', async () => {
   const page = await freshPage({ index: ['b', 'a1'] });
   assert.equal(await page.locator('.class-card').count(), 15);

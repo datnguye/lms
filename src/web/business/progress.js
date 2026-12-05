@@ -1,4 +1,5 @@
 import { isTable } from './catalog.js';
+import { readGame } from './game.js';
 import { drawExam, failReason, questionOf, score, secondsLeft as left, selectableRuleSets } from './exam.js';
 import { stageLeft, stagesOf } from './stages.js';
 import { weakReport } from './weak.js';
@@ -216,11 +217,9 @@ export function createProgress({ storage, now, random }) {
       const saved = storage.get(key(module, 'gearbox'), null);
       return GEARBOXES.includes(saved) ? saved : 'manual';
     },
-    /** Trò chơi (`lms:<id>:game`): the best score and the Âm thanh off / Chờ tôi đọc xong choices, cleaned here; every other mode's sub-key kept as saved (each mode cleans its own); a `patch` is merged in and saved. */
+    /** Trò chơi (`lms:<id>:game`), every mode's sub-key cleaned (`readGame`); a `patch` replaces the sub-keys it names and is saved. */
     game(module, patch) {
-      const saved = storage.get(key(module, 'game'), {});
-      const ok = isTable(saved) ? saved : {};
-      const current = { ...ok, best: Number.isFinite(ok.best) && ok.best > 0 ? ok.best : 0, muted: ok.muted === true, untimed: ok.untimed === true };
+      const current = readGame(storage.get(key(module, 'game'), {}));
       if (!patch) return current;
       const next = { ...current, ...patch };
       storage.set(key(module, 'game'), next);

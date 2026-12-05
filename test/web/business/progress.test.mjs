@@ -195,19 +195,37 @@ test('the gearbox is manual until chosen, remembered per module, and a stored od
   assert.equal(progress.gearbox(MODULE), 'manual');
 });
 
+const DAILY = { date: '2026-12-05', score: 900, right: 9, answered: 10, streak: 2, longest: 4 };
+const GAME = {
+  best: 5, right: 12, muted: false, untimed: true, maps: { 'lang-que': { best: 300, cleared: true } }, daily: DAILY,
+  signs: { best: { 1: { score: 540, seconds: 50, moves: 7 } } }, ride: { best: 85 }, unlocks: { bike: 'xe-ga', seen: ['xe-ga'] },
+};
+
 test('saving one game sub-key keeps every other mode\'s sub-key', () => {
-  const { progress, backend } = setup({ 'lms:m:game': JSON.stringify({ best: 5, daily: { date: '2026-12-05' }, maps: { 'pho-co': { best: 1 } } }) });
+  const { progress, backend } = setup({ 'lms:m:game': JSON.stringify(GAME) });
+  assert.deepEqual(progress.game(MODULE), GAME);
   progress.game(MODULE, { muted: true });
-  assert.deepEqual(stored(backend, 'game'), { best: 5, muted: true, untimed: false, daily: { date: '2026-12-05' }, maps: { 'pho-co': { best: 1 } } });
+  assert.deepEqual(stored(backend, 'game'), { ...GAME, muted: true });
+});
+
+test('a broken game sub-key reads as its default, the others stay', () => {
+  const { progress } = setup({ 'lms:m:game': JSON.stringify({
+    ...GAME, right: 'x', maps: { nowhere: { best: 1, cleared: true }, 'nga-tu': { best: 'x' } }, daily: { ...DAILY, right: 99 },
+    signs: { best: { 1: { score: -1 }, 7: { score: 1, seconds: 1, moves: 1 } } }, ride: { best: 120 }, unlocks: { bike: 'xe-ga', outfit: 7, seen: ['xe-ga', 'xe-ga', 'nope', 3] },
+  }) });
+  const { daily, signs, ride, ...rest } = GAME;
+  assert.deepEqual(progress.game(MODULE), { ...rest, right: 0, maps: {}, unlocks: { bike: 'xe-ga', seen: ['xe-ga'] } });
+  const half = setup({ 'lms:m:game': JSON.stringify({ unlocks: {}, signs: { best: { 2: { score: 700, seconds: 61, moves: 9 } } } }) });
+  assert.deepEqual(half.progress.game(MODULE), { best: 0, right: 0, muted: false, untimed: false, maps: {}, signs: { best: { 2: { score: 700, seconds: 61, moves: 9 } } }, unlocks: { seen: [] } });
 });
 
 test('the game keeps its best score and choices per module, merges a patch, and reads oddities as the defaults', () => {
   const { progress, backend } = setup();
-  const DEFAULTS = { best: 0, muted: false, untimed: false };
+  const DEFAULTS = { best: 0, right: 0, muted: false, untimed: false, maps: {} };
   assert.deepEqual(progress.game(MODULE), DEFAULTS);
   assert.deepEqual(progress.game(MODULE, { best: 900 }), { ...DEFAULTS, best: 900 });
-  assert.deepEqual(progress.game(MODULE, { muted: true }), { best: 900, muted: true, untimed: false });
-  assert.deepEqual(stored(backend, 'game'), { best: 900, muted: true, untimed: false });
+  assert.deepEqual(progress.game(MODULE, { muted: true }), { ...DEFAULTS, best: 900, muted: true });
+  assert.deepEqual(stored(backend, 'game'), { ...DEFAULTS, best: 900, muted: true });
   progress.clearHistory(MODULE);
   assert.equal(progress.game(MODULE).best, 900, 'Xóa lịch sử keeps the best score');
   for (const odd of ['[1]', '"x"', '{"best":-5,"muted":"yes","untimed":1}', '{"best":"9"}']) {

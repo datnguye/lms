@@ -630,4 +630,5 @@ a.stat-tile:hover { border-color: var(--accent); }
 @media (max-width: 360px) {
   .rule-pick select { font-size: .9375rem; padding-inline: 6px; }
   .accuracy .rate-bar { width: 32px; }
+  .accuracy th, .accuracy td { padding-inline: 4px; }
 }

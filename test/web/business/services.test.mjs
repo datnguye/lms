@@ -46,7 +46,7 @@ test('backup gathers the progress kept here and restore merges a file back, refu
   const file = s.backup();
   assert.deepEqual([file.at, Object.keys(file.data)], [99, ['lms:b:history']]);
   const there = createServices({ fetch: fakeFetch({}), storage: memoryStorage({ 'lms:b:drill': '[]' }), now: () => 0, random: () => 0 });
-  assert.deepEqual(there.restore(JSON.stringify(file)), { attempts: 1, drills: 0 });
+  assert.deepEqual(there.restore(JSON.stringify(file)), { attempts: 1, drills: 0, games: 0 });
   assert.deepEqual(there.backup().data['lms:b:history'], [attempt]);
   assert.equal(there.restore('{}'), null);
 });

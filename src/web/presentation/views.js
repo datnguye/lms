@@ -3,6 +3,7 @@ import { askGoogleUrl, feedbackUrl } from '../business/ask.js';
 import { currentRuleSet, examsToCover, failReason, questionOf, resultReason, score, timeTaken, upcomingRuleSets } from '../business/exam.js';
 import { isValidAttempt, ruleById } from '../business/progress.js';
 import { MASTERY_STREAK, coverage } from '../business/weak.js';
+import { JOURNEY, findMap, isOpen } from '../business/game-maps.js';
 import { CREDIT, ICON, esc, fmtDate, fmtDateTime, mmss } from './format.js';
 import { betaTag, meter } from './sim-page.js';
 
@@ -44,9 +45,10 @@ const MORE_BELOW = '<button class="more-below" id="more-below" hidden></button>'
 export const FAIL_TEXT = { critical: () => 'Sai câu điểm liệt', score: (h) => `Dưới ${h.passMark} câu đúng` };
 
 const PAGE_NAMES = { exam: 'Thi thử', h: 'Kết quả', study: 'Ôn tập', weak: 'Câu hay sai', learn: 'Học từ đầu', stats: 'Phân tích' };
+const GAME_NAMES = { game: 'Chạy Bằng Lái', daily: 'Thử thách hằng ngày', signs: 'Ghép biển báo', ride: 'Sa hình mini', garage: 'Gara' };
 
 /** Danh mục › {module} › {Lý thuyết | Học từ đầu | Sa hình | Ngày thi | Lộ trình} › {page}: every item but the page being read is a link. */
-function crumbs(m, [top0, , page, arg, sub]) {
+function crumbs(ctx, m, [top0, , page, arg, sub]) {
   const here = (text) => `<span aria-current="page">${text}</span>`;
   const top = '<a href="#/">Danh mục</a> › ';
   if (!m) return { privacy: `${top}${here('Quyền riêng tư')}`, news: here('Tin tức'), me: here('Cá nhân') }[top0] ?? here('Danh mục');
@@ -54,6 +56,12 @@ function crumbs(m, [top0, , page, arg, sub]) {
   const hub = `${top}<a href="#/m/${m.id}">${esc(m.short)}</a> › `;
   if (page === 'day') return `${hub}${here('Ngày thi')}`;
   if (page === 'journey') return `${hub}${here('Lộ trình lấy bằng')}`;
+  if (page === 'play') return `${hub}${here('Trò chơi')}`;
+  if (GAME_NAMES[page]) {
+    const map = page === 'game' && arg && arg !== JOURNEY && findMap(m, arg);
+    const open = map && isOpen(map, ctx.progress.game(m).maps);
+    return `${hub}<a href="#/m/${m.id}/play">Trò chơi</a> › ${here(open ? esc(map.name) : GAME_NAMES[page])}`;
+  }
   if (page === 'learn' && arg) return `${hub}<a href="#/m/${m.id}/learn">Học từ đầu</a> › ${here(`Chặng ${esc(arg)}`)}`;
   const sim = page === 'sim';
   const name = sim ? 'Sa hình' : 'Lý thuyết';
@@ -72,7 +80,7 @@ export function header(ctx, m, parts) {
   return `<header class="top">
     <a class="brand" href="#/">${ctx.template('logo')}Ôn thi bằng lái</a>
     ${menu(ctx, parts[0])}
-    <nav class="crumbs" aria-label="Vị trí">${crumbs(m, parts)}</nav>
+    <nav class="crumbs" aria-label="Vị trí">${crumbs(ctx, m, parts)}</nav>
     <div class="top-tools"><a class="btn icon-btn" id="me-link" href="#/me" aria-label="Cá nhân" title="Cá nhân" ${parts[0] === 'me' ? 'aria-current="page"' : ''}>${ICON.user}</a><button id="theme" class="icon-btn" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối">${ctx.ui.theme === 'dark' ? ICON.sun : ICON.moon}</button></div>
   </header>`;
 }
@@ -237,7 +245,7 @@ export function hubView(ctx, m) {
         ${meter(state.seen.length, total, `Đã học ${state.seen.length}/${total} bài`)}<p class="path-state">Đã học <b>${state.seen.length}/${total}</b> bài${state.rehearsal ? ` · diễn tập ${esc(state.rehearsal.score)}/${sim.start}` : ''}</p>
         <span class="path-go">Học từng bài, diễn tập bài thi ${ICON.chev}</span></a>` : `<div class="panel path-card off"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2>Sa hình</h2><p class="muted">Sắp có</p></div>`}
     </div>
-    <p class="stats-link hub-stats"><a href="#/m/${m.id}/stats">${ICON.chart}Phân tích kết quả ôn thi lý thuyết${ICON.chev}</a></p>
+    <p class="stats-link hub-stats"><a href="#/m/${m.id}/stats">${ICON.chart}Phân tích kết quả ôn thi lý thuyết${ICON.chev}</a><a href="#/m/${m.id}/play">${ICON.motorbike}Trò chơi${ICON.chev}</a></p>
     <h2 class="section-h">Hướng dẫn</h2>
     <div class="guide-grid">
       ${m.journey ? `<a class="panel guide-card wide" href="#/m/${m.id}/journey"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><span><b>Lộ trình lấy bằng ${esc(m.short)}</b><span class="muted">Từ chọn trường, học, đăng ký thi tới từng phần thi và nhận bằng</span></span>${ICON.chev}</a>` : ''}
@@ -280,7 +288,7 @@ export function theoryView(ctx, m) {
       <div class="stack-col">${learnCard(ctx, m, stages)}<section class="panel" aria-labelledby="h-exam"><h2 id="h-exam">Thi thử lý thuyết</h2>
         <p class="muted">Đề rút từ bộ ${m.questions.length} câu theo cấu trúc đề của ${esc(rule.name)}, ưu tiên câu bạn hay sai và câu ít làm.${rule.provisional ? ' <b>Số câu mỗi chương là tạm tính</b> theo tỉ lệ đề hiện nay, vì cơ quan chưa công bố cấu trúc đề và bộ câu hỏi mới; đề thật có thể có nội dung mới.' : ''} Trượt nếu ${rule.criticalFails ? 'sai câu điểm liệt hoặc ' : ''}đúng dưới ${rule.passMark} câu. Nộp bài xong mới biết kết quả.</p>
         <div class="row">${start}</div></section>
-      <section class="panel weak-card" aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>${weakCard(m, report)}</section></div>
+      <section class="panel weak-card" aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>${weakCard(m, report)}<p class="stats-link game-link"><a href="#/m/${m.id}/play">${ICON.motorbike}Trò chơi</a></p><p class="muted small">Ôn bằng trò chơi, câu hay sai ra trước.</p></section></div>
     <section class="panel" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>${coverSummary(m, report, rule)}
       <div class="table-wrap"><table class="cover-table"><thead><tr><th>Chương</th><th class="num hide-sm">Số câu</th><th class="num hide-sm">Trong đề${rule.provisional ? ' (tạm tính)' : ''}</th><th class="cover-col">Đã làm</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
       ${m.chapters.map((c) => chapterCoverRow(report, `<td>${esc(c.short)}</td>`, m.questions.filter((q) => q.chapter === c.id), inDraw(rule, c), c.short, `#/m/${m.id}/study/${c.id}`, `Ôn ${esc(c.name)}`)).join('')}
@@ -317,7 +325,7 @@ function weakCard(m, report) {
 
 export function optionsHtml(q, chosen, mode) {
   const tag = mode === 'exam' ? 'label' : 'div';
-  return `<fieldset class="options"><legend class="sr-only">Chọn đáp án</legend>${q.options.map((text, i) => {
+  return `<fieldset class="options">${mode === 'exam' ? '<legend class="sr-only">Chọn đáp án</legend>' : ''}${q.options.map((text, i) => {
     const n = i + 1;
     const right = mode === 'review' && n === q.answer;
     const wrong = mode === 'review' && n === chosen && n !== q.answer;

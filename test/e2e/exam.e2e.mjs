@@ -212,6 +212,22 @@ test('Cá nhân lists the classes being learnt with their readiness, saves the p
   assert.deepEqual([...page.errors, ...other.errors], []);
 });
 
+test('Cá nhân: game data alone can be saved, and restoring a file with only game data says so', async () => {
+  const page = await phone();
+  await page.evaluate(() => localStorage.setItem('lms:b:game', JSON.stringify({ best: 900, right: 12 })));
+  await visit(page, '#/me', '#backup-download');
+  assert.equal(await page.textContent('[aria-labelledby="h-save"] p b'), 'Có dữ liệu trò chơi (kỷ lục, chuỗi ngày, Gara).');
+  assert.equal(await page.isDisabled('#backup-download'), false);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#backup-download')]);
+  const other = await phone();
+  await visit(other, '#/me', '#restore-file');
+  await other.setInputFiles('#restore-file', await download.path());
+  await other.waitForSelector('#restore-result');
+  assert.equal(await other.textContent('#restore-result'), '✓ Đã khôi phục dữ liệu trò chơi. Tiến độ đang có được giữ nguyên.');
+  assert.equal((await other.evaluate(() => JSON.parse(localStorage.getItem('lms:b:game')))).best, 900);
+  assert.deepEqual([...page.errors, ...other.errors], []);
+});
+
 test('Phân tích shows readiness, the scores, chapters weakest first and the time, and says when there is nothing yet', async () => {
   const empty = await phone();
   await visit(empty, '#/m/b/stats', '.empty');

@@ -6,6 +6,7 @@ import { ICON, esc } from './format.js';
 const RESULT = {
   full: '<p class="restore-msg bad" id="restore-result" tabindex="-1">✕ Bộ nhớ của trình duyệt đã đầy nên chưa khôi phục hết. Xóa bớt dữ liệu trang web khác rồi thử lại.</p>',
   bad: '<p class="restore-msg bad" id="restore-result" tabindex="-1">✕ Tệp này không phải bản sao lưu của Ôn thi bằng lái. Tiến độ không đổi.</p>',
+  game: '<p class="restore-msg ok" id="restore-result" tabindex="-1">✓ Đã khôi phục dữ liệu trò chơi. Tiến độ đang có được giữ nguyên.</p>',
   done: ({ attempts, drills }) => `<p class="restore-msg ok" id="restore-result" tabindex="-1">✓ Đã khôi phục: thêm ${attempts} lần thi và ${drills} lần luyện. Tiến độ đang có được giữ nguyên.</p>`,
 };
 
@@ -25,16 +26,17 @@ function statsList({ catalog, progress }) {
 
 /** Cá nhân `#/me`: the classes being learnt with their Phân tích, then Sao lưu: download the progress as a file, restore one by merging it in. */
 export function mePage(ctx) {
-  const { attempts, drills, classes } = backupSummary(ctx.backup().data);
-  const any = attempts + drills > 0;
-  const result = RESULT[ctx.ui.restored] ?? (ctx.ui.restored ? RESULT.done(ctx.ui.restored) : '');
+  const { attempts, drills, games, classes } = backupSummary(ctx.backup().data);
+  const any = attempts + drills + games > 0;
+  const { restored } = ctx.ui;
+  const result = RESULT[restored] ?? (!restored ? '' : restored.attempts + restored.drills === 0 && restored.games ? RESULT.game : RESULT.done(restored));
   return `<h1>Cá nhân</h1>
     <section class="me-sec" aria-labelledby="h-me-stats"><h2 id="h-me-stats">Phân tích kết quả</h2>${statsList(ctx)}</section>
     <section class="me-sec" aria-labelledby="h-me-backup"><h2 id="h-me-backup">Sao lưu tiến độ</h2>
     <p class="muted">Tiến độ chỉ nằm trong trình duyệt này. Muốn ôn tiếp trên máy hay trình duyệt khác: tải bản sao lưu, gửi tệp sang máy kia (Zalo, email, Drive), rồi khôi phục ở đó.</p>
     <div class="grid-2 backup">
       <section class="panel" aria-labelledby="h-save"><h3 id="h-save">Tải bản sao lưu</h3>
-        ${any ? `<p><b>${attempts} lần thi, ${drills} lần luyện ở ${classes} hạng</b></p>` : '<p class="muted">Chưa có tiến độ nào để sao lưu.</p>'}
+        ${!any ? '<p class="muted">Chưa có tiến độ nào để sao lưu.</p>' : attempts + drills ? `<p><b>${attempts} lần thi, ${drills} lần luyện ở ${classes} hạng</b></p>` : '<p><b>Có dữ liệu trò chơi (kỷ lục, chuỗi ngày, Gara).</b></p>'}
         <button class="primary" id="backup-download" ${any ? '' : 'disabled'}>${ICON.download}Tải bản sao lưu</button></section>
       <section class="panel" aria-labelledby="h-restore"><h3 id="h-restore">Khôi phục</h3>
         <p class="muted">Chọn tệp sao lưu từ máy kia. Trang gộp vào tiến độ đang có, không xóa gì.</p>

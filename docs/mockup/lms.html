@@ -647,6 +647,312 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 .course .mk-bump { fill: var(--paint); }
 .course .mk-text { fill: var(--paint); font-weight: 700; }
 @media (max-width: 520px) { .course-wrap .mk-text.minor { display: none; } }
+/* Ported from src/web/assets/game.css (keep in step). */
+/* Chạy Bằng Lái: the start screen, the run and the end screen. The --g-* colours paint the canvas (read by game-art.js). */
+:root, [data-theme="dark"] { --g-gate: #f2c14e; --g-gate-ink: #1e1715; --g-post: #e9e1d4; --g-ok: #7fd18e; --g-bad: #ff8a65; --g-spark: #ffe680; }
+[data-theme="light"] { --g-gate: #f2c14e; --g-gate-ink: #1e1715; --g-post: #fbf6ee; --g-ok: #3f9a52; --g-bad: #d4542a; --g-spark: #fff3a0; }
+
+.game canvas { display: block; image-rendering: pixelated; }
+.game kbd { font: inherit; font-size: .85em; border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 4px; }
+
+.game-start .game-hero { display: grid; grid-template-columns: minmax(120px, 220px) 1fr; gap: 24px; align-items: center; }
+.game-preview { width: 100%; aspect-ratio: 3 / 4; border-radius: 12px; border: 1px solid var(--line); }
+.game-best { font-size: 1.1rem; }
+.game-switches { display: grid; gap: 4px; margin: 12px 0 16px; }
+.game-switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.game-switch input { width: 22px; height: 22px; accent-color: var(--accent-fill); }
+.game-hint { margin: -6px 0 6px 32px; }
+.game-keys { margin-top: 16px; }
+
+#app:has(.game-play) { height: 100dvh; display: flex; flex-direction: column; }
+main:has(> .game-play) { flex: 1; min-height: 0; width: 100%; max-width: 760px; display: flex; flex-direction: column; padding: 8px 12px 12px; }
+body:has(.game-play) .page-tail { display: none; }
+.game-play { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.game-hud { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.game-hud p { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.game-hud .grow { flex: 1; }
+.game-score b { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.game-mult { color: var(--accent); }
+.game-lives .icon { width: 22px; height: 22px; color: var(--accent); fill: none; stroke: currentColor; stroke-width: 2; }
+.game-lives .icon.lost { color: var(--line-strong); opacity: .5; }
+.game-hud button .icon.off { opacity: .4; }
+.lbl-sm { color: var(--muted); font-weight: 600; font-size: .85rem; }
+
+.game-field { position: relative; flex: 1; min-height: 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); container-type: size; touch-action: none; user-select: none; }
+.game-field canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.game-board { position: absolute; top: 8px; left: 8px; right: 8px; max-height: 55cqh; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; background: color-mix(in srgb, var(--panel) 94%, transparent); border: 1px solid var(--line-strong); border-radius: 10px; padding: 10px 12px; box-shadow: 0 4px 16px rgb(0 0 0 / .3); }
+.game-board-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.game-board-head h2 { margin: 0; font-size: 1rem; }
+.game-board-head .grow { flex: 1; }
+#game-go { min-height: 44px; }
+.game-q-text { margin: 6px 0 8px; font-weight: 600; }
+.game-q-img { display: block; max-height: 30cqh; max-width: 100%; margin: 0 auto 8px; border-radius: 6px; background: #fff; }
+.game-options { display: grid; gap: 6px; }
+.game-option { width: 100%; justify-content: flex-start; text-align: left; font-weight: 500; padding: 8px 10px; gap: 10px; }
+.game-option .key { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: var(--g-gate); color: var(--g-gate-ink); font-weight: 800; }
+.game-option-text { flex: 1; }
+.game-option.here { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.game-option .game-here { flex: none; color: var(--accent); }
+.game-option:not(.here) .game-here { visibility: hidden; }
+.game-option.right { border-color: var(--ok); }
+.game-option.wrong { border-color: var(--bad); }
+.game-option { flex-wrap: wrap; }
+.game-option .verdict { order: 3; flex-basis: 100%; padding-left: 36px; font-size: .8rem; font-weight: 700; }
+.game-option.right .verdict { color: var(--ok); }
+.game-option.wrong .verdict { color: var(--bad); }
+.game-option[aria-disabled="true"] { cursor: default; }
+.game-verdict { margin: 0; font-weight: 800; }
+.game-verdict.ok { color: var(--ok); }
+.game-verdict.bad { color: var(--bad); }
+.game-read { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
+.game-read i { display: block; height: 100%; background: var(--accent-fill); transform-origin: left; }
+.game-flash { position: absolute; left: 50%; bottom: 26%; transform: translateX(-50%); margin: 0; padding: 6px 14px; border-radius: 999px; background: var(--panel); border: 2px solid var(--line-strong); font-weight: 800; white-space: nowrap; pointer-events: none; }
+.game-flash.ok { border-color: var(--ok); color: var(--ok); }
+.game-flash.bad { border-color: var(--bad); color: var(--bad); }
+.game-flash.level { border-color: var(--accent); color: var(--accent); font-size: 1.2rem; }
+.game-paused { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 4px; padding: 16px; background: color-mix(in srgb, var(--bg) 88%, transparent); }
+.game-paused[hidden], .game-board[hidden], .game-flash[hidden] { display: none; }
+.game-paused .row { justify-content: center; }
+
+.game-over .game-reason { font-size: 1.1rem; font-weight: 600; }
+.game-facts .fact b { font-size: 1.2rem; }
+.game-record { color: var(--ok); }
+#game-missed { margin-top: 24px; }
+.game-missed { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.game-miss .q-img { max-height: 220px; }
+
+@media (max-width: 640px) {
+  .game-start .game-hero { grid-template-columns: 1fr; }
+  .game-preview { max-width: 160px; justify-self: center; }
+  .game-hud { gap: 8px; }
+  .game-hud .lbl { display: none; }
+  .game-facts { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-flash { transition: none; }
+}
+.hub-stats { display: flex; flex-wrap: wrap; column-gap: 24px; }
+.game-link { margin-top: 12px; }
+.game-link + .muted { margin: 0; }
+.game [tabindex="-1"]:focus { outline: none; }
+
+.game-topic { font-weight: 700; margin-top: 0; }
+.game-goal { font-weight: 600; }
+.game-notes { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 4px; font-weight: 600; }
+.game-notes li { display: flex; gap: 8px; align-items: center; }
+.game-garage { margin: 4px 0 0; }
+.game-maps { margin-top: 24px; }
+.game-map-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); }
+.game-map { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none; min-height: 44px; }
+a.game-map:hover { border-color: var(--line-strong); }
+.game-map[aria-current] { border-color: var(--accent); border-width: 2px; padding: 7px; }
+.game-map-art { width: 100%; height: auto; aspect-ratio: 3 / 2; image-rendering: pixelated; border-radius: 8px; }
+.game-map-name { font-weight: 700; }
+.game-map-topic, .game-map-state { font-size: .875rem; }
+.game-map-state { display: flex; gap: 4px; align-items: flex-start; }
+.game-map-state .icon { flex: none; margin-top: 2px; }
+.game-map-state .nowrap { white-space: nowrap; }
+.game-map.is-locked .game-map-art { filter: grayscale(1) brightness(.7); }
+.daily-card { margin-top: 16px; }
+.daily-score { font-size: 1.15rem; margin: 4px 0 8px; }
+.daily-score b { font-size: 2.4rem; font-weight: 800; color: var(--text); }
+.daily-streak { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.daily-streak .icon { flex: none; width: 22px; height: 22px; color: var(--muted); }
+.daily-streak.lit .icon { color: #f2a33a; }
+.game-to-maps { display: none; }
+@media (max-width: 640px) { .game-to-maps { display: inline-flex; } }
+.game-keys > span { display: block; }
+@media (pointer: coarse) { .game-keys .game-keys-board { display: none; } }
+@media (max-width: 520px) { body:has(.game-play) .crumbs { display: none; } }
+.game-more { position: absolute; left: 0; right: 0; bottom: auto; margin: 0 auto; }
+.game-flash.combo { bottom: 30%; border-color: var(--accent); color: var(--accent); font-size: 1.2rem; }
+.game-over { position: relative; }
+.game-confetti { position: absolute; inset: 0 0 auto; height: 180px; pointer-events: none; }
+.game-confetti i { position: absolute; top: -12px; width: 6px; height: 10px; background: var(--accent); animation: game-confetti 2.4s linear infinite; }
+.game-confetti i:nth-child(3n) { background: var(--g-ok); }
+.game-confetti i:nth-child(3n + 1) { background: var(--g-gate); }
+@keyframes game-confetti { to { transform: translateY(190px) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) { .game-confetti { display: none; } }
+@media (max-width: 520px) {
+  .game-board { max-height: 68cqh; padding: 8px 10px; }
+  .game-q-img { max-height: 18cqh; }
+  .game-q-text { margin: 4px 0 6px; font-size: .92rem; }
+  .game-options { gap: 4px; }
+  .game-option { padding: 4px 8px; font-size: .88rem; gap: 8px; }
+  .game-option .key { width: 22px; height: 22px; }
+  .ride-hud { flex-wrap: nowrap; gap: 6px; }
+  .ride-hud .ride-title { min-width: 0; overflow-wrap: anywhere; }
+  .ride-hud .btn-sm .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (min-width: 700px) {
+  .game-board:has(.game-q-img) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-content: start; }
+  .game-board:has(.game-q-img) > * { grid-column: 1; }
+  .game-board:has(.game-q-img) > .game-board-head { grid-column: 1 / -1; }
+  .game-board:has(.game-q-img) > .game-q-img { grid-column: 2; grid-row: 2 / span 3; align-self: start; max-width: 32cqw; margin: 6px 0 0; }
+}
+/* Ported from src/web/assets/game-hub.css (keep in step). */
+.sprite { image-rendering: pixelated; display: block; }
+.sprite-side { width: 144px; height: 152px; }
+.sprite-top { width: 60px; height: 132px; }
+.sprite-side.sprite-big { width: 216px; height: 228px; }
+.sprite-side.play-art { width: 72px; height: 76px; position: absolute; top: 16px; right: 16px; border-radius: 8px; }
+
+.play-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; margin-top: 16px; }
+.play-head { display: flex; align-items: flex-end; gap: 12px; min-height: 40px; }
+.play-card .path-state { margin: 4px 0 0; }
+.tag.new { border-color: var(--accent); color: var(--accent); }
+
+.back-row { margin: 0 0 8px; }
+.back-row a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; }
+
+.garage-stage, .garage-shot, .play-art { background: linear-gradient(#cfe6f2 0 72%, #9c8a66 72% 100%); border-radius: 10px; }
+[data-theme="dark"] .garage-stage, [data-theme="dark"] .garage-shot, [data-theme="dark"] .play-art { background: linear-gradient(#3a4a58 0 72%, #5a4c38 72% 100%); }
+.garage-hero { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; }
+.garage-stage { display: flex; align-items: flex-end; justify-content: center; gap: 16px; padding: 16px 20px 8px; }
+.garage-stage .sprite-top, .garage-shot-top { background: #55524f; }
+.garage-stage .sprite-top { border-radius: 6px; padding: 0 12px; box-sizing: content-box; }
+.garage-now h2 { margin-bottom: 6px; }
+.garage-look { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 2px; }
+.garage-look .muted { display: inline-block; min-width: 92px; }
+.garage-facts { margin: 12px 0 0; }
+
+.garage-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr)); gap: 12px; }
+.garage-item { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+.garage-item h3 { margin: 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.garage-item.current { border-color: var(--ok); border-width: 2px; }
+.garage-shot { display: flex; justify-content: center; align-items: flex-end; padding: 8px 0 4px; }
+.garage-shot-top { align-items: center; padding: 6px 0; }
+.garage-item.locked .sprite { filter: grayscale(1) opacity(.5); }
+.garage-state { margin: auto 0 0; display: flex; gap: 6px; align-items: flex-start; font-size: .9rem; }
+.garage-state .icon { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+.garage-state.ok { color: var(--ok); font-weight: 700; }
+.garage-pick { margin-top: auto; align-self: flex-start; }
+
+@media (max-width: 640px) {
+  .garage-hero { grid-template-columns: minmax(0, 1fr); }
+  .garage-stage .sprite-big { width: 180px; height: 190px; }
+}
+@media (max-width: 420px) {
+  .garage-item .sprite-side { width: 108px; height: 114px; }
+  .garage-item .sprite-top { width: 40px; height: 88px; }
+}
+/* Ported from src/web/assets/sign-match.css (keep in step). */
+.sm-frame { --px: 4px; --edge: var(--line-strong); margin: 16px var(--px); padding: 16px; background: var(--panel); box-shadow: 0 calc(-1 * var(--px)) 0 0 var(--edge), 0 var(--px) 0 0 var(--edge), calc(-1 * var(--px)) 0 0 0 var(--edge), var(--px) 0 0 0 var(--edge), inset 0 0 0 2px var(--panel-2); }
+.sm-intro .lead { margin-top: 0; }
+.sm-levels { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.sm-level { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.sm-level button { min-width: 170px; }
+.sm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+.sm-bar .icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+.sm-bar #sm-mute { margin-left: auto; }
+.sm-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sm-grid > li { display: flex; }
+.sm-card { --turn: .32s; position: relative; display: flex; align-items: stretch; width: 100%; aspect-ratio: 3 / 4; min-height: 0; padding: 0; border: 0; background: none; border-radius: 0; color: var(--text); font-weight: 400; text-align: left; }
+.sm-face { box-sizing: border-box; width: 100%; min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 8px; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform var(--turn) ease; box-shadow: 0 0 0 3px var(--edge, var(--line-strong)); }
+.sm-back { position: absolute; inset: 0; transform: perspective(700px) rotateY(0); background: repeating-conic-gradient(var(--accent-fill) 0 25%, color-mix(in srgb, var(--accent-fill) 70%, #000) 0 50%) 0 0 / 12px 12px; image-rendering: pixelated; }
+.sm-front { transform: perspective(700px) rotateY(180deg); background: var(--panel-2); flex-direction: column; gap: 4px; }
+.sm-card.up .sm-back { transform: perspective(700px) rotateY(-180deg); }
+.sm-card.up .sm-front { transform: perspective(700px) rotateY(0); }
+.sm-card.up .sm-front { --edge: var(--accent); }
+.sm-card.matched .sm-front { --edge: var(--ok); }
+.sm-card.matched { cursor: default; }
+.sm-mark { font: 700 2rem/1 ui-monospace, Menlo, Consolas, monospace; color: var(--on-accent); background: var(--accent-fill); padding: 6px 12px; box-shadow: 0 0 0 3px var(--on-accent); }
+.sm-text { font-size: .8rem; line-height: 1.3; overflow-wrap: anywhere; }
+.sm-text.long { font-size: .68rem; }
+.sm-open-line { display: none; }
+.sm-open-text { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+@media (max-width: 520px) { .sm-open-line { display: flex; flex-direction: column; justify-content: center; gap: 4px; box-sizing: border-box; height: 7.5em; margin: 0 0 10px; padding: 6px 10px; overflow: hidden; background: var(--panel-2); box-shadow: 0 0 0 2px var(--accent); font-size: .9rem; line-height: 1.3; } }
+.sm-front { overflow-y: auto; justify-content: safe center; }
+@media (max-width: 520px) {
+  .sm-bar { flex-wrap: nowrap; gap: 10px; font-size: .9rem; white-space: nowrap; }
+  .sm-bar .tag { flex: none; }
+  .sm-bar .sm-lbl { display: none; }
+  .sm-text { font-size: .7rem; }
+  .sm-text.long { font-size: .6rem; }
+}
+.sm-img { max-width: 100%; max-height: 108px; object-fit: contain; background: #fff; }
+.sm-tick { align-self: flex-end; font-weight: 700; color: var(--ok); line-height: 1; }
+.sm-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 5px; }
+.sm-help { margin: 12px 0; }
+.sm-end h2 { margin-top: 0; }
+.sm-end .tag .icon { width: 14px; height: 14px; }
+.sm-result { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.sm-result div { flex: 1 1 90px; padding: 10px; background: var(--panel-2); box-shadow: 0 0 0 2px var(--line-strong); text-align: center; }
+.sm-result dt { color: var(--muted); font-size: .82rem; }
+.sm-result dd { margin: 2px 0 0; font: 700 1.5rem/1.2 ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.sm-pairs { list-style: none; margin: 12px 0 16px; padding: 0; display: grid; gap: 8px; }
+.sm-pairs li { font-size: .9rem; display: flex; gap: 10px; align-items: center; }
+.sm-pairs img { width: 64px; height: 48px; object-fit: contain; background: #fff; flex: none; }
+@media (min-width: 700px) {
+  .sm-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .sm-grid.sm-n20 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .sm-card { aspect-ratio: auto; min-height: 150px; }
+  .sm-text.long { font-size: .8rem; }
+  .sm-img { max-height: 132px; }
+  .sm-text { font-size: .88rem; }
+  .sm-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .sm-face { transition: none; } }
+/* Ported from src/web/assets/ride.css (keep in step). */
+.ride-touch { display: none; }
+@media (pointer: coarse) { .ride-keys { display: none; } .ride-touch { display: block; } }
+.ride-pick { border: 0; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ride-pick legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
+.ride-intro .row { margin-top: 16px; }
+.ride kbd { font: inherit; font-size: .85em; font-weight: 700; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
+.ride-hud { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+.ride-title { flex: 1 1 auto; }
+.ride-score, .ride-time { font-weight: 800; font-variant-numeric: tabular-nums; }
+.ride-stage { position: relative; height: min(68svh, 640px); min-height: 280px; border-radius: 12px; overflow: hidden; background: var(--grass); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ride-stage:focus { outline: none; }
+.ride-stage:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+#ride-view, #ride-view .course { width: 100%; height: 100%; border-radius: 0; }
+.ride-ghost { display: none; fill: none; stroke: var(--hazard); stroke-width: .12; stroke-dasharray: .45 .3; stroke-linecap: round; }
+.ride-stage.ghost .ride-ghost { display: inline; }
+.ride-pad { position: absolute; bottom: 12px; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--panel) 75%, transparent); color: var(--text); pointer-events: none; }
+.ride-pad.left { left: 12px; }
+.ride-pad.right { right: 12px; }
+.ride-pad.on { border-color: var(--accent); background: var(--sel); }
+.ride-pad .icon { width: 28px; height: 28px; }
+.ride-pops { position: absolute; left: 50%; top: 30%; pointer-events: none; }
+.ride-pop { position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: 1.7rem; font-weight: 800; color: #fff; background: #9a3412; border-radius: 999px; padding: 2px 14px; animation: ride-pop 1.2s ease-out forwards; }
+.ride-pop.stop { background: #7a1d14; }
+@keyframes ride-pop { from { opacity: 1; translate: 0 0; } 70% { opacity: 1; } to { opacity: 0; translate: 0 -48px; } }
+.ride-paused { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 16px; text-align: center; background: color-mix(in srgb, var(--bg) 82%, transparent); }
+.ride-paused[hidden] { display: none; }
+.ride-help { margin: 8px 0 0; }
+.ride-end h2.ok { color: var(--ok); }
+.ride-end h2.bad { color: var(--bad); }
+.ride-end h2:focus { outline: none; }
+.ride-total b { font-size: 1.6rem; }
+.ride-faults { list-style: none; padding-left: 0; margin: 0 0 16px; }
+.ride-faults li { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.ride-faults .num { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ride-faults .num.stop { color: var(--bad); }
+@media (max-width: 520px) { .ride-stage { height: min(62svh, 560px); } .ride-hud .btn-sm { padding: 6px 10px; } }
+@media (prefers-reduced-motion: reduce) { .ride-pop { animation: none; } }
+.ride-best b { font-size: 1.2rem; }
+.ride-intro .game-switch { margin-top: 8px; }
+.ride-hud button .icon.off { opacity: .4; }
+.ride-rider { image-rendering: pixelated; }
+body:has(#ride-play:not([hidden])) #tail { display: none; }
+.game-hud .lbl-sm { display: inline; }
+.ride-pop.still { animation: none; }
+.game-read { position: sticky; bottom: -10px; }
+@media (max-width: 520px) {
+  .game-hud { flex-wrap: nowrap; gap: 6px; }
+  .game-hud .lbl-sm { display: none; }
+  .ride-hud .btn-sm .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sm-front { overflow: hidden; }
+  .sm-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+}
+@media (max-width: 360px) {
+  .game-hud, .sm-bar { flex-wrap: wrap; row-gap: 4px; }
+  .game-hud p { white-space: nowrap; }
+  .game-lives .icon { width: 18px; height: 18px; }
+}
+.game-play:has(.game-paused:not([hidden])) .game-board { visibility: hidden; }
+@media (max-width: 640px) { .crumbs:has(a[href$="/play"]) { white-space: normal; } }
 </style>
 </head>
 <body>
@@ -1392,6 +1698,1653 @@ function simClick(t) {
 
 </script>
 <script>
+/** Ported from src/web/presentation/game-maps-art.js (keep in step): drawRoad, drawRoadside, drawScene. */
+const MAP_ART = (() => {
+/** Bản đồ art for Chạy Bằng Lái: per-map pixel tilesets for a top-down road scrolling forward. Every size is in low-resolution canvas pixels (the page scales the canvas up whole, without smoothing). Decoration is picked by a hash of the row, so it never flickers; each tile is drawn once into an offscreen canvas and reused. */
+
+const TILE_W = 48;
+const TILE_H = 32;
+const VARIANTS = 8;
+const DASH = 12;
+const SHADOW = 'rgba(0,0,0,0.28)';
+const NIGHT = [20, 26, 43];
+const NIGHT_MIX = 0.52;
+
+const tiles = new Map();
+const nights = new Map();
+
+function mulberry(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** A stable non-negative integer for a few integers. */
+function hash(...parts) {
+  let h = 2166136261;
+  for (const part of parts) h = Math.imul(h ^ (part | 0), 16777619) ^ (h >>> 13);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+const R = (g, color, x, y, w = 1, h = 1) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+const pick = (rnd, list) => list[Math.floor(rnd() * list.length)];
+const int = (rnd, low, high) => low + Math.floor(rnd() * (high - low + 1));
+
+function disc(g, color, cx, cy, r) {
+  g.fillStyle = color;
+  for (let dy = -r; dy <= r; dy += 1) {
+    const half = Math.round(Math.sqrt(r * r - dy * dy));
+    g.fillRect(cx - half, cy + dy, half * 2 + 1, 1);
+  }
+}
+
+const glows = new Map();
+/** A soft pool of light in four pixel steps, centred on (cx, cy). */
+function glow(ctx, color, cx, cy, r) {
+  if (color.endsWith(',0)')) return;
+  const key = `${color}|${r}`;
+  if (!glows.has(key)) {
+    const canvas = document.createElement('canvas');
+    canvas.width = r * 2 + 1;
+    canvas.height = r * 2 + 1;
+    const g = canvas.getContext('2d');
+    for (const share of [1, 0.75, 0.5, 0.28]) disc(g, color, r, r, Math.max(1, Math.round(r * share)));
+    glows.set(key, canvas);
+  }
+  ctx.drawImage(glows.get(key), cx - r, cy - r);
+}
+
+function toNight(hex) {
+  if (!nights.has(hex)) {
+    const value = parseInt(hex.slice(1), 16);
+    const rgb = [value >> 16, (value >> 8) & 255, value & 255];
+    const grey = (rgb[0] + rgb[1] + rgb[2]) / 3;
+    const mixed = rgb.map((c, i) => Math.round((c * 0.8 + grey * 0.2) * (1 - NIGHT_MIX) + NIGHT[i] * NIGHT_MIX));
+    nights.set(hex, `#${mixed.map((c) => c.toString(16).padStart(2, '0')).join('')}`);
+  }
+  return nights.get(hex);
+}
+
+const nightOf = (value) => (Array.isArray(value) ? value.map(nightOf) : typeof value === 'string' && value.startsWith('#') ? toNight(value) : value);
+
+function tree(g, p, rnd, cx, cy, r) {
+  disc(g, SHADOW, cx + 2, cy + 2, r);
+  disc(g, p.treeDark, cx, cy, r);
+  disc(g, p.tree, cx - 1, cy - 1, r - 1);
+  if (r > 3) disc(g, p.treeLight, cx - 2, cy - 2, r - 3);
+  for (let i = 0; i < r * 2; i += 1) R(g, rnd() < 0.5 ? p.treeDark : p.treeLight, cx + int(rnd, -r + 1, r - 1), cy + int(rnd, -r + 1, r - 1));
+}
+
+function pine(g, p, rnd, cx, cy, r) {
+  disc(g, SHADOW, cx + 2, cy + 2, r + 1);
+  disc(g, p.pineDark, cx, cy, r);
+  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]]) R(g, p.pineDark, cx + dx * (r + 1), cy + dy * (r + 1));
+  disc(g, p.pine, cx - 1, cy - 1, r - 1);
+  if (r > 2) disc(g, p.pineLight, cx - 1, cy - 2, r - 3);
+  R(g, p.pineLight, cx - 1, cy - 1);
+  if (rnd() < 0.5) R(g, p.pineLight, cx + 1, cy - r + 1);
+}
+
+/** A parked motorbike seen from above, nose toward the road (to the right in a left-side tile). */
+function bike(g, x, y, color) {
+  R(g, '#1d1d22', x, y + 1, 8, 1);
+  R(g, color, x + 1, y, 5, 3);
+  R(g, '#2a2a30', x + 2, y + 1, 3, 1);
+  R(g, '#3a3a40', x + 6, y, 1, 3);
+  R(g, '#fff1b8', x + 7, y + 1);
+}
+
+/** A car seen from above, nose toward the road, `w` × 9. */
+function car(g, x, y, w, color, glass) {
+  R(g, SHADOW, x + 1, y + 1, w, 9);
+  R(g, '#1b1b20', x + 2, y - 1, 3, 11);
+  R(g, '#1b1b20', x + w - 5, y - 1, 3, 11);
+  R(g, color, x, y, w, 9);
+  R(g, glass, x + 3, y + 1, 2, 7);
+  R(g, glass, x + w - 6, y + 1, 3, 7);
+  R(g, 'rgba(255,255,255,0.22)', x + 1, y + 1, w - 2, 1);
+  R(g, '#fff1b8', x + w - 1, y + 1, 1, 2);
+  R(g, '#fff1b8', x + w - 1, y + 6, 1, 2);
+}
+
+function roof(g, x, y, w, h, [light, base, dark], ridge) {
+  const mid = x + Math.floor(w / 2);
+  R(g, light, x, y, mid - x, h);
+  R(g, base, mid, y, x + w - mid, h);
+  for (let i = y + 1; i < y + h; i += 2) {
+    R(g, base, x, i, mid - x, 1);
+    R(g, dark, mid, i, x + w - mid, 1);
+  }
+  R(g, ridge, mid, y, 1, h);
+  R(g, dark, x, y + h - 1, w, 1);
+  R(g, 'rgba(255,255,255,0.18)', x, y, w, 1);
+}
+
+function flatRoof(g, p, rnd, x, y, w, h) {
+  const tone = pick(rnd, p.concrete);
+  R(g, p.parapet, x, y, w, h);
+  R(g, tone, x + 1, y + 1, w - 2, h - 2);
+  R(g, SHADOW, x + 1, y + 1, w - 2, 1);
+  R(g, SHADOW, x + 1, y + 1, 1, h - 2);
+  const items = int(rnd, 1, 3);
+  for (let i = 0; i < items; i += 1) {
+    const kind = rnd();
+    const ix = x + int(rnd, 3, w - 7);
+    const iy = y + int(rnd, 3, h - 6);
+    if (kind < 0.4) { R(g, SHADOW, ix + 1, iy + 1, 4, 3); R(g, p.ac, ix, iy, 4, 3); R(g, p.acDark, ix + 1, iy + 1, 2, 1); }
+    else if (kind < 0.75) { disc(g, SHADOW, ix + 3, iy + 3, 2); disc(g, pick(rnd, p.tank), ix + 2, iy + 2, 2); R(g, 'rgba(255,255,255,0.5)', ix + 1, iy + 1); }
+    else { R(g, p.solarFrame, ix, iy, 5, 4); R(g, p.solar, ix, iy, 2, 1); R(g, p.solar, ix + 3, iy, 2, 1); R(g, p.solar, ix, iy + 2, 2, 1); R(g, p.solar, ix + 3, iy + 2, 2, 1); }
+  }
+}
+
+function bricks(g, color, line, x, y, w, h, size = 4) {
+  R(g, color, x, y, w, h);
+  for (let j = y; j < y + h; j += size) {
+    R(g, line, x, j, w, 1);
+    for (let i = x + ((j / size) % 2 ? 0 : size / 2); i < x + w; i += size) R(g, line, i, j, 1, size);
+  }
+}
+
+function sidewalkLeft(g, p, from, width) {
+  bricks(g, p.walk, p.walkLine, from, 0, width, TILE_H);
+  R(g, p.curb, TILE_W - 2, 0, 2, TILE_H);
+  R(g, p.curbDark, TILE_W - 1, 0, 1, TILE_H);
+}
+
+const PHO_CO = {
+  palette: {
+    road: '#646875', speck: '#6d7180', lane: '#f2eee2', edge: '#e6dfcc',
+    ground: '#cdb48e', walk: '#d7b48c', walkLine: '#c09a72', curb: '#ece3cd', curbDark: '#bdb29a', wall: '#e9c26c', wallDark: '#c79c48',
+    roofs: [['#d27a55', '#b4513a', '#8f3a28'], ['#c86b4a', '#a84834', '#7f3022'], ['#b98a6d', '#9a6a52', '#74503d'], ['#dc9a58', '#c0743a', '#93562a']],
+    ridge: '#6b2a1d', terrace: '#d9cdb5', pot: '#4f8a3c',
+    tree: '#4f8a3c', treeDark: '#376b2d', treeLight: '#73ad55',
+    awnings: [['#2f7f6f', '#e8e0cc'], ['#c23b3b', '#f1e6cf'], ['#2d5ea8', '#e8e0cc']],
+    bikes: ['#c0392b', '#2c6fbb', '#e5e5e5', '#2b2b2b', '#d98c1f', '#7a3fa0'],
+    stools: ['#d23c3c', '#2e7fd1', '#e7c33b'], table: '#9a9a9a', basket: '#c79a4b', fruit: ['#e8572e', '#f2c94c', '#7cbf3f'],
+    lanterns: ['#e0402c', '#f2b13c'], string: '#3a2a22', glow: 'rgba(255,190,90,0)', spill: 'rgba(255,200,110,0)',
+  },
+  dark: { road: '#2b2e38', speck: '#32363f', lane: '#cfcab8', edge: '#a9a291', glow: 'rgba(255,170,70,0.16)', spill: 'rgba(255,190,100,0.16)', lanterns: ['#ff5a3c', '#ffc54d'] },
+  near(g, p, rnd) {
+    R(g, p.ground, 0, 0, TILE_W, TILE_H);
+    sidewalkLeft(g, p, 32, 16);
+    let y = 0;
+    while (y < TILE_H) {
+      const h = Math.min(TILE_H - y, pick(rnd, [8, 10, 12, 16]));
+      roof(g, 0, y, 29, h, pick(rnd, p.roofs), p.ridge);
+      if (rnd() < 0.3) { R(g, p.terrace, 1, y + 1, 9, h - 2); R(g, p.pot, 2, y + 2, 2, 2); R(g, p.pot, 6, y + h - 4, 2, 2); }
+      R(g, p.wall, 29, y, 3, h);
+      R(g, p.wallDark, 29, y + h - 1, 3, 1);
+      const [a, b] = pick(rnd, p.awnings);
+      for (let i = y + 1; i < y + h - 1; i += 1) R(g, i % 2 ? a : b, 32, i, 3, 1);
+      R(g, SHADOW, 35, y + 1, 1, h - 2);
+      R(g, p.spill, 35, y + 1, 9, h - 2);
+      y += h;
+    }
+    const item = rnd();
+    if (item < 0.4) {
+      for (let by = int(rnd, 1, 4); by < TILE_H - 3; by += 4) if (rnd() < 0.8) bike(g, 37, by, pick(rnd, p.bikes));
+    } else if (item < 0.6) {
+      const ty = int(rnd, 6, 20);
+      R(g, SHADOW, 40, ty + 1, 4, 4); R(g, p.table, 39, ty, 4, 4);
+      for (const [dx, dy] of [[-3, 0], [5, 1], [1, -3], [1, 5]]) R(g, pick(rnd, p.stools), 39 + dx, ty + dy, 2, 2);
+    } else if (item < 0.75) {
+      const ty = int(rnd, 4, 20);
+      for (const dy of [0, 7]) { disc(g, SHADOW, 42, ty + dy + 1, 2); disc(g, p.basket, 41, ty + dy, 2); for (let i = 0; i < 3; i += 1) R(g, pick(rnd, p.fruit), 40 + int(rnd, 0, 2), ty + dy - 1 + int(rnd, 0, 2)); }
+      R(g, '#6b4a2b', 41, ty + 2, 1, 4);
+    } else tree(g, p, rnd, 39, int(rnd, 8, 22), 6);
+  },
+  far(g, p, rnd) {
+    R(g, p.ground, 0, 0, TILE_W, TILE_H);
+    for (const x of [0, 24]) {
+      let y = 0;
+      while (y < TILE_H) {
+        const h = Math.min(TILE_H - y, pick(rnd, [8, 12, 16]));
+        if (rnd() < 0.15) { R(g, p.terrace, x, y, 24, h); R(g, p.pot, x + 3, y + 2, 2, 2); R(g, '#7fa9c9', x + 12, y + 2, 4, 3); }
+        else roof(g, x, y, 24, h, pick(rnd, p.roofs), p.ridge);
+        y += h;
+      }
+    }
+    if (rnd() < 0.5) tree(g, p, rnd, int(rnd, 8, 40), int(rnd, 6, 26), int(rnd, 5, 7));
+  },
+  live(ctx, at, y, row, t, p, special, side) {
+    if (hash(row, 7 + side) % 3) return;
+    const sy = y + 9;
+    R(ctx, p.string, at(2, 13), sy, 13, 1);
+    p.lanterns.forEach((color, i) => {
+      [3, 7, 11].forEach((o, k) => {
+        if ((k + i) % 2) return;
+        const sway = Math.round(Math.sin(t * 2.4 + row + k) * 0.7);
+        const x = at(o, 2);
+        glow(ctx, p.glow, x + 1, sy + 2 + sway, 4);
+        R(ctx, color, x, sy + 1 + sway, 2, 3);
+        R(ctx, '#f6d36b', x, sy + 1 + sway, 2, 1);
+      });
+    });
+  },
+};
+
+const lights = (t, row) => {
+  const phase = (t + (hash(row, 3) % 9)) % 9;
+  return phase < 4 ? 2 : phase < 5 ? 1 : 0;
+};
+
+function lamp(ctx, halo, color, x, y, on) {
+  if (on) glow(ctx, halo, x + 1, y + 1, 3);
+  R(ctx, color, x, y, 2, 2);
+}
+
+const NGA_TU = {
+  palette: {
+    road: '#5d616c', speck: '#666a76', lane: '#f4f4ee', edge: '#f4f4ee', zebra: '#f4f4ee', stop: '#f4f4ee',
+    walk: '#c4c7cb', walkLine: '#b0b4b9', curb: '#e8eaec', curbDark: '#a9adb3', ground: '#c4c7cb',
+    parapet: '#9aa0a8', concrete: ['#b9bec4', '#aeb3ba', '#c3c6c2', '#a6abb0', '#c9b8a0', '#8fa7bd', '#9fbf8a'], ac: '#e6e9ec', acDark: '#7d848c', tank: ['#3f7fbf', '#c9ced3'], solar: '#3d5a8a', solarFrame: '#26364f',
+    glass: '#5b8ea6', glassLight: '#8cc0d3', glassDark: '#3f6b80',
+    tree: '#4a8b4a', treeDark: '#356b38', treeLight: '#6fb063', soil: '#7a5c3e',
+    pole: '#30343b', red: '#ff4b3e', amber: '#ffbf3c', green: '#3fd97a', off: '#4a4f58', glow: 'rgba(255,255,255,0)',
+  },
+  dark: { road: '#2a2d36', speck: '#30343e', lane: '#cfcfc6', edge: '#cfcfc6', zebra: '#cfcfc6', stop: '#cfcfc6', red: '#ff4b3e', amber: '#ffbf3c', green: '#3fd97a', off: '#2c3038', glow: 'rgba(255,255,255,0.22)', glassLight: '#3a6f86', windows: '#ffd27a' },
+  special: (row) => row % 6 === 0,
+  near(g, p, rnd) {
+    R(g, p.ground, 0, 0, TILE_W, TILE_H);
+    sidewalkLeft(g, p, 34, 14);
+    if (rnd() < 0.35) {
+      R(g, p.glassDark, 0, 0, 31, TILE_H);
+      R(g, p.glass, 1, 1, 29, TILE_H - 2);
+      for (let i = -TILE_H; i < 31; i += 7) for (let k = 0; k < TILE_H - 2; k += 1) if (i + k >= 1 && i + k < 30) R(g, p.glassLight, i + k, 1 + k);
+      R(g, SHADOW, 31, 1, 2, TILE_H - 1);
+      if (p.windows) for (let k = 0; k < 6; k += 1) R(g, p.windows, int(rnd, 3, 27), int(rnd, 3, 28), 2, 1);
+    } else {
+      let y = 0;
+      while (y < TILE_H) {
+        const h = Math.min(TILE_H - y, pick(rnd, [14, 16, 18]));
+        flatRoof(g, p, rnd, 0, y, 32, h);
+        y += h;
+      }
+    }
+    if (rnd() < 0.6) {
+      const ty = int(rnd, 8, 22);
+      R(g, p.soil, 39, ty - 2, 5, 5);
+      tree(g, p, rnd, 41, ty, 5);
+    }
+  },
+  far(g, p, rnd) {
+    R(g, p.ground, 0, 0, TILE_W, TILE_H);
+    for (const x of [0, 24]) {
+      let y = 0;
+      while (y < TILE_H) {
+        const h = Math.min(TILE_H - y, pick(rnd, [10, 16, 22]));
+        flatRoof(g, p, rnd, x, y, 24, h);
+        y += h;
+      }
+    }
+  },
+  nearSpecial(g, p) {
+    R(g, p.ground, 0, 0, TILE_W, TILE_H);
+    R(g, p.road, 0, 6, TILE_W, 20);
+    R(g, p.walk, 0, 0, TILE_W, 6);
+    R(g, p.walk, 0, 26, TILE_W, 6);
+    R(g, p.curb, 0, 5, TILE_W - 2, 1);
+    R(g, p.curb, 0, 26, TILE_W - 2, 1);
+    R(g, p.curb, TILE_W - 2, 0, 2, 6);
+    R(g, p.curb, TILE_W - 2, 26, 2, 6);
+    for (let x = 0; x < 28; x += 6) R(g, p.lane, x, 16, 3, 1);
+    for (let y = 8; y < 25; y += 3) R(g, p.zebra, 33, y, 10, 2);
+    R(g, p.stop, 31, 16, 1, 9);
+  },
+  farSpecial(g, p) {
+    R(g, p.walk, 0, 0, TILE_W, 6);
+    R(g, p.walk, 0, 26, TILE_W, 6);
+    R(g, p.road, 0, 6, TILE_W, 20);
+    R(g, p.curb, 0, 5, TILE_W, 1);
+    R(g, p.curb, 0, 26, TILE_W, 1);
+    for (let x = 1; x < TILE_W; x += 6) R(g, p.lane, x, 16, 3, 1);
+  },
+  live(ctx, at, y, row, t, p, special) {
+    if (!special) return;
+    const state = lights(t, row);
+    const x = at(1, 4);
+    R(ctx, SHADOW, x + 1, y + 21, 4, 11);
+    R(ctx, p.pole, x, y + 20, 4, 11);
+    [p.red, p.amber, p.green].forEach((color, i) => lamp(ctx, p.glow, i === state ? color : p.off, x + 1, y + 21 + i * 3, i === state));
+  },
+  roadDecor(ctx, road, y, row, t, p) {
+    if (row % 6) return;
+    R(ctx, p.road, road.left, y + 6, road.right - road.left, 20);
+    for (let x = road.left + 2; x < road.right - 2; x += 4) {
+      R(ctx, p.zebra, x, y + 27, 2, 5);
+      R(ctx, p.zebra, x, y, 2, 5);
+    }
+  },
+};
+
+const LANG_QUE = {
+  palette: {
+    road: '#9c978b', speck: '#a7a296', lane: '#f3f0e6', edge: '#f3f0e6', joint: '#86827a',
+    ground: '#c8a96b', dirt: '#c8a96b', pebble: '#a88b55', grass: '#7fae4a', bank: '#a5884f', bankLight: '#bda266',
+    rice: ['#7fbf4a', '#6aa83d', '#94c95a', '#d8c158'], riceDark: '#5c9435', water: '#8fc7c9', waterLight: '#c5e6e3',
+    bamboo: '#5f9e3a', bambooDark: '#3f7a2a', bambooLight: '#8cc65a',
+    buffalo: '#5a5862', buffaloDark: '#38363d', buffaloLight: '#706d78', muzzle: '#8a8590', egret: '#ffffff', horn: '#e6dfcf', hay: '#e0bd57', hayDark: '#b8952f',
+    roofs: [['#d27a55', '#b4513a', '#8f3a28']], ridge: '#6b2a1d', tree: '#4f8a3c', treeDark: '#376b2d', treeLight: '#73ad55',
+    banana: '#79b84a',
+  },
+  dark: { road: '#3b3c41', speck: '#424349', lane: '#c9c6b8', edge: '#c9c6b8', waterLight: '#9fb7d6', fly: '#e9ff8a', flyGlow: 'rgba(220,255,120,0.25)', windows: '#ffd27a' },
+  near(g, p, rnd) {
+    paddy(g, p, rnd, 0, 0, 36, TILE_H);
+    R(g, p.grass, 36, 0, 3, TILE_H);
+    R(g, p.dirt, 39, 0, 9, TILE_H);
+    for (let i = 0; i < 10; i += 1) R(g, p.pebble, int(rnd, 39, 46), int(rnd, 0, 31));
+    for (let i = 0; i < 8; i += 1) R(g, p.riceDark, int(rnd, 36, 39), int(rnd, 0, 31));
+    const item = rnd();
+    if (item < 0.35) bambooClump(g, p, rnd, int(rnd, 28, 34), int(rnd, 8, 24));
+    else if (item < 0.55) buffalo(g, p, rnd, int(rnd, 14, 26), int(rnd, 4, 18));
+    else if (item < 0.7) { disc(g, SHADOW, 32, 18, 4); disc(g, p.hayDark, 30, 16, 4); disc(g, p.hay, 29, 15, 3); R(g, p.hayDark, 29, 15); }
+  },
+  far(g, p, rnd) {
+    if (rnd() < 0.2) {
+      R(g, p.grass, 0, 0, TILE_W, TILE_H);
+      roof(g, 8, 6, 20, 14, pick(rnd, p.roofs), p.ridge);
+      if (p.windows) R(g, p.windows, 29, 12, 1, 2);
+      R(g, p.dirt, 28, 6, 8, 14);
+      for (const [x, y] of [[38, 6], [6, 24], [40, 24]]) banana(g, p, x, y);
+      return;
+    }
+    paddy(g, p, rnd, 0, 0, TILE_W, TILE_H);
+    if (rnd() < 0.4) bambooClump(g, p, rnd, int(rnd, 6, 40), int(rnd, 6, 26));
+  },
+  overlay(ctx, w, h, t, s, road, p) {
+    if (!p.fly) return;
+    for (let i = 0; i < 14; i += 1) {
+      const side = i % 2 ? road.right + ((hash(i, 1) % 60) + 4) : road.left - ((hash(i, 2) % 60) + 4);
+      const y = (((hash(i, 3) % h) + s * 0.6 + Math.sin(t * 0.7 + i) * 6) % h + h) % h;
+      if (Math.sin(t * 2 + i * 1.7) > 0.2) { R(ctx, p.flyGlow, Math.round(side) - 1, Math.round(y) - 1, 3, 3); R(ctx, p.fly, Math.round(side), Math.round(y)); }
+    }
+  },
+  roadDecor(ctx, road, y, row, t, p) {
+    R(ctx, p.joint, road.left + 2, y, road.right - road.left - 4, 1);
+  },
+};
+
+function banana(g, p, x, y) {
+  disc(g, SHADOW, x + 2, y + 2, 4);
+  for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) for (let k = 1; k <= 4; k += 1) R(g, k > 2 ? p.banana : p.bambooDark, x + dx * k, y + dy * k, 1, 1);
+  R(g, p.bambooLight, x, y);
+}
+
+function paddy(g, p, rnd, x, y, w, h) {
+  R(g, p.bank, x, y, w, h);
+  const plots = [];
+  for (let py = y; py < y + h;) {
+    const ph = Math.min(y + h - py, int(rnd, 10, 16));
+    for (let px = x; px < x + w;) {
+      const pw = Math.min(x + w - px, int(rnd, 12, 24));
+      plots.push([px, py, pw, ph]);
+      px += pw;
+    }
+    py += ph;
+  }
+  for (const [px, py, pw, ph] of plots) {
+    const stage = pick(rnd, p.rice);
+    R(g, p.water, px + 1, py + 1, pw - 1, ph - 1);
+    const young = rnd() < 0.3;
+    for (let i = py + 1; i < py + ph; i += young ? 2 : 1) R(g, stage, px + 1, i, pw - 1, 1);
+    if (young) for (let i = 0; i < 2; i += 1) R(g, p.waterLight, px + int(rnd, 2, pw - 3), py + 2 + 2 * int(rnd, 0, (ph - 4) / 2) + 1, 2, 1);
+    else for (let i = 0; i < pw; i += 3) R(g, p.riceDark, px + 1 + i, py + 1 + int(rnd, 0, ph - 3), 1, 2);
+    R(g, p.bankLight, px, py, pw, 1);
+  }
+}
+
+function bambooClump(g, p, rnd, cx, cy) {
+  disc(g, SHADOW, cx + 2, cy + 2, 6);
+  for (let i = 0; i < 7; i += 1) disc(g, i % 2 ? p.bamboo : p.bambooDark, cx + int(rnd, -4, 4), cy + int(rnd, -4, 4), int(rnd, 2, 3));
+  for (let i = 0; i < 10; i += 1) {
+    const a = rnd() * Math.PI * 2;
+    const r = int(rnd, 3, 7);
+    R(g, p.bambooLight, cx + Math.round(Math.cos(a) * r), cy + Math.round(Math.sin(a) * r), 2, 1);
+  }
+}
+
+function buffalo(g, p, rnd, x, y) {
+  disc(g, SHADOW, x + 6, y + 9, 5);
+  R(g, SHADOW, x + 4, y + 4, 6, 12);
+  R(g, p.buffaloDark, x + 1, y + 5, 8, 10);
+  R(g, p.buffaloDark, x + 2, y + 4, 6, 12);
+  R(g, p.buffalo, x + 2, y + 5, 6, 9);
+  R(g, p.buffaloLight, x + 3, y + 6, 2, 6);
+  R(g, p.buffaloDark, x + 3, y + 1, 4, 4);
+  R(g, p.buffalo, x + 3, y + 1, 4, 3);
+  R(g, p.muzzle, x + 3, y, 4, 1);
+  R(g, p.buffaloDark, x + 1, y + 2, 2, 1);
+  R(g, p.buffaloDark, x + 7, y + 2, 2, 1);
+  R(g, p.horn, x + 1, y, 2, 1);
+  R(g, p.horn, x + 7, y, 2, 1);
+  R(g, p.horn, x, y + 1);
+  R(g, p.horn, x + 9, y + 1);
+  R(g, p.buffaloDark, x + 5, y + 16, 1, 2);
+  if (rnd() < 0.6) { R(g, p.egret, x + 4, y + 9, 2, 1); R(g, p.egret, x + 5, y + 8); }
+}
+
+const DEO_NUI = {
+  palette: {
+    road: '#55585f', speck: '#5e6169', lane: '#f2f0e8', edge: '#f2f0e8',
+    rock: '#8a8177', rockShade: '#7a7269', rockDark: '#6a6259', rockLight: '#a99f92', crack: '#4f4943', moss: '#6a8a46', gutter: '#9b9a94', gutterDark: '#77766f',
+    slope: '#6f8f4a', slopeDark: '#5a7a3c', rail: '#e2e2e2', post: '#5c5c5c', reflector: '#e0402c',
+    pine: '#2f6b3f', pineDark: '#1f4a2c', pineLight: '#4f8d55', valley: '#3f6a45',
+    mist: 'rgba(240,244,248,0.16)',
+  },
+  dark: { road: '#26282e', speck: '#2c2f35', lane: '#c9c7bd', edge: '#c9c7bd', mist: 'rgba(170,190,220,0.10)', reflector: '#ff6a4c' },
+  sides: [
+    {
+      near(g, p, rnd) {
+        R(g, p.rock, 0, 0, 43, TILE_H);
+        for (let x = 0; x < 43; x += 1) if (x > 30) R(g, x > 37 ? p.rockDark : p.rockShade, x, 0, 1, TILE_H);
+        for (let y = int(rnd, 1, 5); y < TILE_H; y += int(rnd, 5, 9)) { const x0 = int(rnd, 0, 10); R(g, p.rockLight, x0, y, int(rnd, 14, 30), 1); R(g, p.rockDark, x0 + 2, y + 1, int(rnd, 10, 24), 1); }
+        for (let i = 0; i < 26; i += 1) R(g, pick(rnd, [p.rockDark, p.rockLight, p.rockLight]), int(rnd, 0, 40), int(rnd, 0, 30), int(rnd, 2, 4), int(rnd, 1, 2));
+        for (let k = 0; k < 2; k += 1) {
+          let cx = int(rnd, 6, 36);
+          for (let cy = int(rnd, 0, 10); cy < int(rnd, 18, 31); cy += 1) { R(g, p.crack, cx, cy); if (rnd() < 0.4) cx += int(rnd, -1, 1); }
+        }
+        if (rnd() < 0.6) { const mx = int(rnd, 2, 30); const my = int(rnd, 2, 24); disc(g, p.moss, mx, my, 3); disc(g, p.slope, mx + 3, my + 2, 2); }
+        R(g, SHADOW, 40, 0, 3, TILE_H);
+        R(g, p.gutterDark, 43, 0, 1, TILE_H);
+        R(g, p.gutter, 44, 0, 4, TILE_H);
+        for (let y = 3; y < TILE_H; y += 8) R(g, p.gutterDark, 44, y, 4, 1);
+      },
+      far(g, p, rnd) {
+        R(g, p.pineDark, 0, 0, TILE_W, TILE_H);
+        for (let i = 0; i < 9; i += 1) pine(g, p, rnd, int(rnd, 3, 45), int(rnd, 3, 29), int(rnd, 3, 5));
+        if (rnd() < 0.4) boulder(g, p, int(rnd, 8, 40), int(rnd, 6, 26), int(rnd, 3, 4));
+      },
+    },
+    {
+      near(g, p, rnd) {
+        R(g, p.valley, 0, 0, 30, TILE_H);
+        for (let i = 0; i < 4; i += 1) pine(g, p, rnd, int(rnd, 3, 26), int(rnd, 3, 29), int(rnd, 3, 4));
+        R(g, p.slope, 30, 0, 13, TILE_H);
+        for (let i = 0; i < 14; i += 1) R(g, p.slopeDark, int(rnd, 30, 42), int(rnd, 0, 31), 2, 1);
+        if (rnd() < 0.5) boulder(g, p, 36, int(rnd, 6, 26), 2);
+        R(g, SHADOW, 43, 0, 2, TILE_H);
+        R(g, p.rail, 44, 0, 2, TILE_H);
+        for (let y = 2; y < TILE_H; y += 8) { R(g, p.post, 43, y, 4, 2); R(g, p.reflector, 46, y, 1, 2); }
+        R(g, p.gutter, 46, 0, 2, TILE_H);
+      },
+      far(g, p, rnd) {
+        R(g, p.valley, 0, 0, TILE_W, TILE_H);
+        for (let i = 0; i < 6; i += 1) pine(g, p, rnd, int(rnd, 3, 45), int(rnd, 3, 29), int(rnd, 2, 4));
+      },
+    },
+  ],
+  overlay(ctx, w, h, t, s, road, p) {
+    for (let i = 0; i < 3; i += 1) {
+      const band = 24 + (i % 2) * 10;
+      const top = Math.round(((t * 5 + s * 0.35 + (i * h) / 3) % (h + band * 2)) - band);
+      for (let k = 0; k < band; k += 2) {
+        const depth = Math.min(k, band - k);
+        if (depth < 2) continue;
+        const sway = Math.round(Math.sin((top + k) * 0.21 + t * 0.6 + i) * 6);
+        const reach = 12 + depth * 3 + sway;
+        R(ctx, p.mist, 0, top + k, Math.min(road.left, reach * 3), 2);
+        R(ctx, p.mist, Math.max(road.right, w - reach * 3), top + k, w, 2);
+        if (depth > 5) {
+          R(ctx, p.mist, 0, top + k, road.left, 2);
+          R(ctx, p.mist, road.right, top + k, w - road.right, 2);
+        }
+      }
+    }
+  },
+};
+
+const GARA = {
+  palette: {
+    road: '#5f6168', speck: '#686a72', lane: '#f2f1ea', edge: '#f2c230',
+    floor: '#b9b6ae', joint: '#a29f97', stain: '#8f8b82', hazard: '#f2c230', hazardDark: '#262626',
+    tyre: '#25252a', tyreLight: '#4a4a52', chest: '#c8372d', chestDark: '#962820', chestLight: '#e05a4d', drum: '#2f63a8', drumLight: '#4f84c9',
+    lift: '#f2c230', liftDark: '#b08a1c', cars: ['#d8dde3', '#c0392b', '#2c6fbb', '#2b2b30', '#e5b52b'], glass: '#33475b',
+    roof: '#8e9aa3', roofDark: '#76828b', roofLight: '#a7b2ba', sky: '#c9e3ec', vent: '#5f6a72',
+    beacon: '#ff8a1e', beaconOff: '#7a4a1e', glow: 'rgba(255,150,40,0.25)', tube: 'rgba(0,0,0,0)',
+  },
+  dark: { road: '#2b2d33', speck: '#31343a', lane: '#cfcdc4', edge: '#c9a02a', sky: '#5d86a8', beacon: '#ffa040', glow: 'rgba(255,150,40,0.35)', tube: 'rgba(200,235,255,0.12)', hazard: '#d8ae2c' },
+  near(g, p, rnd) {
+    R(g, p.floor, 0, 0, TILE_W, TILE_H);
+    R(g, p.joint, 0, 0, TILE_W, 1);
+    R(g, p.joint, 22, 0, 1, TILE_H);
+    for (let i = 0; i < 3; i += 1) { const sx = int(rnd, 2, 36); const sy = int(rnd, 2, 26); disc(g, p.stain, sx, sy, int(rnd, 1, 2)); R(g, p.stain, sx + 2, sy + 1, 2, 1); }
+    for (let y = 0; y < TILE_H; y += 1) for (let x = 44; x < TILE_W; x += 1) R(g, (x + y) % 6 < 3 ? p.hazard : p.hazardDark, x, y);
+    const item = rnd();
+    if (item < 0.35) {
+      for (const [lx, ly] of [[6, 5], [6, 24]]) R(g, p.lift, lx, ly, 24, 2);
+      R(g, p.liftDark, 6, 6, 24, 1);
+      car(g, 8, 11, 20, pick(rnd, p.cars), p.glass);
+    } else if (item < 0.6) {
+      for (let k = 0; k < int(rnd, 2, 3); k += 1) {
+        const tx = 32 + (k % 2) * 6;
+        const ty = 5 + k * 8;
+        disc(g, SHADOW, tx + 1, ty + 1, 3); disc(g, p.tyre, tx, ty, 3); disc(g, p.tyreLight, tx, ty, 1); R(g, p.tyre, tx, ty);
+      }
+      R(g, SHADOW, 9, 9, 12, 7); R(g, p.chestDark, 8, 8, 12, 7); R(g, p.chest, 8, 8, 12, 6);
+      for (let y = 10; y < 14; y += 2) R(g, p.chestDark, 9, y, 10, 1);
+      R(g, p.chestLight, 8, 8, 12, 1);
+    } else if (item < 0.8) {
+      for (let k = 0; k < 3; k += 1) { const dx = 30 + (k % 2) * 7; const dy = 6 + k * 7; disc(g, SHADOW, dx + 1, dy + 1, 3); disc(g, p.drum, dx, dy, 3); disc(g, p.drumLight, dx - 1, dy - 1, 1); R(g, '#1c3560', dx + 1, dy + 1); }
+      car(g, 2, 18, 18, pick(rnd, p.cars), p.glass);
+    } else {
+      R(g, '#8f949b', 34, 12, 6, 1); R(g, '#8f949b', 33, 11, 1, 3); R(g, '#8f949b', 40, 11, 1, 1);
+      R(g, '#d0d3d6', 28, 22, 4, 1); R(g, '#d0d3d6', 31, 21, 1, 3);
+    }
+  },
+  far(g, p, rnd) {
+    R(g, p.roof, 0, 0, TILE_W, TILE_H);
+    for (let y = 0; y < TILE_H; y += 2) R(g, p.roofDark, 0, y, TILE_W, 1);
+    R(g, p.roofLight, 0, 0, TILE_W, 1);
+    if (rnd() < 0.6) { const sx = int(rnd, 4, 30); R(g, p.roofDark, sx - 1, 7, 14, 10); R(g, p.sky, sx, 8, 12, 8); R(g, 'rgba(255,255,255,0.35)', sx, 8, 4, 1); }
+    if (rnd() < 0.6) { const vx = int(rnd, 4, 42); disc(g, SHADOW, vx + 1, 25, 2); disc(g, p.vent, vx, 24, 2); R(g, p.roofLight, vx - 1, 23); }
+  },
+  live(ctx, at, y, row, t, p, special, side) {
+    const pool = at(4, 26);
+    R(ctx, p.tube, pool, y + 6, 26, 20);
+    if (hash(row, 5 + side) % 3) return;
+    const on = Math.floor(t * 3 + row) % 2 === 0;
+    const x = at(17, 2);
+    if (on) glow(ctx, p.glow, x + 1, y + 5, 4);
+    R(ctx, on ? p.beacon : p.beaconOff, x, y + 4, 2, 2);
+  },
+};
+
+function boulder(g, p, cx, cy, r) {
+  disc(g, SHADOW, cx + 1, cy + 1, r);
+  disc(g, p.rockDark, cx, cy, r);
+  disc(g, p.rock, cx - 1, cy - 1, r - 1);
+  R(g, p.rockLight, cx - r + 1, cy - 1, 2, 1);
+}
+
+function triangle(g, color, cx, top, size) {
+  for (let r = 0; r < size; r += 1) {
+    const half = Math.floor((r * 5) / 8);
+    R(g, color, cx - half, top + r, half * 2 + 1, 1);
+  }
+}
+
+/** A road sign facing the rider on a short post: prohibitory, no entry, warning, mandatory, guide. */
+function sign(g, p, kind, cx, top) {
+  R(g, SHADOW, cx + 2, top + 6, 3, 10);
+  R(g, p.pole, cx, top + 6, 1, 10);
+  R(g, p.poleLight, cx, top + 6, 1, 1);
+  const cy = top + 5;
+  if (kind === 0) { disc(g, '#ffffff', cx, cy, 5); disc(g, p.red, cx, cy, 4); disc(g, '#ffffff', cx, cy, 3); R(g, p.ink, cx - 1, cy - 1, 3, 3); R(g, p.red, cx - 2, cy + 1, 1, 1); R(g, p.red, cx - 1, cy, 1, 1); R(g, p.red, cx + 1, cy - 2, 1, 1); R(g, p.red, cx + 2, cy - 3, 1, 1); R(g, p.red, cx, cy - 1, 1, 1); }
+  else if (kind === 1) { disc(g, '#ffffff', cx, cy, 5); disc(g, p.red, cx, cy, 4); R(g, '#ffffff', cx - 3, cy, 7, 2); }
+  else if (kind === 2) { triangle(g, p.red, cx, top, 11); triangle(g, p.yellow, cx, top + 3, 6); R(g, p.ink, cx, top + 4, 1, 3); R(g, p.ink, cx, top + 8, 1, 1); }
+  else if (kind === 3) { disc(g, '#ffffff', cx, cy, 5); disc(g, p.blue, cx, cy, 4); R(g, '#ffffff', cx, cy - 2, 1, 5); R(g, '#ffffff', cx - 1, cy - 1, 3, 1); R(g, '#ffffff', cx - 2, cy, 1, 1); R(g, '#ffffff', cx + 2, cy, 1, 1); }
+  else { R(g, '#ffffff', cx - 5, top, 11, 9); R(g, p.blue, cx - 4, top + 1, 9, 7); R(g, '#ffffff', cx - 2, top + 3, 5, 1); R(g, '#ffffff', cx + 1, top + 2, 1, 3); R(g, '#ffffff', cx - 2, top + 4, 1, 3); }
+}
+
+const DAI_LO = {
+  palette: {
+    road: '#5a5e69', speck: '#636773', lane: '#f4f2ea', edge: '#f4f2ea',
+    curb: '#dedbd2', curbDark: '#aaa69d', verge: '#6fb55a', vergeDark: '#5a9a48', walk: '#d9b9a6', walkLine: '#c49f8b',
+    hedge: '#3f7f3a', hedgeLight: '#5c9c4a', lawn: '#7cbf5f', lawnDark: '#6aaa4f', flowers: ['#f06292', '#f2c94c', '#ffffff', '#ba68c8'],
+    tree: '#4a8b4a', treeDark: '#356b38', treeLight: '#6fb063', path: '#e2d3b4', water: '#5fa8d3', waterLight: '#a8d8f0',
+    pole: '#6b7078', poleLight: '#c9ccd0', red: '#d8282b', yellow: '#f5c518', blue: '#1f5fbf', ink: '#1d1d1d',
+    lampGlow: 'rgba(0,0,0,0)', lampHead: '#e8e4d0',
+  },
+  dark: { road: '#292c35', speck: '#2f323c', lane: '#cfcdc2', edge: '#cfcdc2', red: '#b52427', yellow: '#cfa415', blue: '#1d4f9c', lampGlow: 'rgba(255,220,140,0.10)', lampHead: '#ffe9a6' },
+  near(g, p, rnd) {
+    R(g, p.lawn, 0, 0, TILE_W, TILE_H);
+    for (let i = 0; i < 14; i += 1) R(g, p.lawnDark, int(rnd, 0, 22), int(rnd, 0, 31), 2, 1);
+    if (rnd() < 0.5) for (let i = 0; i < 10; i += 1) R(g, pick(rnd, p.flowers), int(rnd, 4, 18), int(rnd, 6, 24));
+    R(g, p.hedge, 22, 0, 4, TILE_H);
+    for (let y = 0; y < TILE_H; y += 3) R(g, p.hedgeLight, 22, y, 2, 1);
+    R(g, SHADOW, 26, 0, 1, TILE_H);
+    bricks(g, p.walk, p.walkLine, 26, 0, 10, TILE_H, 6);
+    R(g, p.verge, 36, 0, 10, TILE_H);
+    for (let i = 0; i < 6; i += 1) R(g, p.vergeDark, int(rnd, 36, 45), int(rnd, 0, 31));
+    R(g, p.curb, 46, 0, 2, TILE_H);
+    R(g, p.curbDark, 47, 0, 1, TILE_H);
+    sign(g, p, int(rnd, 0, 4), 41, int(rnd, 4, 14));
+  },
+  far(g, p, rnd) {
+    R(g, p.lawn, 0, 0, TILE_W, TILE_H);
+    for (let i = 0; i < 18; i += 1) R(g, p.lawnDark, int(rnd, 0, 46), int(rnd, 0, 31), 2, 1);
+    if (rnd() < 0.08) { disc(g, p.curb, 24, 16, 8); disc(g, p.water, 24, 16, 6); disc(g, p.waterLight, 24, 16, 2); R(g, '#ffffff', 24, 15); return; }
+    for (const x of [10, 34]) if (rnd() < 0.8) tree(g, p, rnd, x + int(rnd, -2, 2), int(rnd, 7, 24), int(rnd, 5, 7));
+  },
+  live(ctx, at, y, row, t, p, special, side) {
+    if ((row + side) % 2) return;
+    const x = at(1, 2);
+    glow(ctx, p.lampGlow, x, y + 27, 9);
+    R(ctx, p.pole, at(1, 6), y + 26, 6, 1);
+    R(ctx, p.lampHead, x, y + 26, 2, 2);
+  },
+};
+
+const SAN_TAP = {
+  palette: {
+    road: '#6b6f78', speck: '#747882', lane: '#ffffff', edge: '#f2c94c', check: '#1f1f1f',
+    yard: '#a3a7ab', yardDark: '#979ba0', paint: '#f4f4f0', yellow: '#f2c94c', curbRed: '#d8433a', curbWhite: '#f1efe9',
+    cone: '#f07a2a', coneLight: '#ffffff', tyre: '#25252a', booth: '#2e6fb8', boothDark: '#1f4f88', board: '#f4f4f0', ink: '#2b2b2b',
+    grass: '#7cb45a', grassDark: '#679e49', fence: '#7a8088', tree: '#4a8b4a', treeDark: '#356b38', treeLight: '#6fb063',
+    blink: '#ffbf3c', blinkOff: '#6b5a2a', glow: 'rgba(255,191,60,0.2)',
+  },
+  dark: { road: '#2e3038', speck: '#343640', lane: '#d6d6d0', edge: '#c9a73c', check: '#0f0f12', paint: '#b9b9b2', yellow: '#c9a73c', glow: 'rgba(255,191,60,0.35)' },
+  near(g, p, rnd) {
+    R(g, p.yard, 0, 0, TILE_W, TILE_H);
+    for (let i = 0; i < 16; i += 1) R(g, p.yardDark, int(rnd, 0, 44), int(rnd, 0, 31), 2, 1);
+    for (let y = 0; y < TILE_H; y += 4) R(g, (y / 4) % 2 ? p.curbRed : p.curbWhite, 45, y, 3, 4);
+    const kind = int(rnd, 0, 4);
+    if (kind === 0) {
+      R(g, p.paint, 8, 3, 30, 1); R(g, p.paint, 8, 28, 30, 1); R(g, p.paint, 8, 3, 1, 26);
+      R(g, p.yellow, 34, 3, 1, 26);
+    } else if (kind === 1) {
+      for (let a = 0; a < 160; a += 1) {
+        const ang = (a / 160) * Math.PI * 2;
+        for (const [cy, r] of [[8, 8], [24, 8], [8, 4], [24, 4]]) R(g, r > 4 ? p.paint : p.yellow, 22 + Math.round(Math.cos(ang) * r), cy + Math.round(Math.sin(ang) * r));
+      }
+    } else if (kind === 2) {
+      for (let y = 0; y < TILE_H; y += 1) {
+        const x = 10 + Math.abs(((y + 8) % 16) - 8) * 2;
+        R(g, p.yellow, x, y); R(g, p.yellow, x + 10, y);
+      }
+    } else if (kind === 3) {
+      for (let y = 3; y < TILE_H; y += 8) {
+        R(g, SHADOW, 37, y + 1, 3, 3); R(g, p.cone, 36, y, 3, 3); R(g, p.coneLight, 37, y + 1);
+        R(g, SHADOW, 15, y + 5, 3, 3); R(g, p.cone, 14, y + 4, 3, 3); R(g, p.coneLight, 15, y + 5);
+      }
+      R(g, p.paint, 20, 0, 1, TILE_H);
+    } else {
+      R(g, SHADOW, 6, 7, 16, 14); R(g, p.boothDark, 4, 5, 16, 14); R(g, p.booth, 4, 5, 15, 13); R(g, 'rgba(255,255,255,0.25)', 4, 5, 15, 1);
+      R(g, SHADOW, 31, 9, 10, 8); R(g, p.board, 30, 8, 9, 7); R(g, p.ink, 32, 10, 5, 1); R(g, p.ink, 32, 12, 3, 1);
+      for (const ty of [24, 28]) { disc(g, p.tyre, 32, ty, 2); R(g, p.yardDark, 32, ty); }
+    }
+  },
+  far(g, p, rnd) {
+    R(g, p.grass, 0, 0, TILE_W, TILE_H);
+    for (let i = 0; i < 14; i += 1) R(g, p.grassDark, int(rnd, 0, 46), int(rnd, 0, 31), 2, 1);
+    R(g, p.yard, 30, 0, 18, TILE_H);
+    for (let y = 0; y < TILE_H; y += 2) R(g, p.fence, 30 + (y % 4 ? 1 : 0), y, 1, 1);
+    R(g, p.fence, 29, 0, 1, TILE_H);
+    if (rnd() < 0.7) tree(g, p, rnd, int(rnd, 8, 20), int(rnd, 6, 26), int(rnd, 5, 7));
+  },
+  live(ctx, at, y, row, t, p, special, side) {
+    if (hash(row, 11 + side) % 4) return;
+    const on = Math.floor(t * 2 + row) % 2 === 0;
+    const x = at(28, 2);
+    if (on) glow(ctx, p.glow, x + 1, y + 7, 4);
+    R(ctx, on ? p.blink : p.blinkOff, x, y + 6, 2, 2);
+  },
+  roadDecor(ctx, road, y, row, t, p) {
+    if (row % 12) return;
+    for (let x = road.left + 2; x < road.right - 2; x += 2) for (let k = 0; k < 4; k += 2) R(ctx, ((x - road.left) / 2 + k / 2) % 2 ? p.check : p.lane, x, y + 14 + k, 2, 2);
+  },
+};
+
+const CAO_TOC = {
+  palette: {
+    road: '#2a2e3a', speck: '#323645', lane: '#e8e4d0', edge: '#e2b93b', shoulder: '#363a47', rumble: '#4a4f5e',
+    verge: '#2b3a3a', vergeDark: '#22302f', rail: '#8e96a6', post: '#4d5361', reflector: '#ffb53c',
+    field: '#25313a', fieldDark: '#1f2a32', house: '#3d4350', window: '#ffd27a', town: ['#ffd27a', '#ffe9b0', '#9fd0ff'],
+    tree: '#24342f', treeDark: '#1a2622', treeLight: '#30443d',
+    pole: '#5a6070', lampHead: '#fff3c4', glow: 'rgba(255,214,130,0.07)', twinkle: '#fff3c4',
+  },
+  dark: { road: '#1b1e27', speck: '#222632', shoulder: '#252935', rumble: '#353a48', verge: '#18221f', vergeDark: '#131b18', field: '#141c22', fieldDark: '#10171c', house: '#272c36', tree: '#17211e', treeDark: '#101815', treeLight: '#1f2c28', rail: '#6b7282', glow: 'rgba(255,214,130,0.09)' },
+  night: true,
+  near(g, p, rnd) {
+    R(g, p.verge, 0, 0, TILE_W, TILE_H);
+    for (let i = 0; i < 16; i += 1) R(g, p.vergeDark, int(rnd, 0, 34), int(rnd, 0, 31), 2, 1);
+    if (rnd() < 0.4) tree(g, p, rnd, int(rnd, 6, 24), int(rnd, 6, 26), int(rnd, 4, 6));
+    R(g, SHADOW, 34, 0, 1, TILE_H);
+    R(g, p.rail, 35, 0, 2, TILE_H);
+    for (let y = 1; y < TILE_H; y += 8) { R(g, p.post, 34, y, 4, 2); R(g, p.reflector, 37, y, 1, 1); }
+    R(g, p.shoulder, 38, 0, 10, TILE_H);
+    for (let y = 0; y < TILE_H; y += 4) R(g, p.rumble, 46, y, 2, 2);
+  },
+  far(g, p, rnd) {
+    R(g, p.field, 0, 0, TILE_W, TILE_H);
+    for (let y = 0; y < TILE_H; y += 3) R(g, p.fieldDark, 0, y, TILE_W, 1);
+    const kind = rnd();
+    if (kind < 0.3) {
+      for (let k = 0; k < int(rnd, 1, 3); k += 1) {
+        const hx = int(rnd, 2, 36); const hy = int(rnd, 2, 22);
+        R(g, p.house, hx, hy, 9, 7); R(g, 'rgba(255,255,255,0.08)', hx, hy, 9, 1);
+        if (rnd() < 0.8) R(g, p.window, hx + 2, hy + 3, 1, 1);
+        if (rnd() < 0.6) R(g, p.window, hx + 6, hy + 3, 1, 1);
+      }
+    } else if (kind < 0.5) {
+      for (let i = 0; i < 4; i += 1) tree(g, p, rnd, int(rnd, 4, 44), int(rnd, 4, 28), int(rnd, 3, 5));
+    } else {
+      for (let i = 0; i < 5; i += 1) R(g, pick(rnd, p.town), int(rnd, 2, 45), int(rnd, 2, 29));
+      if (rnd() < 0.5) tree(g, p, rnd, int(rnd, 6, 40), int(rnd, 6, 26), 4);
+    }
+  },
+  live(ctx, at, y, row, t, p, special, side) {
+    if (hash(row, 13 + side) % 4 === 0) {
+      const tx = at(54 + (hash(row, 19 + side) % 36), 1);
+      if (Math.sin(t * 3 + row) > 0.3) R(ctx, p.twinkle, tx, y + (hash(row, 17) % 28));
+    }
+    if ((row + side) % 2) return;
+    const pole = at(13, 2);
+    R(ctx, p.pole, pole, y + 14, 2, 2);
+    R(ctx, p.pole, at(4, 9), y + 14, 9, 1);
+    glow(ctx, p.glow, at(1, 1), y + 15, 15);
+    R(ctx, p.lampHead, at(2, 3), y + 14, 3, 1);
+  },
+  roadDecor(ctx, road, y, row, t, p) {
+    const on = Math.sin(t * 4 + row) > -0.2;
+    for (const x of [road.left + 1, road.right - 2]) R(ctx, on ? p.twinkle : p.edge, x, y + 4, 1, 1);
+  },
+};
+
+const ART = { 'pho-co': PHO_CO, 'nga-tu': NGA_TU, 'lang-que': LANG_QUE, 'deo-nui': DEO_NUI, gara: GARA, 'dai-lo': DAI_LO, 'san-tap': SAN_TAP, 'cao-toc': CAO_TOC };
+const MAP_SEED = Object.fromEntries(Object.keys(ART).map((id, i) => [id, i + 1]));
+const palettes = new Map();
+
+/** The colours of map `id`: `road`, `speck`, `lane`, `edge` for the road and its lanes, the rest for the roadside; `dark` gives the night look (Cao tốc đêm is night in both). */
+function paletteOf(id, dark) {
+  const key = `${id}|${dark}`;
+  if (!palettes.has(key)) {
+    const art = ART[id];
+    const base = dark && !art.night ? Object.fromEntries(Object.entries(art.palette).map(([k, v]) => [k, nightOf(v)])) : art.palette;
+    palettes.set(key, dark ? { ...base, ...art.dark } : base);
+  }
+  return palettes.get(key);
+}
+
+/** The road for `lanes` lanes of `laneW` pixels, centred in `w`: two pixels of shoulder each side hold the edge lines. */
+function roadOf(w, lanes, laneW = 14) {
+  const width = lanes * laneW + 4;
+  const left = Math.round((w - width) / 2);
+  return { left, right: left + width, lanes };
+}
+
+function tile(id, dark, side, kind, variant) {
+  const key = `${id}|${dark}|${side}|${kind}|${variant}`;
+  if (!tiles.has(key)) {
+    const art = ART[id];
+    const set = art.sides ? art.sides[side] : art;
+    const canvas = document.createElement('canvas');
+    canvas.width = TILE_W;
+    canvas.height = TILE_H;
+    const g = canvas.getContext('2d');
+    if (side) { g.translate(TILE_W, 0); g.scale(-1, 1); }
+    set[kind](g, paletteOf(id, dark), mulberry(hash(MAP_SEED[id], side, kind.length, variant)));
+    tiles.set(key, canvas);
+  }
+  return tiles.get(key);
+}
+
+/** Every tile row on screen: its index along the road (forward is up) and the y of its top. */
+function rowsOf(scroll, h, size) {
+  const rows = [];
+  for (let row = Math.floor(scroll / size); row <= Math.floor((scroll + h) / size); row += 1) rows.push({ row, y: h - (row + 1) * size + scroll });
+  return rows;
+}
+
+const speckles = new Map();
+function speckle(p) {
+  if (!speckles.has(p)) {
+    const canvas = document.createElement('canvas');
+    canvas.width = TILE_H;
+    canvas.height = TILE_H;
+    const g = canvas.getContext('2d');
+    const rnd = mulberry(99);
+    for (let i = 0; i < 40; i += 1) R(g, p.speck, Math.floor(rnd() * TILE_H), Math.floor(rnd() * TILE_H), rnd() < 0.3 ? 2 : 1, 1);
+    speckles.set(p, canvas);
+  }
+  return speckles.get(p);
+}
+
+/** The road of map `id` between `road.left` and `road.right`: asphalt, edge lines, dashed lane lines, and the map's own markings (zebra crossings, start lines, cat's eyes); call before `drawRoadside`. */
+function drawRoad(ctx, id, scrollY, w, h, t, { road, dark }) {
+  const p = paletteOf(id, dark);
+  const s = Math.round(scrollY);
+  const width = road.right - road.left;
+  R(ctx, p.road, road.left, 0, width, h);
+  const texture = speckle(p);
+  for (const { y } of rowsOf(s, h, TILE_H)) for (let x = road.left; x < road.right; x += TILE_H) ctx.drawImage(texture, 0, 0, Math.min(TILE_H, road.right - x), TILE_H, x, y, Math.min(TILE_H, road.right - x), TILE_H);
+  R(ctx, p.edge, road.left + 1, 0, 1, h);
+  R(ctx, p.edge, road.right - 2, 0, 1, h);
+  const lane = (width - 4) / road.lanes;
+  for (const { y } of rowsOf(s, h, DASH)) for (let i = 1; i < road.lanes; i += 1) R(ctx, p.lane, road.left + 2 + Math.round(i * lane) - 1, y, lane >= 18 ? 2 : 1, DASH / 2);
+  const decor = ART[id].roadDecor;
+  if (decor) for (const { row, y } of rowsOf(s, h, TILE_H)) decor(ctx, road, y, row, t, p);
+}
+
+/** Both roadsides of map `id` for a road scrolled `scrollY` pixels forward at `t` seconds: near tiles against the kerb, far tiles out to the canvas edge, then the moving bits (lanterns, traffic lights, lamps, mist, fireflies). */
+function drawRoadside(ctx, id, scrollY, w, h, t, { road, dark }) {
+  const art = ART[id];
+  const p = paletteOf(id, dark);
+  const s = Math.round(scrollY);
+  const edges = [road.left, road.right];
+  for (const { row, y } of rowsOf(s, h, TILE_H)) {
+    const special = Boolean(art.special?.(row));
+    for (const side of [0, 1]) {
+      const room = side ? w - road.right : road.left;
+      for (let col = 0; col * TILE_W < room; col += 1) {
+        const kind = (col ? 'far' : 'near') + (special ? 'Special' : '');
+        const variant = hash(MAP_SEED[id], row, col, side) % VARIANTS;
+        ctx.drawImage(tile(id, dark, side, kind, variant), side ? road.right + col * TILE_W : road.left - (col + 1) * TILE_W, y);
+      }
+      if (art.live) {
+        const edge = edges[side];
+        const at = side ? (offset) => edge + offset : (offset, width) => edge - offset - width;
+        art.live(ctx, at, y, row, t, p, special, side);
+      }
+    }
+  }
+  art.overlay?.(ctx, w, h, t, s, road, p);
+}
+
+/** Road and roadsides together, the road centred with `lanes` lanes: for previews. */
+function drawScene(ctx, id, scrollY, w, h, t, { lanes = 3, laneW, dark }) {
+  const road = roadOf(w, lanes, laneW);
+  drawRoad(ctx, id, scrollY, w, h, t, { road, dark });
+  drawRoadside(ctx, id, scrollY, w, h, t, { road, dark });
+  return road;
+}
+return { drawRoad, drawRoadside, drawScene };
+})();
+/** Ported from src/web/presentation/game-sprites.js (keep in step): SIZE, riderGrid, drawGrid, spriteHtml, paintSprites. */
+const SPRITES = (() => {
+const DEFAULTS = { bike: 'xe-so', outfit: 'mu-do', trail: 'khong' };
+/**
+ * The goat of the logo on its bike as pixel art, drawn in code: a side portrait (`side`, facing right) and a view from above (`top`, riding up the page, trail behind).
+ * A sprite is a grid of colours (null is see-through); each part gets a dark 1-pixel outline, then the grid is painted one canvas pixel per cell and scaled up by CSS.
+ */
+
+const SIZE = { side: { w: 36, h: 38 }, top: { w: 20, h: 44 } };
+const HEADROOM = { side: 10, top: 0 };
+
+const INK = '#1e1715';
+const C = { fur: '#f4efe6', shade: '#cdbfab', horn: '#b08d5b', nose: '#e59a8c', hoof: '#5a4a3c', visor: '#8ecae6', tyre: '#2b2724', rim: '#8d969e', seat: '#3b2a22', light: '#ffe28a', metal: '#b8c0c8', dark: '#2b2724' };
+
+const BIKES = {
+  'xe-so': { body: '#c0392b', trim: '#8e2a20', r: 4 },
+  'xe-ga': { body: '#2f7fd6', trim: '#e9eef2', r: 3 },
+  'xe-dien': { body: '#2e9e57', trim: '#a7e3b9', r: 3 },
+  'xe-co': { body: '#e9d8a6', trim: '#b8c0c8', r: 4 },
+  'xe-cao': { body: '#e67e22', trim: '#f4efe6', r: 5 },
+  'mo-to': { body: '#33414f', trim: '#d63a2f', r: 5 },
+};
+
+const OUTFITS = {
+  'mu-do': { helmet: '#d63a2f' },
+  'mu-vang': { helmet: '#f2c230' },
+  'mu-xanh': { helmet: '#2f7fd6' },
+  'ao-mua': { helmet: '#f2c230', coat: '#3fa34d' },
+  'kinh-ram': { helmet: '#d63a2f', shades: true },
+  khan: { helmet: '#2f7fd6', scarf: '#d63a2f' },
+  'mu-ca-ham': { helmet: '#2b2724', full: true },
+};
+
+const TRAILS = { khong: () => {}, 'vet-khoi': smoke, 'vet-sao': stars, 'cau-vong': rainbow };
+
+const grid = (w, h, top = 0) => ({ w, h, top, px: Array(w * h).fill(null) });
+
+function set(g, x, y, c) {
+  const row = y + g.top;
+  if (x >= 0 && row >= 0 && x < g.w && row < g.h) g.px[row * g.w + x] = c;
+}
+
+function rect(g, x, y, w, h, c) {
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(g, x + i, y + j, c);
+}
+
+function disc(g, cx, cy, r, c) {
+  for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) set(g, x, y, c);
+}
+
+function line(g, x0, y0, x1, y1, c, t = 1) {
+  const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  for (let s = 0; s <= steps; s++) rect(g, Math.round(x0 + ((x1 - x0) * s) / steps), Math.round(y0 + ((y1 - y0) * s) / steps), t, t, c);
+}
+
+/** Draw one part on its own grid, ring it with ink, then lay it over `g`. */
+function part(g, draw) {
+  const layer = grid(g.w, g.h, g.top);
+  draw(layer);
+  const filled = (x, y) => x >= 0 && y >= 0 && x < g.w && y < g.h && layer.px[y * g.w + x];
+  for (let y = 0; y < g.h; y++) {
+    for (let x = 0; x < g.w; x++) {
+      const c = layer.px[y * g.w + x] ?? (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1) ? INK : null);
+      if (c) g.px[y * g.w + x] = c;
+    }
+  }
+}
+
+function sideWheel(g, cx, cy, r, knobby) {
+  part(g, (l) => {
+    disc(l, cx, cy, r, C.tyre);
+    disc(l, cx, cy, r - 1.6, C.rim);
+    disc(l, cx, cy, r - 2.6, C.tyre);
+    set(l, cx, cy, C.metal);
+    if (knobby) for (let a = 0; a < 8; a++) set(l, Math.round(cx + (r + 1) * Math.cos(a * 0.785)), Math.round(cy + (r + 1) * Math.sin(a * 0.785)), C.tyre);
+  });
+}
+
+const SIDE_BODY = {
+  'xe-so': (l, b) => { rect(l, 4, 14, 10, 3, b.body); rect(l, 13, 19, 6, 3, C.metal); line(l, 15, 18, 22, 12, b.body, 2); rect(l, 21, 11, 3, 8, b.body); rect(l, 3, 21, 8, 1, C.metal); },
+  'xe-ga': (l, b) => { rect(l, 3, 13, 12, 6, b.body); rect(l, 4, 18, 10, 2, b.trim); rect(l, 14, 19, 8, 2, b.body); rect(l, 21, 10, 4, 10, b.body); rect(l, 22, 11, 2, 7, b.trim); },
+  'xe-dien': (l, b) => { rect(l, 5, 14, 9, 2, b.body); rect(l, 11, 16, 7, 4, b.trim); rect(l, 12, 17, 5, 2, b.body); line(l, 17, 19, 23, 11, b.body, 2); rect(l, 22, 10, 2, 4, b.body); },
+  'xe-co': (l, b) => { rect(l, 4, 14, 10, 3, b.body); rect(l, 13, 18, 6, 4, C.metal); line(l, 15, 17, 22, 12, b.trim, 2); rect(l, 20, 11, 4, 8, b.body); rect(l, 3, 20, 9, 2, C.metal); rect(l, 26, 15, 5, 3, b.trim); },
+  'xe-cao': (l, b) => { rect(l, 2, 12, 12, 2, b.body); rect(l, 12, 16, 6, 4, C.metal); line(l, 12, 15, 22, 11, b.body, 2); rect(l, 25, 12, 6, 2, b.body); rect(l, 4, 15, 6, 1, C.metal); },
+  'mo-to': (l, b) => { rect(l, 3, 13, 9, 3, b.body); rect(l, 4, 15, 6, 1, b.trim); rect(l, 11, 17, 9, 5, C.metal); rect(l, 13, 10, 9, 5, b.body); rect(l, 14, 11, 6, 1, b.trim); rect(l, 21, 8, 5, 9, b.body); rect(l, 2, 20, 10, 2, C.metal); },
+};
+
+const SIDE_SEAT = { 'xe-so': [10, 13], 'xe-ga': [9, 12], 'xe-dien': [10, 13], 'xe-co': [10, 13], 'xe-cao': [9, 11], 'mo-to': [9, 12] };
+
+function sideBike(g, id) {
+  const b = BIKES[id];
+  const ground = SIZE.side.h - HEADROOM.side - 1;
+  const [rear, front] = [[7, ground - b.r], [27, ground - b.r]];
+  sideWheel(g, ...rear, b.r, id === 'xe-cao');
+  sideWheel(g, ...front, b.r, id === 'xe-cao');
+  part(g, (l) => {
+    SIDE_BODY[id](l, b);
+    line(l, 24, 8, front[0], front[1], C.metal, 1);
+    const [sx, sy] = SIDE_SEAT[id];
+    rect(l, sx - 5, sy, 10, 2, C.seat);
+  });
+}
+
+function sideGoat(g, id, o) {
+  const [sx, sy] = SIDE_SEAT[id];
+  const body = o.coat ?? C.fur;
+  part(g, (l) => {
+    if (o.coat) rect(l, sx - 4, sy - 3, 3, 4, o.coat);
+    rect(l, sx - 2, sy - 8, 6, 8, body);
+    rect(l, sx + 1, sy - 2, 7, 3, body);
+    rect(l, sx + 6, sy, 2, 5, C.fur);
+    rect(l, sx + 6, sy + 5, 3, 1, C.hoof);
+  });
+  part(g, (l) => {
+    rect(l, sx - 3, sy - 13, 3, 2, C.fur);
+    rect(l, sx - 1, sy - 15, 7, 6, C.fur);
+    rect(l, sx + 5, sy - 13, 4, 3, C.fur);
+    set(l, sx + 8, sy - 12, C.nose);
+    set(l, sx + 4, sy - 13, INK);
+    rect(l, sx + 5, sy - 10, 2, 2, C.shade);
+    if (o.shades) { rect(l, sx + 3, sy - 13, 4, 1, C.dark); rect(l, sx, sy - 13, 3, 1, C.dark); }
+    if (o.scarf) { rect(l, sx - 2, sy - 9, 7, 2, o.scarf); rect(l, sx - 6, sy - 9, 4, 1, o.scarf); rect(l, sx - 7, sy - 8, 2, 1, o.scarf); }
+  });
+  part(g, (l) => {
+    if (o.full) { rect(l, sx - 2, sy - 17, 9, 8, o.helmet); rect(l, sx - 1, sy - 18, 7, 1, o.helmet); rect(l, sx + 3, sy - 14, 5, 2, C.visor); }
+    else { rect(l, sx - 2, sy - 17, 8, 3, o.helmet); rect(l, sx - 1, sy - 18, 6, 1, o.helmet); rect(l, sx + 5, sy - 15, 2, 1, o.helmet); }
+  });
+  part(g, (l) => { line(l, sx - 1, sy - 18, sx - 4, sy - 21, C.horn, 1); line(l, sx + 2, sy - 18, sx, sy - 22, C.horn, 1); });
+}
+
+function sideFront(g, id, o) {
+  const [sx, sy] = SIDE_SEAT[id];
+  part(g, (l) => {
+    rect(l, 22, 7, 4, 1, C.metal);
+    rect(l, 26, 8, 2, 2, C.light);
+    line(l, sx + 2, sy - 7, 23, 8, o.coat ?? C.fur, 2);
+  });
+}
+
+function topBike(g, id) {
+  const b = BIKES[id];
+  const knobby = id === 'xe-cao';
+  part(g, (l) => {
+    rect(l, 9, 1, 2, 2 + b.r, C.tyre);
+    rect(l, 9, 30 - b.r - 2, 2, b.r + 2, C.tyre);
+    if (knobby) for (let y = 1; y < 30; y += 2) if (y < 3 + b.r || y > 27 - b.r) { set(l, 8, y, C.tyre); set(l, 11, y, C.tyre); }
+  });
+  const wide = { 'xe-ga': 8, 'mo-to': 8, 'xe-cao': 4 }[id] ?? 6;
+  part(g, (l) => {
+    rect(l, 10 - wide / 2, 8, wide, 18, b.body);
+    rect(l, 9, 10, 2, 14, b.trim);
+    rect(l, 8, 5, 4, 2, C.light);
+    rect(l, 8, 17, 4, 7, C.seat);
+  });
+}
+
+function topGoat(g, o) {
+  const body = o.coat ?? C.fur;
+  part(g, (l) => {
+    if (o.coat) rect(l, 5, 16, 10, 6, o.coat);
+    rect(l, 5, 13, 10, 5, body);
+    rect(l, 4, 9, 2, 5, body);
+    rect(l, 14, 9, 2, 5, body);
+    if (o.scarf) { rect(l, 6, 13, 8, 2, o.scarf); rect(l, 11, 15, 2, 6, o.scarf); }
+  });
+  part(g, (l) => {
+    rect(l, 1, 8, 18, 2, C.metal);
+    rect(l, 1, 8, 2, 2, C.dark);
+    rect(l, 17, 8, 2, 2, C.dark);
+  });
+  part(g, (l) => {
+    if (!o.full) { rect(l, 9, 9, 2, 3, C.fur); set(l, 9, 9, C.nose); set(l, 10, 9, C.nose); }
+    rect(l, 5, 14, 2, 1, C.fur);
+    rect(l, 13, 14, 2, 1, C.fur);
+    disc(l, 9.5, 14, o.full ? 4 : 3.4, o.helmet);
+    if (o.full) rect(l, 8, 10, 4, 1, C.visor);
+    if (o.shades) rect(l, 7, 11, 6, 1, C.dark);
+  });
+  part(g, (l) => { line(l, 7, 16, 6, 19, C.horn); line(l, 12, 16, 13, 19, C.horn); });
+}
+
+function smoke(g) {
+  [[10, 32, 2], [8, 36, 2.5], [12, 39, 2.5], [9, 42, 2]].forEach(([x, y, r]) => disc(g, x, y, r, '#b9b2a8'));
+}
+
+function stars(g) {
+  [[9, 32], [13, 35], [6, 37], [11, 40], [15, 42], [4, 42]].forEach(([x, y]) => { rect(g, x - 1, y, 3, 1, '#f2c230'); rect(g, x, y - 1, 1, 3, '#f2c230'); });
+}
+
+function rainbow(g) {
+  ['#d63a2f', '#e67e22', '#f2c230', '#2e9e57', '#2f7fd6', '#7d4fc4'].forEach((c, i) => rect(g, 7 + i, 30, 1, 14, c));
+}
+
+/** The colour grid of the goat riding `look` (`{ bike, outfit, trail }`; unknown ids fall back to the defaults) in `view` (`side` or `top`). */
+function riderGrid(view, look) {
+  const bike = BIKES[look.bike] ? look.bike : DEFAULTS.bike;
+  const outfit = OUTFITS[look.outfit] ?? OUTFITS[DEFAULTS.outfit];
+  const g = grid(SIZE[view].w, SIZE[view].h, HEADROOM[view]);
+  if (view === 'side') {
+    sideBike(g, bike);
+    sideGoat(g, bike, outfit);
+    sideFront(g, bike, outfit);
+  } else {
+    (TRAILS[look.trail] ?? TRAILS[DEFAULTS.trail])(g);
+    topBike(g, bike);
+    topGoat(g, outfit);
+  }
+  return g;
+}
+
+/** Paint grid `g` on a 2D context at (`x`, `y`), `scale` canvas pixels a cell; for the runner, which draws on its own canvas. */
+function drawGrid(context, g, x = 0, y = 0, scale = 1) {
+  g.px.forEach((c, i) => {
+    if (!c) return;
+    context.fillStyle = c;
+    context.fillRect(x + (i % g.w) * scale, y + Math.floor(i / g.w) * scale, scale, scale);
+  });
+}
+
+/** The canvas of a sprite for the page's HTML; `paintSprites` draws it after render. */
+function spriteHtml(view, look, className = '') {
+  const { w, h } = SIZE[view];
+  return `<canvas class="sprite sprite-${view} ${className}" width="${w}" height="${h}" data-sprite="${view}" data-bike="${look.bike}" data-outfit="${look.outfit}" data-trail="${look.trail ?? ''}" aria-hidden="true"></canvas>`;
+}
+
+/** Draw every sprite canvas under `root`. */
+function paintSprites(root) {
+  root.querySelectorAll('canvas[data-sprite]').forEach((canvas) => {
+    const context = canvas.getContext('2d');
+    context.imageSmoothingEnabled = false;
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    drawGrid(context, riderGrid(canvas.dataset.sprite, canvas.dataset));
+  });
+}
+return { SIZE, riderGrid, drawGrid, spriteHtml, paintSprites };
+})();
+/** Ported from src/web/presentation/game-art.js (keep in step): LANE, TARGET_WIDTH, readPalette, drawScene, fitCanvas, present. */
+const RUN_ART = (() => {
+/** Chạy Bằng Lái pixel art, drawn in code on a low-resolution canvas: the map's road and roadsides (`theme`), the answer gates and the rider (`rider`). */
+
+/** Width of one lane in low-resolution pixels; the road is `lanes × LANE` wide. */
+const LANE = 28;
+/** The low-resolution width the scene aims for; the page scales it up by a whole number. */
+const TARGET_WIDTH = 150;
+
+const PALETTE_VARS = ['gate', 'gate-ink', 'post', 'ok', 'bad', 'spark'];
+
+/** The gate and spark colours from the `--g-*` custom properties of `element` (dark or light with the page theme). */
+function readPalette(element) {
+  const style = getComputedStyle(element);
+  return Object.fromEntries(PALETTE_VARS.map((name) => [name, style.getPropertyValue(`--g-${name}`).trim()]));
+}
+
+const DIGITS = {
+  1: ['.#.', '##.', '.#.', '.#.', '###'],
+  2: ['##.', '..#', '.#.', '#..', '###'],
+  3: ['##.', '..#', '.#.', '..#', '##.'],
+  4: ['#.#', '#.#', '###', '..#', '..#'],
+};
+
+function digit(g, n, x, y) {
+  DIGITS[n].forEach((row, dy) => {
+    for (let dx = 0; dx < 3; dx += 1) if (row[dx] === '#') g.fillRect(x + dx, y + dy, 1, 1);
+  });
+}
+
+/** A row of answer gates across the road at height `y`: one per lane, numbered 1… from the left; after the answer the right gate turns `ok` and a wrong choice `bad`. */
+function gates(g, palette, gate, left, width) {
+  const laneWidth = width / gate.lanes;
+  const y = Math.round(gate.y);
+  g.fillStyle = palette.post;
+  g.fillRect(left, y, Math.round(width), 2);
+  for (let lane = 0; lane < gate.lanes; lane += 1) {
+    const x = Math.round(left + lane * laneWidth);
+    const n = lane + 1;
+    g.fillStyle = palette.post;
+    g.fillRect(x, y - 6, 2, 8);
+    const plate = n === gate.right ? 'ok' : n === gate.chosen ? 'bad' : 'gate';
+    const cx = Math.round(x + laneWidth / 2);
+    g.fillStyle = palette[plate];
+    g.fillRect(cx - 4, y - 9, 9, 9);
+    g.fillStyle = palette['gate-ink'];
+    digit(g, n, cx - 1, y - 7);
+  }
+  g.fillStyle = palette.post;
+  g.fillRect(Math.round(left + width) - 2, y - 6, 2, 8);
+}
+
+/**
+ * One frame of the run on the low-resolution context `g` (`w` × `h`).
+ * `scene`: `{ scroll, roadWidth, lanes, bikeX, bikeY, gate: null | { y, lanes, right, chosen }, sparks: [{ x, y, life }] (around the rider), palette, theme, rider }`.
+ * `theme(g, scroll, w, h, t, road)` paints the map (road and roadsides) for `road` `{ left, right, lanes }`; `rider(g, x, y)` draws the rider centred on (`x`, `y`).
+ */
+function drawScene(g, w, h, scene, t) {
+  const { palette } = scene;
+  const left = Math.round((w - scene.roadWidth) / 2);
+  const right = left + Math.round(scene.roadWidth);
+  scene.theme(g, scene.scroll, w, h, t, { left, right, lanes: scene.lanes });
+  if (scene.gate) gates(g, palette, scene.gate, left, right - left);
+  scene.rider(g, scene.bikeX, scene.bikeY);
+  g.fillStyle = palette.spark;
+  for (const spark of scene.sparks) if (spark.life > 0) g.fillRect(Math.round(scene.bikeX + spark.x), Math.round(scene.bikeY + spark.y), 1 + Math.round(spark.life), 1 + Math.round(spark.life));
+}
+
+/** Size `canvas` to its box in device pixels and give the low-resolution buffer it is scaled up from by a whole number. */
+function fitCanvas(canvas, buffer) {
+  const ratio = devicePixelRatio || 1;
+  const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
+  const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+  const scale = Math.max(1, Math.floor(width / TARGET_WIDTH));
+  canvas.width = width;
+  canvas.height = height;
+  buffer.width = Math.ceil(width / scale);
+  buffer.height = Math.ceil(height / scale);
+  return { scale, ratio, w: buffer.width, h: buffer.height };
+}
+
+/** Copy the buffer onto the canvas at a whole-number scale, without smoothing, shifted `shake` pixels sideways. */
+function present(canvas, buffer, scale, shake) {
+  const g = canvas.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.drawImage(buffer, Math.round(shake * scale), 0, buffer.width * scale, buffer.height * scale);
+}
+return { LANE, TARGET_WIDTH, readPalette, drawScene, fitCanvas, present };
+})();
+</script>
+<script>
+/** Trò chơi in the mockup: fake game state per scenario, the views of src/web/presentation/{play-hub,game-page,game-map-pick,game-daily,game-garage,sign-match-page,ride-page}.js, and one still frame for every canvas. */
+const GAME_NAMES = { game: 'Chạy Bằng Lái', daily: 'Thử thách hằng ngày', signs: 'Ghép biển báo', ride: 'Sa hình mini', garage: 'Gara' };
+const GAME_MAPS = [
+  { id: 'pho-co', name: 'Phố cổ', topic: 'Hành trình: mọi chương' },
+  { id: 'nga-tu', name: 'Ngã tư thành phố', topic: 'Quy tắc giao thông', chapter: /quy tắc/i },
+  { id: 'lang-que', name: 'Làng quê', topic: 'Văn hóa, đạo đức', chapter: /văn hóa/i },
+  { id: 'deo-nui', name: 'Đèo núi', topic: 'Kỹ thuật lái', chapter: /kỹ thuật/i },
+  { id: 'gara', name: 'Gara sửa xe', topic: 'Cấu tạo, sửa chữa', chapter: /cấu tạo/i },
+  { id: 'dai-lo', name: 'Đại lộ biển báo', topic: 'Biển báo', chapter: /biển báo|báo hiệu/i },
+  { id: 'san-tap', name: 'Sân tập', topic: 'Thế sa hình', chapter: /sa hình/i },
+  { id: 'cao-toc', name: 'Cao tốc đêm', topic: 'Câu điểm liệt', critical: true },
+];
+const NIGHT_AFTER = 3;
+const UNLOCKS = [
+  ['xe-so', 'bike', 'Xe số'], ['xe-ga', 'bike', 'Xe ga', 'totalRight', 50], ['xe-dien', 'bike', 'Xe điện', 'dailyStreak', 3], ['xe-co', 'bike', 'Xe máy cổ', 'mapsCleared', 2], ['xe-cao', 'bike', 'Xe địa hình', 'totalRight', 300], ['mo-to', 'bike', 'Mô tô phân khối lớn', 'bestScore', 20000],
+  ['mu-do', 'outfit', 'Mũ bảo hiểm đỏ'], ['mu-vang', 'outfit', 'Mũ bảo hiểm vàng', 'totalRight', 20], ['mu-xanh', 'outfit', 'Mũ bảo hiểm xanh', 'bestScore', 10000], ['ao-mua', 'outfit', 'Áo mưa', 'dailyStreak', 2], ['kinh-ram', 'outfit', 'Kính râm', 'mapsCleared', 1], ['khan', 'outfit', 'Khăn quàng', 'totalRight', 150], ['mu-ca-ham', 'outfit', 'Mũ cả hàm', 'bestScore', 30000],
+  ['khong', 'trail', 'Không vệt'], ['vet-khoi', 'trail', 'Vệt khói', 'totalRight', 100], ['vet-sao', 'trail', 'Vệt sao', 'dailyStreak', 7], ['cau-vong', 'trail', 'Vệt cầu vồng', 'mapsCleared', 5],
+].map(([id, kind, name, stat, at]) => ({ id, kind, name, rule: stat ? { stat, at } : null }));
+const KIND_NAME = { bike: 'Xe', outfit: 'Trang phục', trail: 'Vệt đường' };
+const UNLOCK_RULE = { totalRight: (n) => `Trả lời đúng ${n} câu trong trò chơi`, bestScore: (n) => `Đạt kỷ lục ${num(n)} điểm ở Chạy Bằng Lái`, dailyStreak: (n) => `Làm Thử thách hằng ngày ${n} ngày liền`, mapsCleared: (n) => `Về đích ${n} bản đồ` };
+const UNLOCK_LEFT = { totalRight: (n) => `còn ${n} câu`, bestScore: (n) => `còn ${num(n)} điểm`, dailyStreak: (n) => `còn ${n} ngày`, mapsCleared: (n) => `còn ${n} bản đồ` };
+const SIGN_PAIRS = [6, 8, 10];
+const RIDE_LEVELS = ['Chậm', 'Vừa', 'Nhanh'];
+const HELMET = '<svg class="icon game-helmet" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17a9 9 0 0 1 18 0v1H3zM12 8V5M3 17h10l2-4"/></svg>';
+const FLAME = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2.5 1 4 2.5 4.5C11 9 10.5 5.5 12 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+const KEYS_HELP = '<p class="muted small game-keys"><span class="game-keys-board">Bàn phím: <kbd>←</kbd> <kbd>→</kbd> đổi làn, <kbd>1</kbd>–<kbd>4</kbd> sang làn đáp án, bấm lần nữa hoặc <kbd>Space</kbd> để đi ngay, <kbd>Esc</kbd> tạm dừng, <kbd>M</kbd> âm thanh.</span><span>Điện thoại: chạm đáp án để sang làn đó, chạm lần nữa hoặc chạm mặt đường để đi ngay; vuốt ngang cũng đổi làn.</span></p>';
+const backRow = (m) => `<p class="back-row"><a href="#/m/${m.id}/play">${ICON.back}Về trò chơi</a></p>`;
+const num = (n) => n.toLocaleString('vi-VN');
+
+function mapsOf(m) {
+  return GAME_MAPS.map((map) => {
+    const ids = map.chapter ? m.chapters.filter((c) => map.chapter.test(c.short)).map((c) => c.id) : m.chapters.map((c) => c.id);
+    const count = m.questions.filter((q) => (map.critical ? q.critical : ids.includes(q.chapter))).length;
+    return { ...map, count, target: Math.min(20, Math.ceil(count * 0.8)) };
+  }).filter((map) => map.count);
+}
+const mapOpen = (map) => !map.critical || Object.entries(S.game.maps).filter(([id, e]) => id !== map.id && e.cleared).length >= NIGHT_AFTER;
+function gameStats() {
+  const g = S.game;
+  return { totalRight: g.right, bestScore: g.best, dailyStreak: g.daily.longest, mapsCleared: Object.values(g.maps).filter((e) => e.cleared).length };
+}
+const itemLeft = (item, stats) => (item.rule ? Math.max(0, item.rule.at - stats[item.rule.stat]) : 0);
+const unlockedIds = (stats) => UNLOCKS.filter((item) => !itemLeft(item, stats)).map((item) => item.id);
+const freshIds = (stats) => unlockedIds(stats).filter((id) => UNLOCKS.find((i) => i.id === id).rule && !S.game.seen.includes(id));
+const itemName = (id) => UNLOCKS.find((i) => i.id === id).name;
+
+/** Sign pairs as src/web/business/sign-match.js picks them: a sign question with an image that asks what it means, its right answer verbatim. */
+function signPairs(m) {
+  const seen = new Set();
+  return m.questions.flatMap((q) => {
+    const text = q.options[q.answer - 1];
+    const fits = q.group && q.image && /(ý nghĩa|tác dụng) như thế nào/.test(q.text) && !/(Biển|Vạch) số \d/.test(q.text) && !/^((Biển|Vạch|Hình|Ý) \d|Cả (hai|ba)|Không biển)/i.test(text) && !seen.has(text);
+    if (!fits) return [];
+    seen.add(text);
+    return [{ id: q.id, image: q.image, text }];
+  });
+}
+
+/** The fake `lms:<id>:game` and the screen each game scenario shows. */
+function gameScenario(name) {
+  const m = mod('b');
+  S.game = {
+    best: 3450, right: 132, muted: false, untimed: false, seen: ['xe-ga', 'xe-dien', 'mu-vang', 'ao-mua', 'vet-khoi'],
+    maps: { 'pho-co': { best: 3450, cleared: true }, 'nga-tu': { best: 2100, cleared: true }, 'lang-que': { best: 900, cleared: false } },
+    daily: { date: '2026-11-30', score: 1650, right: 14, answered: 17, streak: 3, longest: 4 },
+    signs: { 1: { score: 512, seconds: 58, moves: 9 } }, ride: 95, look: { bike: 'xe-ga', outfit: 'mu-vang', trail: 'vet-khoi' },
+  };
+  if (name === 'daily-done') Object.assign(S.game.daily, { date: S.today, score: 1850, right: 15, answered: 18, streak: 4 });
+  S.run = null; S.signs = null; S.ride = null;
+  const signQ = m.questions.find((q) => q.chapter === 5 && q.image && q.options.length === 3 && !q.critical);
+  const longQ = m.questions.filter((q) => q.options.length === 4 && !q.image).reduce((a, q) => (q.text.length + q.options.join('').length > a.text.length + a.options.join('').length ? q : a));
+  const runAt = (q, extra) => ({ q, index: 7, score: 1250, streak: 4, lives: 2, level: 2, lane: 1, read: 0.62, answered: 7, right: 6, bestStreak: 4, missed: [], paused: false, ...extra });
+  if (name === 'game-board' || name === 'game-paused') S.run = runAt(signQ, { paused: name === 'game-paused' });
+  if (name === 'game-combo') S.run = runAt(signQ, { index: 9, score: 1980, streak: 6, level: 3, lane: signQ.answer - 1, answered: 10, right: 9, bestStreak: 6, verdict: { chosen: signQ.answer, text: '✓ Đúng +320 · Mức 3' }, flash: 'Chuỗi 6! ×3 · Mức 3' });
+  if (name === 'game-board-long') S.run = runAt(longQ, { index: 12, score: 2150, streak: 6, level: 3, lane: 2, answered: 12, right: 10, bestStreak: 6 });
+  if (['game-over', 'game-over-critical', 'game-over-done', 'daily-over'].includes(name)) {
+    const wrong = (q) => ({ id: q.id, chosen: (q.answer % q.options.length) + 1 });
+    const missed = [m.questions.find((q) => q.chapter === 5 && q.image && q.explain), m.questions.find((q) => q.chapter === 1 && q.explain && !q.image && !q.critical), m.questions.find((q) => q.chapter === 3 && !q.image && !q.critical)].map(wrong);
+    S.run = { over: true, end: 'lives', score: 2450, answered: 21, right: 18, bestStreak: 7, missed, opened: ['Khăn quàng'] };
+    if (name === 'game-over-critical') { const crit = m.questions.find((q) => q.critical && q.explain); S.run = { ...S.run, end: 'critical', last: crit.id, score: 1320, answered: 13, right: 11, bestStreak: 6, missed: [missed[1], wrong(crit)], opened: [] }; }
+    if (name === 'game-over-done') { const map = mapsOf(m).find((x) => x.id === 'lang-que'); const ch = m.chapters.find((c) => map.chapter.test(c.short)).id; const lost = m.questions.filter((q) => q.chapter === ch).slice(0, 2).map(wrong); S.run = { ...S.run, end: 'done', total: map.count, score: 2860, answered: map.count, right: map.count - 2, bestStreak: 9, missed: lost, opened: ['Khăn quàng', 'Vệt khói'], notes: [`✓ Về đích ${map.name}`] }; }
+    if (name === 'daily-over') { Object.assign(S.game.daily, { date: S.today, score: 1850, right: 18, answered: 20, streak: 4 }); S.run = { ...S.run, end: 'done', total: 20, score: 1850, answered: 20, right: 18, bestStreak: 6, missed: missed.slice(0, 2), opened: [], notes: ['✓ Đã tính điểm hôm nay · Chuỗi 4 ngày'] }; }
+  }
+  const pairs = signPairs(m);
+  if (name === 'signs-board') {
+    const chosen = pairs.slice(0, 6);
+    const cards = [0, 4, 9, 1, 7, 11, 6, 3, 2, 10, 5, 8].map((k) => ({ id: chosen[k % 6].id, face: k < 6 ? 'sign' : 'text' }));
+    S.signs = { level: 1, pairs: chosen, cards, open: [4], matched: [chosen[0].id, chosen[3].id], moves: 5, seconds: 42, done: false };
+  }
+  if (name === 'signs-end') S.signs = { level: 1, pairs: pairs.slice(0, 6), cards: [], open: [], matched: [], moves: 8, seconds: 51, done: true, best: true };
+  if (name === 'ride-running') S.ride = { screen: 'play', no: 1, score: 95, t: 14, at: 0.42, pop: '−5' };
+  if (name === 'ride-paused') S.ride = { screen: 'play', no: 3, score: 100, t: 9, at: 0.3, pop: '', paused: true };
+  if (name === 'ride-fail') S.ride = { screen: 'end', no: 3, score: 95, t: 23, stopped: 'Hai bánh xe ra ngoài hình sát hạch', faults: [['Bánh xe đè vào vạch cản của hình sát hạch', 5, 11], ['Hai bánh xe ra ngoài hình sát hạch', null, 23]] };
+  if (name === 'ride-end') S.ride = { screen: 'end', no: 1, score: 90, t: 41, faults: [['Bánh xe đè vào vạch giới hạn hình sát hạch', 5, 12], ['Bánh xe đè vào vạch giới hạn hình sát hạch', 5, 29]] };
+}
+const GAME_ROUTES = { 'play-hub': '#/m/a1/play', 'game-start': '#/m/b/game', 'game-map-pick': '#/m/b/game/cao-toc', 'game-board': '#/m/b/game', 'game-board-long': '#/m/b/game', 'game-paused': '#/m/b/game', 'game-over': '#/m/b/game', 'daily-new': '#/m/b/daily', 'daily-done': '#/m/b/daily', 'signs-board': '#/m/b/signs', 'signs-end': '#/m/b/signs', 'ride-start': '#/m/a1/ride', 'ride-running': '#/m/a1/ride', 'ride-end': '#/m/a1/ride', garage: '#/m/b/garage', 'game-over-critical': '#/m/b/game', 'game-over-done': '#/m/b/game/lang-que', 'game-combo': '#/m/b/game', 'daily-over': '#/m/b/daily', 'signs-pick': '#/m/b/signs', 'ride-paused': '#/m/a1/ride', 'ride-fail': '#/m/a1/ride' };
+
+function playCard({ id, href, icon, title, text, state, art = '', goLabel = 'Chơi' }) {
+  return `<a class="panel path-card play-card" href="${href}" aria-labelledby="h-play-${id}" id="play-${id}">
+    <span class="play-head"><span class="path-ico" aria-hidden="true">${icon}</span>${art}</span>
+    <h2 id="h-play-${id}">${title}</h2><p class="muted">${text}</p><p class="path-state">${state}</p>
+    <span class="path-go">${goLabel} ${ICON.chev}</span></a>`;
+}
+/** Trò chơi `#/m/<id>/play`. */
+function playHubView(m) {
+  const g = S.game;
+  const stats = gameStats();
+  const d = g.daily;
+  const run = d.streak ? ` · chuỗi <b>${d.streak}</b> ngày` : '';
+  const daily = d.date === S.today ? `✓ Hôm nay: <b>${num(d.score)}</b> điểm, đúng ${d.right}/${d.answered}${run}` : `Hôm nay chưa làm${run}`;
+  const signs = Object.entries(g.signs).map(([lv, b]) => `${SIGN_PAIRS[lv - 1]} cặp: <b>${num(b.score)}</b> điểm, ${mmss(b.seconds)}`).join(' · ') || 'Chưa chơi lần nào';
+  const fresh = freshIds(stats).length;
+  return `<h1>Trò chơi</h1>
+    <p class="muted">Ôn lý thuyết mà không thấy như đang ôn. Câu trả lời ở Chạy Bằng Lái và Thử thách hằng ngày vẫn tính vào Câu hay sai, nên chơi cũng là học.</p>
+    <div class="play-grid">
+      ${playCard({ id: 'game', href: `#/m/${m.id}/game`, icon: ICON.motorbike, title: 'Chạy Bằng Lái', text: 'Đổi làn để chọn đáp án, câu hay sai ra trước.', state: g.best ? `Kỷ lục <b>${num(g.best)}</b> điểm` : 'Chưa chạy lượt nào', art: SPRITES.spriteHtml('side', g.look, 'play-art') })}
+      ${playCard({ id: 'daily', href: `#/m/${m.id}/daily`, icon: ICON.calendar, title: 'Thử thách hằng ngày', text: '20 câu, ai cũng như ai, mỗi ngày tính điểm một lần.', state: daily })}
+      ${playCard({ id: 'signs', href: `#/m/${m.id}/signs`, icon: ICON.grid, title: 'Ghép biển báo', text: 'Lật thẻ, ghép biển báo với ý nghĩa của nó.', state: signs })}
+      ${m.course?.path ? playCard({ id: 'ride', href: `#/m/${m.id}/ride`, icon: ICON.wheel, title: 'Sa hình mini', text: 'Lái theo đường mẫu của bài sa hình; chạm vạch bị trừ điểm như thi thật.', state: g.ride === null ? 'Chưa chạy lần nào' : `Kỷ lục <b>${g.ride}</b>/100 điểm` }) : ''}
+      ${playCard({ id: 'garage', href: `#/m/${m.id}/garage`, icon: ICON.spark, title: 'Gara', text: 'Xe, mũ và vệt đường cho dê, mở dần khi bạn chơi.', goLabel: 'Vào gara', state: `Đã mở <b>${unlockedIds(stats).length}/${UNLOCKS.length}</b> món${fresh ? ` · <span class="tag new">${fresh} món mới</span>` : ''}` })}
+    </div>`;
+}
+
+function mapCard(m, map, current) {
+  const open = mapOpen(map);
+  const entry = S.game.maps[map.id];
+  const left = NIGHT_AFTER - Object.entries(S.game.maps).filter(([id, e]) => id !== map.id && e.cleared).length;
+  const state = !open ? `${ICON.lock}<span>Về đích ${NIGHT_AFTER} bản đồ khác để mở <span class="nowrap">(còn ${left})</span></span>` : entry?.cleared ? `<span>✓ Đã về đích · Kỷ lục ${num(entry.best)}</span>` : entry ? `<span>Kỷ lục ${num(entry.best)} · đúng ${map.target} câu một lượt để về đích</span>` : `<span>Đúng ${map.target} câu một lượt để về đích</span>`;
+  const body = `<canvas class="game-map-art" data-map="${map.id}" width="120" height="80" aria-hidden="true"></canvas>
+      <span class="game-map-name">${esc(map.name)}</span><span class="game-map-topic">${esc(map.topic)} · ${map.count} câu</span><span class="game-map-state">${state}</span>`;
+  const cls = `game-map${entry?.cleared ? ' is-cleared' : ''}`;
+  return open ? `<li><a class="${cls}" href="#/m/${m.id}/game/${map.id}"${map.id === current ? ' aria-current="page"' : ''}>${body}</a></li>` : `<li><div class="${cls} is-locked" aria-disabled="true">${body}</div></li>`;
+}
+function mapPickHtml(m, current = null) {
+  return `<section class="game-maps" aria-labelledby="game-maps-title"><h2 id="game-maps-title">Chọn bản đồ</h2>
+    <p class="muted">Mỗi bản đồ là một chương; Phố cổ gồm câu của mọi chương.</p>
+    <ul class="game-map-list">${mapsOf(m).map((map) => mapCard(m, map, current)).join('')}</ul></section>`;
+}
+
+const gameToggle = (id, label, on, hint) => `<label class="game-switch"><input type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''}${hint ? ` aria-describedby="${id}-hint"` : ''}><span>${label}</span></label>${hint ? `<p class="muted small game-hint" id="${id}-hint">${hint}</p>` : ''}`;
+const gameSwitches = (untimed = true) => `<div class="game-switches">${gameToggle('game-sound-pick', 'Âm thanh', !S.game.muted)}${untimed ? gameToggle('game-untimed', 'Chờ tôi đọc xong', S.game.untimed, 'Không giới hạn thời gian đọc: xe dừng trước vạch tới khi bạn bấm Đi ngay.') : ''}</div>`;
+const livesHtml = (lives) => Array.from({ length: 3 }, (_, i) => HELMET.replace('game-helmet', `game-helmet${i < lives ? '' : ' lost'}`)).join('');
+const soundOn = (on, lbl = '<span class="lbl">Âm thanh</span>') => `${ICON.sound}${lbl}`.replace('<svg class="icon"', `<svg class="icon${on ? '' : ' off'}"`);
+
+/** Chạy Bằng Lái `#/m/<id>/game[/<map>]`: the start screen, a still of the run, or the end screen. */
+function gameView(m, mapId) {
+  const map = mapsOf(m).find((x) => x.id === (mapId ?? 'pho-co'));
+  if (!map || !mapOpen(map)) return `${backRow(m)}<h1>Chạy Bằng Lái</h1><p>Bản đồ này không có ở ${esc(m.short.replace(/^Hạng/, 'hạng'))} hoặc chưa mở. Chọn một bản đồ dưới đây.</p>${mapPickHtml(m)}`;
+  const journey = map.id === 'pho-co';
+  const title = journey ? 'Chạy Bằng Lái' : map.name;
+  if (S.run?.over) return gameOverHtml(m, map);
+  if (S.run) return gamePlayHtml(m, title);
+  const best = journey ? S.game.best : S.game.maps[map.id]?.best ?? 0;
+  const critical = selectedRule(m).criticalFails ? ' Sai câu điểm liệt là hết lượt ngay.' : '';
+  return `<section class="game game-start" aria-labelledby="game-h">${backRow(m)}
+    <div class="game-hero"><canvas class="game-preview" id="game-canvas" data-map="${map.id}" aria-hidden="true"></canvas>
+    <div class="game-intro"><h1 id="game-h">${esc(title)}</h1>
+      ${journey ? '' : `<p class="game-topic">${esc(map.topic)} · ${map.count} câu</p>`}
+      <p>Đổi làn để chạy qua cổng của đáp án đúng. Sai mất một mũ bảo hiểm, hết 3 mũ là hết lượt.${critical}</p>
+      ${best ? `<p class="game-best">Kỷ lục <b>${num(best)}</b></p>` : ''}
+      <p class="game-goal">${S.game.maps[map.id]?.cleared ? '✓ Đã về đích' : `Về đích khi đúng ${map.target} câu trong một lượt`}</p>
+      ${gameSwitches()}
+      <div class="row"><button class="primary" id="game-start">${ICON.play}Bắt đầu chạy</button><button class="game-to-maps" id="game-to-maps">${ICON.down}Chọn bản đồ</button></div>
+      ${KEYS_HELP}</div></div>
+    ${mapPickHtml(m, map.id)}
+  </section>`;
+}
+
+function gamePlayHtml(m, title) {
+  const r = S.run;
+  const q = r.q;
+  const crit = selectedRule(m).criticalFails && q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : '';
+  const v = r.verdict;
+  const options = q.options.map((text, i) => {
+    const mark = v ? (i + 1 === q.answer ? ' right' : i + 1 === v.chosen ? ' wrong' : '') : '';
+    const said = v ? (i + 1 === q.answer ? '<span class="verdict">✓ Đáp án đúng</span>' : i + 1 === v.chosen ? '<span class="verdict">✕ Bạn chọn</span>' : '') : '';
+    return `<button class="game-option${r.lane === i ? ' here' : ''}${mark}" data-option="${i + 1}"${v ? ' aria-disabled="true"' : ''}><span class="key">${i + 1}</span><span class="game-option-text">${esc(text)}</span>${said}<span class="game-here">${ICON.motorbike}<span class="sr-only">(làn đang đứng)</span></span></button>`;
+  }).join('');
+  const mult = r.streak >= 6 ? 3 : r.streak >= 3 ? 2 : 1;
+  const inert = r.paused ? ' inert' : '';
+  return `<section class="game game-play" aria-labelledby="game-h">
+    <h1 id="game-h" class="sr-only" tabindex="-1">${esc(title)}</h1>
+    <div class="game-hud"${inert}>
+      <p class="game-score"><span class="lbl-sm">Điểm</span> <b id="game-score">${num(r.score)}</b> <span class="game-mult" id="game-mult">${mult > 1 ? `×${mult}` : ''}</span></p>
+      <p class="game-lives" id="game-lives" role="img" aria-label="Còn ${r.lives} mũ bảo hiểm">${livesHtml(r.lives)}</p>
+      <p class="game-level" id="game-level">Mức ${r.level}</p>
+      <span class="grow"></span>
+      <button id="game-pause" aria-label="Tạm dừng">${ICON.pause}<span class="lbl">Tạm dừng</span></button>
+      <button id="game-sound" aria-pressed="${!S.game.muted}" aria-label="Âm thanh">${soundOn(!S.game.muted)}</button>
+    </div>
+    <div class="game-field" id="game-field">
+      <canvas id="game-canvas" aria-hidden="true"></canvas>
+      <section class="game-board" id="game-board" aria-labelledby="game-qn"${r.paused ? ' hidden' : ''}>
+        <div class="game-board-head"><h2 id="game-qn" tabindex="-1">Câu ${r.index + 1}</h2>${crit}<span class="grow"></span>${v ? `<p class="game-verdict ok">${esc(v.text)}</p>` : `<button id="game-go">${ICON.up}Đi ngay</button>`}</div>
+        <p class="game-q-text">${esc(q.text)}</p>
+        ${q.image ? `<img class="game-q-img" src="${IMG(m, q.image)}" alt="Hình minh họa cho câu ${q.id}">` : ''}
+        <div class="game-options" role="group" aria-label="Đáp án">${options}</div>
+        ${S.game.untimed || v ? '' : `<div class="game-read" aria-hidden="true"><i id="game-read" style="transform:scaleX(${r.read})"></i></div>`}
+      </section>
+      ${v ? '' : '<button class="more-below game-more" id="game-more" hidden></button>'}
+      ${r.flash ? `<p class="game-flash combo" id="game-flash" aria-hidden="true">${esc(r.flash)}</p>` : ''}
+      <div class="game-paused" id="game-paused" role="dialog" aria-modal="true" aria-labelledby="game-paused-h"${r.paused ? '' : ' hidden'}>
+        <h2 id="game-paused-h">Đang tạm dừng</h2>
+        <p class="muted">Thời gian đọc đứng yên tới khi bạn chạy tiếp.</p>
+        <div class="row"><button class="primary" id="game-resume">${ICON.play}Chạy tiếp</button><button id="game-stop">${ICON.close}Dừng chạy</button></div>
+      </div>
+    </div>
+  </section>`;
+}
+
+function gameOverHtml(m, map) {
+  const r = S.run;
+  const onMap = map && map.id !== 'pho-co';
+  const best = onMap ? S.game.maps[map.id]?.best ?? 0 : S.game.best;
+  const isNew = r.score > best;
+  const maps = map ? mapsOf(m) : [];
+  const cleared = r.end === 'done' || Boolean(map?.target && r.right >= map.target);
+  const next = map && r.right >= map.target ? maps[maps.findIndex((x) => x.id === map.id) + 1] : null;
+  const nextMap = next && mapOpen(next) ? `<a class="btn primary" href="#/m/${m.id}/game/${next.id}">${ICON.play}Bản đồ tiếp: ${esc(next.name)}</a>` : '';
+  const heading = cleared ? 'Về đích!' : r.end === 'stopped' ? 'Đã dừng' : 'Hết lượt';
+  const reason = { lives: 'Hết mũ bảo hiểm.', stopped: 'Bạn đã dừng chạy.', critical: `Sai câu điểm liệt (câu ${r.last}): ở bài thi thật là trượt.`, done: `Bạn đã đi hết ${r.total} câu${map && map.id !== 'pho-co' ? ` của ${map.name}` : ''}.` }[r.end];
+  const missed = r.missed.map(({ id, chosen }) => {
+    const q = qById(m, id);
+    const crit = selectedRule(m).criticalFails && q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : '';
+    return `<li class="panel game-miss"><div class="row"><span class="tag">Câu ${q.id}</span>${crit}</div>${questionHtml(m, q, '')}${optionsHtml(m, q, chosen, 'review')}${explainHtml(q)}<div class="row"><a class="btn" href="${esc(askGoogleUrl(m, q, chosen))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai câu ${q.id} (mở tab mới)">${ICON.spark}Hỏi Google</a></div></li>`;
+  }).join('');
+  const daily = S.route.includes('/daily');
+  const record = daily ? '' : `<div class="fact"><b class="${isNew ? 'game-record' : ''}">${isNew ? '✓ Kỷ lục mới' : num(best)}</b><span>${isNew ? (best ? `trước: ${num(best)}` : '') : 'Kỷ lục'}</span></div>`;
+  const confetti = cleared ? `<div class="game-confetti" aria-hidden="true">${Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 96}%;animation-delay:${((i * 13) % 10) / 10}s"></i>`).join('')}</div>` : '';
+  const opened = r.opened.length ? `<ul class="game-notes game-unlocked">${r.opened.map((name) => `<li>${ICON.spark}Mở khóa: <b>${esc(name)}</b></li>`).join('')}</ul><p class="game-garage"><a href="#/m/${m.id}/garage">${ICON.chev}Gara</a></p>` : '';
+  return `<section class="game game-over${cleared ? ' is-done' : ''}" aria-labelledby="game-h">${backRow(m)}${confetti}
+    <h1 id="game-h" tabindex="-1">${heading}</h1>
+    <p class="game-reason">${reason}</p>
+    <div class="facts game-facts">
+      <div class="fact"><b>${num(r.score)}</b><span>Điểm</span></div>${record}
+      <div class="fact"><b>Đúng ${r.right}/${r.answered}</b><span>câu</span></div>
+      <div class="fact"><b>${r.bestStreak}</b><span>Chuỗi dài nhất</span></div>
+    </div>
+    ${r.notes?.length ? `<ul class="game-notes">${r.notes.map((note) => `<li>${esc(note)}</li>`).join('')}</ul>` : ''}
+    ${opened}
+    <div class="row">${daily && r.answered ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}${nextMap}<button class="${(daily && r.answered) || nextMap ? '' : 'primary'}" id="game-again">${ICON.refresh}${daily ? 'Chạy lại (không tính điểm)' : 'Chạy lại'}</button>${r.missed.length ? `<a class="btn" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a>` : ''}${daily ? `<button id="game-home">${ICON.back}Về thử thách</button>` : ''}</div>
+    ${r.missed.length ? `<section id="game-missed" aria-labelledby="h-missed"><h2 id="h-missed">Vì sao sai?</h2><ol class="game-missed">${missed}</ol></section>` : ''}
+  </section>`;
+}
+
+/** Thử thách hằng ngày `#/m/<id>/daily`. */
+function dailyView(m) {
+  if (S.run) return S.run.over ? gameOverHtml(m) : gamePlayHtml(m, 'Thử thách hằng ngày');
+  const d = S.game.daily;
+  const done = d.date === S.today;
+  const streak = d.streak ? `<p class="daily-streak lit">${FLAME}<span><b>Chuỗi ${d.streak} ngày</b> liên tiếp${d.longest > d.streak ? ` (dài nhất từng có: ${d.longest} ngày)` : ''}</span></p>` : `<p class="daily-streak">${FLAME}<span>Chưa có chuỗi ngày nào. Chạy hôm nay để nhóm lửa.</span></p>`;
+  const body = done
+    ? `<p class="daily-score"><b>${num(d.score)}</b> điểm · đúng ${d.right}/${d.answered} câu</p>${streak}
+      <p class="muted">Hôm nay đã tính điểm rồi. Chạy lại thì cứ chạy, dê không chấm nữa; mai quay lại để giữ lửa.</p>${gameSwitches(false)}
+      <div class="row">${d.answered ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}<button class="${d.answered ? '' : 'primary'}" id="daily-replay">${ICON.refresh}Chạy lại (không tính điểm)</button></div>`
+    : `${streak}<p class="muted">Chỉ lượt chạy đầu tiên trong ngày được tính điểm và giữ chuỗi. Chạy hết 20 câu hoặc tới khi rơi hết mũ.</p>${gameSwitches(false)}
+      <div class="row"><button class="primary" id="daily-start">${ICON.play}Chạy thử thách hôm nay</button></div>`;
+  return `<section class="game game-start" aria-labelledby="game-h">${backRow(m)}<h1 id="game-h" tabindex="-1">Thử thách hằng ngày · ${esc(m.short)}</h1>
+    <p class="muted">${fmtDate(S.today)} · 20 câu, ai ôn ${esc(m.short.replace(/^Hạng/, 'hạng'))} hôm nay cũng chạy đúng 20 câu này. Không ai được chép bài.</p>
+    <section class="panel daily-card" aria-labelledby="h-daily"><h2 id="h-daily">${done ? 'Kết quả hôm nay' : 'Hôm nay chưa chạy'}</h2>${body}</section>${KEYS_HELP}</section>`;
+}
+
+/** Ghép biển báo `#/m/<id>/signs`: the level pick, a board half played, or the end. */
+function signsView(m) {
+  const pairs = signPairs(m);
+  const bestLine = (b) => (b ? `Kỷ lục: <b>${num(b.score)}</b> điểm · ${mmss(b.seconds)} · ${b.moves} lượt lật` : 'Chưa có kỷ lục');
+  const g = S.signs;
+  let inner;
+  if (!g) {
+    inner = `<div class="sm-intro"><p class="lead">Lật hai thẻ một lượt: một <b>hình biển báo</b> và một <b>ý nghĩa</b> lấy nguyên văn từ đáp án đúng của bộ câu. Đúng cặp thì thẻ nằm ngửa, sai thì úp lại. Nhớ chỗ, ít lượt, nhanh tay là điểm cao.</p>
+      <p class="muted small">100 điểm mỗi cặp, trừ 10 mỗi lượt lật hụt và 1 mỗi giây. Trò này không tính vào tiến độ ôn thi.</p></div>
+      <ul class="sm-levels">${SIGN_PAIRS.map((n, i) => `<li class="sm-level"><button class="${i ? '' : 'primary'}" data-sm-level="${i + 1}" ${pairs.length >= n ? '' : 'disabled'}>${ICON.grid}Mức ${i + 1} · ${n} cặp</button><span class="muted small">${pairs.length >= n ? bestLine(S.game.signs[i + 1]) : `Cần ${n} câu biển báo`}</span></li>`).join('')}</ul>
+`;
+  } else if (g.done) {
+    const score = Math.max(0, 100 * g.pairs.length - 10 * (g.moves - g.pairs.length) - g.seconds);
+    inner = `<section class="sm-end" aria-labelledby="sm-done"><h2 id="sm-done" tabindex="-1">✓ Ghép xong ${g.pairs.length} cặp</h2>
+      <p>Ít hụt lắm. Biển báo giờ đã quen mặt rồi.</p>
+      <dl class="sm-result"><div><dt>Thời gian</dt><dd>${mmss(g.seconds)}</dd></div><div><dt>Lượt lật</dt><dd>${g.moves}</dd></div><div><dt>Điểm</dt><dd>${num(score)}</dd></div></dl>
+      <p><span class="tag ok">★ Kỷ lục mới</span> ${bestLine({ score, seconds: g.seconds, moves: g.moves })} (mức ${g.level})</p>
+      <ul class="sm-pairs" aria-label="Các cặp vừa ghép">${g.pairs.map((p) => `<li><img src="${IMG(m, p.image)}" alt=""><span>${esc(p.text)} <span class="muted small">Câu ${p.id}</span></span></li>`).join('')}</ul>
+      <div class="row"><button data-sm-level="${g.level}">${ICON.refresh}Chơi lại</button><button class="primary" data-sm-level="${g.level + 1}">${ICON.up}Lên mức ${g.level + 1}</button><button id="sm-quit">${ICON.grid}Chọn mức khác</button></div></section>`;
+  } else {
+    const card = (c, i) => {
+      const matched = g.matched.includes(c.id);
+      const up = matched || g.open.includes(i);
+      const pair = g.pairs.find((p) => p.id === c.id);
+      const front = !up ? '' : `${matched ? '<span class="sm-tick" aria-hidden="true">✓</span>' : ''}${c.face === 'text' ? `<span class="sm-text${pair.text.length > 70 ? ' long' : ''}">${esc(pair.text)}</span>` : `<img class="sm-img" src="${IMG(m, pair.image)}" alt="${matched ? esc(pair.text) : 'Hình biển báo, chưa ghép'}">`}`;
+      return `<li><button class="sm-card ${up ? 'up' : ''} ${matched ? 'matched' : ''}" data-sm-card="${i}" ${matched ? 'aria-disabled="true"' : ''}>
+        <span class="sm-face sm-back" ${up ? 'aria-hidden="true"' : ''}><span class="sm-mark" aria-hidden="true">?</span><span class="sr-only">Thẻ ${i + 1}, úp</span></span>
+        <span class="sm-face sm-front" ${up ? '' : 'aria-hidden="true"'}>${front}</span></button></li>`;
+    };
+    inner = `<div class="sm-bar"><span class="tag">Mức ${g.level}</span><span><span class="sm-lbl">Đã ghép </span><b id="sm-matched">${g.matched.length}/${g.pairs.length}</b> cặp</span><span>Lượt lật <b id="sm-moves">${g.moves}</b></span>
+      <span>${ICON.clock}<b id="sm-clock" role="timer" aria-label="Thời gian">${mmss(g.seconds)}</b></span>
+      <button class="btn-sm" id="sm-mute" aria-pressed="${!S.game.muted}" aria-label="Âm thanh" aria-keyshortcuts="M">${soundOn(!S.game.muted, '<span class="hide-sm">Âm thanh</span>')}</button></div>
+      <div class="sm-open-line" aria-hidden="true">${g.open.map((i) => g.cards[i]).filter((c) => c.face === 'text' && !g.matched.includes(c.id)).map((c) => `<p class="sm-open-text">${esc(g.pairs.find((p) => p.id === c.id).text)}</p>`).join('')}</div>
+      <ol class="sm-grid sm-n${g.cards.length}" aria-label="Các thẻ, ${g.cards.length} thẻ">${g.cards.map(card).join('')}</ol>
+      <p class="muted small sm-help">Phím mũi tên để đi giữa các thẻ, Enter hoặc Space để lật, M để tắt tiếng.</p>
+      <div class="row"><button id="sm-quit">${ICON.back}Chọn mức khác</button></div>`;
+  }
+  return `${backRow(m)}<h1 class="sm-title">Ghép biển báo · ${esc(m.short)}</h1><section id="signs" class="sm-frame" aria-label="Ghép biển báo">${inner}</section>`;
+}
+
+/** The rider in the Gara look from above, as an image for the course SVG (nose along +x). */
+function riderImage() {
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [SPRITES.SIZE.top.w, SPRITES.SIZE.top.h];
+  SPRITES.drawGrid(canvas.getContext('2d'), SPRITES.riderGrid('top', S.game.look));
+  const [w, h] = [SPRITES.SIZE.top.w * 0.06, SPRITES.SIZE.top.h * 0.06];
+  return `<image class="ride-rider" href="${canvas.toDataURL()}" x="${-w / 2}" y="-0.95" width="${w}" height="${h}" preserveAspectRatio="none" transform="rotate(90)"/>`;
+}
+/** A still of the drive: the course turned so the bike heads up, the sample path dashed, the rider a little below the middle. */
+function rideStageSvg(m, no, at) {
+  const poses = bikePath(m).poses.filter((p) => p.seg === no - 1);
+  const p = poses[Math.round(at * (poses.length - 1))];
+  const ghost = `<path class="ride-ghost" d="M${poses.map(({ x, y }) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(' L')}"/>`;
+  const course = motoSvg(m, null, `Sa hình mini: ${m.course.name}`);
+  const inner = course.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  const world = `<g transform="rotate(${(-(p.h * 180) / Math.PI - 90).toFixed(2)}) translate(${-p.x} ${-p.y})">${inner}${ghost}<g transform="translate(${p.x} ${p.y}) rotate(${((p.h * 180) / Math.PI).toFixed(2)})">${riderImage()}</g></g>`;
+  return `<svg class="course moto ride-svg" viewBox="-6 -6.1 12 9" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Sa hình mini: ${esc(m.course.name)}">${world}</svg>`;
+}
+
+/** Sa hình mini `#/m/<id>/ride`: the start screen, a still of the drive with a fault popping, or the result. */
+function rideView(m) {
+  const rule = motoRule(m);
+  const short = (no) => rule.exercises.find((e) => e.no === no).short;
+  const R = S.ride;
+  if (!R) {
+    const radio = (name, value, checked, text) => `<label class="chip-radio"><input type="radio" name="${name}" value="${value}"${checked ? ' checked' : ''}> ${text}</label>`;
+    return `${backRow(m)}<section class="ride" id="ride"><div id="ride-intro" class="ride-intro">
+      <h1>Sa hình mini</h1>
+      <p>Lái xe máy qua một bài sa hình nhìn từ trên. Xe tự chạy đều ga, bạn chỉ lo tay lái: giữ <kbd>←</kbd> <kbd>→</kbd>, hay giữ nửa trái, nửa phải khung lái; thả ra là tay lái tự về thẳng.</p>
+      <p>Bánh xe đè vạch trừ điểm mỗi lần đè mới, ra khỏi hình là đình chỉ. Đạt từ ${rule.passMark}/${rule.start} điểm như bài thi thật. Ở đây đè vạch không ai mắng, nên cứ thử.</p>
+      ${S.game.ride === null ? '' : `<p class="ride-best">Kỷ lục <b>${S.game.ride}</b> điểm</p>`}
+      <fieldset class="ride-pick"><legend>Bài</legend>${[1, 3].map((no, i) => radio('ride-no', no, !i, `Bài ${no} · ${esc(short(no))}`)).join('')}</fieldset>
+      <fieldset class="ride-pick"><legend>Mức</legend>${[1.2, 2.2, 2.8].map((v, i) => radio('ride-level', i + 1, !i, `${RIDE_LEVELS[i]} <span class="muted">${Math.round(v * 3.6)} km/h</span>`)).join('')}</fieldset>
+      <p class="muted small">Chấm theo bảng lỗi sa hình của ${esc(rule.name)}.</p>
+      <label class="game-switch"><input type="checkbox" role="switch" id="ride-sound-pick"${S.game.muted ? '' : ' checked'}><span>Âm thanh</span></label>
+      <div class="row"><button class="primary" id="ride-start">${ICON.play}Bắt đầu lái</button></div>
+    </div></section>`;
+  }
+  if (R.screen === 'end') {
+    const merged = [];
+    for (const [text, p, t] of R.faults) { const row = merged.find((x) => x.text === text); if (row) { row.n += 1; row.p = row.p === null || p === null ? null : row.p + p; } else merged.push({ text, p, t, n: 1 }); }
+    const faults = merged.map(({ text, p, t, n }) => `<li><span>${esc(text)}${n > 1 ? ` ×${n}` : ''}</span><span class="num${p === null ? ' stop' : ''}">${p === null ? 'Đình chỉ' : `−${p}`}</span><span class="muted small">${mmss(t)}</span></li>`).join('');
+    const passed = !R.stopped && R.score >= rule.passMark;
+    return `${backRow(m)}<section class="ride" id="ride"><div id="ride-end" class="ride-end panel">
+      <h1 id="ride-end-h" tabindex="-1" class="${passed ? 'ok' : 'bad'}">${passed ? '✓ Đạt' : '✕ Không đạt'} · Bài ${R.no} · ${esc(short(R.no))}</h1>
+      <p>${R.stopped ? `Đình chỉ: ${esc(R.stopped)}. Ở bài thi thật là không đạt ngay.` : 'Qua bài. Lần sau giữ tay lái mềm hơn một chút là tròn điểm.'}</p>
+      <p class="ride-total"><b>${R.score}</b> điểm · đạt từ ${rule.passMark} · ${mmss(R.t)}</p>
+      <p>Kỷ lục ${S.game.ride} điểm</p>
+      <h3>Lỗi</h3><ol class="ride-faults">${faults}</ol>
+      <div class="row"><button class="primary" id="ride-again">${ICON.refresh}Lái lại</button><button id="ride-menu">${ICON.grid}Chọn bài khác</button><a class="btn" href="#/m/${m.id}/sim/${R.no}">${ICON.book}Thẻ bài ${R.no}</a></div>
+    </div></section>`;
+  }
+  return `<section class="ride" id="ride"><div id="ride-play" class="ride-play">
+      <div class="ride-hud">
+        <b class="ride-title" id="ride-title">Bài ${R.no} · ${esc(short(R.no))}</b>
+        <span class="ride-score" id="ride-score">${num(R.score)} điểm</span>
+        <span class="ride-time" id="ride-time" role="timer" aria-label="Thời gian đã lái">${mmss(R.t)}</span>
+        <button class="btn-sm" id="ride-ghost" aria-pressed="true">${ICON.eye}<span class="lbl">Đường đi mẫu</span></button>
+        <button class="btn-sm" id="ride-sound" aria-pressed="${!S.game.muted}">${soundOn(!S.game.muted, '<span class="lbl">Âm thanh</span>')}</button>
+        <button class="btn-sm" id="ride-pause">${ICON.pause}<span class="lbl">Tạm dừng</span></button>
+      </div>
+      <div class="ride-stage ghost" id="ride-stage" tabindex="-1">
+        <div id="ride-view">${rideStageSvg(m, R.no, R.at)}</div>
+        <span class="ride-pad left on" aria-hidden="true">${ICON.left}</span>
+        <span class="ride-pad right" aria-hidden="true">${ICON.right}</span>
+        <div class="ride-pops" id="ride-pops" aria-hidden="true">${R.paused ? '' : `<span class="ride-pop still">${R.pop}</span>`}</div>
+        <div class="ride-paused" id="ride-paused" role="dialog" aria-modal="true" aria-labelledby="ride-paused-h"${R.paused ? '' : ' hidden'}><h2 id="ride-paused-h">Đang tạm dừng</h2><button class="primary" id="ride-resume">${ICON.play}Chạy tiếp</button><button id="ride-stop">${ICON.close}Dừng lái</button></div>
+      </div>
+      <p class="muted small ride-help ride-touch">Giữ nửa trái hay nửa phải khung lái để lái.</p>
+      <p class="muted small ride-help ride-keys">Giữ <kbd>←</kbd> <kbd>→</kbd> (hay <kbd>A</kbd> <kbd>D</kbd>) để lái, <kbd>P</kbd> hay <kbd>Esc</kbd> tạm dừng, <kbd>G</kbd> bật tắt đường đi mẫu, <kbd>M</kbd> âm thanh.</p>
+    </div><p class="sr-only" id="ride-live" aria-live="assertive">Bánh xe đè vào vạch giới hạn hình sát hạch: trừ 5 điểm</p></section>`;
+}
+
+/** Gara `#/m/<id>/garage`. */
+function garageView(m) {
+  const stats = gameStats();
+  const look = S.game.look;
+  const fresh = new Set(freshIds(stats));
+  const facts = [[num(stats.totalRight), 'câu đúng trong trò chơi'], [num(stats.bestScore), 'kỷ lục Chạy Bằng Lái'], [stats.dailyStreak, 'ngày liền dài nhất ở Thử thách hằng ngày'], [stats.mapsCleared, 'bản đồ đã về đích']];
+  const item = (it) => {
+    const inUse = look[it.kind] === it.id;
+    const left = itemLeft(it, stats);
+    const view = it.kind === 'trail' ? 'top' : 'side';
+    const state = inUse ? '<p class="garage-state ok">✓ Đang dùng</p>' : left ? `<p class="garage-state">${ICON.lock}<span><b>Chưa mở.</b> ${UNLOCK_RULE[it.rule.stat](it.rule.at)}, ${UNLOCK_LEFT[it.rule.stat](left)}</span></p>` : `<button class="garage-pick" data-garage="${it.id}">Chọn<span class="sr-only"> ${esc(it.name)}</span></button>`;
+    return `<li class="panel garage-item${left ? ' locked' : ''}${inUse ? ' current' : ''}"><div class="garage-shot garage-shot-${view}">${SPRITES.spriteHtml(view, { ...look, [it.kind]: it.id })}</div>
+      <h3>${esc(it.name)}${fresh.has(it.id) ? ' <span class="tag new">Mới</span>' : ''}</h3>${state}</li>`;
+  };
+  return `<p class="back-row"><a href="#/m/${m.id}/play">${ICON.back}Về trò chơi</a></p>
+    <h1>Gara</h1>
+    <p class="muted">Chọn xe, mũ và vệt đường cho dê. Ôn càng nhiều, gara càng rộng; dê không đòi tiền xăng, chỉ đòi bạn trả lời đúng.</p>
+    <section class="panel garage-hero" aria-labelledby="garage-now">
+      <div class="garage-stage">${SPRITES.spriteHtml('side', look, 'sprite-big')}${SPRITES.spriteHtml('top', look)}</div>
+      <div class="garage-now"><h2 id="garage-now">Đang dùng</h2>
+        <ul class="garage-look">${Object.keys(KIND_NAME).map((kind) => `<li><span class="muted">${KIND_NAME[kind]}</span> <b>${esc(itemName(look[kind]))}</b></li>`).join('')}</ul>
+        <p class="muted small">Đã mở <b>${unlockedIds(stats).length}/${UNLOCKS.length}</b> món${fresh.size ? ` · ${fresh.size} món mới` : ''}</p>
+        <div class="facts garage-facts">${facts.map(([v, l]) => `<div class="fact"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      </div>
+    </section>
+    ${Object.keys(KIND_NAME).map((kind) => `<h2 class="section-h" id="garage-${kind}">${KIND_NAME[kind]}</h2><ul class="garage-grid" aria-labelledby="garage-${kind}">${UNLOCKS.filter((it) => it.kind === kind).map(item).join('')}</ul>`).join('')}`;
+}
+
+function gameRoute(m, page, arg) {
+  return { play: playHubView, game: (mm) => gameView(mm, arg), daily: dailyView, signs: signsView, ride: rideView, garage: garageView }[page](m);
+}
+/** The run fills the window: no footer while a run or a drive is on screen. */
+const gameFitted = () => Boolean(S.run && !S.run.over) || S.ride?.screen === 'play';
+/** No footer while playing: a run, a drive, or a Ghép biển báo ván. */
+const gameNoFooter = () => gameFitted() || Boolean(S.signs && !S.signs.done && S.route.endsWith('/signs'));
+
+/** Paint every game canvas once: sprites, map previews, the start preview and the run. */
+function paintGame() {
+  SPRITES.paintSprites(document);
+  const dark = S.theme === 'dark';
+  document.querySelectorAll('canvas.game-map-art').forEach((canvas) => {
+    const g = canvas.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    MAP_ART.drawScene(g, canvas.dataset.map, (canvas.dataset.map.length * 37) % 200, 120, 80, 0, { lanes: 3, laneW: 8, dark });
+  });
+  const canvas = document.getElementById('game-canvas');
+  if (!canvas || !canvas.clientWidth) return;
+  const buffer = document.createElement('canvas');
+  const size = RUN_ART.fitCanvas(canvas, buffer);
+  const { w, h } = size;
+  const map = canvas.dataset.map ?? 'pho-co';
+  const theme = (g, scroll, ww, hh, t, { left, right, lanes }) => { const road = { left: left - 2, right: right + 2, lanes }; MAP_ART.drawRoad(g, map, scroll, ww, hh, t, { road, dark }); MAP_ART.drawRoadside(g, map, scroll, ww, hh, t, { road, dark }); };
+  const grid = SPRITES.riderGrid('top', S.game.look);
+  const rider = (g, x, y) => SPRITES.drawGrid(g, grid, Math.round(x - SPRITES.SIZE.top.w / 2), Math.round(y - SPRITES.SIZE.top.h / 3));
+  const scene = { scroll: 0, roadWidth: 3 * RUN_ART.LANE, lanes: 3, bikeX: w / 2, bikeY: Math.round(h * 0.6), gate: null, sparks: [], palette: RUN_ART.readPalette(document.querySelector('.game')), theme, rider };
+  if (S.run && !S.run.over) {
+    const lanes = S.run.q.options.length;
+    const board = document.getElementById('game-board');
+    const bikeY = Math.round(h * 0.82);
+    const top = Math.min(bikeY - 40, ((board.offsetTop + board.offsetHeight) * size.ratio) / size.scale + 12);
+    const roadWidth = lanes * RUN_ART.LANE;
+    Object.assign(scene, { scroll: 37, roadWidth, lanes, bikeY, bikeX: (w - roadWidth) / 2 + ((S.run.lane + 0.5) * roadWidth) / lanes, gate: { y: top + (bikeY - 14 - top) * (1 - S.run.read), lanes, right: 0, chosen: 0 } });
+  }
+  RUN_ART.drawScene(buffer.getContext('2d'), w, h, scene, 0);
+  RUN_ART.present(canvas, buffer, size.scale, 0);
+}
+addEventListener('resize', () => { if (document.querySelector('.game, .garage-grid, .play-grid')) paintGame(); });
+
+/** Clicks on a game page: the mockup steps between the scenario states. */
+function gameClick(t) {
+  const parts = S.route.split('/');
+  if (!GAME_NAMES[parts[3]] && parts[3] !== 'play') return false;
+  const m = mod(parts[2]);
+  const show = (focus) => { custom(); render(); document.getElementById(focus)?.focus(); };
+  if (['game-start', 'game-again', 'daily-start', 'daily-replay'].includes(t.id)) { gameScenario('game-board'); S.run.q = m.questions.find((q) => q.chapter === 5 && q.image && q.options.length === 3 && !q.critical); show('game-qn'); announce('Bắt đầu chạy. Còn 3 mũ bảo hiểm'); }
+  else if (t.id === 'game-to-maps') { const h = document.getElementById('game-maps-title'); h.tabIndex = -1; h.scrollIntoView({ block: 'start' }); h.focus({ preventScroll: true }); }
+  else if (t.id === 'game-more') { document.querySelector('.game-board .game-option:last-of-type')?.scrollIntoView({ block: 'end' }); }
+  else if (t.id === 'game-home') { S.run = null; show('game-h'); }
+  else if (t.id === 'ride-pause' && S.ride) { S.ride.paused = true; show('ride-resume'); announce('Đang tạm dừng'); }
+  else if (t.id === 'ride-resume' && S.ride) { S.ride.paused = false; show('ride-stage'); announce('Chạy tiếp'); }
+  else if (t.id === 'ride-stop') { S.ride = null; show('ride-start'); }
+  else if (t.id === 'game-pause') { S.run.paused = true; show('game-resume'); announce('Đang tạm dừng'); }
+  else if (t.id === 'game-resume') { S.run.paused = false; show('game-qn'); announce('Chạy tiếp'); }
+  else if (t.id === 'game-stop' || t.dataset.option || t.id === 'game-go') { const stopped = t.id === 'game-stop'; gameScenario(parts[3] === 'daily' ? 'daily-over' : 'game-over'); if (stopped) S.run.end = 'stopped'; show('game-h'); }
+  else if (t.id === 'game-sound') { S.game.muted = !S.game.muted; show('game-sound'); announce(S.game.muted ? 'Đã tắt tiếng' : 'Đã bật tiếng'); }
+  else if (t.id === 'ride-sound') { S.game.muted = !S.game.muted; show('ride-sound'); announce(S.game.muted ? 'Đã tắt tiếng' : 'Đã bật tiếng'); }
+  else if (t.dataset.smLevel) { gameScenario('signs-board'); show('sm-matched'); document.querySelector('[data-sm-card="1"]').focus(); }
+  else if (t.id === 'sm-quit') { S.signs = null; show(''); document.querySelector('[data-sm-level="1"]').focus(); }
+  else if (t.dataset.smCard && S.signs) { const i = Number(t.dataset.smCard); if (!S.signs.open.includes(i)) S.signs.open = [...S.signs.open.slice(-1), i]; S.signs.moves += S.signs.open.length === 2 ? 1 : 0; show(''); document.querySelector(`[data-sm-card="${i}"]`).focus(); }
+  else if (t.id === 'sm-mute') { S.game.muted = !S.game.muted; show('sm-mute'); announce(S.game.muted ? 'Đã tắt tiếng' : 'Đã bật tiếng'); }
+  else if (t.id === 'ride-start' || t.id === 'ride-again') { gameScenario('ride-running'); show('ride-stage'); }
+  else if (t.id === 'ride-menu') { S.ride = null; show('ride-start'); }
+  else if (t.dataset.garage) { const it = UNLOCKS.find((x) => x.id === t.dataset.garage); S.game.look[it.kind] = it.id; show('garage-now'); announce(`Đang dùng ${it.name}`); }
+  else return false;
+  return true;
+}
+</script>
+<script>
 const RAW = window.LMS_MODULES || [];
 const ownQuestions = (m) => RAW.find((x) => x.id === m.bank).questions.filter((q) => !m.pool || m.pool.includes(q.id)).map((q) => (m.critical ? { ...q, critical: m.critical.includes(q.id) } : q));
 const MODULES = RAW.map((m) => (m.bank ? { ...m, questions: ownQuestions(m) } : m));
@@ -1512,6 +3465,29 @@ const SCENARIOS = [
   ['me-empty', 'Cá nhân: chưa có tiến độ'],
   ['me-restored', 'Cá nhân: vừa khôi phục'],
   ['me-bad-file', 'Cá nhân: tệp sao lưu sai'],
+  ['me-game-only', 'Cá nhân: chỉ có dữ liệu trò chơi, vừa khôi phục'],
+  ['play-hub', 'Trò chơi (hạng A1: đủ năm trò)'],
+  ['game-start', 'Chạy Bằng Lái: màn hình bắt đầu'],
+  ['game-map-pick', 'Chạy Bằng Lái: bản đồ đang khóa, chọn bản đồ'],
+  ['game-board', 'Chạy Bằng Lái: câu biển báo trên đường'],
+  ['game-combo', 'Chạy Bằng Lái: đúng, chuỗi ×3 và lên mức'],
+  ['game-board-long', 'Chạy Bằng Lái: câu dài 4 đáp án (điện thoại: còn đáp án bên dưới)'],
+  ['game-paused', 'Chạy Bằng Lái: tạm dừng'],
+  ['game-over', 'Chạy Bằng Lái: hết lượt, Vì sao sai?, mở khóa'],
+  ['game-over-critical', 'Chạy Bằng Lái: sai câu điểm liệt'],
+  ['game-over-done', 'Chạy Bằng Lái: về đích bản đồ, Bản đồ tiếp'],
+  ['daily-new', 'Thử thách hằng ngày: hôm nay chưa chạy'],
+  ['daily-done', 'Thử thách hằng ngày: đã tính điểm hôm nay'],
+  ['daily-over', 'Thử thách hằng ngày: hết lượt tính điểm'],
+  ['signs-pick', 'Ghép biển báo: chọn mức'],
+  ['signs-board', 'Ghép biển báo: đang ghép'],
+  ['signs-end', 'Ghép biển báo: ghép xong, kỷ lục mới'],
+  ['ride-start', 'Sa hình mini: chọn bài và mức'],
+  ['ride-running', 'Sa hình mini: đang lái, vừa đè vạch'],
+  ['ride-paused', 'Sa hình mini: tạm dừng'],
+  ['ride-end', 'Sa hình mini: kết quả đạt'],
+  ['ride-fail', 'Sa hình mini: đình chỉ, không đạt'],
+  ['garage', 'Gara'],
 ];
 const ICON = {
   book: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/><path d="M8 7h8"/></svg>',
@@ -1648,16 +3624,18 @@ function scenario(name) {
     exam: `#/m/${m.id}/exam`, 'exam-image': `#/m/${m.id}/exam`, 'exam-time-low': `#/m/${m.id}/exam`, 'exam-confirm': `#/m/${m.id}/exam`,
     'result-pass': `#/m/${m.id}/result`, 'result-fail-score': `#/m/${m.id}/result`, 'result-fail-critical': `#/m/${m.id}/result`,
     'ads-consent': '#/', 'ads-module': `#/m/${m.id}`, 'ads-study': `#/m/${m.id}/study/${m.chapters[0].id}`, privacy: '#/privacy', news: '#/news', 'news-latest': '#/news', 'news-loading': '#/news', 'news-error': '#/news', 'news-empty': '#/news',
-    stats: `#/m/${m.id}/stats`, 'stats-ready': `#/m/${m.id}/stats`, 'stats-few': `#/m/${m.id}/stats`, 'stats-empty': `#/m/${m.id}/stats`, 'stats-other-rule': `#/m/${m.id}/stats`, 'stats-learned': `#/m/${m.id}/stats`, me: '#/me', 'me-empty': '#/me', 'me-restored': '#/me', 'me-bad-file': '#/me',
+    stats: `#/m/${m.id}/stats`, 'stats-ready': `#/m/${m.id}/stats`, 'stats-few': `#/m/${m.id}/stats`, 'stats-empty': `#/m/${m.id}/stats`, 'stats-other-rule': `#/m/${m.id}/stats`, 'stats-learned': `#/m/${m.id}/stats`, me: '#/me', 'me-empty': '#/me', 'me-game-only': '#/me', 'me-restored': '#/me', 'me-bad-file': '#/me',
     weak: `#/m/${m.id}/weak`, 'weak-drilled': `#/m/${m.id}/weak`, 'weak-done': `#/m/${m.id}/weak`, 'weak-empty': `#/m/${m.id}/weak`,
     review: `#/m/${m.id}/review`, 'review-image': `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-resume': `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
   };
   Object.assign(routes, { sim: `#/m/${m.id}/sim`, 'study-group': `#/m/${m.id}/study/5/warning`, journey: `#/m/${m.id}/journey`, 'journey-new-rule': `#/m/${m.id}/journey`, 'module-new-rule': `#/m/${m.id}/theory`, 'journey-a1': '#/m/a1/journey', 'journey-a1-new-rule': '#/m/a1/journey', 'learn-plain': `#/m/${m.id}/learn/4`, learn: `#/m/${m.id}/learn`, 'learn-stage': `#/m/${m.id}/learn/2`, 'learn-right': `#/m/${m.id}/learn/2`, 'learn-wrong': `#/m/${m.id}/learn/2`, 'learn-done': `#/m/${m.id}/learn/2` });
   Object.assign(routes, { 'sim-moto': '#/m/a1/sim', 'sim-moto-ex1': '#/m/a1/sim/1', 'sim-moto-lesson-bike': '#/m/a1/sim/1', 'sim-moto-rehearse': '#/m/a1/sim/rehearse' });
   Object.assign(routes, { 'sim-ex3': `#/m/${m.id}/sim/3`, 'sim-ex7': `#/m/${m.id}/sim/7`, 'sim-ex10-auto': `#/m/${m.id}/sim/10`, rehearse: `#/m/${m.id}/sim/rehearse`, 'rehearse-wrong': `#/m/${m.id}/sim/rehearse`, 'rehearse-done': `#/m/${m.id}/sim/rehearse`, 'sim-day': `#/m/${m.id}/day`, 'ads-sim': `#/m/${m.id}/sim/3`, 'rehearse-fail': `#/m/${m.id}/sim/rehearse` });
+  Object.assign(routes, GAME_ROUTES);
   simScenario(name);
+  gameScenario(name);
   S.route = routes[name];
-  if (!['module-empty', 'catalog', 'ads-consent', 'privacy', 'weak-empty', 'stats-empty', 'stats-learned', 'me-empty', 'hub-new', 'learn', 'learn-stage', 'learn-right', 'learn-wrong', 'learn-done', 'learn-plain'].includes(name)) S.history = fakeHistory(m);
+  if (!['module-empty', 'catalog', 'ads-consent', 'privacy', 'weak-empty', 'stats-empty', 'stats-learned', 'me-empty', 'me-game-only', 'hub-new', 'learn', 'learn-stage', 'learn-right', 'learn-wrong', 'learn-done', 'learn-plain'].includes(name)) S.history = fakeHistory(m);
   S.weak = fakeWeak(m);
   S.soon = name === 'catalog-soon';
   S.pins = new Set(name === 'catalog-pins' ? ['b', 'c1'] : []); S.query = { 'catalog-search': 'xe tải', 'catalog-none': 'máy bay' }[name] ?? '';
@@ -1694,7 +3672,7 @@ function scenario(name) {
 
 /** Stats and Cá nhân states: ready has 5 passes and 95% of the bank answered; few has 3 attempts and two chapters untouched. */
 function statsScenario(m, name) {
-  S.restore = { 'me-restored': { ok: true, exams: 12, drills: 30 }, 'me-bad-file': { ok: false } }[name] ?? null;
+  S.restore = { 'me-restored': { ok: true, exams: 12, drills: 30 }, 'me-bad-file': { ok: false }, 'me-game-only': { ok: true, game: true, exams: 0, drills: 0 } }[name] ?? null;
   if (name === 'me-restored') S.history = [...S.history, ...fakeHistory(m).slice(0, 12).map((h) => ({ ...h, at: h.at.replace('/11/', '/10/') }))];
   if (name === 'stats-learned') stagesOf(m)[0].ids.forEach((id) => S.learned.add(id));
   if (name === 'stats-few') { S.history = S.history.slice(0, 3); S.weak.chapters = S.weak.chapters.map((x, i) => (i >= 4 ? { ...x, seen: 0, wrong: 0 } : x)); }
@@ -1727,6 +3705,8 @@ function crumbs(parts, m) {
   const top = `${hub}<a href="#/m/${m.id}">${esc(m.short)}</a> › `;
   if (parts[3] === 'day') return `${top}<span aria-current="page">Ngày thi</span>`;
   if (parts[3] === 'journey') return `${top}<span aria-current="page">Lộ trình lấy bằng</span>`;
+  if (parts[3] === 'play') return `${top}<span aria-current="page">Trò chơi</span>`;
+  if (GAME_NAMES[parts[3]]) { const map = parts[3] === 'game' && parts[4] !== 'pho-co' && mapsOf(m).find((x) => x.id === parts[4] && mapOpen(x)); return `${top}<a href="#/m/${m.id}/play">Trò chơi</a> › <span aria-current="page">${map ? esc(map.name) : GAME_NAMES[parts[3]]}</span>`; }
   const sim = parts[3] === 'sim';
   const sub = sim ? (parts[4] ? (/^\d+$/.test(parts[4]) ? `Bài ${parts[4]}` : 'Diễn tập') : '') : ({ exam: 'Thi thử', result: 'Kết quả', review: 'Xem lại bài', study: 'Ôn tập', weak: 'Câu hay sai', stats: 'Phân tích', learn: parts[4] ? `Chặng ${parts[4]}` : 'Học từ đầu' }[parts[3]] ?? '');
   const name = sim ? 'Sa hình' : 'Lý thuyết';
@@ -1764,7 +3744,7 @@ function adSlot() {
   return `<aside class="ad-slot" aria-label="Quảng cáo"><span class="ad-label">Quảng cáo</span><div class="ad-box">Ô quảng cáo Google AdSense${S.consent === 'standard' ? ' (không cá nhân hóa)' : ''} · mockup</div></aside>`;
 }
 function consentBar() {
-  if (!S.ads || S.consent || /\/(exam|review)$|\/rehearse(\/\d+)?$/.test(S.route)) return '';
+  if (!S.ads || S.consent || /\/(exam|review)$|\/rehearse(\/\d+)?$|\/(play|game|daily|signs|ride|garage)(\/[\w-]+)?$/.test(S.route)) return '';
   return `<section class="consent-bar" aria-labelledby="consent-title"><p id="consent-title"><b>Trang miễn phí nhờ quảng cáo của Google.</b> Bạn chọn:</p>
     <div class="consent-actions"><button data-consent="personalized">Đồng ý quảng cáo phù hợp với tôi</button><button data-consent="standard">Chỉ quảng cáo thông thường</button><button data-consent="none">Không hiện quảng cáo</button></div><p class="muted" style="margin:8px 0 0"><a href="#/privacy">Quyền riêng tư</a></p></section>`;
 }
@@ -1813,13 +3793,14 @@ function meView() {
   const exams = S.history.length; const drills = exams ? 41 + (S.restore?.drills ?? 0) : 0;
   const learning = MODULES.filter((m) => m.id === MODULES[0].id && (exams || S.learned.size));
   const row = (m) => { const r = readiness(m, selectedRule(m)); const word = r.n < 5 ? 'Chưa đủ 5 đề' : r.miss ? 'Chưa sẵn sàng' : '<span class="ok-t">✓ Sẵn sàng</span>'; return `<li><a class="panel guide-card" href="#/m/${m.id}/stats"><span class="path-ico" aria-hidden="true">${ICON.chart}</span><span><b>${esc(m.short)}</b><span class="muted">${word} · ${exams ? `Lần gần nhất ${S.history[0].correct}/${S.history[0].total}` : 'Chưa thi lần nào'}</span></span>${ICON.chev}</a></li>`; };
-  const summary = exams ? `<p><b>${exams} lần thi, ${drills} lần luyện ở 1 hạng</b></p>` : '<p class="muted">Chưa có tiến độ nào để sao lưu.</p>';
-  const msg = !S.restore ? '' : S.restore.ok ? `✓ Đã khôi phục: thêm ${S.restore.exams} lần thi và ${S.restore.drills} lần luyện. Tiến độ đang có được giữ nguyên.` : '✕ Tệp này không phải bản sao lưu của Ôn thi bằng lái. Tiến độ không đổi.';
+  const game = !exams && S.restore?.game;
+  const summary = exams ? `<p><b>${exams} lần thi, ${drills} lần luyện ở 1 hạng</b></p>` : game ? '<p><b>Có dữ liệu trò chơi (kỷ lục, chuỗi ngày, Gara).</b></p>' : '<p class="muted">Chưa có tiến độ nào để sao lưu.</p>';
+  const msg = !S.restore ? '' : game ? '✓ Đã khôi phục dữ liệu trò chơi. Tiến độ đang có được giữ nguyên.' : S.restore.ok ? `✓ Đã khôi phục: thêm ${S.restore.exams} lần thi và ${S.restore.drills} lần luyện. Tiến độ đang có được giữ nguyên.` : '✕ Tệp này không phải bản sao lưu của Ôn thi bằng lái. Tiến độ không đổi.';
   return `<h1>Cá nhân</h1>
     <section class="me-sec" aria-labelledby="h-me-stats"><h2 id="h-me-stats">Phân tích kết quả</h2>${learning.length ? `<ul class="me-classes">${learning.map(row).join('')}</ul>` : '<div class="empty">Chưa có hạng nào có tiến độ. Chọn một hạng ở <a href="#/">Danh mục</a> để bắt đầu.</div>'}</section>
     <section class="me-sec" aria-labelledby="h-me-backup"><h2 id="h-me-backup">Sao lưu tiến độ</h2><p class="muted">Tiến độ chỉ nằm trong trình duyệt này. Muốn ôn tiếp trên máy hay trình duyệt khác: tải bản sao lưu, gửi tệp sang máy kia (Zalo, email, Drive), rồi khôi phục ở đó.</p>
     <div class="grid-2 backup">
-      <section class="panel" aria-labelledby="h-save"><h3 id="h-save">Tải bản sao lưu</h3>${summary}<div class="row"><button class="primary" id="backup-download" ${exams ? '' : 'disabled'}>${ICON.download}Tải bản sao lưu</button></div></section>
+      <section class="panel" aria-labelledby="h-save"><h3 id="h-save">Tải bản sao lưu</h3>${summary}<div class="row"><button class="primary" id="backup-download" ${exams || game ? '' : 'disabled'}>${ICON.download}Tải bản sao lưu</button></div></section>
       <section class="panel" aria-labelledby="h-restore"><h3 id="h-restore">Khôi phục</h3><p class="muted">Chọn tệp sao lưu từ máy kia. Trang gộp vào tiến độ đang có, không xóa gì.</p>
         <div class="row"><label class="btn file-pick">${ICON.upload}Chọn tệp sao lưu<input type="file" id="restore-file" class="sr-only" accept=".json,application/json"></label></div>
         <p class="restore-msg ${S.restore?.ok ? 'ok' : 'bad'}" role="status">${msg}</p></section>
@@ -1953,7 +3934,7 @@ function hubView(m) {
         ${meter(seen, 11, `Đã học ${seen}/11 bài`)}<p class="path-state">Đã học <b>${seen}/11</b> bài${reh ? ` · diễn tập ${reh.score}/100` : ''}</p>
         <span class="path-go">Học từng bài, diễn tập bài thi ${ICON.chev}</span></a>` : isMoto(m) ? `<a class="panel path-card" href="#/m/${m.id}/sim" aria-labelledby="h-p-sim"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2 id="h-p-sim">Sa hình ${BETA}</h2><p class="muted">${motoRule(m).exercises.length} bài liên hoàn · ${motoRule(m).minutes} phút · đạt từ ${motoRule(m).passMark}/${motoRule(m).start}</p>${meter(0, motoRule(m).exercises.length, `Đã học 0/${motoRule(m).exercises.length} bài`)}<p class="path-state">Đã học <b>0/${motoRule(m).exercises.length}</b> bài</p><span class="path-go">Học từng bài, diễn tập bài thi ${ICON.chev}</span></a>` : `<div class="panel path-card off"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2>Sa hình</h2><p class="muted">Sắp có</p></div>`}
     </div>
-    <p class="stats-link hub-stats"><a href="#/m/${m.id}/stats">${ICON.chart}Phân tích kết quả ôn thi lý thuyết${ICON.chev}</a></p>
+    <p class="stats-link hub-stats"><a href="#/m/${m.id}/stats">${ICON.chart}Phân tích kết quả ôn thi lý thuyết${ICON.chev}</a><a href="#/m/${m.id}/play">${ICON.motorbike}Trò chơi${ICON.chev}</a></p>
     <h2 class="section-h">Hướng dẫn</h2>
     <div class="guide-grid">
       ${m.journey ? `<a class="panel guide-card wide" href="#/m/${m.id}/journey"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><span><b>Lộ trình lấy bằng ${esc(m.short)}</b><span class="muted">Từ chọn trường, học, đăng ký thi tới từng phần thi và nhận bằng</span></span>${ICON.chev}</a>` : ''}
@@ -1985,7 +3966,7 @@ function moduleView(m) {
         <p class="muted">Đề rút từ bộ ${m.questions.length} câu theo cấu trúc đề của ${esc(rule.name)}, ưu tiên câu bạn hay sai và câu ít làm.${rule.provisional ? ' <b>Số câu mỗi chương là tạm tính</b> theo tỉ lệ đề hiện nay, vì cơ quan chưa công bố cấu trúc đề và bộ câu hỏi mới; đề thật có thể có nội dung mới.' : ''} Trượt nếu ${rule.criticalFails ? 'sai câu điểm liệt hoặc ' : ''}đúng dưới ${rule.passMark} câu. Nộp bài xong mới biết kết quả.</p>
         ${S.exam && !S.exam.submitted ? `<a class="btn primary" href="#/m/${m.id}/exam" style="margin-right:8px">${ICON.play}Làm tiếp đề đang thi</a>` : ''}${rule.draw ? `<button class="${(S.exam && !S.exam.submitted) || !S.history.length ? '' : 'primary'}" id="start-exam">${ICON.play}Thi đề mới${rule.effective > S.today ? ' theo luật mới' : ''}</button>` : `<button class="primary" disabled aria-describedby="no-draw">${ICON.play}Thi đề mới</button><p id="no-draw" class="muted" style="margin-top:8px">Cơ quan chưa công bố cấu trúc đề theo ${esc(rule.name)}. Ôn tập vẫn dùng được.</p>`}</section>
 <section class="panel weak-card"  aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>
-      ${S.history.length || S.learned.size ? `<p><b>${S.weak.rows.length} câu</b> bạn hay sai · ${S.weak.mastered} câu đã thuộc. Một câu thuộc khi 2 lần trả lời gần nhất đều đúng.</p><div class="row"><a class="btn primary" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a></div>` : '<p class="muted">Phân tích câu hay sai có sau bài thi hoặc chặng đầu tiên.</p>'}</section></div>
+      ${S.history.length || S.learned.size ? `<p><b>${S.weak.rows.length} câu</b> bạn hay sai · ${S.weak.mastered} câu đã thuộc. Một câu thuộc khi 2 lần trả lời gần nhất đều đúng.</p><div class="row"><a class="btn primary" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a></div>` : '<p class="muted">Phân tích câu hay sai có sau bài thi hoặc chặng đầu tiên.</p>'}<p class="stats-link game-link"><a href="#/m/${m.id}/play">${ICON.motorbike}Trò chơi</a></p><p class="muted small">Ôn bằng trò chơi, câu hay sai ra trước.</p></section></div>
       <section class="panel" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>
       ${coverSummary(m)}
       <div class="table-wrap"><table class="cover-table"><thead><tr><th>Chương</th><th class="num hide-sm">Số câu</th><th class="num hide-sm">Trong đề${rule.provisional ? ' (tạm tính)' : ''}</th><th class="cover-col">Đã làm</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
@@ -2016,7 +3997,7 @@ function coverSummary(m) {
 }
 
 function optionsHtml(m, q, chosen, mode) {
-  return `<fieldset class="options"><legend class="sr-only">Chọn đáp án</legend>${q.options.map((o, i) => {
+  return `<fieldset class="options">${mode === 'review' ? '' : '<legend class="sr-only">Chọn đáp án</legend>'}${q.options.map((o, i) => {
     const n = i + 1;
     const right = mode === 'review' && n === q.answer;
     const wrong = mode === 'review' && n === chosen && n !== q.answer;
@@ -2349,13 +4330,18 @@ function render() {
   else if (parts[0] === 'news') body = newsView();
   else if (parts[0] === 'me') body = meView();
   else if (parts[2] === 'sim' && mod(parts[1])) body = simRoute(mod(parts[1]), parts[3], parts[4]);
+  else if ((GAME_NAMES[parts[2]] || parts[2] === 'play') && mod(parts[1])) body = gameRoute(mod(parts[1]), parts[2], parts[3]);
   else if (parts[0] !== 'm') body = catalogView();
   else {
     const m = mod(parts[1]);
     if (!m) body = `<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>`;
     else body = { undefined: hubView, theory: moduleView, day: dayView, journey: journeyView, exam: examView, result: resultView, review: reviewView, weak: weakView, stats: statsView, learn: (mm) => (parts[3] ? stageView(mm, Number(parts[3])) : learnView(mm)), study: (mm) => studyView(mm, parts[3], parts[4]) }[parts[2]]?.(m) ?? hubView(m);
   }
-  document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) ? 'exam-page' : parts[2] === 'review' && S.exam?.submitted ? (PHONE.matches ? 'review-page' : 'exam-page') : ''}">${consentBar()}${body}${['exam', 'review'].includes(parts[2]) ? '' : siteFooter()}</main>`;
+  document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) ? 'exam-page' : parts[2] === 'review' && S.exam?.submitted ? (PHONE.matches ? 'review-page' : 'exam-page') : ''}">${consentBar()}${body}${['exam', 'review'].includes(parts[2]) || gameNoFooter() ? '' : siteFooter()}</main>`;
+  paintGame();
+  const board = document.getElementById('game-board');
+  if (board && !board.hidden && document.getElementById('game-more')) { const mark = () => markBoard(board); mark(); board.addEventListener('scroll', mark, { passive: true }); board.querySelector('img')?.decode().then(mark, mark); }
+  if (board && !board.hidden) board.querySelector('.game-option.right')?.scrollIntoView({ block: 'nearest' });
   if (document.getElementById('class-q')) filterClasses();
   if (S.scenario === 'share' && !document.getElementById('dlg').open) openShare(MODULES[0]);
   if (S.scenario === 'exam-confirm' && S.exam && !S.exam.submitted && !document.getElementById('dlg').open) openConfirm();
@@ -2384,6 +4370,14 @@ function markHidden(body) {
   const bottom = body.getBoundingClientRect().bottom - (more.hidden ? 0 : more.offsetHeight + 8);
   const hidden = [...body.querySelectorAll('.option')].map((o, i) => [o, i + 1]).filter(([o]) => o.getBoundingClientRect().bottom > bottom + 1).map(([, n]) => n);
   more.hidden = !hidden.length; more.textContent = `↓ Còn đáp án ${hidden.join(', ')} bên dưới`;
+}
+/** The board's answers below its fold, named on a pointer just under the board (like the exam page's). */
+function markBoard(board) {
+  const more = document.getElementById('game-more');
+  const bottom = board.getBoundingClientRect().bottom;
+  const hidden = [...board.querySelectorAll('.game-option')].map((o, i) => [o, i + 1]).filter(([o]) => o.getBoundingClientRect().bottom > bottom + 1).map(([, n]) => n);
+  more.hidden = !hidden.length; more.textContent = `↓ Còn đáp án ${hidden.join(', ')} bên dưới`;
+  more.style.top = `${board.offsetTop + board.offsetHeight + 6}px`;
 }
 function openConfirm() {
   const m = mod(S.exam.module);
@@ -2476,6 +4470,7 @@ document.addEventListener('click', (ev) => {
     dlg.showModal(); document.getElementById('dlg-cancel').focus(); return;
   }
   if (simClick(t)) return;
+  if (gameClick(t)) return;
   if (t.id === 'share-result') { openShare(mod(S.route.split('/')[2]) ?? MODULES[0]); return; }
   if (t.id === 'share-link') { S.shareNote = 'Đã chép link, dán vào Zalo hay nhóm lớp để gửi.'; render(); return; }
   if (t.id === 'share-native' && S.shareFile) { navigator.share({ files: [S.shareFile] }).catch((error) => { if (error.name !== 'AbortError') announce('Không mở được bảng chia sẻ; tải ảnh về để chia sẻ.'); }); return; }

@@ -1,0 +1,62 @@
+.sm-frame { --px: 4px; --edge: var(--line-strong); margin: 16px var(--px); padding: 16px; background: var(--panel); box-shadow: 0 calc(-1 * var(--px)) 0 0 var(--edge), 0 var(--px) 0 0 var(--edge), calc(-1 * var(--px)) 0 0 0 var(--edge), var(--px) 0 0 0 var(--edge), inset 0 0 0 2px var(--panel-2); }
+.sm-intro .lead { margin-top: 0; }
+.sm-levels { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.sm-level { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.sm-level button { min-width: 170px; }
+.sm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+.sm-bar .icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+.sm-bar #sm-mute { margin-left: auto; }
+.sm-bar .icon.off { opacity: .4; }
+.sm-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sm-grid > li { display: flex; }
+.sm-card { --turn: .32s; position: relative; display: flex; align-items: stretch; width: 100%; aspect-ratio: 3 / 4; min-height: 0; padding: 0; border: 0; background: none; border-radius: 0; color: var(--text); font-weight: 400; text-align: left; }
+.sm-face { box-sizing: border-box; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 8px; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform var(--turn) ease; box-shadow: 0 0 0 3px var(--edge, var(--line-strong)); }
+.sm-back { position: absolute; inset: 0; transform: perspective(700px) rotateY(0); background: repeating-conic-gradient(var(--accent-fill) 0 25%, color-mix(in srgb, var(--accent-fill) 70%, #000) 0 50%) 0 0 / 12px 12px; image-rendering: pixelated; }
+.sm-front { transform: perspective(700px) rotateY(180deg); background: var(--panel-2); flex-direction: column; justify-content: flex-start; gap: 4px; overflow-y: auto; }
+.sm-card.up .sm-back { transform: perspective(700px) rotateY(-180deg); }
+.sm-card.up .sm-front { transform: perspective(700px) rotateY(0); }
+.sm-card.up .sm-front { --edge: var(--accent); }
+.sm-card.matched .sm-front { --edge: var(--ok); }
+.sm-card.matched { cursor: default; }
+.sm-mark { font: 700 2rem/1 ui-monospace, Menlo, Consolas, monospace; color: var(--on-accent); background: var(--accent-fill); padding: 6px 12px; box-shadow: 0 0 0 3px var(--on-accent); }
+.sm-text { margin: auto 0; font-size: .8rem; line-height: 1.3; overflow-wrap: anywhere; }
+.sm-img { margin: auto 0; max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; background: #fff; }
+.sm-tick { align-self: flex-end; font-weight: 700; color: var(--ok); line-height: 1; }
+.sm-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 5px; }
+.sm-help { margin: 12px 0; }
+.sm-open-text { display: none; margin: 0 0 10px; padding: 6px 10px; background: var(--panel-2); box-shadow: 0 0 0 2px var(--accent); font-size: .9rem; }
+.sm-end h2 { margin-top: 0; }
+.sm-end .tag .icon { width: 14px; height: 14px; }
+.sm-result { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.sm-result div { flex: 1 1 90px; padding: 10px; background: var(--panel-2); box-shadow: 0 0 0 2px var(--line-strong); text-align: center; }
+.sm-result dt { color: var(--muted); font-size: .82rem; }
+.sm-result dd { margin: 2px 0 0; font: 700 1.5rem/1.2 ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.sm-pairs { list-style: none; margin: 12px 0 16px; padding: 0; display: grid; gap: 8px; }
+.sm-pairs li { font-size: .9rem; display: flex; gap: 10px; align-items: center; }
+.sm-pairs img { width: 64px; height: 48px; object-fit: contain; background: #fff; flex: none; }
+body:has(.sm-grid) .page-tail { display: none; }
+@media (max-width: 520px) {
+  .sm-frame { padding: 10px; margin-top: 12px; }
+  .sm-bar { flex-wrap: nowrap; gap: 10px; margin-bottom: 10px; font-size: .85rem; white-space: nowrap; }
+  .sm-bar #sm-mute { padding: 6px 10px; }
+  .sm-bar #sm-mute .icon { margin-right: 0; }
+  .sm-face { padding: 4px; }
+  .sm-text { font-size: .68rem; line-height: 1.2; }
+  .sm-text.sm-long { font-size: .58rem; line-height: 1.15; }
+  .sm-mark { font-size: 1.4rem; padding: 4px 8px; }
+  .sm-front { overflow: hidden; }
+  .sm-open { height: 7.5em; padding: 2px; overflow: hidden; margin-bottom: 8px; }
+  .sm-open-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin-bottom: 6px; }
+}
+@media (max-width: 360px) { .sm-bar { flex-wrap: wrap; row-gap: 6px; } }
+@media (pointer: coarse) { .sm-help { display: none; } }
+@media (min-width: 700px) {
+  .sm-grid { gap: 12px; }
+  .sm-card { aspect-ratio: auto; min-height: 150px; }
+  .sm-face { height: auto; min-height: 100%; }
+  .sm-img { max-height: 132px; }
+  .sm-grid.sm-n20 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .sm-text { font-size: .88rem; }
+  .sm-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .sm-face { transition: none; } }

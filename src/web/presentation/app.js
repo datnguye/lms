@@ -14,12 +14,24 @@ import { answerRehearsal, nextQuestion, rehearsalPassed } from '../business/rehe
 import { poseTransform } from './course-map.js';
 import { TONES, clipLabel, dayView, exerciseView, heardText, pointsText, rehearsalView, simView } from './sim-page.js';
 import { createSound } from './sound.js';
+import { cleanDaily } from '../business/game-daily.js';
+import { JOURNEY, findMap, isOpen } from '../business/game-maps.js';
+import { gameStats, itemOf, newlyUnlocked, pick } from '../business/game-unlocks.js';
+import { dailySetup } from './game-daily.js';
+import { garageView } from './game-garage.js';
+import { mapMissingHtml, startMapPreviews } from './game-map-pick.js';
+import { gamePage, gameRunning, mountGame, retheme, rewallGame, runnerSetup, unmountGame } from './game-page.js';
+import { dailyPicture, dailySummary } from './game-share.js';
+import { paintSprites } from './game-sprites.js';
+import { playHubView } from './play-hub.js';
+import { mountRide, rewallRide, rideRunning, rideView, unmountRide } from './ride-page.js';
+import { mountSigns, signsView } from './sign-match-page.js';
 import { HISTORY_MORE, HISTORY_PAGE, clearDialog, consentBar, examView, flagLabel, header, hubView, leaveDialog, navGrid, privacyView, resultView, reviewIndexes, reviewView, rulePick, siteFooter, studyPage, studyQuestions, studyView, submitDialog, theoryView, weakView, zoomDialog } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent, sim } = services;
 const sound = createSound();
-const ui = { install: null, installed: false, platform: 'desktop', card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, weakAt: 0, drill: {}, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false, restored: null };
+const ui = { install: null, installed: false, platform: 'desktop', card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, weakAt: 0, drill: {}, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false, restored: null, garageFresh: null };
 const ctx = { ui, progress, sim, backup: services.backup, imageUrl: services.imageUrl, catalog: { base: '', modules: [], classes: NO_CLASSES, refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
 const $ = (id) => document.getElementById(id);
@@ -35,6 +47,8 @@ const STEP_EVERY = 2600;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let playTimer = 0;
 let carFrame = 0;
+let unmountSigns = () => {};
+const GAME_PAGES = ['play', 'game', 'daily', 'signs', 'ride', 'garage'];
 
 /** The page kind of the current route, as the business layer names it. */
 function pageOf() {
@@ -45,7 +59,7 @@ function pageOf() {
   if (top !== 'm') return 'catalog';
   if (page === 'sim') return arg === 'rehearse' ? 'rehearse' : arg ? 'lesson' : 'sim';
   if (page === 'h') return sub === 'review' ? 'review' : 'result';
-  return ['exam', 'study', 'weak', 'theory', 'day', 'learn', 'journey', 'stats'].includes(page) ? page : 'module';
+  return ['exam', 'study', 'weak', 'theory', 'day', 'learn', 'journey', 'stats', ...GAME_PAGES].includes(page) ? page : 'module';
 }
 
 function loadAdsScript(choice) {
@@ -133,6 +147,32 @@ function keepOpenSteps() {
   ui.openSteps = ui.openSteps && steps.length ? steps.flatMap((step, i) => (step.open ? [i] : [])) : [0];
 }
 
+/** Chạy Bằng Lái on map `arg` (Phố cổ when none); a map the module lacks or has locked shows Chọn bản đồ. */
+function gameRoute(m, arg) {
+  const map = findMap(m, arg ?? JOURNEY);
+  const { maps } = progress.game(m);
+  return map && isOpen(map, maps) ? gamePage(ctx, m, runnerSetup(ctx, m, map)) : mapMissingHtml(m, maps);
+}
+
+/** Opening Gara is seeing what it has newly opened: the items new on arrival, kept in `ui` so Mới stays until the learner leaves the page. */
+function seeGarage(m) {
+  const game = progress.game(m);
+  const fresh = newlyUnlocked(gameStats(game), game.unlocks?.seen);
+  if (fresh.length) progress.game(m, { unlocks: { ...game.unlocks, seen: [...(game.unlocks?.seen ?? []), ...fresh] } });
+  return fresh;
+}
+
+/** Chọn: use a Gara item; focus moves to its card's name, the button being gone. */
+function pickGarage(m, id) {
+  const game = progress.game(m);
+  progress.game(m, { unlocks: { ...game.unlocks, ...pick(game.unlocks, id, gameStats(game)) } });
+  render();
+  const name = [...document.querySelectorAll('.garage-item.current h3')].find((h) => h.textContent.startsWith(itemOf(id).name));
+  name?.setAttribute('tabindex', '-1');
+  (name ?? $('garage-now')).focus();
+  announce(`Đã chọn ${itemOf(id).name}`);
+}
+
 /** Nothing renders before the data is in: events that come early (an install offer, a hash change) only update `ui`, and the first render uses it. */
 let ready = false;
 
@@ -143,6 +183,12 @@ function render() {
   const parts = route();
   const [top, id, page, arg, sub] = parts;
   const m = top === 'm' ? mod(id) : null;
+  if ((page === 'ride' && rideRunning()) || (['game', 'daily'].includes(page) && gameRunning() && document.querySelector('.game-play'))) {
+    document.querySelector('header.top').outerHTML = header(ctx, m, parts);
+    rewallGame();
+    rewallRide();
+    return;
+  }
   let body;
   if (top === 'privacy') body = privacyView(ctx);
   else if (top === 'me') body = mePage(ctx);
@@ -159,6 +205,12 @@ function render() {
   else if (page === 'weak') { ui.weakIds ??= progress.weak(m).questions.map((row) => row.question.id); body = weakView(ctx, m); }
   else if (page === 'theory') body = theoryView(ctx, m);
   else if (page === 'day') body = dayView(ctx, m);
+  else if (page === 'play') body = playHubView(ctx, m);
+  else if (page === 'game') body = gameRoute(m, arg);
+  else if (page === 'daily') body = gamePage(ctx, m, dailySetup(ctx, m));
+  else if (page === 'signs') body = signsView(ctx, m);
+  else if (page === 'ride') body = rideView(ctx, m);
+  else if (page === 'garage') { ui.garageFresh ??= seeGarage(m); body = garageView(ctx, m); }
   else body = hubView(ctx, m);
   const fitted = m && ((page === 'exam' && progress.running(m)) || (onReview() && progress.attempt(m, arg)));
   const empty = top === 'm' && (!m || (page === 'study' && !studyQuestions(m, arg).length) || (page === 'sim' && (!m.simulator || (arg && arg !== 'rehearse' && !hasExercise(m, Number(arg))))) || (page === 'day' && !m.day));
@@ -167,6 +219,10 @@ function render() {
   $('app').innerHTML = `${header(ctx, m, parts)}<main id="main" tabindex="-1" class="${fitted ? 'exam-page' : ''}">${bar}${body}</main>`;
   syncTail(kind);
   onRendered();
+  if (m && (page === 'game' || page === 'daily')) mountGame(ctx, m, render);
+  unmountSigns();
+  unmountSigns = m && page === 'signs' ? mountSigns(ctx, m) : () => {};
+  if (m && page === 'ride') mountRide(ctx, m);
 }
 
 const MIN_FIT = 0.78;
@@ -227,6 +283,9 @@ function onRendered() {
   }
   if (document.querySelector('.study-list')) trackStudy();
   if ($('class-q')) filterClasses();
+  paintSprites(document);
+  const maps = document.querySelector('.game-maps');
+  if (maps) startMapPreviews(maps, { dark: ui.theme === 'dark', reduced: reduceMotion() });
   document.querySelector('.nav-wrap [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const body = document.querySelector('.exam-page .q-body');
   if (!body) return;
@@ -246,7 +305,9 @@ function leavePage() {
   announce('');
   sound.stop();
   stopPlay();
-  Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, weakAt: 0, drill: {}, card: null, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false, restored: null });
+  unmountGame();
+  unmountRide();
+  Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, weakAt: 0, drill: {}, card: null, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false, restored: null, garageFresh: null });
 }
 
 /** Drive the car along the sample path from one step's position to another's, forwards or backwards as the path goes; jump when motion is reduced. */
@@ -629,7 +690,7 @@ function onClick(event) {
   if (t.dataset.review) Object.assign(ui, { reviewAt: Number(t.dataset.review), onlyWrong: t.dataset.onlyWrong === 'true' });
   if (t.id === 'dlg-leave') { $('dlg').close(); ui.followed = ''; location.hash = t.dataset.href; }
   else if (t.id === 'dlg-cancel' || t.id === 'dlg-close') $('dlg').close();
-  else if (t.id === 'theme') { ui.theme = progress.theme(ui.theme === 'dark' ? 'light' : 'dark'); render(); $('theme').focus(); }
+  else if (t.id === 'theme') { ui.theme = progress.theme(ui.theme === 'dark' ? 'light' : 'dark'); render(); retheme(); $('theme').focus(); }
   else if (t.id === 'start-exam') startExam(m);
   else if (t.id === 'prev' || t.id === 'next') { const exam = progress.running(m); if (exam) move(m, exam.current + (t.id === 'next' ? 1 : -1), `#${t.id}`); else render(); }
   else if (t.id === 'flag') { if (stillRunning(m)) patchExam(m, progress.toggleFlag(m)); }
@@ -648,6 +709,8 @@ function onClick(event) {
   else if (t.id === 'reveal-all') revealAll(m);
   else if (t.id === 'share-result') { const exam = progress.attempt(m, route()[3]); if (exam) sharePicture(shareSummary(m, exam, ctx.catalog.site)).then(({ file, html, focusId }) => { if ($('dlg').open || route()[2] !== 'h') return; ui.shareFile = file; openDialog(html, focusId, 'share'); }); }
   else if (t.id === 'share-link') shareLink(m);
+  else if (t.dataset.garage) pickGarage(m, t.dataset.garage);
+  else if (t.id === 'daily-share') { const daily = cleanDaily(progress.game(m).daily); if (daily) dailyPicture(dailySummary(m, daily, daily.streak, ctx.catalog.site)).then(({ file, html, focusId }) => { if ($('dlg').open || route()[2] !== 'daily') return; ui.shareFile = file; openDialog(html, focusId, 'share'); }); }
   else if (t.id === 'backup-download') downloadBackup();
   else if (t.id === 'install-app') installApp();
   else if (t.id === 'share-native' && ui.shareFile) navigator.share({ files: [ui.shareFile] }).catch(shareFailed);
@@ -667,7 +730,8 @@ function downloadBackup() {
 
 /** Khôi phục: merge the chosen file and say what it added, or that it was not a backup. */
 async function restoreBackup(file) {
-  ui.restored = services.restore(await file.text()) ?? 'bad';
+  const text = await file.text();
+  ui.restored = services.restore(text) ?? 'bad';
   render();
   $('restore-result').focus();
   announce($('restore-result').textContent);

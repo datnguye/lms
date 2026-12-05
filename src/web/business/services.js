@@ -53,14 +53,14 @@ export function createServices({ fetch, storage, now, random }) {
     restore(text) {
       const incoming = readBackup(text);
       if (!incoming) return null;
-      const { data, attempts, drills } = mergeBackup(entries(), incoming);
+      const { data, attempts, drills, games } = mergeBackup(entries(), incoming);
       try {
         for (const [key, value] of Object.entries(data)) store.set(key, value);
       } catch (error) {
         if (error?.name !== 'QuotaExceededError') throw error;
         return 'full';
       }
-      return { attempts, drills };
+      return { attempts, drills, games };
     },
     consent: createConsent({ storage: store, now }),
     sim: createSim({ repository, progress, random }),

@@ -3,7 +3,7 @@
   const name = (el) => `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : ''} "${(el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 40)}"`;
   const hidden = (el) => { const d = el.closest('details:not([open])'); return d && !el.closest('summary'); };
   const visible = (el) => { if (hidden(el)) return false; const r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(el).visibility !== 'hidden'; };
-  const scrolls = 'svg.course, .art, .nav-wrap, .q-body, .table-wrap, .diagram-wrap, .board, dialog:not([open]), .sr-only, .skip';
+  const scrolls = 'svg.course, .art, .nav-wrap, .q-body, .game-board, .table-wrap, .diagram-wrap, .board, dialog:not([open]), .sr-only, .skip';
   if (document.documentElement.scrollWidth > W + 1) out.push(`page scrolls sideways: ${document.documentElement.scrollWidth}px wide at ${W}px`);
   if (document.querySelector('main.exam-page') && document.documentElement.scrollHeight > innerHeight + 1) out.push(`exam page scrolls: ${document.documentElement.scrollHeight}px tall at ${innerHeight}px`);
   for (const el of document.querySelectorAll('body *')) {

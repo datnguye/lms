@@ -23,7 +23,7 @@ Chủ dự án muốn một trò chơi luyện phản xạ trên đường (05/1
 ## Hệ quả
 
 - Trò chơi thêm các tệp mã, không thêm phụ thuộc hay bước build; offline được như mọi trang ([0018](0018-dung-khong-mang.md)), vì không có tệp mới ngoài mã.
-- Giữ chữ ngoài canvas làm bảng câu hỏi chiếm chỗ trên vùng chơi (tới 55% chiều cao) và câu dài thì cuộn trong bảng; đổi lại không bao giờ phải cắt chữ của bộ câu.
+- Giữ chữ ngoài canvas làm bảng câu hỏi chiếm chỗ trên vùng chơi (tới 55% chiều cao, 68% trên điện thoại) và câu dài thì cuộn trong bảng; đổi lại không bao giờ phải cắt chữ của bộ câu.
 - Bị cấm: vẽ chữ câu hỏi hay đáp án vào canvas, tải sprite, font, nhạc hay âm thanh từ nơi khác, dùng giai điệu không phải của trang, quảng cáo trên trang trò chơi, lưu lượt chạy ngoài `localStorage`.
 - Phần hình (canvas) không có test đơn vị; luật trò chơi có, và hành trình E2E bắt phần nhìn thấy được trong HTML.
 

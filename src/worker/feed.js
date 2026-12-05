@@ -24,7 +24,6 @@ function shorten(text) {
 }
 
 const US_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{2}):(\d{2}) ([AP]M)$/;
-const VN_DATE = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})/;
 
 /** Milliseconds since epoch; dates without a zone are Vietnam time. */
 function readDate(text) {
@@ -33,11 +32,6 @@ function readDate(text) {
     const [, month, day, year, hour, minute, second, half] = us;
     const h = (Number(hour) % 12) + (half === 'PM' ? 12 : 0);
     return Date.UTC(Number(year), Number(month) - 1, Number(day), h, Number(minute), Number(second)) - VN_OFFSET;
-  }
-  const vn = text.match(VN_DATE);
-  if (vn) {
-    const [, day, month, year, hour, minute] = vn;
-    return Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute)) - VN_OFFSET;
   }
   return Date.parse(text);
 }
@@ -50,20 +44,12 @@ function item({ title, link, image, summary, date }) {
 
 const firstImage = (html) => attr(unwrap(html), 'img', 'src');
 
-const READERS = {
-  rss: (xml) => [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/g)].map(([, x]) => ({
+/** The items of an RSS feed: title, https link, https picture or null, a summary of at most 200 characters, and the time. */
+export function parseFeed(xml) {
+  return [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/g)].map(([, x]) => item({
     title: tag(x, 'title'), link: tag(x, 'link'), date: tag(x, 'pubDate'), summary: tag(x, 'description'),
     image: attr(x, 'enclosure', 'url') || firstImage(decode(tag(x, 'description'))),
-  })),
-  'csgt-list': (html) => html.split('lists-categories-item-avatar').slice(1).map((x) => ({
-    title: tag(tag(x, 'h2'), 'a'), link: attr(x, 'a', 'href'), date: x.match(VN_DATE.source.slice(1))?.[0] ?? '', summary: tag(x.split('lists-categories-item-info-desc')[1] ?? '', 'p'),
-    image: attr(x, 'img', 'src'),
-  })),
-};
-
-/** The items of one source's text: title, https link, https picture or null, a summary of at most 200 characters, and the time. */
-export function parseSource(text, kind) {
-  return READERS[kind](text).map(item).filter(Boolean);
+  })).filter(Boolean);
 }
 
 /** True when the title or summary holds a keyword; case is ignored, accents are not (học lái is not học lại). */

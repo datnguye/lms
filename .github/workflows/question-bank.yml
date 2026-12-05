@@ -2,12 +2,8 @@ name: question-bank
 
 on:
   schedule:
-    - cron: '0 1 * * *'
+    - cron: '0 */6 * * *'
   workflow_dispatch:
-    inputs:
-      since:
-        description: 'Only documents posted after this date (YYYY-MM-DD)'
-        required: false
 
 permissions:
   contents: read
@@ -19,12 +15,12 @@ concurrency:
 jobs:
   watch:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node tools/question-bank.mjs
+      - run: node .github/scripts/question-bank.mjs
         env:
           GH_TOKEN: ${{ github.token }}
-          SINCE: ${{ inputs.since }}

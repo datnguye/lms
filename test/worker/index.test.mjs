@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import handler, { createHandler, readHead } from '../../worker/index.js';
-import SETTINGS from '../../worker/sources.js';
-import { CSGT_LIST, ENCLOSURE } from '../fixtures/feeds/samples.mjs';
+import handler, { createHandler, readHead } from '../../src/worker/index.js';
+import SETTINGS from '../../src/worker/sources.js';
+import { ENCLOSURE, OLD } from '../fixtures/feeds/samples.mjs';
 
 const CONFIG = {
   origins: ['https://site.example'],
   keywords: ['bằng lái', 'sát hạch'],
-  sources: [{ id: 'a', name: 'Báo A', kind: 'rss', urls: ['https://a.example/rss'], filter: true }, { id: 'b', name: 'Báo B', kind: 'csgt-list', urls: ['https://b.example/1', 'https://b.example/2'], filter: false }],
+  sources: [{ id: 'a', name: 'Báo A', urls: ['https://a.example/rss'] }, { id: 'b', name: 'Báo B', urls: ['https://b.example/1', 'https://b.example/2'] }],
 };
 const NOW = Date.parse('2026-11-22T12:00:00+07:00');
 const ask = (origin = 'https://site.example', method = 'GET') => new Request('https://news.example/', { method, headers: origin ? { Origin: origin } : {} });
@@ -18,13 +18,13 @@ function setup(reply, cache = null) {
   const fetch = async (url, init) => { calls.push(url); return reply(url, init); };
   return { clock, calls, handle: createHandler({ fetch, now: () => clock.t, config: CONFIG, timeout: 50, cache }) };
 }
-const serve = (url) => new Response(url.startsWith('https://a') ? ENCLOSURE : CSGT_LIST, { status: 200 });
+const serve = (url) => new Response(url.startsWith('https://a') ? ENCLOSURE : OLD, { status: 200 });
 const hang = (url, init) => new Promise((_, reject) => {
   const alive = setTimeout(() => {}, 1000);
   init.signal.addEventListener('abort', () => { clearTimeout(alive); reject(init.signal.reason); });
 });
 
-test('sources are read, filtered where configured, merged newest first, and the allowed origin is echoed', async () => {
+test('sources are read, kept by keyword, merged newest first, and the allowed origin is echoed', async () => {
   const { handle, calls } = setup(serve);
   const response = await handle(ask());
   assert.equal(response.headers.get('Access-Control-Allow-Origin'), 'https://site.example');
@@ -32,7 +32,7 @@ test('sources are read, filtered where configured, merged newest first, and the 
   const body = await response.json();
   assert.deepEqual(body.sources, [{ id: 'a', name: 'Báo A', ok: true }, { id: 'b', name: 'Báo B', ok: true }]);
   assert.equal(body.latest, false);
-  assert.deepEqual(body.items.map((i) => [i.source, i.title]), [['b', 'Phát hiện gian lận khi thi']], 'the same link from two pages once; nothing from a filtered source without a keyword in range');
+  assert.deepEqual(body.items.map((i) => [i.source, i.title]), [['b', 'Phát hiện gian lận khi thi sát hạch']], 'the same link from two feeds once; only items with a keyword');
   assert.deepEqual(calls, ['https://a.example/rss', 'https://b.example/1', 'https://b.example/2']);
 });
 
@@ -86,9 +86,8 @@ test('only the first bytes of a long feed are read', async () => {
   assert.equal(await readHead(new Response('ngắn'), 100), 'ngắn');
 });
 
-test('the shipped handler and configuration: the site, https sources, Cục CSGT unfiltered', async () => {
+test('the shipped handler and configuration: the site and https feeds only', async () => {
   assert.ok(SETTINGS.origins.includes('https://thibanglai.datnguye.me'));
-  assert.ok(SETTINGS.sources.every((s) => s.urls.every((url) => url.startsWith('https://')) && ['rss', 'csgt-list'].includes(s.kind)));
-  assert.equal(SETTINGS.sources.find((s) => s.kind === 'csgt-list').filter, false);
+  assert.ok(SETTINGS.sources.every((s) => s.urls.length && s.urls.every((url) => url.startsWith('https://'))));
   assert.equal((await handler.fetch(ask('https://evil.example'))).status, 403);
 });

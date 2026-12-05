@@ -8,7 +8,7 @@ import { readHookInput } from './hook-input.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const PROPOSAL_NAME = /^(0000-template|\d{8}-[0-9a-f]{4}-[a-z0-9-]+)\.md$/;
-const SCRIPT_DIRS = ['src', 'test', 'docs/mockup/tools', '.claude'];
+const SCRIPT_DIRS = ['src', 'test', 'docs/mockup/tools', '.claude', '.github/scripts'];
 const SCRIPT = /\.(m?js|cjs)$/;
 const TERM_SCAN = ['src', 'docs/mockup'];
 const TEXT = /\.(m?js|html|css|md)$/;

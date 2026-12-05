@@ -3,7 +3,7 @@ name: news-worker
 on:
   push:
     branches: [main]
-    paths: ['worker/**']
+    paths: ['src/worker/**']
   workflow_dispatch:
 
 permissions:
@@ -41,7 +41,7 @@ jobs:
         run: npm ci && npm test
       - name: Deploy the news server
         if: steps.ready.outputs.ready == 'yes'
-        working-directory: worker
+        working-directory: src/worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

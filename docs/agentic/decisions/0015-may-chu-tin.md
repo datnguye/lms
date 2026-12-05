@@ -9,14 +9,14 @@ Người học muốn đọc tin giao thông mới ngay trên trang, lấy lúc 
 
 ## Quyết định
 
-- Một Cloudflare Worker (`worker/`) đọc RSS và trang danh sách tin của Cục CSGT hộ trang mỗi khi trang gọi, giữ mỗi nguồn tối đa 10 phút. Người dùng chọn cách này thay cho GitHub Action định kỳ (tin trễ tới một giờ) hay proxy công cộng.
-- Worker chỉ đọc nguồn trong `worker/sources.js`, chỉ trả lời origin trong đó, không nhận URL từ ngoài: không thành proxy mở.
-- Chỉ trả tiêu đề, link ảnh nhỏ, đoạn mô tả nguồn tự đăng trong RSS hay trang danh sách (tối đa 200 ký tự), link và giờ đăng; không đọc hay lưu bài viết. Ảnh tải thẳng từ báo, không lưu lại.
+- Một Cloudflare Worker (`src/worker/`) đọc RSS các báo hộ trang mỗi khi trang gọi, giữ mỗi nguồn tối đa 10 phút. Người dùng chọn cách này thay cho GitHub Action định kỳ (tin trễ tới một giờ) hay proxy công cộng.
+- Worker chỉ đọc nguồn trong `src/worker/sources.js`, chỉ trả lời origin trong đó, không nhận URL từ ngoài: không thành proxy mở.
+- Chỉ trả tiêu đề, link ảnh nhỏ, đoạn mô tả báo tự đăng trong RSS (tối đa 200 ký tự), link và giờ đăng; không đọc hay lưu bài viết. Ảnh tải thẳng từ báo, không lưu lại.
 - Trang vẫn là trang tĩnh; `config.json` › `news` là `null` thì không có tin tức. Worker lên Cloudflare bằng `.github/workflows/news-worker.yml` khi repo có `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID`.
 
 ## Hệ quả
 
-Có một dịch vụ phải giữ (gói miễn phí của Cloudflare). Báo thấy địa chỉ IP của người học khi ảnh nhỏ tải; trang Quyền riêng tư nói điều này. Không có ô quảng cáo trên trang tin.
+Trang Cục CSGT từ chối kết nối từ nước ngoài (kiểm ngày 05/12/2026), nên Worker không đọc được nó; tin chỉ từ các báo, và việc theo dõi bộ câu hỏi cũng dò báo. Có một dịch vụ phải giữ (gói miễn phí của Cloudflare). Báo thấy địa chỉ IP của người học khi ảnh nhỏ tải; trang Quyền riêng tư nói điều này. Không có ô quảng cáo trên trang tin.
 
 ## Xem lại khi
 

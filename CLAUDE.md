@@ -43,9 +43,10 @@ src/web/                index.html, config.json, assets/ (style.css, fonts/, bra
   presentation/         app.js views.js format.js: DOM, routing, events (e2e-tested)
   business/             exam.js catalog.js progress.js services.js: rules and progress, no DOM (100% unit coverage)
   data/                 repository.js storage.js load-error.js: fetch and Web Storage, no rules (100% unit coverage)
+src/worker/             the news server (Cloudflare Worker): reads the papers' RSS for Tin tức; deployed by .github/workflows/news-worker.yml
 ../lms-data/            separate repo github.com/datnguye/lms-data (index.json; <id>/ module.json, questions.json, images/), cloned beside this one
-test/                   mirrors src/ and .claude/hooks/ (test/hooks/); e2e/ (Playwright); helpers.mjs
-.github/workflows/      pages.yml: verify on every PR; on main, publish _site/ to the gh-pages branch
+test/                   mirrors src/ (test/web/, test/worker/), .claude/hooks/ (test/hooks/) and .github/scripts/ (test/scripts/); e2e/ (Playwright); helpers.mjs
+.github/workflows/      pages.yml: verify on every PR; on main, publish _site/ to the gh-pages branch. news-worker.yml deploys src/worker/; question-bank.yml (with .github/scripts/question-bank.mjs) opens an issue when the papers report a new question bank
 docs/agentic/           the contract
 docs/mockup/            lms.html, the approved look (fonts/ and data/ beside it)
 docs/vision/            beyond the current proposals: sa hình extras

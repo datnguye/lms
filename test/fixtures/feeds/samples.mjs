@@ -27,8 +27,7 @@ export const ESCAPED = rss([
   '<item><title>Bằng lái, mô tả đã mã hóa</title><link>https://bao.example/tin-5.htm</link><pubDate>Sat, 05 Dec 2026 06:00:00 +0700</pubDate><description>&lt;img src="https://anh.example/5.jpg"&gt;Mô tả sau ảnh &#99999999;.</description></item>',
 ]);
 
-export const CSGT_LIST = `<html><body><div class="lists-categories">
-<div class="lists-categories-item pb-0 row"> <div class="col-md-4 col-12 lists-categories-item-avatar mb-3 mb-lg-1"> <a href="https://csgt.example/tintuc/gian-lan-thi"> <img src="https://media.example/anh%20mau.jpg" alt="Phát hiện gian lận khi thi" class="img-fluid"> </a> </div> <div class="lists-categories-item-info col-md-8 col-12"> <div class="lists-categories-item-info-link"> <h2> <a href="https://csgt.example/tintuc/gian-lan-thi">Phát hiện gian lận khi thi</a> </h2> </div> <div class="lists-categories-item-info-time"> <p class="published-date mb-1"> <i class="material-icons">schedule</i> <i>22/11/2026 11:00 (GMT+7)</i> </p> </div> <div class="lists-categories-item-info-desc"> <p> Hội đồng sát hạch phát hiện một thí sinh mang thiết bị. </p> </div></div></div>
-<div class="lists-categories-item pb-0 row"> <div class="col-md-4 col-12 lists-categories-item-avatar mb-3 mb-lg-1"> <a href="https://csgt.example/tintuc/lich-thi"> <img src="https://media.example/2.jpg" alt="Lịch thi" class="img-fluid"> </a> </div> <div class="lists-categories-item-info col-md-8 col-12"> <h2> <a href="https://csgt.example/tintuc/lich-thi">Lịch thi tháng 12</a> </h2> <p class="published-date mb-1"> <i>18/11/2026 08:30 (GMT+7)</i> </p> <div class="lists-categories-item-info-desc"> <p>Lịch thi mẫu.</p> </div></div></div>
-<div class="lists-categories-item pb-0 row"> <div class="lists-categories-item-avatar"> <a href="https://csgt.example/tintuc/khong-ngay"> </a> </div> <h2> <a href="https://csgt.example/tintuc/khong-ngay">Tin không có ngày</a> </h2></div>
-</div></body></html>`;
+export const OLD = rss([
+  '<item><title>Phát hiện gian lận khi thi sát hạch</title><link>https://bao.example/gian-lan</link><pubDate>Sun, 22 Nov 2026 11:00:00 +0700</pubDate><description><![CDATA[<img src="https://media.example/anh%20mau.jpg">Hội đồng sát hạch phát hiện một thí sinh mang thiết bị.]]></description></item>',
+  '<item><title>Lịch thi sát hạch tháng 12</title><link>https://bao.example/lich-thi</link><pubDate>Wed, 18 Nov 2026 08:30:00 +0700</pubDate><description>Lịch thi mẫu.</description></item>',
+]);

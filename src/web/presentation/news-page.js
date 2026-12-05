@@ -8,7 +8,7 @@ function card(item) {
 
 /** Tin tức `#/news`: today's and yesterday's news on learning and taking the licence, or the newest three; each title opens the source in a new tab. */
 export function newsPage(ctx) {
-  const head = '<h1>Tin tức</h1><p class="muted">Tin về học và thi bằng lái hôm nay và hôm qua, từ Cục CSGT và các báo. Bấm để đọc bài ở trang gốc.</p>';
+  const head = '<h1>Tin tức</h1><p class="muted">Tin về học và thi bằng lái hôm nay và hôm qua, từ các báo. Bấm để đọc bài ở trang gốc.</p>';
   if (!ctx.catalog.news) return `${head}<div class="empty">Trang chưa bật tin tức. <a href="#/">Về danh mục</a></div>`;
   const { news, newsSource } = ctx.ui;
   if (news === 'loading') return `${head}<div class="empty" role="status">Đang tải tin…</div>`;

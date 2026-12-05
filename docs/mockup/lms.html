@@ -1502,19 +1502,19 @@ function consentBar() {
   return `<section class="consent-bar" aria-labelledby="consent-title"><p id="consent-title"><b>Trang miễn phí nhờ quảng cáo của Google.</b> Bạn chọn:</p>
     <div class="consent-actions"><button data-consent="personalized">Đồng ý quảng cáo phù hợp với tôi</button><button data-consent="standard">Chỉ quảng cáo thông thường</button><button data-consent="none">Không hiện quảng cáo</button></div><p class="muted" style="margin:8px 0 0"><a href="#/privacy">Quyền riêng tư</a></p></section>`;
 }
-const NEWS_SOURCES = [['csgt-gplx', 'Cục CSGT'], ['vnexpress', 'VnExpress'], ['vietnamnet', 'VietNamNet']];
+const NEWS_SOURCES = [['vnexpress', 'VnExpress'], ['tuoitre', 'Tuổi Trẻ'], ['vietnamnet', 'VietNamNet']];
 const NEWS = [
-  ['csgt-gplx', 0, '11:00', 'Mẫu tiêu đề: phát hiện thí sinh mang thiết bị điện tử vào phòng thi sát hạch', 'Đoạn mô tả ngắn lấy từ RSS của báo, tối đa khoảng hai dòng để người đọc biết bài nói gì trước khi bấm sang báo gốc.'],
+  ['tuoitre', 0, '11:00', 'Mẫu tiêu đề: phát hiện thí sinh mang thiết bị điện tử vào phòng thi sát hạch', 'Đoạn mô tả ngắn lấy từ RSS của báo, tối đa khoảng hai dòng để người đọc biết bài nói gì trước khi bấm sang báo gốc.'],
   ['vietnamnet', 0, '07:28', 'Mẫu tiêu đề tin về đề xuất trừ điểm giấy phép lái xe', 'Phần xem trước cắt gọn, không chép nội dung bài viết.'],
   ['vnexpress', 0, '07:41', 'Mẫu tiêu đề tin về lịch thi sát hạch cuối năm', 'Một hai câu đầu do báo tự viết trong RSS.'],
-  ['csgt-gplx', 1, '20:15', 'Mẫu tiêu đề tin hôm qua về một trung tâm sát hạch mới đủ điều kiện', 'Đoạn xem trước của tin hôm qua.'],
+  ['tuoitre', 1, '20:15', 'Mẫu tiêu đề tin hôm qua về một trung tâm sát hạch mới đủ điều kiện', 'Đoạn xem trước của tin hôm qua.'],
   ['vietnamnet', 1, '18:02', 'Mẫu tiêu đề tin hôm qua về tài xế lớn tuổi phải kiểm tra để giữ bằng lái', 'Đoạn xem trước, có khi dài nên được cắt bớt bằng dấu ba chấm cho gọn trong hai dòng trên điện thoại…'],
   ['vnexpress', 1, '09:30', 'Mẫu tiêu đề tin hôm qua về quy định mới cho người học lái', 'Đoạn xem trước.'],
 ];
 /** A drawn stand-in for a source's thumbnail (the mockup loads nothing remote); a source without pictures gets the news icon. */
 const thumb = (src) => (src === 'vnexpress' ? `<span class="news-thumb" aria-hidden="true">${ICON.news}</span>` : `<svg class="news-thumb" viewBox="0 0 120 80" aria-hidden="true"><rect width="120" height="80" fill="#7a8b6f"/><circle cx="92" cy="20" r="10" fill="#e9d49a"/><path d="M0 80 40 38 70 62 90 46 120 70V80Z" fill="#4f5d47"/></svg>`);
 function newsView() {
-  const head = '<h1>Tin tức</h1><p class="muted">Tin về học và thi bằng lái hôm nay và hôm qua, từ Cục CSGT và các báo. Bấm để đọc bài ở trang gốc.</p>';
+  const head = '<h1>Tin tức</h1><p class="muted">Tin về học và thi bằng lái hôm nay và hôm qua, từ các báo. Bấm để đọc bài ở trang gốc.</p>';
   if (S.news === 'loading') return `${head}<div class="empty" role="status">Đang tải tin…</div>`;
   if (S.news === 'error') return `${head}<div class="empty" role="alert">Chưa tải được tin lúc này. <button id="news-retry">${ICON.refresh}Thử lại</button></div>`;
   const shown = S.news === 'empty' ? [] : NEWS.filter(([src]) => !S.newsSource || src === S.newsSource);

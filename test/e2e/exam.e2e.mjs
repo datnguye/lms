@@ -1126,11 +1126,11 @@ test('a learner who has met every question sees the chapter table say so', async
 const NEWS_URL = 'https://news.test/';
 const NEWS_NOW = Date.parse('2026-12-05T10:00:00+07:00');
 const NEWS = {
-  sources: [{ id: 'csgt-gplx', name: 'Cục CSGT', ok: true }, { id: 'vne', name: 'VnExpress', ok: true }],
+  sources: [{ id: 'tt', name: 'Tuổi Trẻ', ok: true }, { id: 'vne', name: 'VnExpress', ok: true }],
   latest: false,
   items: [
     { source: 'vne', title: 'Tin hôm nay về sát hạch', link: 'https://bao.example/a', image: null, summary: 'Mô tả <b>không</b> phải HTML', published: Date.parse('2026-12-05T08:56:00+07:00') },
-    { source: 'csgt-gplx', title: 'Tin hôm qua của Cục', link: 'https://csgt.example/b', image: 'https://anh.test/b.jpg', summary: '', published: Date.parse('2026-12-04T20:15:00+07:00') },
+    { source: 'tt', title: 'Tin hôm qua của Tuổi Trẻ', link: 'https://csgt.example/b', image: 'https://anh.test/b.jpg', summary: '', published: Date.parse('2026-12-04T20:15:00+07:00') },
   ],
 };
 
@@ -1165,10 +1165,10 @@ test('the menu leads to Tin tức: today and yesterday, filtered by source, each
   assert.equal((await page.textContent('.crumbs')).trim(), 'Tin tức', 'Tin tức sits beside Danh mục in the menu, not under it');
   assert.deepEqual(await page.$$eval('.section-h', (all) => all.map((h) => h.textContent)), ['Hôm nay', 'Hôm qua']);
   assert.match(await page.textContent('.news-card'), /Tin hôm nay về sát hạch[\s\S]*Mô tả <b>không<\/b> phải HTML[\s\S]*VnExpress · 08:56/);
-  assert.deepEqual(await page.$$eval('[data-source]', (all) => all.map((b) => b.textContent)), ['Mọi nguồn', 'Cục CSGT', 'VnExpress']);
+  assert.deepEqual(await page.$$eval('[data-source]', (all) => all.map((b) => b.textContent)), ['Mọi nguồn', 'Tuổi Trẻ', 'VnExpress']);
   assert.deepEqual(await page.$eval('.news-card h3 a', (a) => [a.target, a.rel, a.href]), ['_blank', 'noopener noreferrer', 'https://bao.example/a']);
-  await page.click('[data-source="Cục CSGT"]');
-  assert.deepEqual(await page.$$eval('.news-card h3', (all) => all.map((h) => h.textContent)), ['Tin hôm qua của Cục (mở tab mới)']);
+  await page.click('[data-source="Tuổi Trẻ"]');
+  assert.deepEqual(await page.$$eval('.news-card h3', (all) => all.map((h) => h.textContent)), ['Tin hôm qua của Tuổi Trẻ (mở tab mới)']);
   assert.equal(await page.locator('.ad-slot').count(), 0);
   await visit(page, '#/privacy', '.privacy');
   assert.match(await page.textContent('.privacy'), /Tin tức: trang lấy tin qua máy chủ tin của trang/);

@@ -1,4 +1,4 @@
-import { matches, parseSource, pick } from './feed.js';
+import { matches, parseFeed, pick } from './feed.js';
 import SETTINGS from './sources.js';
 
 const KEEP = 10 * 60 * 1000;
@@ -29,16 +29,16 @@ export async function readHead(response, limit) {
 export function createHandler({ fetch, now, config, cache = null, timeout = TIMEOUT }) {
   const kept = new Map();
 
-  async function readUrl(url, kind) {
+  async function readUrl(url) {
     const response = await fetch(url, { signal: AbortSignal.timeout(timeout) });
     if (!response.ok) throw new RangeError(`${url}: HTTP ${response.status}`);
-    return parseSource(await readHead(response, HEAD), kind);
+    return parseFeed(await readHead(response, HEAD));
   }
 
   async function read(source) {
     try {
-      const lists = await Promise.all(source.urls.map((url) => readUrl(url, source.kind)));
-      return { ok: true, items: lists.flat().filter((i) => !source.filter || matches(i, config.keywords)).map((i) => ({ source: source.id, ...i })) };
+      const lists = await Promise.all(source.urls.map(readUrl));
+      return { ok: true, items: lists.flat().filter((i) => matches(i, config.keywords)).map((i) => ({ source: source.id, ...i })) };
     } catch (error) {
       if (!SOURCE_DOWN.includes(error.name)) throw error;
       return { ok: false, items: [] };

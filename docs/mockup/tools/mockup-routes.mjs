@@ -12,6 +12,7 @@ export const VIEWS = [
   ['hub-new', 'hub-new', '', []],
   ['module', 'module', '', []],
   ['module-empty', 'module-empty', '', []],
+  ['module-coverage', 'module', '', ['#h-study']],
   ['module-after-change', 'module-after-change', '', []],
   ['clear-history', 'module', '', ['#clear-history']],
   ['learn', 'learn', '', []],

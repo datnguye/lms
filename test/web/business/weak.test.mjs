@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { weakReport } from '../../../src/web/business/weak.js';
+import { coverage, weakReport } from '../../../src/web/business/weak.js';
 
 const QUESTIONS = [
   { id: 1, chapter: 1, options: ['a', 'b'], answer: 1, critical: true },
@@ -75,4 +75,12 @@ test('a question answered right once is learned, even when missed later; the las
 
 test('drills for questions outside the bank are ignored', () => {
   assert.deepEqual(weakReport(MODULE, [], [{ id: 99, chosen: 1, at: 7 }]).chapters.map((c) => c.seen), [0, 0]);
+});
+
+test('coverage counts the questions answered at least once, blanks included, and those ever answered right', () => {
+  const none = weakReport(MODULE, [], []);
+  assert.deepEqual(coverage(QUESTIONS, none), { total: 4, seen: 0, right: 0 });
+  const report = weakReport(MODULE, [attempt(10, { 1: 1, 2: 1 }, [1, 2, 3])], [{ id: 2, chosen: 2, at: 20 }]);
+  assert.deepEqual(coverage(QUESTIONS, report), { total: 4, seen: 3, right: 2 });
+  assert.deepEqual(coverage(QUESTIONS.slice(0, 2), report), { total: 2, seen: 2, right: 2 });
 });

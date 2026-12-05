@@ -96,8 +96,7 @@ export function createProgress({ storage, now, random }) {
   function weak(module) { return weakReport(module, history(module).filter((entry) => isValidAttempt(module, entry.exam)), drills(module)); }
 
   /** The Học từ đầu stages, each with the question ids still to learn, next one first. */
-  function stages(module) {
-    const report = weak(module);
+  function stages(module, report = weak(module)) {
     return stagesOf(module).map((stage) => ({ ...stage, left: stageLeft(stage, report) }));
   }
 

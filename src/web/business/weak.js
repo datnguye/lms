@@ -36,3 +36,8 @@ export function weakReport(module, attempts, drills, streak = MASTERY_STREAK) {
   const learned = new Set(rows.filter(([, row]) => row.learned).map(([id]) => id));
   return { questions, missed, seen, lastAt, learned, chapters, critical, mastered: missed.length - questions.length };
 }
+
+/** Đã làm: of `questions`, how many were answered at least once (a blank in an exam counts) and how many were ever answered right; `report` comes from `weakReport()`. */
+export function coverage(questions, { seen, learned }) {
+  return { total: questions.length, seen: questions.filter((q) => seen.has(q.id)).length, right: questions.filter((q) => learned.has(q.id)).length };
+}

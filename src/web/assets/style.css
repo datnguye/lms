@@ -482,3 +482,7 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 .journey dd { margin: 2px 0 0; }
 .journey .exam-list { margin: 4px 0 0; padding-left: 1.4em; columns: 2 220px; }
 .journey .exam-list li { padding: 4px 0; }
+.cover { display: flex; align-items: center; gap: 8px; min-width: 130px; } .cover .meter { flex: 1; min-width: 60px; } .cover-table .cover-col { padding-left: 16px; }
+.cover-n { font-variant-numeric: tabular-nums; white-space: nowrap; } .cover-n.full { color: var(--ok); font-weight: 700; } .cover-table td:last-child { white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+@media (max-width: 520px) { .cover { min-width: 0; } .cover .meter { min-width: 32px; } .cover-table .cover-col { padding-left: 6px; } }

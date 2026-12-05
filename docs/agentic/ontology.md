@@ -54,6 +54,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Học từ đầu | `learnView()`, `#/m/<id>/learn` | Đi hết bộ câu theo từng chặng, biết đúng sai ngay, không tính giờ. |
 | Chặng | `Stage` (`no`, `name`, `part`, `parts`, `opening`, `ids`), `stagesOf()` | Khoảng 20 câu học liền nhau trong **Học từ đầu**. |
 | Phần mở đầu | `Stage.opening` | Các chặng câu điểm liệt và chương đầu tiên, học xong thì nên thi thử đề đầu tiên. |
+| Đã làm (độ bao phủ) | `coverage()` | Số câu khác nhau của một chương đã trả lời ít nhất một lần (`seen`), và số câu trong đó **Đã học** (`right`). |
 | Đã học (câu) | `learned` | Câu đã trả lời đúng ít nhất một lần, ở bất kỳ đâu. |
 | Giải thích | `Question.explain` (`why`, `tip`, `source`) | Vì sao đáp án đúng, mẹo nhớ và căn cứ luật; trang soạn, không thuộc bản chính thức. |
 | Nhóm | `Question.group`, `Chapter.groups` | Phần nhỏ của một chương, như biển cấm hay biển chỉ dẫn. |

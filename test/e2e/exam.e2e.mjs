@@ -549,6 +549,7 @@ test('weak questions gather misses across exams, drill them until mastered, and 
   await openTheory(page);
   await page.waitForSelector('#h-weak');
   assert.match(await page.textContent('#h-weak + *'), /có sau bài thi hoặc chặng đầu tiên/);
+  assert.match(await page.textContent('[aria-labelledby="h-study"]'), /Chưa làm câu nào/);
   await page.click('#start-exam');
   await page.waitForSelector('.q-text');
   const exam = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), KEY);
@@ -1017,6 +1018,11 @@ test('a beginner learns a stage: told at once, missed questions come back last, 
   assert.match(await page.textContent('[aria-labelledby="h-done"]'), /✓ Xong chặng 1[\s\S]*Học chặng 2/);
   await visit(page, '#/m/b/learn', '.stage-list');
   assert.match(await page.textContent('#main'), /Đã học 20\/600 câu/);
+  await visit(page, '#/m/b/theory', '#h-study');
+  assert.match(await page.textContent('[aria-labelledby="h-study"]'), /Bạn đã làm qua 20\/600 câu, đã học 20; còn 580 câu chưa gặp lần nào/);
+  assert.match(await page.textContent('.cover-table tbody tr:last-child'), /Câu điểm liệt[\s\S]*20\/60[\s\S]*đã học 20\s·\scòn 40/);
+  assert.match(await page.textContent('.cover-table tbody tr:first-child'), /20\/180/, 'the critical questions just learned belong to chapter 1');
+  assert.match(await page.textContent('.cover-table tbody tr:nth-child(2)'), /Chưa làm/);
   await visit(page, '#/m/b/learn/4', '[data-learn]');
   await reply(wrongAnswer);
   assert.match(await page.getAttribute('#ask-google', 'href'), /^https:\/\/(www|lens)\.google\.com\//, 'a missed question with no explanation can ask Google');
@@ -1105,5 +1111,14 @@ test('the new rules can be practised before their date, are remembered, and can 
   await visit(page, '#/m/b/theory', '#rule-pick');
   await page.selectOption('#rule-pick', { label: 'Luật hiện tại (thi trước 01/03/2027)' });
   assert.match(await page.textContent('#main'), /30 câu · 20 phút/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('a learner who has met every question sees the chapter table say so', async () => {
+  const page = await freshPage();
+  await page.evaluate((drill) => localStorage.setItem('lms:b:drill', JSON.stringify(drill)), QUESTIONS.map((q) => ({ id: q.id, chosen: q.answer, at: 1 })));
+  await visit(page, '#/m/b/theory', '#h-study');
+  assert.match(await page.textContent('[aria-labelledby="h-study"] p'), /✓ Bạn đã làm qua mọi 600 câu, đã học 600\./);
+  assert.equal(await page.locator('.cover-n.full').count(), 7);
   assert.deepEqual(page.errors, []);
 });

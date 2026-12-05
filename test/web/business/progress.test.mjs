@@ -227,6 +227,7 @@ test('Nên làm tiếp: the opening stages until every question is learned, then
   assert.deepEqual(progress.nextStep(MODULE), { kind: 'stage', no: 2 });
   progress.practise(MODULE, 2, 1);
   assert.deepEqual(progress.stages(MODULE).map((stage) => stage.left), [[], [3, 2]]);
+  assert.deepEqual(progress.stages(MODULE, progress.weak(MODULE)), progress.stages(MODULE));
   progress.practise(MODULE, 2, 2);
   progress.practise(MODULE, 3, 1);
   assert.deepEqual(progress.nextStep(MODULE), { kind: 'theory' });

@@ -1,7 +1,7 @@
 import { askGoogleUrl } from '../business/ask.js';
 import { currentRuleSet, failReason, resultReason, score, timeTaken, upcomingRuleSets } from '../business/exam.js';
 import { isValidAttempt, ruleById } from '../business/progress.js';
-import { MASTERY_STREAK } from '../business/weak.js';
+import { MASTERY_STREAK, coverage } from '../business/weak.js';
 import { ICON, esc, fmtDate, fmtDateTime, mmss } from './format.js';
 import { betaTag, meter } from './sim-page.js';
 
@@ -82,9 +82,9 @@ function ruleStatus(ctx, m, rule) {
   return current ? '<span class="tag ok">✓ Đang áp dụng</span>' : '<span class="tag">Hết hiệu lực</span>';
 }
 
-function historyHtml(ctx, m) {
+function historyHtml(ctx, m, report) {
   const history = ctx.progress.history(m);
-  if (!history.length) return `<div class="empty">Chưa có bài thi nào. Làm đề đầu tiên để xem kết quả ở đây.</div>${ctx.progress.weak(m).seen.size ? `<div class="row" style="margin-top:12px"><button id="clear-history">${ICON.trash}Xóa tiến độ học</button></div>` : ''}`;
+  if (!history.length) return `<div class="empty">Chưa có bài thi nào. Làm đề đầu tiên để xem kết quả ở đây.</div>${report.seen.size ? `<div class="row" style="margin-top:12px"><button id="clear-history">${ICON.trash}Xóa tiến độ học</button></div>` : ''}`;
   return `<div class="table-wrap"><table><thead><tr><th>Thời gian</th><th class="hide-sm">Bộ luật</th><th class="num">Đúng</th><th class="num hide-sm">Làm trong</th><th>Kết quả</th></tr></thead><tbody>${history.slice(0, ctx.ui.historyShown).map((h) => {
     const at = esc(fmtDateTime(h.at));
     const rule = ruleById(m, h.rule);
@@ -144,8 +144,7 @@ export function explainHtml({ explain }) {
 }
 
 /** Học từ đầu on the theory page: the main button until the first mock exam. */
-function learnCard(ctx, m) {
-  const stages = ctx.progress.stages(m);
+function learnCard(ctx, m, stages) {
   const next = stages.find((stage) => stage.left.length);
   const total = m.questions.length;
   const learned = total - stages.reduce((sum, stage) => sum + stage.left.length, 0);
@@ -219,7 +218,9 @@ export function theoryView(ctx, m) {
   const { progress } = ctx;
   const today = progress.today();
   const rule = progress.selectedRule(m);
-  const learning = !progress.history(m).length && progress.stages(m).some((stage) => stage.left.length);
+  const report = progress.weak(m);
+  const stages = progress.stages(m, report);
+  const learning = !progress.history(m).length && stages.some((stage) => stage.left.length);
   const resume = progress.running(m) ? `<a class="btn primary" href="#/m/${m.id}/exam">${ICON.play}Làm tiếp đề đang thi</a> ` : '';
   const start = rule.draw
     ? `${resume}<button class="${resume || learning ? '' : 'primary'}" id="start-exam">${ICON.play}Thi đề mới${rule.effective > today ? ' theo luật mới' : ''}</button>`
@@ -228,21 +229,36 @@ export function theoryView(ctx, m) {
     ${upcomingNotice(ctx, m)}
     ${ruleLine(ctx, m)}
     <div class="grid-2">
-      <div class="stack-col">${learnCard(ctx, m)}<section class="panel" aria-labelledby="h-exam"><h2 id="h-exam">Thi thử lý thuyết</h2>
+      <div class="stack-col">${learnCard(ctx, m, stages)}<section class="panel" aria-labelledby="h-exam"><h2 id="h-exam">Thi thử lý thuyết</h2>
         <p class="muted">Đề rút từ bộ ${m.questions.length} câu theo cấu trúc đề của ${esc(rule.name)}, ưu tiên câu bạn hay sai và câu ít làm.${rule.provisional ? ' <b>Số câu mỗi chương là tạm tính</b> theo tỉ lệ đề hiện nay, vì cơ quan chưa công bố cấu trúc đề và bộ câu hỏi mới; đề thật có thể có nội dung mới.' : ''} Trượt nếu ${rule.criticalFails ? 'sai câu điểm liệt hoặc ' : ''}đúng dưới ${rule.passMark} câu. Nộp bài xong mới biết kết quả.</p>
         <div class="row">${start}</div></section>
-      <section class="panel weak-card" aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>${weakCard(ctx, m)}</section></div>
-      <section class="panel" aria-labelledby="h-hist"><h2 id="h-hist" tabindex="-1">Lịch sử thi${progress.history(m).length ? ` (${progress.history(m).length} lần)` : ''}</h2>${historyHtml(ctx, m)}</section>
+      <section class="panel weak-card" aria-labelledby="h-weak"><h2 id="h-weak">Câu hay sai</h2>${weakCard(m, report)}</section></div>
+      <section class="panel" aria-labelledby="h-hist"><h2 id="h-hist" tabindex="-1">Lịch sử thi${progress.history(m).length ? ` (${progress.history(m).length} lần)` : ''}</h2>${historyHtml(ctx, m, report)}</section>
     </div>
-    <section class="panel" style="margin-top:16px" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>
-      <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num">Số câu</th><th class="num hide-sm">Trong đề${rule.provisional ? ' (tạm tính)' : ''}</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
-      ${m.chapters.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${m.questions.filter((q) => q.chapter === c.id).length}</td><td class="num hide-sm">${rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—'}</td><td><a href="#/m/${m.id}/study/${c.id}" aria-label="Ôn ${esc(c.name)}">Ôn tập</a></td></tr>`).join('')}
-      <tr><td><span class="tag crit">⚠ Câu điểm liệt</span></td><td class="num">${m.questions.filter((q) => q.critical).length}</td><td class="num hide-sm">${critCount(rule) || '—'}</td><td><a href="#/m/${m.id}/study/critical" aria-label="Ôn câu điểm liệt">Ôn tập</a></td></tr>
+    <section class="panel" style="margin-top:16px" aria-labelledby="h-study"><h2 id="h-study">Ôn tập theo chương</h2>${coverSummary(m, report)}
+      <div class="table-wrap"><table class="cover-table"><thead><tr><th>Chương</th><th class="num hide-sm">Số câu</th><th class="num hide-sm">Trong đề${rule.provisional ? ' (tạm tính)' : ''}</th><th class="cover-col">Đã làm</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>
+      ${m.chapters.map((c) => chapterCoverRow(report, `<td>${esc(c.short)}</td>`, m.questions.filter((q) => q.chapter === c.id), rule.draw ? rule.draw.find((d) => d.chapter === c.id)?.count ?? 0 : '—', c.short, `#/m/${m.id}/study/${c.id}`, `Ôn ${esc(c.name)}`)).join('')}
+      ${chapterCoverRow(report, '<td><span class="tag crit">⚠ Câu điểm liệt</span></td>', m.questions.filter((q) => q.critical), critCount(rule) || '—', 'câu điểm liệt', `#/m/${m.id}/study/critical`, 'Ôn câu điểm liệt')}
       </tbody></table></div></section>`;
 }
 
-function weakCard(ctx, m) {
-  const report = ctx.progress.weak(m);
+/** Đã làm for one row: a bar and n/total (✓ when every question was met), and how many were right. */
+function coverCell(questions, report, name) {
+  const { total, seen, right } = coverage(questions, report);
+  if (!seen) return '<span class="muted">Chưa làm</span>';
+  return `<span class="cover">${meter(seen, total, `${esc(name)}: đã làm ${seen}/${total} câu`)}<span class="cover-n${seen === total ? ' full' : ''}">${seen === total ? '✓ ' : ''}${seen}/${total}</span></span><span class="muted small">đã học ${right}${seen < total ? `<span class="nowrap"> · còn ${total - seen}</span>` : ''}</span>`;
+}
+
+function chapterCoverRow(report, head, questions, inExam, name, href, label) {
+  return `<tr>${head}<td class="num hide-sm">${questions.length}</td><td class="num hide-sm">${inExam}</td><td class="cover-col">${coverCell(questions, report, name)}</td><td><a href="${href}" aria-label="${label}">Ôn tập</a></td></tr>`;
+}
+
+function coverSummary(m, report) {
+  const { total, seen, right } = coverage(m.questions, report);
+  return seen ? `<p>${seen < total ? `Bạn đã làm qua <b>${seen}/${total}</b> câu, đã học ${right}; còn <b>${total - seen} câu</b> chưa gặp lần nào.` : `✓ Bạn đã làm qua mọi ${total} câu, đã học ${right}.`} Tính từ đề thi thử, các chặng đã học và các lần luyện.</p>` : '<p class="muted">Chưa làm câu nào. Học từ đầu hoặc thi thử để thấy mỗi chương đã làm được bao nhiêu.</p>';
+}
+
+function weakCard(m, report) {
   if (!report.seen.size) return '<p class="muted">Phân tích câu hay sai có sau bài thi hoặc chặng đầu tiên.</p>';
   if (!report.questions.length) return '<p>✓ Bạn đã thuộc mọi câu từng sai.</p>';
   return `<p><b>${report.questions.length} câu</b> bạn hay sai · ${report.mastered} câu đã thuộc. Một câu thuộc khi ${MASTERY_STREAK} lần trả lời gần nhất đều đúng.</p><div class="row"><a class="btn primary" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a></div>`;

@@ -1,3 +1,4 @@
+import { DAILY_QUESTIONS } from '../business/game-daily.js';
 import { ICON, esc, fmtDate, fmtNumber } from './format.js';
 import { goatSvg } from './views.js';
 
@@ -9,9 +10,9 @@ const FIRE = { 1: '#e2572b', 2: '#f2a33a', 3: '#ffe08a' };
 const ASH = { 1: '#5a4e47', 2: '#74665d', 3: '#8d7f75' };
 const GOOD = 0.8;
 
-/** What the Thử thách hằng ngày picture says: the class, the day, the score, right of answered and the streak; no question text. */
+/** What the Thử thách hằng ngày picture says: the class, the day, the score, right of the day's 20 and the streak; no question text. */
 export function dailySummary(m, daily, streak, site) {
-  return { title: `Thử thách hằng ngày · ${m.short}`, date: fmtDate(daily.date), score: daily.score, right: daily.right, answered: daily.answered, streak, site, good: daily.answered > 0 && daily.right / daily.answered >= GOOD };
+  return { title: `Thử thách hằng ngày · ${m.short}`, date: fmtDate(daily.date), score: daily.score, right: daily.right, streak, site, good: daily.right / DAILY_QUESTIONS >= GOOD };
 }
 
 const points = (n) => `${fmtNumber(n)} điểm`;
@@ -44,7 +45,7 @@ function dailyCard(summary, art = {}) {
   write(summary.date, 200, '600 30px Montserrat, sans-serif', '#b9aa9a');
   if (art.goat) g.drawImage(art.goat, 440, 230, 200, 200);
   write(points(summary.score), 540, '800 96px Montserrat, sans-serif', summary.good ? '#8fc79a' : '#f1e8dc');
-  write(`Đúng ${summary.right}/${summary.answered} câu`, 610, '700 44px Montserrat, sans-serif', '#f1e8dc');
+  write(`Đúng ${summary.right}/${DAILY_QUESTIONS}`, 610, '700 44px Montserrat, sans-serif', '#f1e8dc');
   g.fillStyle = '#28211e';
   g.fillRect(200, 670, 680, 190);
   flame(g, 240, 699, summary.streak > 0);
@@ -80,7 +81,7 @@ export async function dailyPicture(summary) {
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   const file = blob && new File([blob], FILE, { type: 'image/png' });
   const native = Boolean(file && navigator.canShare?.({ files: [file] }));
-  const html = `<h2 id="dlg-title">Chia sẻ thử thách hôm nay</h2><img class="share-img" src="${url}" alt="Ảnh thử thách hằng ngày: ${esc(summary.title)}, ${summary.date}, ${points(summary.score)}, đúng ${summary.right}/${summary.answered} câu, chuỗi ${summary.streak} ngày">
+  const html = `<h2 id="dlg-title">Chia sẻ thử thách hôm nay</h2><img class="share-img" src="${url}" alt="Ảnh thử thách hằng ngày: ${esc(summary.title)}, ${summary.date}, ${points(summary.score)}, đúng ${summary.right}/${DAILY_QUESTIONS}, chuỗi ${summary.streak} ngày">
     <p class="muted">${native ? 'Chọn Facebook (hoặc ứng dụng khác) trong bảng chia sẻ của máy.' : 'Trình duyệt này không chia sẻ ảnh thẳng được: tải ảnh về rồi đăng như một ảnh bình thường.'} Ảnh không có câu hỏi hay đáp án, bạn bè tự chạy mới biết.</p>
     <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.close}Đóng</button><a class="btn" id="share-download" href="${url}" download="${FILE}">${ICON.download}Tải ảnh</a>${native ? `<button class="primary" id="share-native">${ICON.share}Chia sẻ ảnh</button>` : ''}</div>`;
   return { file, html, focusId: native ? 'share-native' : 'share-download' };

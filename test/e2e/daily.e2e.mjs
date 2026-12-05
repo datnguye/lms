@@ -49,6 +49,22 @@ async function dailyPage(game) {
   return Object.assign(page, { errors });
 }
 
+const savedDaily = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').daily, KEY);
+
+/** Wait for the first question's board and answer it with a number key pressed twice (steer, then go). */
+async function answerOne(page) {
+  await page.waitForSelector('#game-board:not([hidden]) #game-go', { timeout: 20000 });
+  await page.keyboard.press('1');
+  await page.keyboard.press('1');
+  await page.waitForFunction(() => /✓ Đúng|✕ Sai/.test(document.getElementById('live').textContent));
+}
+
+async function stopRun(page) {
+  await page.keyboard.press('Escape');
+  await page.click('#game-stop');
+  await page.waitForSelector('#game-again');
+}
+
 const played = (date, streak) => ({ daily: { date, score: 1750, right: 16, answered: 18, streak, longest: streak } });
 
 test('a new day: the challenge page with no ads and no consent bar even with ads on, and the start button', async () => {
@@ -73,12 +89,19 @@ test('the start screen: Về trò chơi first, only the Âm thanh switch: the sh
   await page.context().close();
 });
 
-test('the scored run counts from Bắt đầu: a reload mid-run leaves the day played with 0, no second first run', async () => {
+test('the day counts from the first answer: a reload before it leaves the day unplayed, a reload after it leaves it played', async () => {
   const page = await dailyPage(played(YESTERDAY, 4));
   await page.click('#daily-start');
   await page.waitForSelector('.game-play');
-  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).daily, KEY);
-  assert.deepEqual(saved, { date: TODAY, score: 0, right: 0, answered: 0, streak: 5, longest: 5 });
+  assert.deepEqual(await savedDaily(page), played(YESTERDAY, 4).daily);
+  await page.reload();
+  await page.waitForSelector('#h-daily');
+  assert.match(await page.textContent('#h-daily'), /Hôm nay chưa chạy/);
+  assert.match(await page.textContent('.daily-streak'), /Chuỗi 4 ngày/);
+  await page.click('#daily-start');
+  await answerOne(page);
+  await page.waitForFunction(([key, today]) => JSON.parse(localStorage.getItem(key)).daily.date === today, [KEY, TODAY]);
+  assert.deepEqual({ ...await savedDaily(page), score: 0, right: 0 }, { date: TODAY, score: 0, right: 0, answered: 1, streak: 5, longest: 5 });
   await page.reload();
   await page.waitForSelector('#h-daily');
   assert.match(await page.textContent('#h-daily'), /Kết quả hôm nay/);
@@ -87,23 +110,42 @@ test('the scored run counts from Bắt đầu: a reload mid-run leaves the day p
   await page.context().close();
 });
 
+test('stopping before any answer scores nothing: the day stays unplayed, no Chia sẻ ảnh, and Chạy lại is still the scored run', async () => {
+  const page = await dailyPage(played(YESTERDAY, 4));
+  await page.click('#daily-start');
+  await page.waitForSelector('.game-play');
+  await stopRun(page);
+  assert.match(await page.textContent('.game-notes'), /Chưa trả lời câu nào: hôm nay chưa tính điểm/);
+  assert.equal(await page.locator('#daily-share').count(), 0);
+  assert.equal((await page.textContent('#game-again')).trim(), 'Chạy lại');
+  assert.deepEqual(await savedDaily(page), played(YESTERDAY, 4).daily);
+  await page.click('#game-again');
+  await answerOne(page);
+  await stopRun(page);
+  assert.match(await page.textContent('.game-notes'), /✓ Đã tính điểm hôm nay · Chuỗi 5 ngày/);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
 test('the scored run ends with its score on the day; a replay after it changes nothing', async () => {
   const page = await dailyPage();
   await page.click('#daily-start');
   await page.waitForSelector('.game-play');
-  await page.keyboard.press('Escape');
-  await page.click('#game-stop');
-  await page.waitForSelector('#game-again');
+  assert.equal(await page.locator('#game-lives').count(), 0, 'the daily has no helmets: every question is run');
+  await answerOne(page);
+  await stopRun(page);
+  assert.match(await page.textContent('.game-facts'), /Đúng [01]\/20/);
   assert.match(await page.textContent('.game-notes'), /✓ Đã tính điểm hôm nay · Chuỗi 1 ngày/);
-  const scored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).daily, KEY);
+  assert.ok(await page.isVisible('#daily-share'));
+  const scored = await savedDaily(page);
   assert.equal(scored.date, TODAY);
+  assert.equal(scored.answered, 1);
+  assert.match(await page.textContent('#game-again'), /Chạy lại \(không tính điểm\)/);
   await page.click('#game-again');
   await page.waitForSelector('.game-play');
-  await page.keyboard.press('Escape');
-  await page.click('#game-stop');
-  await page.waitForSelector('#game-again');
+  await stopRun(page);
   assert.match(await page.textContent('.game-notes'), /Lượt chạy lại, không tính điểm/);
-  assert.deepEqual(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).daily, KEY), scored);
+  assert.deepEqual(await savedDaily(page), scored);
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
@@ -119,31 +161,16 @@ test('the streak from yesterday is alive with the longest ever beside it; two da
 
 test('played today: the score, a replay that does not count, and the share picture without question text', async () => {
   const page = await dailyPage(played(TODAY, 2));
-  assert.match(await page.textContent('.daily-score'), /16\/18/);
+  assert.match(await page.textContent('.daily-score'), /đúng 16\/20/);
   assert.ok(await page.isVisible('#daily-replay'));
   await page.click('#daily-share');
   await page.waitForSelector('#dlg .share-img');
   const alt = await page.getAttribute('#dlg .share-img', 'alt');
-  assert.match(alt, /chuỗi 2 ngày/);
+  assert.match(alt, /đúng 16\/20, chuỗi 2 ngày/);
   assert.ok(TODAY_TEXTS.every((text) => !alt.includes(text)));
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#share-download')]);
   assert.equal(download.suggestedFilename(), 'thu-thach-hang-ngay.png');
   await page.context().close();
-});
-
-test('a scored day with no question answered offers no Chia sẻ ảnh, on the page or after the run', async () => {
-  const page = await dailyPage({ daily: { date: TODAY, score: 0, right: 0, answered: 0, streak: 1, longest: 1 } });
-  assert.equal(await page.locator('#daily-share').count(), 0);
-  assert.match(await page.getAttribute('#daily-replay', 'class'), /primary/);
-  await page.context().close();
-  const fresh = await dailyPage();
-  await fresh.click('#daily-start');
-  await fresh.waitForSelector('.game-play');
-  await fresh.keyboard.press('Escape');
-  await fresh.click('#game-stop');
-  await fresh.waitForSelector('#game-again');
-  assert.equal(await fresh.locator('#daily-share').count(), 0);
-  await fresh.context().close();
 });
 
 test("the run plays today's questions, the same for everyone", async () => {

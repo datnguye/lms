@@ -6,13 +6,20 @@ const KIND_NAME = { bike: 'Xe', outfit: 'Trang phục', trail: 'Vệt đường'
 
 const lookWith = (look, item) => ({ ...look, [item.kind]: item.id });
 
+/** How far a locked item is: `{have}/{need}` beside a small bar. */
+function progressHtml(item, stats) {
+  const need = item.rule.at;
+  const have = need - remaining(item, stats);
+  return `<p class="garage-progress"><progress value="${have}" max="${need}" aria-hidden="true"></progress><span>${fmtNumber(have)}/${fmtNumber(need)}</span></p>`;
+}
+
 function itemCard(item, { look, stats, fresh }) {
   const inUse = look[item.kind] === item.id;
   const locked = remaining(item, stats) > 0;
   const view = item.kind === 'trail' ? 'top' : 'side';
   const name = esc(item.name);
   const state = inUse ? '<p class="garage-state ok">✓ Đang dùng</p>'
-    : locked ? `<p class="garage-state">${ICON.lock}<span><b>Chưa mở.</b> ${esc(ruleText(item, stats))}</span></p>`
+    : locked ? `<p class="garage-state">${ICON.lock}<span><b>Chưa mở.</b> ${esc(ruleText(item))}</span></p>${progressHtml(item, stats)}`
       : `<button class="garage-pick" data-garage="${item.id}">Chọn<span class="sr-only"> ${name}</span></button>`;
   return `<li class="panel garage-item${locked ? ' locked' : ''}${inUse ? ' current' : ''}">
     <div class="garage-shot garage-shot-${view}">${spriteHtml(view, lookWith(look, item))}</div>

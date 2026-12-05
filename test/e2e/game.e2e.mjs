@@ -32,12 +32,12 @@ after(async () => {
   server.kill();
 });
 
-/** A fresh browser on the game page; `storage` is put into localStorage before the app starts. */
-async function gamePage({ storage = {}, ads = false, hash = GAME, ...options } = {}) {
+/** A fresh browser on the game page; `storage` is put into localStorage before the app starts; `Math.random` always gives `random` (0.99 puts no item on the road, 0 an ổ gà in lane 1 every cruise). */
+async function gamePage({ storage = {}, ads = false, hash = GAME, random = 0.99, ...options } = {}) {
   const context = await browser.newContext(options);
   if (ads) await context.route('**/config.json', (route) => route.fulfill({ json: { data: 'lms-data/', ads: ADS } }));
   await context.route(/googlesyndication\.com/, (route) => route.abort());
-  await context.addInitScript(`${AUDIO_SPY} if (!sessionStorage.seeded) { sessionStorage.seeded = 1; for (const [k, v] of Object.entries(${JSON.stringify(storage)})) localStorage.setItem(k, JSON.stringify(v)); }`);
+  await context.addInitScript(`${AUDIO_SPY} Math.random = () => ${random}; if (!sessionStorage.seeded) { sessionStorage.seeded = 1; for (const [k, v] of Object.entries(${JSON.stringify(storage)})) localStorage.setItem(k, JSON.stringify(v)); }`);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -131,12 +131,18 @@ test('a run shows the question verbatim, answers by key, records the drill, lose
   assert.equal(await page.getAttribute('#game-canvas', 'aria-hidden'), 'true');
   assert.match(await live(page), /^Câu 1$/);
   assert.deepEqual((await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()).violations.map((v) => v.id), []);
+  assert.equal(await page.textContent('#game-goal'), 'Đích 0/20');
   await page.keyboard.press(String(q.answer));
   assert.equal(await page.locator('.game-option.here').getAttribute('data-option'), String(q.answer), 'the first press only steers');
   assert.equal(await page.locator('.game-verdict').count(), 0, 'and does not cross the gate, even in the lane the bike is in');
+  assert.equal(await page.locator('.game-option.picked').getAttribute('data-option'), String(q.answer));
+  assert.equal(await page.locator('.game-option.picked .game-pick-hint').innerText(), 'Chọn lại hoặc Space để đi');
+  assert.equal(await live(page), `Đã chọn ${q.answer}. Chọn lại để đi.`);
   await page.keyboard.press(String(q.answer));
   await page.waitForSelector('.game-verdict.ok');
   assert.match(await live(page), /^✓ Đúng \+\d+/);
+  assert.equal(await page.isVisible('#game-flash'), false, 'a plain right answer shows on the board only');
+  assert.equal(await page.textContent('#game-goal'), 'Đích 1/20');
   assert.ok(Number(await page.textContent('#game-score')) >= 100);
   assert.deepEqual((await storageOf(page, 'lms:b:drill')).map((d) => [d.id, d.chosen]), [[q.id, q.answer]]);
   await page.waitForSelector('#game-board[hidden]', { state: 'attached' });
@@ -159,6 +165,7 @@ test('a wrong answer by tapping an option costs a helmet', async () => {
   const q = await boardQuestion(page);
   await page.click(`[data-option="${wrongOf(q)}"]`);
   assert.equal(await page.locator('.game-verdict').count(), 0, 'one tap steers to the lane');
+  assert.equal(await page.locator('.game-option.picked .game-pick-hint').innerText(), 'Chạm lần nữa để đi');
   await page.click(`[data-option="${wrongOf(q)}"]`);
   await page.waitForSelector('.game-verdict.bad');
   assert.equal(await page.getAttribute('#game-lives', 'aria-label'), 'Còn 2 mũ bảo hiểm');
@@ -336,6 +343,14 @@ test('reduced motion still plays, and nothing scrolls sideways at 320 px', async
   await page.keyboard.press('Escape');
   await page.click('#game-stop');
   await page.waitForSelector('#game-again');
+  await page.click('#game-again');
+  const go = await page.waitForSelector(BOARD);
+  assert.ok(await go.$eval('.lbl', (n) => n.getBoundingClientRect().width <= 1), 'Đi ngay is an icon at 320 px');
+  assert.equal(await go.evaluate((n) => n.textContent), 'Đi ngay', 'and keeps its name');
+  assert.ok(await page.$eval('.game-board-head', (head) => head.getBoundingClientRect().height <= document.getElementById('game-go').getBoundingClientRect().height + 1), 'the board head stays on one line');
+  await page.keyboard.press('Escape');
+  await page.click('#game-stop');
+  await page.waitForSelector('#game-again');
   assert.equal(await sideways(), 0, 'end screen');
   assert.deepEqual(page.errors, []);
 });
@@ -354,7 +369,7 @@ test('on a phone the longest 4-answer question with an image shows every answer:
   assert.equal(q.id, long.id);
   await page.locator('.game-q-img').evaluate((img) => img.decode());
   await page.waitForTimeout(100);
-  const below = () => page.$$eval('.game-option', (nodes) => { const bottom = document.getElementById('game-board').getBoundingClientRect().bottom; return nodes.filter((n) => n.getBoundingClientRect().bottom > bottom + 1).length; });
+  const below = () => page.$$eval('.game-option', (nodes) => { const bottom = document.getElementById('game-board').getBoundingClientRect().bottom; return nodes.filter((n) => n.getBoundingClientRect().top > bottom - 12).length; });
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'game-board-390-top.png') });
   if (await below()) {
     assert.ok(await page.isVisible('#game-more'), 'a pointer names the answers below');
@@ -452,6 +467,7 @@ test('reaching the map target mid-run flashes Về đích! ✓, and the end scre
     flashed = await page.textContent('#game-flash');
   }
   assert.equal(flashed, 'Về đích! ✓');
+  assert.equal(await page.textContent('#game-goal'), 'Đích ✓ · đường thưởng');
   assert.equal(await page.locator('#game-again').count(), 0, 'mid-run, before the last question');
   assert.match(await live(page), /\. Về đích!$/);
   await page.keyboard.press('Escape');
@@ -479,10 +495,14 @@ test('↑ is Đi ngay; a 40 px drag on the road changes lane; on a phone a tap o
   const phone = await gamePage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   assert.match(await phone.textContent('.game-keys'), /chạm lần nữa hoặc chạm mặt đường để đi ngay/);
   await start(phone);
-  await boardQuestion(phone);
+  const q = await boardQuestion(phone);
   const road = await phone.locator('#game-field').boundingBox();
   await phone.touchscreen.tap(road.x + road.width / 2, road.y + road.height - 20);
-  await phone.waitForSelector('.game-verdict');
+  await phone.waitForTimeout(300);
+  assert.equal(await phone.locator('.game-verdict').count(), 0, 'a tap on the road before a pick does nothing');
+  await phone.tap(`[data-option="${q.answer}"]`);
+  await phone.touchscreen.tap(road.x + road.width / 2, road.y + road.height - 20);
+  await phone.waitForSelector('.game-verdict.ok');
   assert.deepEqual([...page.errors, ...phone.errors], []);
 });
 
@@ -497,4 +517,41 @@ test('at 390 and 320 px the crumbs of a long map name show whole, wrapping inste
   };
   assert.equal(await crumbsAt(390), 1);
   assert.ok(await crumbsAt(320) > 1, 'wraps at 320 px');
+});
+
+/** On the fake clock, ride from the answer into the cruise, where the ổ gà shows in lane 1, steer `steps` lanes and ride on until it reaches the bike. */
+async function meetPothole(page, steps) {
+  await page.clock.runFor(1600);
+  assert.equal(await live(page), 'Ổ gà ở làn 1');
+  const score = Number(await page.textContent('#game-score'));
+  for (let i = 0; i < Math.abs(steps); i += 1) await page.keyboard.press(steps < 0 ? 'ArrowLeft' : 'ArrowRight');
+  await page.clock.runFor(2500);
+  return score;
+}
+
+test('between two questions an ổ gà shows and is read out; hitting it costs 50 points and the streak, steering away dodges it', async () => {
+  const page = await gamePage({ random: 0, storage: { 'lms:b:pick': 'tt108-2026' } });
+  await page.clock.install();
+  await start(page);
+  await answerOnClock(page, true);
+  const before = await meetPothole(page, -3);
+  assert.equal(await live(page), 'Vấp ổ gà −50 điểm, mất chuỗi');
+  assert.equal(Number(await page.textContent('#game-score')), before - 50);
+  assert.equal(await page.textContent('#game-mult'), '');
+  await answerOnClock(page, true);
+  const kept = await meetPothole(page, 3);
+  assert.equal(await live(page), 'Đã né ổ gà');
+  assert.equal(Number(await page.textContent('#game-score')), kept);
+  assert.equal(await page.getAttribute('#game-lives', 'aria-label'), 'Còn 3 mũ bảo hiểm', 'no helmet lost on the road');
+  assert.deepEqual(page.errors, []);
+});
+
+test('Chờ tôi đọc xong puts nothing on the road', async () => {
+  const page = await gamePage({ random: 0, storage: { 'lms:b:game': { untimed: true } } });
+  await page.clock.install();
+  await start(page);
+  await answerOnClock(page, true);
+  await page.clock.runFor(4000);
+  assert.doesNotMatch(await live(page), /ổ gà/i);
+  assert.deepEqual(page.errors, []);
 });

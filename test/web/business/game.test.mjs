@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LIVES, MAX_LEVEL, choose, cruiseSeconds, go, levelOf, multiplier, readSeconds, scrollFactor, startRun, steer, stopRun, tick } from '../../../src/web/business/game.js';
+import { ITEM_LEAD, ITEM_POINTS, LIVES, MAX_LEVEL, choose, cruiseSeconds, go, levelOf, multiplier, readSeconds, scrollFactor, startRun, steer, stopRun, tick } from '../../../src/web/business/game.js';
 import { seeded } from '../../helpers.mjs';
 
 const RESULT = 1.5;
@@ -67,15 +67,16 @@ test('startRun: every question once, weak questions first, then the least answer
 
 test('startRun: a fixed order (Thử thách hằng ngày) is kept as given and read from its first question', () => {
   const fixed = [QUESTIONS[2], QUESTIONS[0]];
-  const r = run({ order: fixed, random: () => { throw new Error('no shuffle'); } });
+  const r = run({ order: fixed });
   assert.deepEqual(r.order, fixed);
+  assert.deepEqual(run({ order: fixed, random: seeded(9) }).order, fixed);
   assert.equal(r.read, readSeconds(QUESTIONS[2], 1));
 });
 
 test('startRun: three lanes, the middle one, three helmets, cruising toward the first question', () => {
   const r = run();
-  assert.deepEqual({ ...r, order: undefined }, {
-    order: undefined, index: 0, phase: 'cruise', clock: 3, read: readSeconds(r.order[0], 1), lane: 1, picked: null, lanes: 3, level: 1, lives: LIVES, score: 0, streak: 0, bestStreak: 0,
+  assert.deepEqual({ ...r, order: undefined, plan: undefined }, {
+    order: undefined, plan: undefined, items: [], met: null, index: 0, phase: 'cruise', clock: 3, read: readSeconds(r.order[0], 1), lane: 1, picked: null, lanes: 3, level: 1, lives: LIVES, score: 0, streak: 0, bestStreak: 0,
     answered: 0, right: 0, missed: [], last: null, end: null, untimed: false, criticalFails: true,
   });
   assert.equal(run({ untimed: true }).read, Infinity);
@@ -229,4 +230,83 @@ test('a run with no question is over at once, and a tick without a real time doe
   assert.deepEqual([empty.phase, empty.end], ['over', 'done']);
   const run = startRun({ questions: [{ id: 1, chapter: 1, text: 'a', options: ['x', 'y'], answer: 1, critical: false, image: null }], report: { seen: new Map(), questions: [] }, criticalFails: true, untimed: false, random: () => 0 });
   for (const bad of [NaN, -1, undefined]) assert.equal(tick(run, bad), run, String(bad));
+});
+
+const always = (value) => () => value;
+const ROAD = Array.from({ length: 20 }, (_, i) => question(i + 1, 3, { answer: 2 }));
+/** A run over ROAD in that order, whose items come from `random`. */
+const road = (random, overrides = {}) => run({ order: ROAD, random, ...overrides });
+/** From the read phase, answer right and ride on into the next cruise. */
+const toCruise = (r) => { const answered = pick(r.phase === 'read' ? r : toRead(r), 2); return tick(answered, answered.clock); };
+const POTHOLE = always(0);
+const CONE = always(0.5);
+const FUEL = always(0.7);
+
+test('items: none on the first cruise, none at all under Chờ tôi đọc xong, and none for a cruise whose draw misses', () => {
+  assert.deepEqual(road(POTHOLE).items, []);
+  assert.deepEqual(toCruise(road(POTHOLE, { untimed: true })).items, []);
+  assert.deepEqual(toCruise(road(always(0.75))).items, []);
+});
+
+for (const [name, random, kind, lane] of [['ổ gà', POTHOLE, 'pothole', 0], ['nón giao thông', CONE, 'cone', 1], ['can xăng', FUEL, 'fuel', 2]]) {
+  test(`items: a ${name} appears in lane ${lane + 1} as the cruise starts, ${ITEM_LEAD * 100}% of the cruise ahead of the bike`, () => {
+    const cruising = toCruise(road(random));
+    assert.deepEqual(cruising.items, [{ kind, lane, due: cruiseSeconds(1) * ITEM_LEAD, lead: cruiseSeconds(1) * ITEM_LEAD }]);
+  });
+}
+
+test('items: the lead time shrinks with the level, never under a second', () => {
+  for (const level of [1, 5, 10]) assert.ok(cruiseSeconds(level) * ITEM_LEAD >= 1, `level ${level}`);
+});
+
+test('items: from level 3 a second item may come, never in the first one\'s lane, so a lane stays free', () => {
+  let r = road(POTHOLE);
+  for (let i = 0; i < 10; i += 1) r = toCruise(r);
+  assert.equal(r.level, 3);
+  assert.deepEqual(r.items.map(({ kind, lane }) => [kind, lane]), [['pothole', 0], ['pothole', 1]]);
+  let single = road(always(0.6));
+  for (let i = 0; i < 10; i += 1) single = toCruise(single);
+  assert.deepEqual(single.items.map(({ kind, lane }) => [kind, lane]), [['cone', 1]]);
+});
+
+/** The run cruising toward the item `random` draws, after one right answer, the bike in `lane`. */
+const facing = (random, lane) => steer(steer(toCruise(road(random)), -2), lane);
+
+for (const [name, random, lane, points, streak] of [
+  ['hitting an ổ gà costs 50 and the streak', POTHOLE, 0, -ITEM_POINTS, 0],
+  ['hitting a nón giao thông costs 50 and the streak', CONE, 1, -ITEM_POINTS, 0],
+  ['picking up can xăng earns 50 and keeps the streak', FUEL, 2, ITEM_POINTS, 1],
+  ['dodging an ổ gà changes nothing', POTHOLE, 2, 0, 1],
+  ['passing can xăng by changes nothing', FUEL, 0, 0, 1],
+]) {
+  test(`items: ${name}`, () => {
+    const r = facing(random, lane);
+    const { kind, due } = r.items[0];
+    const before = tick(r, due - 0.01);
+    assert.deepEqual([before.met, before.items.length, before.score], [null, 1, r.score]);
+    const after = tick(before, 0.02);
+    assert.deepEqual(after.met, { items: [{ kind, lane: r.items[0].lane, hit: points !== 0 }], points });
+    assert.deepEqual([after.items, after.score, after.streak, after.phase], [[], r.score + points, streak, 'cruise']);
+    assert.equal(after.bestStreak, 1);
+  });
+}
+
+test('items: a hit never takes the score below 0, and a long tick meets every item before the question', () => {
+  const r = { ...facing(POTHOLE, 0), score: 20 };
+  const met = tick(r, r.clock);
+  assert.deepEqual([met.score, met.met.points, met.phase, met.items], [0, -20, 'read', []]);
+});
+
+test('items: steering in the cruise changes the lane', () => {
+  const r = toCruise(road(POTHOLE));
+  assert.equal(steer(r, -1).lane, r.lane - 1);
+});
+
+test('lives: null keeps the run going through wrong and critical answers to the last question, without helmets', () => {
+  const qs = [question(1, 4, { answer: 4, critical: true }), question(2, 2), question(3, 2), question(4, 2)];
+  let r = run({ order: qs, lives: null, untimed: true });
+  assert.equal(r.lives, null);
+  for (let i = 0; i < 4; i += 1) r = answerWith(r, r.order[r.index].answer === 1 ? 2 : 1);
+  assert.deepEqual([r.end, r.lives, r.answered, r.right, r.missed.length, r.last.critical], ['done', null, 4, 0, 4, false]);
+  assert.equal(run({ lives: undefined }).lives, LIVES);
 });

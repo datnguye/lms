@@ -83,7 +83,7 @@ function endHtml(ctx, m, game, open) {
   return `<section class="sm-end" aria-labelledby="sm-done"><h2 id="sm-done" tabindex="-1">✓ Ghép xong ${game.pairs.length} cặp</h2>
     <p>${verdict(game)}</p>
     <dl class="sm-result"><div><dt>Thời gian</dt><dd>${clock(game.seconds)}</dd></div><div><dt>Lượt lật</dt><dd>${game.moves}</dd></div><div><dt>Điểm</dt><dd>${scoreOf(game)}</dd></div></dl>
-    <p>${state.best ? '<span class="tag ok">★ Kỷ lục mới</span> ' : ''}${bestLine(best)} (mức ${game.level})</p>
+    <p>${state.best ? `<span class="sm-record"><span class="tag ok">★ Kỷ lục mới</span>${state.previous ? ` (trước: ${state.previous.score} điểm)` : ''}</span>` : `${bestLine(best)} (mức ${game.level})`}</p>
     <ul class="sm-pairs" aria-label="Các cặp vừa ghép">${game.pairs.map((pair) => `<li><img crossorigin="anonymous" src="${imageOf(ctx, m, pair)}" alt=""><span>${esc(pair.text)} <span class="muted small">Câu ${pair.id}</span></span></li>`).join('')}</ul>
     <div class="row"><button class="${next ? '' : 'primary'}" data-sm-level="${game.level}">${ICON.refresh}Chơi lại</button>${next ? `<button class="primary" data-sm-level="${game.level + 1}">${ICON.up}Lên mức ${game.level + 1}</button>` : ''}<button id="sm-quit">${ICON.grid}Chọn mức khác</button></div></section>`;
 }
@@ -190,9 +190,10 @@ export function mountSigns(ctx, m) {
   };
 
   const finish = (g) => {
+    const previous = bestOf(saved(ctx, m), g.level);
     const { signs, best } = record(saved(ctx, m), g);
     ctx.progress.game(m, { signs });
-    keep(g, { best });
+    keep(g, { best, previous });
     play('win');
     sfx.rest(WIN_MS);
     paint('#sm-done');

@@ -46,9 +46,10 @@ async function fewSigns(context, n) {
   await context.route('**/b/questions.json', (route) => route.fulfill({ json: trimmed }));
 }
 
-async function openSigns(viewport = { width: 1280, height: 720 }, pairs = null) {
+async function openSigns(viewport = { width: 1280, height: 720 }, pairs = null, game = null) {
   const context = await browser.newContext({ reducedMotion: 'reduce', viewport });
   await context.addInitScript(spyOnSuspend);
+  if (game) await context.addInitScript((value) => localStorage.setItem('lms:b:game', value), JSON.stringify(game));
   if (pairs) await fewSigns(context, pairs);
   const page = await context.newPage();
   const errors = [];
@@ -114,7 +115,7 @@ test('a learner matches every sign at level 1, sees the result and the best, and
   await page.waitForSelector('#sm-done');
   const main = await page.textContent('#main');
   assert.match(main, /Ghép xong 6 cặp/);
-  assert.match(await page.textContent('.sm-end .tag.ok'), /★ Kỷ lục mới/);
+  assert.equal(await page.textContent('.sm-record'), '★ Kỷ lục mới', 'a first Kỷ lục names no earlier one and repeats no score');
   await page.waitForFunction(() => window.smSuspends > 0);
   const saved = await stored(page, 'lms:b:game');
   assert.equal(Object.keys(saved.signs.best).join(), '1');
@@ -125,6 +126,16 @@ test('a learner matches every sign at level 1, sees the result and the best, and
   assert.equal(await page.locator('[data-sm-card]').count(), 16);
   assert.match(await page.textContent('.sm-bar .tag'), /Mức 2/);
   assert.match(await page.textContent('#sm-matched'), /^0\/8$/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('a new Kỷ lục names the one it beat, once', async () => {
+  const page = await openSigns(undefined, null, { signs: { best: { 1: { score: 5, seconds: 3599, moves: 99 } } } });
+  await page.click('[data-sm-level="1"]');
+  await solve(page);
+  await page.waitForSelector('#sm-done');
+  assert.equal(await page.textContent('.sm-record'), '★ Kỷ lục mới (trước: 5 điểm)');
+  assert.doesNotMatch(await page.textContent('.sm-end'), /Kỷ lục:/);
   assert.deepEqual(page.errors, []);
 });
 

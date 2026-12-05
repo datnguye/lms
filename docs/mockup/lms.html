@@ -649,8 +649,8 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 @media (max-width: 520px) { .course-wrap .mk-text.minor { display: none; } }
 /* Ported from src/web/assets/game.css (keep in step). */
 /* Chạy Bằng Lái: the start screen, the run and the end screen. The --g-* colours paint the canvas (read by game-art.js). */
-:root, [data-theme="dark"] { --g-gate: #f2c14e; --g-gate-ink: #1e1715; --g-post: #e9e1d4; --g-ok: #7fd18e; --g-bad: #ff8a65; --g-spark: #ffe680; }
-[data-theme="light"] { --g-gate: #f2c14e; --g-gate-ink: #1e1715; --g-post: #fbf6ee; --g-ok: #3f9a52; --g-bad: #d4542a; --g-spark: #fff3a0; }
+:root, [data-theme="dark"] { --g-gate: #f2c14e; --g-gate-ink: #1e1715; --g-post: #e9e1d4; --g-ok: #7fd18e; --g-bad: #ff8a65; --g-spark: #ffe680; --g-bonus: rgb(242 193 78 / .14); }
+[data-theme="light"] { --g-gate: #f2c14e; --g-gate-ink: #1e1715; --g-post: #fbf6ee; --g-ok: #3f9a52; --g-bad: #d4542a; --g-spark: #fff3a0; --g-bonus: rgb(242 193 78 / .2); }
 
 .game canvas { display: block; image-rendering: pixelated; }
 .game kbd { font: inherit; font-size: .85em; border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 4px; }
@@ -701,20 +701,28 @@ body:has(.game-play) .page-tail { display: none; }
 .game-option.right .verdict { color: var(--ok); }
 .game-option.wrong .verdict { color: var(--bad); }
 .game-option[aria-disabled="true"] { cursor: default; }
+.game-option.picked { flex-wrap: wrap; row-gap: 2px; outline: 2px solid var(--accent); outline-offset: 2px; animation: game-pick 0.9s ease-in-out infinite alternate; }
+@keyframes game-pick { to { outline-offset: 5px; outline-color: color-mix(in srgb, var(--accent) 45%, transparent); } }
+.game-pick-hint { display: none; font-size: .8rem; font-weight: 700; color: var(--accent); flex-basis: 100%; order: 3; padding-left: 36px; }
+.game-option.picked .game-pick-hint { display: block; }
+.game-pick-hint .touch { display: none; }
+@media (pointer: coarse) { .game-pick-hint .touch { display: inline; } .game-pick-hint .keys { display: none; } }
+.game-goal-hud, .game-level { white-space: nowrap; }
+.game-goal-hud .icon { width: 18px; height: 18px; color: var(--accent); }
 .game-verdict { margin: 0; font-weight: 800; }
 .game-verdict.ok { color: var(--ok); }
 .game-verdict.bad { color: var(--bad); }
 .game-read { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
 .game-read i { display: block; height: 100%; background: var(--accent-fill); transform-origin: left; }
 .game-flash { position: absolute; left: 50%; bottom: 26%; transform: translateX(-50%); margin: 0; padding: 6px 14px; border-radius: 999px; background: var(--panel); border: 2px solid var(--line-strong); font-weight: 800; white-space: nowrap; pointer-events: none; }
-.game-flash.ok { border-color: var(--ok); color: var(--ok); }
-.game-flash.bad { border-color: var(--bad); color: var(--bad); }
 .game-flash.level { border-color: var(--accent); color: var(--accent); font-size: 1.2rem; }
 .game-paused { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 4px; padding: 16px; background: color-mix(in srgb, var(--bg) 88%, transparent); }
 .game-paused[hidden], .game-board[hidden], .game-flash[hidden] { display: none; }
 .game-paused .row { justify-content: center; }
 
 .game-over .game-reason { font-size: 1.1rem; font-weight: 600; }
+.game-over > .row { margin-top: 16px; }
+.game-facts:not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, 1fr); }
 .game-facts .fact b { font-size: 1.2rem; }
 .game-record { color: var(--ok); }
 #game-missed { margin-top: 24px; }
@@ -727,9 +735,11 @@ body:has(.game-play) .page-tail { display: none; }
   .game-hud { gap: 8px; }
   .game-hud .lbl { display: none; }
   .game-facts { grid-template-columns: 1fr 1fr; }
+  .game-facts:not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .game-flash { transition: none; }
+  .game-option.picked { animation: none; }
 }
 .hub-stats { display: flex; flex-wrap: wrap; column-gap: 24px; }
 .game-link { margin-top: 12px; }
@@ -826,6 +836,11 @@ a.game-map:hover { border-color: var(--line-strong); }
 .garage-state { margin: auto 0 0; display: flex; gap: 6px; align-items: flex-start; font-size: .9rem; }
 .garage-state .icon { flex: none; width: 18px; height: 18px; margin-top: 2px; }
 .garage-state.ok { color: var(--ok); font-weight: 700; }
+.garage-progress { margin: 0; display: flex; gap: 8px; align-items: center; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.garage-progress progress { flex: 1; min-width: 0; height: 6px; appearance: none; border: 0; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
+.garage-progress progress::-webkit-progress-bar { background: var(--panel-2); }
+.garage-progress progress::-webkit-progress-value { background: var(--accent); }
+.garage-progress progress::-moz-progress-bar { background: var(--accent); }
 .garage-pick { margin-top: auto; align-self: flex-start; }
 
 @media (max-width: 640px) {
@@ -940,15 +955,25 @@ body:has(#ride-play:not([hidden])) #tail { display: none; }
 .ride-pop.still { animation: none; }
 .game-read { position: sticky; bottom: -10px; }
 @media (max-width: 520px) {
-  .game-hud { flex-wrap: nowrap; gap: 6px; }
+  .game-hud { flex-wrap: nowrap; gap: 4px; }
+  .game-hud .game-lives { gap: 2px; }
+  .game-hud .game-lives .icon { width: 18px; height: 18px; }
+  .game-goal-hud .icon { width: 16px; height: 16px; }
   .game-hud .lbl-sm { display: none; }
-  .ride-hud .btn-sm .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ride-hud .btn-sm .lbl, .game-goal-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .sm-front { overflow: hidden; }
   .sm-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
 }
+@media (max-width: 420px) { .game-hud { flex-wrap: wrap; row-gap: 4px; } }
 @media (max-width: 360px) {
   .game-hud, .sm-bar { flex-wrap: wrap; row-gap: 4px; }
   .game-hud p { white-space: nowrap; }
+  .game-board-head { flex-wrap: nowrap; }
+  .game-board-head .tag { white-space: nowrap; }
+  #game-go { min-width: 44px; padding-inline: 10px; }
+  #game-go .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .game-facts .fact { padding: 8px; }
+  .game-facts .fact b { font-size: 1rem; }
   .game-lives .icon { width: 18px; height: 18px; }
 }
 .game-play:has(.game-paused:not([hidden])) .game-board { visibility: hidden; }
@@ -1698,7 +1723,7 @@ function simClick(t) {
 
 </script>
 <script>
-/** Ported from src/web/presentation/game-maps-art.js (keep in step): drawRoad, drawRoadside, drawScene. */
+/** Ported from src/web/presentation/game-maps-art.js (keep in step): drawRoad, drawRoadside, drawScene, drawItem. */
 const MAP_ART = (() => {
 /** Bản đồ art for Chạy Bằng Lái: per-map pixel tilesets for a top-down road scrolling forward. Every size is in low-resolution canvas pixels (the page scales the canvas up whole, without smoothing). Decoration is picked by a hash of the row, so it never flickers; each tile is drawn once into an offscreen canvas and reused. */
 
@@ -2543,7 +2568,45 @@ function drawScene(ctx, id, scrollY, w, h, t, { lanes = 3, laneW, dark }) {
   drawRoadside(ctx, id, scrollY, w, h, t, { road, dark });
   return road;
 }
-return { drawRoad, drawRoadside, drawScene };
+const ITEM_ART = {
+  pothole: ['..aaaaaa..', '.abbbbbba.', 'abbcccccba', 'abcccccbba', '.abbbbbba.', '..aaaaaa..'],
+  cone: ['...o...', '..ooo..', '..www..', '.ooooo.', '.wwwww.', 'ooooooo', 'kkkkkkk'],
+  fuel: ['.kk.....', 'krrrrrr.', 'rrhrrrrr', 'rhrrrkrr', 'rrrrkrrr', 'rrrkrrrr', 'rrrrrrrr', '.rrrrrr.'],
+};
+const CONE = { day: '#f07a2a', night: '#ff8a3a' };
+const FUEL = { day: '#d6402e', night: '#ff5a44' };
+const GLINT = '#fff6c2';
+
+function shade(hex, k) {
+  const value = parseInt(hex.slice(1), 16);
+  return `#${[value >> 16, (value >> 8) & 255, value & 255].map((c) => Math.round(c * k).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** The colours of the items on map `id`: an ổ gà sunk into its asphalt, a cone striped and a fuel can lit with its lane paint, both brighter at night. */
+function itemColors(id, dark) {
+  const p = paletteOf(id, dark);
+  const glow = dark ? 'night' : 'day';
+  return { a: p.speck, b: shade(p.road, 0.62), c: shade(p.road, 0.4), o: CONE[glow], w: p.lane, k: shade(p.road, 0.5), r: FUEL[glow], h: p.lane };
+}
+
+/** An item on the road of map `id` in pixel art at twice the scene's pixel, centred on (`x`, `y`) with its shadow: `pothole` (ổ gà), `cone` (nón giao thông) or `fuel` (can xăng). */
+function drawItem(ctx, id, { kind, x, y, alpha }, t, { dark, still }) {
+  const rows = ITEM_ART[kind];
+  const colors = itemColors(id, dark);
+  const left = Math.round(x - rows[0].length);
+  const top = Math.round(y - rows.length);
+  ctx.globalAlpha = alpha;
+  if (kind !== 'pothole') R(ctx, SHADOW, left + 2, top + rows.length * 2, rows[0].length * 2, 2);
+  rows.forEach((row, dy) => [...row].forEach((cell, dx) => { if (cell !== '.') R(ctx, colors[cell], left + dx * 2, top + dy * 2, 2, 2); }));
+  if (kind === 'fuel' && (still || Math.sin(t * 8) > 0)) {
+    const sx = left + rows[0].length * 2;
+    R(ctx, GLINT, sx, top - 5, 1, 5);
+    R(ctx, GLINT, sx - 2, top - 3, 5, 1);
+  }
+  ctx.globalAlpha = 1;
+}
+
+return { drawRoad, drawRoadside, drawScene, drawItem };
 })();
 /** Ported from src/web/presentation/game-sprites.js (keep in step): SIZE, riderGrid, drawGrid, spriteHtml, paintSprites. */
 const SPRITES = (() => {
@@ -2790,7 +2853,7 @@ const LANE = 28;
 /** The low-resolution width the scene aims for; the page scales it up by a whole number. */
 const TARGET_WIDTH = 150;
 
-const PALETTE_VARS = ['gate', 'gate-ink', 'post', 'ok', 'bad', 'spark'];
+const PALETTE_VARS = ['gate', 'gate-ink', 'post', 'ok', 'bad', 'spark', 'bonus'];
 
 /** The gate and spark colours from the `--g-*` custom properties of `element` (dark or light with the page theme). */
 function readPalette(element) {
@@ -2833,17 +2896,38 @@ function gates(g, palette, gate, left, width) {
   g.fillRect(Math.round(left + width) - 2, y - 6, 2, 8);
 }
 
+/** The checkered Về đích banner over the gates at height `y`, on two tall posts. */
+function banner(g, palette, y, left, width) {
+  const top = Math.round(y) - 18;
+  g.fillStyle = palette.post;
+  g.fillRect(left - 1, top, 2, 20);
+  g.fillRect(left + width - 1, top, 2, 20);
+  for (let x = 0; x < width; x += 2) {
+    for (let row = 0; row < 2; row += 1) {
+      g.fillStyle = (x / 2 + row) % 2 ? palette['gate-ink'] : palette.post;
+      g.fillRect(left + x, top + row * 2, 2, 2);
+    }
+  }
+}
+
 /**
  * One frame of the run on the low-resolution context `g` (`w` × `h`).
- * `scene`: `{ scroll, roadWidth, lanes, bikeX, bikeY, gate: null | { y, lanes, right, chosen }, sparks: [{ x, y, life }] (around the rider), palette, theme, rider }`.
- * `theme(g, scroll, w, h, t, road)` paints the map (road and roadsides) for `road` `{ left, right, lanes }`; `rider(g, x, y)` draws the rider centred on (`x`, `y`).
+ * `scene`: `{ scroll, roadWidth, lanes, bikeX, bikeY, gate: null | { y, lanes, right, chosen, finish }, sparks: [{ x, y, life }] (around the rider), items: [{ kind, x, y, alpha }], bonus, palette, theme, item, rider }`.
+ * `theme(g, scroll, w, h, t, road)` paints the map (road and roadsides) for `road` `{ left, right, lanes }`, tinted when `bonus` (đường thưởng); `item(g, item, t)` paints an item on the road;
+ * `rider(g, x, y)` draws the rider centred on (`x`, `y`); a gate with `finish` carries the Về đích banner.
  */
 function drawScene(g, w, h, scene, t) {
   const { palette } = scene;
   const left = Math.round((w - scene.roadWidth) / 2);
   const right = left + Math.round(scene.roadWidth);
   scene.theme(g, scene.scroll, w, h, t, { left, right, lanes: scene.lanes });
+  if (scene.bonus) {
+    g.fillStyle = palette.bonus;
+    g.fillRect(left, 0, right - left, h);
+  }
+  for (const item of scene.items) scene.item(g, item, t);
   if (scene.gate) gates(g, palette, scene.gate, left, right - left);
+  if (scene.gate?.finish) banner(g, palette, scene.gate.y, left, right - left);
   scene.rider(g, scene.bikeX, scene.bikeY);
   g.fillStyle = palette.spark;
   for (const spark of scene.sparks) if (spark.life > 0) g.fillRect(Math.round(scene.bikeX + spark.x), Math.round(scene.bikeY + spark.y), 1 + Math.round(spark.life), 1 + Math.round(spark.life));
@@ -2892,9 +2976,10 @@ const UNLOCKS = [
 ].map(([id, kind, name, stat, at]) => ({ id, kind, name, rule: stat ? { stat, at } : null }));
 const KIND_NAME = { bike: 'Xe', outfit: 'Trang phục', trail: 'Vệt đường' };
 const UNLOCK_RULE = { totalRight: (n) => `Trả lời đúng ${n} câu trong trò chơi`, bestScore: (n) => `Đạt kỷ lục ${num(n)} điểm ở Chạy Bằng Lái`, dailyStreak: (n) => `Làm Thử thách hằng ngày ${n} ngày liền`, mapsCleared: (n) => `Về đích ${n} bản đồ` };
-const UNLOCK_LEFT = { totalRight: (n) => `còn ${n} câu`, bestScore: (n) => `còn ${num(n)} điểm`, dailyStreak: (n) => `còn ${n} ngày`, mapsCleared: (n) => `còn ${n} bản đồ` };
 const SIGN_PAIRS = [6, 8, 10];
 const RIDE_LEVELS = ['Chậm', 'Vừa', 'Nhanh'];
+const FLAG = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2 4 2 4H5"/></svg>';
+const PICK_HINT = '<span class="game-pick-hint" aria-hidden="true"><span class="touch">Chạm lần nữa để đi</span><span class="keys">Chọn lại hoặc Space để đi</span></span>';
 const HELMET = '<svg class="icon game-helmet" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17a9 9 0 0 1 18 0v1H3zM12 8V5M3 17h10l2-4"/></svg>';
 const FLAME = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2.5 1 4 2.5 4.5C11 9 10.5 5.5 12 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const KEYS_HELP = '<p class="muted small game-keys"><span class="game-keys-board">Bàn phím: <kbd>←</kbd> <kbd>→</kbd> đổi làn, <kbd>1</kbd>–<kbd>4</kbd> sang làn đáp án, bấm lần nữa hoặc <kbd>Space</kbd> để đi ngay, <kbd>Esc</kbd> tạm dừng, <kbd>M</kbd> âm thanh.</span><span>Điện thoại: chạm đáp án để sang làn đó, chạm lần nữa hoặc chạm mặt đường để đi ngay; vuốt ngang cũng đổi làn.</span></p>';
@@ -2944,16 +3029,20 @@ function gameScenario(name) {
   const signQ = m.questions.find((q) => q.chapter === 5 && q.image && q.options.length === 3 && !q.critical);
   const longQ = m.questions.filter((q) => q.options.length === 4 && !q.image).reduce((a, q) => (q.text.length + q.options.join('').length > a.text.length + a.options.join('').length ? q : a));
   const runAt = (q, extra) => ({ q, index: 7, score: 1250, streak: 4, lives: 2, level: 2, lane: 1, read: 0.62, answered: 7, right: 6, bestStreak: 4, missed: [], paused: false, ...extra });
-  if (name === 'game-board' || name === 'game-paused') S.run = runAt(signQ, { paused: name === 'game-paused' });
+  if (name === 'game-board' || name === 'game-paused') S.run = runAt(signQ, { paused: name === 'game-paused', picked: name === 'game-board' ? 2 : null });
+  if (name === 'daily-board') S.run = runAt(signQ, { lives: null });
+  if (name === 'game-road') S.run = runAt(null, { index: 8, score: 1300, streak: 0, answered: 8, right: 7, lane: 0, items: [{ kind: 'pothole', lane: 1, at: 0.45 }, { kind: 'fuel', lane: 2, at: 0.7 }] });
+  if (name === 'game-finish') S.run = runAt(signQ, { index: 21, score: 4120, streak: 8, level: 5, lane: signQ.answer - 1, answered: 22, right: 20, bestStreak: 8, verdict: { chosen: signQ.answer, text: '✓ Đúng +350' }, flash: 'Về đích! ✓', finish: true });
   if (name === 'game-combo') S.run = runAt(signQ, { index: 9, score: 1980, streak: 6, level: 3, lane: signQ.answer - 1, answered: 10, right: 9, bestStreak: 6, verdict: { chosen: signQ.answer, text: '✓ Đúng +320 · Mức 3' }, flash: 'Chuỗi 6! ×3 · Mức 3' });
   if (name === 'game-board-long') S.run = runAt(longQ, { index: 12, score: 2150, streak: 6, level: 3, lane: 2, answered: 12, right: 10, bestStreak: 6 });
-  if (['game-over', 'game-over-critical', 'game-over-done', 'daily-over'].includes(name)) {
+  if (['game-over', 'game-over-critical', 'game-over-done', 'daily-over', 'daily-over-empty'].includes(name)) {
     const wrong = (q) => ({ id: q.id, chosen: (q.answer % q.options.length) + 1 });
     const missed = [m.questions.find((q) => q.chapter === 5 && q.image && q.explain), m.questions.find((q) => q.chapter === 1 && q.explain && !q.image && !q.critical), m.questions.find((q) => q.chapter === 3 && !q.image && !q.critical)].map(wrong);
     S.run = { over: true, end: 'lives', score: 2450, answered: 21, right: 18, bestStreak: 7, missed, opened: ['Khăn quàng'] };
     if (name === 'game-over-critical') { const crit = m.questions.find((q) => q.critical && q.explain); S.run = { ...S.run, end: 'critical', last: crit.id, score: 1320, answered: 13, right: 11, bestStreak: 6, missed: [missed[1], wrong(crit)], opened: [] }; }
     if (name === 'game-over-done') { const map = mapsOf(m).find((x) => x.id === 'lang-que'); const ch = m.chapters.find((c) => map.chapter.test(c.short)).id; const lost = m.questions.filter((q) => q.chapter === ch).slice(0, 2).map(wrong); S.run = { ...S.run, end: 'done', total: map.count, score: 2860, answered: map.count, right: map.count - 2, bestStreak: 9, missed: lost, opened: ['Khăn quàng', 'Vệt khói'], notes: [`✓ Về đích ${map.name}`] }; }
     if (name === 'daily-over') { Object.assign(S.game.daily, { date: S.today, score: 1850, right: 18, answered: 20, streak: 4 }); S.run = { ...S.run, end: 'done', total: 20, score: 1850, answered: 20, right: 18, bestStreak: 6, missed: missed.slice(0, 2), opened: [], notes: ['✓ Đã tính điểm hôm nay · Chuỗi 4 ngày'] }; }
+    if (name === 'daily-over-empty') S.run = { ...S.run, end: 'stopped', score: 0, answered: 0, right: 0, bestStreak: 0, missed: [], opened: [], notes: ['Chưa trả lời câu nào: hôm nay chưa tính điểm.'] };
   }
   const pairs = signPairs(m);
   if (name === 'signs-board') {
@@ -2961,13 +3050,13 @@ function gameScenario(name) {
     const cards = [0, 4, 9, 1, 7, 11, 6, 3, 2, 10, 5, 8].map((k) => ({ id: chosen[k % 6].id, face: k < 6 ? 'sign' : 'text' }));
     S.signs = { level: 1, pairs: chosen, cards, open: [4], matched: [chosen[0].id, chosen[3].id], moves: 5, seconds: 42, done: false };
   }
-  if (name === 'signs-end') S.signs = { level: 1, pairs: pairs.slice(0, 6), cards: [], open: [], matched: [], moves: 8, seconds: 51, done: true, best: true };
+  if (name === 'signs-end') S.signs = { level: 1, pairs: pairs.slice(0, 6), cards: [], open: [], matched: [], moves: 8, seconds: 51, done: true, best: true, previous: S.game.signs[1] };
   if (name === 'ride-running') S.ride = { screen: 'play', no: 1, score: 95, t: 14, at: 0.42, pop: '−5' };
   if (name === 'ride-paused') S.ride = { screen: 'play', no: 3, score: 100, t: 9, at: 0.3, pop: '', paused: true };
   if (name === 'ride-fail') S.ride = { screen: 'end', no: 3, score: 95, t: 23, stopped: 'Hai bánh xe ra ngoài hình sát hạch', faults: [['Bánh xe đè vào vạch cản của hình sát hạch', 5, 11], ['Hai bánh xe ra ngoài hình sát hạch', null, 23]] };
   if (name === 'ride-end') S.ride = { screen: 'end', no: 1, score: 90, t: 41, faults: [['Bánh xe đè vào vạch giới hạn hình sát hạch', 5, 12], ['Bánh xe đè vào vạch giới hạn hình sát hạch', 5, 29]] };
 }
-const GAME_ROUTES = { 'play-hub': '#/m/a1/play', 'game-start': '#/m/b/game', 'game-map-pick': '#/m/b/game/cao-toc', 'game-board': '#/m/b/game', 'game-board-long': '#/m/b/game', 'game-paused': '#/m/b/game', 'game-over': '#/m/b/game', 'daily-new': '#/m/b/daily', 'daily-done': '#/m/b/daily', 'signs-board': '#/m/b/signs', 'signs-end': '#/m/b/signs', 'ride-start': '#/m/a1/ride', 'ride-running': '#/m/a1/ride', 'ride-end': '#/m/a1/ride', garage: '#/m/b/garage', 'game-over-critical': '#/m/b/game', 'game-over-done': '#/m/b/game/lang-que', 'game-combo': '#/m/b/game', 'daily-over': '#/m/b/daily', 'signs-pick': '#/m/b/signs', 'ride-paused': '#/m/a1/ride', 'ride-fail': '#/m/a1/ride' };
+const GAME_ROUTES = { 'play-hub': '#/m/a1/play', 'game-start': '#/m/b/game', 'game-map-pick': '#/m/b/game/cao-toc', 'game-board': '#/m/b/game', 'game-board-long': '#/m/b/game', 'game-paused': '#/m/b/game', 'game-over': '#/m/b/game', 'daily-new': '#/m/b/daily', 'daily-done': '#/m/b/daily', 'signs-board': '#/m/b/signs', 'signs-end': '#/m/b/signs', 'ride-start': '#/m/a1/ride', 'ride-running': '#/m/a1/ride', 'ride-end': '#/m/a1/ride', garage: '#/m/b/garage', 'game-over-critical': '#/m/b/game', 'game-over-done': '#/m/b/game/lang-que', 'game-combo': '#/m/b/game', 'daily-over': '#/m/b/daily', 'signs-pick': '#/m/b/signs', 'ride-paused': '#/m/a1/ride', 'ride-fail': '#/m/a1/ride', 'game-road': '#/m/b/game', 'game-finish': '#/m/b/game', 'daily-board': '#/m/b/daily', 'daily-over-empty': '#/m/b/daily' };
 
 function playCard({ id, href, icon, title, text, state, art = '', goLabel = 'Chơi' }) {
   return `<a class="panel path-card play-card" href="${href}" aria-labelledby="h-play-${id}" id="play-${id}">
@@ -3031,6 +3120,7 @@ function gameView(m, mapId) {
     <div class="game-intro"><h1 id="game-h">${esc(title)}</h1>
       ${journey ? '' : `<p class="game-topic">${esc(map.topic)} · ${map.count} câu</p>`}
       <p>Đổi làn để chạy qua cổng của đáp án đúng. Sai mất một mũ bảo hiểm, hết 3 mũ là hết lượt.${critical}</p>
+      <p>Giữa hai câu, đổi làn để né ổ gà và nón giao thông (−50 điểm, mất chuỗi) và ăn can xăng (+50).</p>
       ${best ? `<p class="game-best">Kỷ lục <b>${num(best)}</b></p>` : ''}
       <p class="game-goal">${S.game.maps[map.id]?.cleared ? '✓ Đã về đích' : `Về đích khi đúng ${map.target} câu trong một lượt`}</p>
       ${gameSwitches()}
@@ -3040,24 +3130,33 @@ function gameView(m, mapId) {
   </section>`;
 }
 
+/** The map a run is on: Phố cổ for Thử thách hằng ngày and `#/m/<id>/game`. */
+const runMap = (m) => mapsOf(m).find((x) => x.id === (S.route.split('/')[4] ?? 'pho-co'));
+const goalHtml = (r, target) => `${FLAG}<span class="game-goal-word">Đích </span>${r.right >= target ? '✓<span class="game-goal-word"> · đường thưởng</span>' : `${r.right}/${target}`}`;
+const ITEM_NAMES = { pothole: 'ổ gà', cone: 'nón giao thông', fuel: 'can xăng' };
+
 function gamePlayHtml(m, title) {
   const r = S.run;
   const q = r.q;
+  const target = r.lives === null ? null : runMap(m)?.target;
+  const hud = `<p class="game-score"><span class="lbl-sm">Điểm</span> <b id="game-score">${num(r.score)}</b> <span class="game-mult" id="game-mult">${r.streak >= 6 ? '×3' : r.streak >= 3 ? '×2' : ''}</span></p>
+      ${r.lives === null ? '' : `<p class="game-lives" id="game-lives" role="img" aria-label="Còn ${r.lives} mũ bảo hiểm">${livesHtml(r.lives)}</p>`}
+      <p class="game-level" id="game-level">Mức ${r.level}</p>
+      ${target ? `<p class="game-goal-hud" id="game-goal">${goalHtml(r, target)}</p>` : ''}`;
+  if (!q) return gameRoadHtml(r, title, hud);
   const crit = selectedRule(m).criticalFails && q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : '';
   const v = r.verdict;
   const options = q.options.map((text, i) => {
     const mark = v ? (i + 1 === q.answer ? ' right' : i + 1 === v.chosen ? ' wrong' : '') : '';
     const said = v ? (i + 1 === q.answer ? '<span class="verdict">✓ Đáp án đúng</span>' : i + 1 === v.chosen ? '<span class="verdict">✕ Bạn chọn</span>' : '') : '';
-    return `<button class="game-option${r.lane === i ? ' here' : ''}${mark}" data-option="${i + 1}"${v ? ' aria-disabled="true"' : ''}><span class="key">${i + 1}</span><span class="game-option-text">${esc(text)}</span>${said}<span class="game-here">${ICON.motorbike}<span class="sr-only">(làn đang đứng)</span></span></button>`;
+    const picked = !v && r.picked === i + 1 && r.lane === i ? ' picked' : '';
+    return `<button class="game-option${r.lane === i ? ' here' : ''}${picked}${mark}" data-option="${i + 1}"${v ? ' aria-disabled="true"' : ''}><span class="key">${i + 1}</span><span class="game-option-text">${esc(text)}</span>${said || PICK_HINT}<span class="game-here">${ICON.motorbike}<span class="sr-only">(làn đang đứng)</span></span></button>`;
   }).join('');
-  const mult = r.streak >= 6 ? 3 : r.streak >= 3 ? 2 : 1;
   const inert = r.paused ? ' inert' : '';
   return `<section class="game game-play" aria-labelledby="game-h">
     <h1 id="game-h" class="sr-only" tabindex="-1">${esc(title)}</h1>
     <div class="game-hud"${inert}>
-      <p class="game-score"><span class="lbl-sm">Điểm</span> <b id="game-score">${num(r.score)}</b> <span class="game-mult" id="game-mult">${mult > 1 ? `×${mult}` : ''}</span></p>
-      <p class="game-lives" id="game-lives" role="img" aria-label="Còn ${r.lives} mũ bảo hiểm">${livesHtml(r.lives)}</p>
-      <p class="game-level" id="game-level">Mức ${r.level}</p>
+      ${hud}
       <span class="grow"></span>
       <button id="game-pause" aria-label="Tạm dừng">${ICON.pause}<span class="lbl">Tạm dừng</span></button>
       <button id="game-sound" aria-pressed="${!S.game.muted}" aria-label="Âm thanh">${soundOn(!S.game.muted)}</button>
@@ -3065,20 +3164,35 @@ function gamePlayHtml(m, title) {
     <div class="game-field" id="game-field">
       <canvas id="game-canvas" aria-hidden="true"></canvas>
       <section class="game-board" id="game-board" aria-labelledby="game-qn"${r.paused ? ' hidden' : ''}>
-        <div class="game-board-head"><h2 id="game-qn" tabindex="-1">Câu ${r.index + 1}</h2>${crit}<span class="grow"></span>${v ? `<p class="game-verdict ok">${esc(v.text)}</p>` : `<button id="game-go">${ICON.up}Đi ngay</button>`}</div>
+        <div class="game-board-head"><h2 id="game-qn" tabindex="-1">Câu ${r.index + 1}</h2>${crit}<span class="grow"></span>${v ? `<p class="game-verdict ok">${esc(v.text)}</p>` : `<button id="game-go">${ICON.up}<span class="lbl">Đi ngay</span></button>`}</div>
         <p class="game-q-text">${esc(q.text)}</p>
         ${q.image ? `<img class="game-q-img" src="${IMG(m, q.image)}" alt="Hình minh họa cho câu ${q.id}">` : ''}
         <div class="game-options" role="group" aria-label="Đáp án">${options}</div>
         ${S.game.untimed || v ? '' : `<div class="game-read" aria-hidden="true"><i id="game-read" style="transform:scaleX(${r.read})"></i></div>`}
       </section>
       ${v ? '' : '<button class="more-below game-more" id="game-more" hidden></button>'}
-      ${r.flash ? `<p class="game-flash combo" id="game-flash" aria-hidden="true">${esc(r.flash)}</p>` : ''}
+      ${r.flash ? `<p class="game-flash ${r.finish ? 'level' : 'combo'}" id="game-flash" aria-hidden="true">${esc(r.flash)}</p>` : ''}
       <div class="game-paused" id="game-paused" role="dialog" aria-modal="true" aria-labelledby="game-paused-h"${r.paused ? '' : ' hidden'}>
         <h2 id="game-paused-h">Đang tạm dừng</h2>
         <p class="muted">Thời gian đọc đứng yên tới khi bạn chạy tiếp.</p>
         <div class="row"><button class="primary" id="game-resume">${ICON.play}Chạy tiếp</button><button id="game-stop">${ICON.close}Dừng chạy</button></div>
       </div>
     </div>
+  </section>`;
+}
+
+/** A still of the cruise between two questions: no board, items on the road and what the live region last read. */
+function gameRoadHtml(r, title, hud) {
+  const said = r.items.map((it) => `${ITEM_NAMES[it.kind]} ở làn ${it.lane + 1}`).join(', ');
+  return `<section class="game game-play" aria-labelledby="game-h">
+    <h1 id="game-h" class="sr-only" tabindex="-1">${esc(title)}</h1>
+    <div class="game-hud">${hud}
+      <span class="grow"></span>
+      <button id="game-pause" aria-label="Tạm dừng">${ICON.pause}<span class="lbl">Tạm dừng</span></button>
+      <button id="game-sound" aria-pressed="${!S.game.muted}" aria-label="Âm thanh">${soundOn(!S.game.muted)}</button>
+    </div>
+    <div class="game-field" id="game-field"><canvas id="game-canvas" aria-hidden="true"></canvas></div>
+    <p class="sr-only" aria-live="polite">${esc(said[0].toUpperCase() + said.slice(1))}</p>
   </section>`;
 }
 
@@ -3107,12 +3221,12 @@ function gameOverHtml(m, map) {
     <p class="game-reason">${reason}</p>
     <div class="facts game-facts">
       <div class="fact"><b>${num(r.score)}</b><span>Điểm</span></div>${record}
-      <div class="fact"><b>Đúng ${r.right}/${r.answered}</b><span>câu</span></div>
+      <div class="fact"><b>Đúng ${r.right}/${daily ? 20 : r.answered}</b><span>câu</span></div>
       <div class="fact"><b>${r.bestStreak}</b><span>Chuỗi dài nhất</span></div>
     </div>
     ${r.notes?.length ? `<ul class="game-notes">${r.notes.map((note) => `<li>${esc(note)}</li>`).join('')}</ul>` : ''}
     ${opened}
-    <div class="row">${daily && r.answered ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}${nextMap}<button class="${(daily && r.answered) || nextMap ? '' : 'primary'}" id="game-again">${ICON.refresh}${daily ? 'Chạy lại (không tính điểm)' : 'Chạy lại'}</button>${r.missed.length ? `<a class="btn" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a>` : ''}${daily ? `<button id="game-home">${ICON.back}Về thử thách</button>` : ''}</div>
+    <div class="row">${daily && r.answered ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}${nextMap}<button class="${(daily && r.answered) || nextMap ? '' : 'primary'}" id="game-again">${ICON.refresh}${daily && S.game.daily.date === S.today ? 'Chạy lại (không tính điểm)' : 'Chạy lại'}</button>${r.missed.length ? `<a class="btn" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a>` : ''}${daily ? `<button id="game-home">${ICON.back}Về thử thách</button>` : ''}</div>
     ${r.missed.length ? `<section id="game-missed" aria-labelledby="h-missed"><h2 id="h-missed">Vì sao sai?</h2><ol class="game-missed">${missed}</ol></section>` : ''}
   </section>`;
 }
@@ -3124,10 +3238,10 @@ function dailyView(m) {
   const done = d.date === S.today;
   const streak = d.streak ? `<p class="daily-streak lit">${FLAME}<span><b>Chuỗi ${d.streak} ngày</b> liên tiếp${d.longest > d.streak ? ` (dài nhất từng có: ${d.longest} ngày)` : ''}</span></p>` : `<p class="daily-streak">${FLAME}<span>Chưa có chuỗi ngày nào. Chạy hôm nay để nhóm lửa.</span></p>`;
   const body = done
-    ? `<p class="daily-score"><b>${num(d.score)}</b> điểm · đúng ${d.right}/${d.answered} câu</p>${streak}
+    ? `<p class="daily-score"><b>${num(d.score)}</b> điểm · đúng ${d.right}/20</p>${streak}
       <p class="muted">Hôm nay đã tính điểm rồi. Chạy lại thì cứ chạy, dê không chấm nữa; mai quay lại để giữ lửa.</p>${gameSwitches(false)}
-      <div class="row">${d.answered ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}<button class="${d.answered ? '' : 'primary'}" id="daily-replay">${ICON.refresh}Chạy lại (không tính điểm)</button></div>`
-    : `${streak}<p class="muted">Chỉ lượt chạy đầu tiên trong ngày được tính điểm và giữ chuỗi. Chạy hết 20 câu hoặc tới khi rơi hết mũ.</p>${gameSwitches(false)}
+      <div class="row"><button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button><button id="daily-replay">${ICON.refresh}Chạy lại (không tính điểm)</button></div>`
+    : `${streak}<p class="muted">Lượt chạy đầu tiên trong ngày được tính điểm và giữ chuỗi, kể từ câu trả lời đầu tiên. Thử thách luôn chạy đủ 20 câu: không có mũ bảo hiểm, câu sai (cả câu điểm liệt) chỉ không được điểm.</p>${gameSwitches(false)}
       <div class="row"><button class="primary" id="daily-start">${ICON.play}Chạy thử thách hôm nay</button></div>`;
   return `<section class="game game-start" aria-labelledby="game-h">${backRow(m)}<h1 id="game-h" tabindex="-1">Thử thách hằng ngày · ${esc(m.short)}</h1>
     <p class="muted">${fmtDate(S.today)} · 20 câu, ai ôn ${esc(m.short.replace(/^Hạng/, 'hạng'))} hôm nay cũng chạy đúng 20 câu này. Không ai được chép bài.</p>
@@ -3150,7 +3264,7 @@ function signsView(m) {
     inner = `<section class="sm-end" aria-labelledby="sm-done"><h2 id="sm-done" tabindex="-1">✓ Ghép xong ${g.pairs.length} cặp</h2>
       <p>Ít hụt lắm. Biển báo giờ đã quen mặt rồi.</p>
       <dl class="sm-result"><div><dt>Thời gian</dt><dd>${mmss(g.seconds)}</dd></div><div><dt>Lượt lật</dt><dd>${g.moves}</dd></div><div><dt>Điểm</dt><dd>${num(score)}</dd></div></dl>
-      <p><span class="tag ok">★ Kỷ lục mới</span> ${bestLine({ score, seconds: g.seconds, moves: g.moves })} (mức ${g.level})</p>
+      <p>${g.best ? `<span class="sm-record"><span class="tag ok">★ Kỷ lục mới</span>${g.previous ? ` (trước: ${num(g.previous.score)} điểm)` : ''}</span>` : `${bestLine(S.game.signs[g.level])} (mức ${g.level})`}</p>
       <ul class="sm-pairs" aria-label="Các cặp vừa ghép">${g.pairs.map((p) => `<li><img src="${IMG(m, p.image)}" alt=""><span>${esc(p.text)} <span class="muted small">Câu ${p.id}</span></span></li>`).join('')}</ul>
       <div class="row"><button data-sm-level="${g.level}">${ICON.refresh}Chơi lại</button><button class="primary" data-sm-level="${g.level + 1}">${ICON.up}Lên mức ${g.level + 1}</button><button id="sm-quit">${ICON.grid}Chọn mức khác</button></div></section>`;
   } else {
@@ -3257,7 +3371,7 @@ function garageView(m) {
     const inUse = look[it.kind] === it.id;
     const left = itemLeft(it, stats);
     const view = it.kind === 'trail' ? 'top' : 'side';
-    const state = inUse ? '<p class="garage-state ok">✓ Đang dùng</p>' : left ? `<p class="garage-state">${ICON.lock}<span><b>Chưa mở.</b> ${UNLOCK_RULE[it.rule.stat](it.rule.at)}, ${UNLOCK_LEFT[it.rule.stat](left)}</span></p>` : `<button class="garage-pick" data-garage="${it.id}">Chọn<span class="sr-only"> ${esc(it.name)}</span></button>`;
+    const state = inUse ? '<p class="garage-state ok">✓ Đang dùng</p>' : left ? `<p class="garage-state">${ICON.lock}<span><b>Chưa mở.</b> ${UNLOCK_RULE[it.rule.stat](it.rule.at)}</span></p><p class="garage-progress"><progress value="${it.rule.at - left}" max="${it.rule.at}" aria-hidden="true"></progress><span>${num(it.rule.at - left)}/${num(it.rule.at)}</span></p>` : `<button class="garage-pick" data-garage="${it.id}">Chọn<span class="sr-only"> ${esc(it.name)}</span></button>`;
     return `<li class="panel garage-item${left ? ' locked' : ''}${inUse ? ' current' : ''}"><div class="garage-shot garage-shot-${view}">${SPRITES.spriteHtml(view, { ...look, [it.kind]: it.id })}</div>
       <h3>${esc(it.name)}${fresh.has(it.id) ? ' <span class="tag new">Mới</span>' : ''}</h3>${state}</li>`;
   };
@@ -3301,14 +3415,22 @@ function paintGame() {
   const theme = (g, scroll, ww, hh, t, { left, right, lanes }) => { const road = { left: left - 2, right: right + 2, lanes }; MAP_ART.drawRoad(g, map, scroll, ww, hh, t, { road, dark }); MAP_ART.drawRoadside(g, map, scroll, ww, hh, t, { road, dark }); };
   const grid = SPRITES.riderGrid('top', S.game.look);
   const rider = (g, x, y) => SPRITES.drawGrid(g, grid, Math.round(x - SPRITES.SIZE.top.w / 2), Math.round(y - SPRITES.SIZE.top.h / 3));
-  const scene = { scroll: 0, roadWidth: 3 * RUN_ART.LANE, lanes: 3, bikeX: w / 2, bikeY: Math.round(h * 0.6), gate: null, sparks: [], palette: RUN_ART.readPalette(document.querySelector('.game')), theme, rider };
-  if (S.run && !S.run.over) {
+  const item = (g, it, t) => MAP_ART.drawItem(g, map, it, t, { dark, still: true });
+  const scene = { scroll: 0, roadWidth: 3 * RUN_ART.LANE, lanes: 3, bikeX: w / 2, bikeY: Math.round(h * 0.6), gate: null, sparks: [], items: S.run ? [] : [{ kind: 'fuel', x: w / 2 + RUN_ART.LANE, y: Math.round(h * 0.3), alpha: 1 }], bonus: false, palette: RUN_ART.readPalette(document.querySelector('.game')), theme, item, rider };
+  const laneX = (lane, lanes, roadWidth) => (w - roadWidth) / 2 + ((lane + 0.5) * roadWidth) / lanes;
+  if (S.run && !S.run.over && !S.run.q) {
+    const bikeY = Math.round(h * 0.82);
+    const roadWidth = 3 * RUN_ART.LANE;
+    Object.assign(scene, { scroll: 51, bikeY, bikeX: laneX(S.run.lane, 3, roadWidth), items: S.run.items.map((it) => ({ kind: it.kind, x: laneX(it.lane, 3, roadWidth), y: bikeY - (bikeY - 20) * (1 - it.at), alpha: 1 })) });
+  }
+  if (S.run && !S.run.over && S.run.q) {
     const lanes = S.run.q.options.length;
     const board = document.getElementById('game-board');
     const bikeY = Math.round(h * 0.82);
     const top = Math.min(bikeY - 40, ((board.offsetTop + board.offsetHeight) * size.ratio) / size.scale + 12);
     const roadWidth = lanes * RUN_ART.LANE;
-    Object.assign(scene, { scroll: 37, roadWidth, lanes, bikeY, bikeX: (w - roadWidth) / 2 + ((S.run.lane + 0.5) * roadWidth) / lanes, gate: { y: top + (bikeY - 14 - top) * (1 - S.run.read), lanes, right: 0, chosen: 0 } });
+    Object.assign(scene, { scroll: 37, roadWidth, lanes, bikeY, bikeX: laneX(S.run.lane, lanes, roadWidth), bonus: Boolean(S.run.finish), gate: S.run.finish ? { y: bikeY - 22, lanes, right: S.run.q.answer, chosen: 0, finish: true } : { y: top + (bikeY - 14 - top) * (1 - S.run.read), lanes, right: 0, chosen: 0 } });
+    if (S.run.finish) scene.sparks = Array.from({ length: 30 }, (_, i) => ({ x: Math.round(Math.cos(i * 0.21) * 14), y: Math.round(Math.sin(i * 0.21) * 10) - 6, life: 1 + (i % 2) }));
   }
   RUN_ART.drawScene(buffer.getContext('2d'), w, h, scene, 0);
   RUN_ART.present(canvas, buffer, size.scale, 0);
@@ -3321,7 +3443,7 @@ function gameClick(t) {
   if (!GAME_NAMES[parts[3]] && parts[3] !== 'play') return false;
   const m = mod(parts[2]);
   const show = (focus) => { custom(); render(); document.getElementById(focus)?.focus(); };
-  if (['game-start', 'game-again', 'daily-start', 'daily-replay'].includes(t.id)) { gameScenario('game-board'); S.run.q = m.questions.find((q) => q.chapter === 5 && q.image && q.options.length === 3 && !q.critical); show('game-qn'); announce('Bắt đầu chạy. Còn 3 mũ bảo hiểm'); }
+  if (['game-start', 'game-again', 'daily-start', 'daily-replay'].includes(t.id)) { const daily = parts[3] === 'daily'; gameScenario(daily ? 'daily-board' : 'game-board'); show('game-qn'); announce(daily ? 'Bắt đầu chạy.' : 'Bắt đầu chạy. Còn 3 mũ bảo hiểm'); }
   else if (t.id === 'game-to-maps') { const h = document.getElementById('game-maps-title'); h.tabIndex = -1; h.scrollIntoView({ block: 'start' }); h.focus({ preventScroll: true }); }
   else if (t.id === 'game-more') { document.querySelector('.game-board .game-option:last-of-type')?.scrollIntoView({ block: 'end' }); }
   else if (t.id === 'game-home') { S.run = null; show('game-h'); }
@@ -3472,6 +3594,8 @@ const SCENARIOS = [
   ['game-board', 'Chạy Bằng Lái: câu biển báo trên đường'],
   ['game-combo', 'Chạy Bằng Lái: đúng, chuỗi ×3 và lên mức'],
   ['game-board-long', 'Chạy Bằng Lái: câu dài 4 đáp án (điện thoại: còn đáp án bên dưới)'],
+  ['game-road', 'Chạy Bằng Lái: ổ gà và can xăng giữa hai câu'],
+  ['game-finish', 'Chạy Bằng Lái: vạch đích, đường thưởng'],
   ['game-paused', 'Chạy Bằng Lái: tạm dừng'],
   ['game-over', 'Chạy Bằng Lái: hết lượt, Vì sao sai?, mở khóa'],
   ['game-over-critical', 'Chạy Bằng Lái: sai câu điểm liệt'],
@@ -3479,6 +3603,8 @@ const SCENARIOS = [
   ['daily-new', 'Thử thách hằng ngày: hôm nay chưa chạy'],
   ['daily-done', 'Thử thách hằng ngày: đã tính điểm hôm nay'],
   ['daily-over', 'Thử thách hằng ngày: hết lượt tính điểm'],
+  ['daily-board', 'Thử thách hằng ngày: đang chạy, không có mũ'],
+  ['daily-over-empty', 'Thử thách hằng ngày: dừng khi chưa trả lời câu nào'],
   ['signs-pick', 'Ghép biển báo: chọn mức'],
   ['signs-board', 'Ghép biển báo: đang ghép'],
   ['signs-end', 'Ghép biển báo: ghép xong, kỷ lục mới'],

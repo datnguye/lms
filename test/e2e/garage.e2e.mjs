@@ -55,7 +55,11 @@ test('Gara: open items have Chọn, locked ones say how to open them; a choice i
   const page = await openAt('#/m/b/garage');
   assert.ok(await painted(page));
   assert.equal(await page.locator('[data-garage="mo-to"]').count(), 0);
-  assert.match(await page.locator('.garage-item.locked', { hasText: 'Mô tô phân khối lớn' }).textContent(), /Chưa mở\. Đạt kỷ lục 20\.000 điểm ở Chạy Bằng Lái, còn 8\.000 điểm/);
+  const moto = page.locator('.garage-item.locked', { hasText: 'Mô tô phân khối lớn' });
+  assert.match(await moto.textContent(), /Chưa mở\. Đạt kỷ lục 20\.000 điểm ở Chạy Bằng Lái/);
+  assert.doesNotMatch(await moto.textContent(), /còn/);
+  assert.equal(await moto.locator('.garage-progress span').textContent(), '12.000/20.000');
+  assert.deepEqual(await moto.locator('.garage-progress progress').evaluate((bar) => [bar.value, bar.max]), [12000, 20000]);
   assert.match(await page.locator('.garage-item', { hasText: 'Xe ga' }).textContent(), /Mới/);
   await page.click('[data-garage="xe-ga"]');
   await page.waitForSelector('.garage-item.current:has-text("Xe ga")');

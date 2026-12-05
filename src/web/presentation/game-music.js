@@ -28,7 +28,12 @@ const EFFECTS = {
   combo: [['G5', 0.05], ['B5', 0.05], ['D6', 0.05], ['G6', 0.14]],
   finish: [['E5', 0.1], ['G5', 0.1], ['B5', 0.1], ['E6', 0.16], ['B5', 0.08], ['E6', 0.4]],
   over: [['B4', 0.18], ['G4', 0.18], ['E4', 0.18], ['B3', 0.5]],
+  warn: [['A5', 0.04], ['A4', 0.04], ['A5', 0.06]],
+  bump: [['E2', 0.06], ['C2', 0.16]],
+  pickup: [['B5', 0.04], ['E6', 0.04], ['B6', 0.1]],
+  dodge: [['E5', 0.04], ['A5', 0.08]],
 };
+const LOW = new Set(['helmet', 'bump']);
 const EFFECT_FREQS = Object.fromEntries(Object.entries(EFFECTS).map(([kind, notes]) => [kind, notes.map(([name, length]) => [freq(name), length])]));
 const LOOK_AHEAD = 0.12;
 const TAIL_MS = 200;
@@ -152,7 +157,7 @@ export function createGameMusic() {
     if (!ac || muted || paused) return 0;
     let at = ac.currentTime + 0.01;
     for (const [hz, length] of EFFECT_FREQS[kind]) {
-      voice(effects, kind === 'helmet' ? 'triangle' : 'square', hz, at, length, 0.14);
+      voice(effects, LOW.has(kind) ? 'triangle' : 'square', hz, at, length, 0.14);
       at += length;
     }
     return at - ac.currentTime;
@@ -177,7 +182,7 @@ export function createGameMusic() {
     pause() { paused = true; sync(); },
     resume() { paused = false; sync(); },
     mute(on) { muted = on; sync(); },
-    /** `right`, `wrong`, `helmet`, `level`, `combo`, `finish` or `over`; nothing while muted or paused. */
+    /** `right`, `wrong`, `helmet`, `level`, `combo`, `finish`, `over`, or for the items on the road `warn` (one appears), `bump` (hit), `pickup` (can xăng), `dodge`; nothing while muted or paused. */
     effect(kind) { effect(kind); },
     /** The loop stops; effects still play. */
     end() {

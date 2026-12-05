@@ -75,14 +75,12 @@ test('pick changes the kind of an open item; locked or unknown ids change nothin
   assert.deepEqual(pick(undefined, 'nope', stats), DEFAULTS);
 });
 
-test('ruleText says how to open an item and, with stats, what is left', () => {
-  for (const [id, stats, text] of [
-    ['xe-so', NONE, ''],
-    ['xe-ga', undefined, 'Trả lời đúng 50 câu trong trò chơi'],
-    ['xe-ga', { totalRight: 38 }, 'Trả lời đúng 50 câu trong trò chơi, còn 12 câu'],
-    ['xe-ga', { totalRight: 50 }, 'Trả lời đúng 50 câu trong trò chơi'],
-    ['mo-to', NONE, 'Đạt kỷ lục 20.000 điểm ở Chạy Bằng Lái, còn 20.000 điểm'],
-    ['xe-dien', { dailyStreak: 1 }, 'Làm Thử thách hằng ngày 3 ngày liền, còn 2 ngày'],
-    ['xe-co', { mapsCleared: 1 }, 'Về đích 2 bản đồ, còn 1 bản đồ'],
-  ]) assert.equal(ruleText(itemOf(id), stats), text, id);
+test('ruleText says how to open an item', () => {
+  for (const [id, text] of [
+    ['xe-so', ''],
+    ['xe-ga', 'Trả lời đúng 50 câu trong trò chơi'],
+    ['mo-to', 'Đạt kỷ lục 20.000 điểm ở Chạy Bằng Lái'],
+    ['xe-dien', 'Làm Thử thách hằng ngày 3 ngày liền'],
+    ['xe-co', 'Về đích 2 bản đồ'],
+  ]) assert.equal(ruleText(itemOf(id)), text, id);
 });

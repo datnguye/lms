@@ -836,3 +836,44 @@ export function drawScene(ctx, id, scrollY, w, h, t, { lanes = 3, laneW, dark })
   drawRoadside(ctx, id, scrollY, w, h, t, { road, dark });
   return road;
 }
+
+const ITEM_ART = {
+  pothole: ['..aaa.aa..', '.abbbbbba.', 'abbcccccba', '.bcccccbba', 'abbbbbbba.', '..aa.aaa..'],
+  cone: ['...o...', '..ooo..', '..www..', '.ooooo.', '.wwwww.', 'ooooooo', 'kkkkkkk'],
+  fuel: ['.kk.....', 'krrrrrr.', 'rrhrrrrr', 'rhrrrkrr', 'rrrrkrrr', 'rrrkrrrr', 'rrrrrrrr', '.rrrrrr.'],
+};
+const CONE = { day: '#f07a2a', night: '#ff8a3a' };
+const FUEL = { day: '#d6402e', night: '#ff5a44' };
+const GLINT = '#fff6c2';
+
+const rgbOf = (hex) => { const value = parseInt(hex.slice(1), 16); return [value >> 16, (value >> 8) & 255, value & 255]; };
+const hexOf = (rgb) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
+const shade = (hex, k) => hexOf(rgbOf(hex).map((c) => c * k));
+const mix = (hex, other, k) => { const to = rgbOf(other); return hexOf(rgbOf(hex).map((c, i) => c + (to[i] - c) * k)); };
+
+/** The colours of the items on map `id`: an ổ gà sunk into its asphalt with a broken pale rim, a cone striped and a fuel can lit with its lane paint, both brighter at night. */
+function itemColors(id, dark) {
+  const p = paletteOf(id, dark);
+  const glow = dark ? 'night' : 'day';
+  return { a: mix(p.road, p.lane, 0.45), b: shade(p.road, 0.55), c: shade(p.road, 0.4), o: CONE[glow], w: p.lane, k: shade(p.road, 0.5), r: FUEL[glow], h: p.lane };
+}
+
+/**
+ * An item on the road of map `id` in pixel art at twice the scene's pixel, centred on (`x`, `y`) with its shadow: `pothole` (ổ gà), `cone` (nón giao thông) or `fuel` (can xăng);
+ * `alpha` fades it in, and can xăng glints at `t` seconds unless `still` (reduced motion).
+ */
+export function drawItem(ctx, id, { kind, x, y, alpha }, t, { dark, still }) {
+  const rows = ITEM_ART[kind];
+  const colors = itemColors(id, dark);
+  const left = Math.round(x - rows[0].length);
+  const top = Math.round(y - rows.length);
+  ctx.globalAlpha = alpha;
+  if (kind !== 'pothole') R(ctx, SHADOW, left + 2, top + rows.length * 2, rows[0].length * 2, 2);
+  rows.forEach((row, dy) => [...row].forEach((cell, dx) => { if (cell !== '.') R(ctx, colors[cell], left + dx * 2, top + dy * 2, 2, 2); }));
+  if (kind === 'fuel' && (still || Math.sin(t * 8) > 0)) {
+    const sx = left + rows[0].length * 2;
+    R(ctx, GLINT, sx, top - 5, 1, 5);
+    R(ctx, GLINT, sx - 2, top - 3, 5, 1);
+  }
+  ctx.globalAlpha = 1;
+}

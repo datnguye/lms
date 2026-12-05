@@ -54,7 +54,7 @@ export function recordDaily(saved, today, { score, right, answered }) {
   return { date: today, score, right, answered, streak, longest: Math.max(streak, daily?.longest ?? 0) };
 }
 
-/** The `daily` sub-key once the day's scored run, marked at its start with `recordDaily` and a score of 0, ends with `run`. */
+/** The `daily` sub-key after an answer of the day's scored `run`: the first answer records the day (and the streak), each later one moves its score. */
 export function scoreDaily(saved, date, { score, right, answered }) {
   return { ...recordDaily(saved, date, { score, right, answered }), score, right, answered };
 }

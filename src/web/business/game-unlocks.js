@@ -82,17 +82,8 @@ const RULE_TEXT = {
   dailyStreak: (n) => `Làm Thử thách hằng ngày ${n} ngày liền`,
   mapsCleared: (n) => `Về đích ${n} bản đồ`,
 };
-const LEFT_TEXT = {
-  totalRight: (n) => `còn ${n} câu`,
-  bestScore: (n) => `còn ${n.toLocaleString('vi-VN')} điểm`,
-  dailyStreak: (n) => `còn ${n} ngày`,
-  mapsCleared: (n) => `còn ${n} bản đồ`,
-};
 
-/** Cách mở khóa, in words; with `stats`, what is left (`Trả lời đúng 50 câu trong trò chơi, còn 12 câu`). Empty for a starting item. */
-export function ruleText(item, stats) {
-  if (!item.rule) return '';
-  const { stat, at } = item.rule;
-  const left = stats ? remaining(item, stats) : 0;
-  return left ? `${RULE_TEXT[stat](at)}, ${LEFT_TEXT[stat](left)}` : RULE_TEXT[stat](at);
+/** Cách mở khóa, in words (`Trả lời đúng 50 câu trong trò chơi`); empty for a starting item. */
+export function ruleText(item) {
+  return item.rule ? RULE_TEXT[item.rule.stat](item.rule.at) : '';
 }

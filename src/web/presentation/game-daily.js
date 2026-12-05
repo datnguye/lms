@@ -1,5 +1,6 @@
-import { cleanDaily, DAILY_QUESTIONS, dailyQuestions, dailyStatus, recordDaily, scoreDaily } from '../business/game-daily.js';
+import { cleanDaily, DAILY_QUESTIONS, dailyQuestions, dailyStatus, scoreDaily } from '../business/game-daily.js';
 import { JOURNEY, findMap } from '../business/game-maps.js';
+import { seeded } from '../business/random.js';
 import { ICON, esc, fmtDate, fmtNumber } from './format.js';
 import { runnerSetup } from './game-page.js';
 
@@ -15,13 +16,13 @@ function dailyView(ctx, m, switches, today) {
   const status = dailyStatus(ctx.progress.game(m).daily, today);
   const done = status.played;
   const body = done
-    ? `<p class="daily-score"><b>${fmtNumber(done.score)}</b> điểm · đúng ${done.right}/${done.answered} câu</p>
+    ? `<p class="daily-score"><b>${fmtNumber(done.score)}</b> điểm · đúng ${done.right}/${DAILY_QUESTIONS}</p>
       ${streakLine(status)}
       <p class="muted">Hôm nay đã tính điểm rồi. Chạy lại thì cứ chạy, dê không chấm nữa; mai quay lại để giữ lửa.</p>
       ${switches}
-      <div class="row">${done.answered ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}<button class="${done.answered ? '' : 'primary'}" id="daily-replay">${ICON.refresh}Chạy lại (không tính điểm)</button></div>`
+      <div class="row">${done.answered ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}<button ${done.answered ? '' : 'class="primary" '}id="daily-replay">${ICON.refresh}Chạy lại (không tính điểm)</button></div>`
     : `${streakLine(status)}
-      <p class="muted">Chỉ lượt chạy đầu tiên trong ngày được tính điểm và giữ chuỗi. Chạy hết ${DAILY_QUESTIONS} câu hoặc tới khi rơi hết mũ.</p>
+      <p class="muted">Lượt chạy đầu tiên trong ngày được tính điểm và giữ chuỗi, kể từ câu trả lời đầu tiên. Thử thách luôn chạy đủ ${DAILY_QUESTIONS} câu: không có mũ bảo hiểm, câu sai (cả câu điểm liệt) chỉ không được điểm.</p>
       ${switches}
       <div class="row"><button class="primary" id="daily-start">${ICON.play}Chạy thử thách hôm nay</button></div>`;
   return `<h1 id="game-h" tabindex="-1">Thử thách hằng ngày · ${esc(m.short)}</h1>
@@ -31,30 +32,33 @@ function dailyView(ctx, m, switches, today) {
 
 let scoredDate = null;
 
-/** A daily run starts: the first of `date` is scored at once with 0, so leaving or reloading cannot buy a second first run; a replay scores nothing. */
+/** A daily run starts: the first of `date` is the scored one until a scored day is saved; a replay scores nothing. */
 function beginDaily(ctx, m, date) {
-  const saved = ctx.progress.game(m).daily;
-  scoredDate = dailyStatus(saved, date).played ? null : date;
-  if (scoredDate) ctx.progress.game(m, { daily: recordDaily(saved, scoredDate, { score: 0, right: 0, answered: 0 }) });
+  scoredDate = dailyStatus(ctx.progress.game(m).daily, date).played ? null : date;
 }
 
-/** A daily run ended: the scored run puts its score on the day it started; a replay only says the day's score. */
+/** An answer of the scored run saves the day at once, so leaving or reloading after it cannot buy a second first run. */
+function answerDaily(ctx, m, run) {
+  if (scoredDate) ctx.progress.game(m, { daily: scoreDaily(ctx.progress.game(m).daily, scoredDate, run) });
+}
+
+/** A daily run ended: the scored run puts its score on the day; with no answer the day stays unplayed; a replay only says the day's score. */
 function recordDay(ctx, m, run) {
-  const { progress } = ctx;
-  const saved = progress.game(m).daily;
+  const saved = ctx.progress.game(m).daily;
   const date = scoredDate;
   scoredDate = null;
   if (!date) return { best: null, isNew: false, share: false, notes: [`Lượt chạy lại, không tính điểm (điểm hôm nay: ${fmtNumber(cleanDaily(saved)?.score ?? 0)})`] };
+  if (!run.answered) return { best: null, isNew: false, share: false, notes: ['Chưa trả lời câu nào: hôm nay chưa tính điểm.'] };
   const daily = scoreDaily(saved, date, run);
-  progress.game(m, { daily });
-  return { best: null, isNew: false, share: run.answered > 0, notes: [`✓ Đã tính điểm hôm nay · Chuỗi ${daily.streak} ngày`] };
+  ctx.progress.game(m, { daily });
+  return { best: null, isNew: false, share: true, notes: [`✓ Đã tính điểm hôm nay · Chuỗi ${daily.streak} ngày`] };
 }
 
-/** The runner set up for today: the day's 20 questions in their order on Phố cổ, always timed (the score is shared), this page as the start screen, no Kỷ lục, back to the challenge. */
+/** The runner set up for today: the day's 20 questions in their order on Phố cổ, all of them (no helmets), always timed (the score is shared), this page as the start screen, no Kỷ lục, back to the challenge. */
 export function dailySetup(ctx, m) {
   const today = ctx.progress.today();
   return {
-    ...runnerSetup(ctx, m, findMap(m, JOURNEY)), key: `${m.id}:daily`, title: 'Thử thách hằng ngày', order: dailyQuestions(m, ctx.progress.selectedRule(m), today), readSwitch: false, started: () => beginDaily(ctx, m, today),
-    start: (switches) => dailyView(ctx, m, switches, today), record: recordDay, back: { href: `#/m/${m.id}/daily`, label: 'Về thử thách', here: true }, again: 'Chạy lại (không tính điểm)',
+    ...runnerSetup(ctx, m, findMap(m, JOURNEY)), key: `${m.id}:daily`, title: 'Thử thách hằng ngày', order: dailyQuestions(m, ctx.progress.selectedRule(m), today), readSwitch: false, lives: null, target: null, random: seeded(`${m.id}:${today}:road`), started: () => beginDaily(ctx, m, today), answered: answerDaily,
+    start: (switches) => dailyView(ctx, m, switches, today), record: recordDay, back: { href: `#/m/${m.id}/daily`, label: 'Về thử thách', here: true }, again: dailyStatus(ctx.progress.game(m).daily, today).played ? 'Chạy lại (không tính điểm)' : 'Chạy lại',
   };
 }

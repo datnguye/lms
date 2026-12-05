@@ -5,7 +5,7 @@ import { readMaps } from './game-maps.js';
 import { itemOf, KINDS } from './game-unlocks.js';
 import { readSigns } from './sign-match.js';
 
-/** Chạy Bằng Lái rules as pure functions: question order, lanes, reading time, level, score, streak, helmets, the end of a run. Time comes in as seconds from the page; every call returns a new run. */
+/** Chạy Bằng Lái rules as pure functions: question order, lanes, reading time, level, score, streak, helmets, items on the road, the end of a run. Time comes in as seconds from the page; every call returns a new run. */
 
 export const LIVES = 3;
 export const MAX_LEVEL = 10;
@@ -14,6 +14,13 @@ const RESULT_SECONDS = { right: 1.5, wrong: 3.5 };
 const EARLY_BONUS = 50;
 const POINTS = 100;
 const ANSWERS_PER_LEVEL = 5;
+export const ITEM_POINTS = 50;
+/** An item meets the bike this share of the cruise after it appears (2.25 s at level 1, 1.125 s from level 10), the rest of the cruise lets it pass by. */
+export const ITEM_LEAD = 0.75;
+const ITEM_KINDS = ['pothole', 'cone', 'fuel'];
+const ITEM_CHANCE = 0.75;
+const TWO_ITEMS_LEVEL = 3;
+const TWO_ITEMS_CHANCE = 0.5;
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
@@ -38,12 +45,30 @@ export const scrollFactor = (level) => 1 + (level - 1) / 15;
 
 const readTime = (question, level, untimed) => (untimed ? Infinity : readSeconds(question, level));
 
-/** A new run over every question, weak ones first, then the least answered, or over a fixed `order` (Thử thách hằng ngày); `report` from `weakReport()`, `criticalFails` from the rule set being practised. */
-export function startRun({ questions, order: fixed, report, criticalFails, untimed, random }) {
+/**
+ * The items on the road in the cruise before question `index` (none before the first): three in four cruises an ổ gà (`pothole`), a nón giao thông (`cone`) or can xăng (`fuel`) in a random lane;
+ * from Mức 3 one in two of those cruises a second item in another lane, so a lane always stays free. `due`: seconds until it meets the bike; `lead`: `due` when it appeared.
+ */
+function itemsFor(index, random) {
+  if (!index || random() >= ITEM_CHANCE) return [];
+  const level = levelOf(index);
+  const due = cruiseSeconds(level) * ITEM_LEAD;
+  const item = (lane) => ({ kind: ITEM_KINDS[Math.floor(random() * ITEM_KINDS.length)], lane, due, lead: due });
+  const first = item(Math.floor(random() * ROAD_LANES));
+  if (level < TWO_ITEMS_LEVEL || random() >= TWO_ITEMS_CHANCE) return [first];
+  return [first, item((first.lane + 1 + Math.floor(random() * (ROAD_LANES - 1))) % ROAD_LANES)];
+}
+
+/**
+ * A new run over every question, weak ones first, then the least answered, or over a fixed `order` (Thử thách hằng ngày); `report` from `weakReport()`, `criticalFails` from the rule set being practised.
+ * `lives`: helmets at the start (3), or null for none: then no answer, critical or not, ends the run before its last question. Chờ tôi đọc xong (`untimed`) puts no item on the road.
+ */
+export function startRun({ questions, order: fixed, report, criticalFails, untimed, random, lives = LIVES }) {
   const order = fixed ?? byNeed(questions, report, random);
   const empty = !order.length;
+  const plan = order.map((_, index) => (untimed ? [] : itemsFor(index, random)));
   return {
-    order, index: 0, phase: empty ? 'over' : 'cruise', clock: cruiseSeconds(1), read: empty ? 0 : readTime(order[0], 1, untimed), lane: 1, picked: null, lanes: ROAD_LANES, level: 1, lives: LIVES,
+    order, plan, items: [], met: null, index: 0, phase: empty ? 'over' : 'cruise', clock: cruiseSeconds(1), read: empty ? 0 : readTime(order[0], 1, untimed), lane: 1, picked: null, lanes: ROAD_LANES, level: 1, lives,
     score: 0, streak: 0, bestStreak: 0, answered: 0, right: 0, missed: [], last: null, end: empty ? 'done' : null, untimed, criticalFails,
   };
 }
@@ -59,9 +84,10 @@ function answer(run, bonus) {
   const critical = Boolean(run.criticalFails && question.critical);
   const streak = right ? run.streak + 1 : 0;
   const points = right ? POINTS * multiplier(streak) + bonus : 0;
-  const lives = right ? run.lives : run.lives - 1;
+  const helmets = run.lives !== null;
+  const lives = right || !helmets ? run.lives : run.lives - 1;
   const answered = run.answered + 1;
-  const end = (!right && critical && 'critical') || (!lives && 'lives') || (run.index + 1 === run.order.length && 'done') || null;
+  const end = (!right && critical && helmets && 'critical') || (lives === 0 && 'lives') || (run.index + 1 === run.order.length && 'done') || null;
   return {
     ...run, phase: end ? 'over' : 'result', clock: RESULT_SECONDS[right ? 'right' : 'wrong'], level: levelOf(answered), lives, score: run.score + points, streak, bestStreak: Math.max(run.bestStreak, streak),
     answered, right: run.right + Number(right), missed: right ? run.missed : [...run.missed, { id: question.id, chosen }], last: { id: question.id, chosen, right, points, critical }, end,
@@ -87,13 +113,28 @@ function nextPhase(run) {
   }
   if (run.phase === 'read') return answer(run, 0);
   const index = run.index + 1;
-  return { ...run, phase: 'cruise', index, clock: cruiseSeconds(run.level), read: readTime(run.order[index], run.level, run.untimed), lanes: ROAD_LANES, lane: Math.min(run.lane, ROAD_LANES - 1) };
+  return { ...run, phase: 'cruise', index, clock: cruiseSeconds(run.level), read: readTime(run.order[index], run.level, run.untimed), lanes: ROAD_LANES, lane: Math.min(run.lane, ROAD_LANES - 1), items: run.plan[index] };
 }
 
-/** Let `seconds` pass: at most one phase change per call (a frame is far shorter than any phase), so `answered` rises by one at most. */
+/** Move the items `seconds` closer; those that reach the bike leave the road in `met`: the one in the bike's lane is hit (an obstacle costs 50, at most the score, and the streak; can xăng earns 50), the others are passed. */
+function ride(run, seconds) {
+  const items = run.items.map((item) => ({ ...item, due: item.due - seconds }));
+  const reached = items.filter((item) => item.due <= 0);
+  if (!reached.length) return { ...run, items };
+  const hit = reached.find((item) => item.lane === run.lane);
+  const obstacle = Boolean(hit) && hit.kind !== 'fuel';
+  const points = !hit ? 0 : obstacle ? -Math.min(ITEM_POINTS, run.score) : ITEM_POINTS;
+  return {
+    ...run, items: items.filter((item) => item.due > 0), score: run.score + points, streak: obstacle ? 0 : run.streak,
+    met: { items: reached.map((item) => ({ kind: item.kind, lane: item.lane, hit: item === hit })), points },
+  };
+}
+
+/** Let `seconds` pass: at most one phase change per call (a frame is far shorter than any phase), so `answered` rises by one at most; every item meets the bike before its cruise ends. */
 export function tick(run, seconds) {
   if (run.end || !(seconds >= 0)) return run;
-  return seconds < run.clock ? { ...run, clock: run.clock - seconds } : nextPhase(run);
+  const moved = run.items.length ? ride(run, Math.min(seconds, run.clock)) : run;
+  return seconds < moved.clock ? { ...moved, clock: moved.clock - seconds } : nextPhase(moved);
 }
 
 /** Dừng chạy. */

@@ -65,10 +65,10 @@ test('recordDaily: the first run of the day scores and grows the streak; a repla
   for (const [saved, want, today = '2026-12-05'] of cases) assert.deepEqual(recordDaily(saved, today, RUN), want);
 });
 
-test('scoreDaily: the day marked at the start gets the run\'s score, keeping its streak; an unmarked day is recorded as the first run', () => {
-  const START = { score: 0, right: 0, answered: 0 };
-  const started = recordDaily(day('2026-12-04', 4, 6), '2026-12-05', START);
-  assert.deepEqual(started, { date: '2026-12-05', ...START, streak: 5, longest: 6 });
+test('scoreDaily: the first answer saves the day and grows the streak once; each later answer only moves the score', () => {
+  const FIRST = { score: 100, right: 1, answered: 1 };
+  const started = scoreDaily(day('2026-12-04', 4, 6), '2026-12-05', FIRST);
+  assert.deepEqual(started, { date: '2026-12-05', ...FIRST, streak: 5, longest: 6 });
   assert.deepEqual(scoreDaily(started, '2026-12-05', RUN), { date: '2026-12-05', ...RUN, streak: 5, longest: 6 });
   assert.deepEqual(scoreDaily(undefined, '2026-12-05', RUN), { date: '2026-12-05', ...RUN, streak: 1, longest: 1 });
 });

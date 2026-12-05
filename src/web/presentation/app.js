@@ -131,7 +131,11 @@ function keepOpenSteps() {
   ui.openSteps = ui.openSteps && steps.length ? steps.flatMap((step, i) => (step.open ? [i] : [])) : [0];
 }
 
+/** Nothing renders before the data is in: events that come early (an install offer, a hash change) only update `ui`, and the first render uses it. */
+let ready = false;
+
 function render() {
+  if (!ready) return;
   keepOpenSteps();
   document.documentElement.dataset.theme = ui.theme;
   const parts = route();
@@ -689,5 +693,6 @@ ctx.catalog.refused.forEach((m) => console.warn(`lms-data/${m.id} refused:`, m.p
 for (const { module, exam } of progress.submitExpired(ctx.catalog.modules)) {
   if (route()[1] === module.id && route()[2] === 'exam') history.replaceState(null, '', attemptHref(module, exam));
 }
+ready = true;
 render();
 setInterval(tick, 1000);

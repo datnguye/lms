@@ -1176,6 +1176,9 @@ test('while the data loads, the loader and the whole intro fit one screen on a p
     const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
     assert.ok(scroll <= inner + 1, `${width}x${height}: loading page is ${scroll} tall`);
     assert.ok(await page.isVisible('.intro a[href="cau-hoi/"]'), 'the last intro line shows');
+    await page.evaluate(() => { const offer = new Event('beforeinstallprompt', { cancelable: true }); offer.prompt = async () => {}; dispatchEvent(offer); location.hash = '#/news'; });
+    await page.waitForTimeout(300);
+    assert.ok(await page.isVisible('.loading') && !(await page.locator('h1', { hasText: 'Danh mục' }).count()), 'an early install offer or hash change draws no empty page');
     await context.close();
   }
 });

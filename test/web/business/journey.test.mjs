@@ -29,4 +29,5 @@ test('exam steps open with what to do and the pass mark, read from the rule sets
   assert.deepEqual(theory.items.map((item) => item.text), ['30 câu trắc nghiệm trong 20 phút.', 'Đúng từ 27/30 câu. Sai câu điểm liệt là trượt, dù đủ điểm.']);
   assert.deepEqual(sim.items.map((item) => item.text), ['Lái 2 bài liên hoàn trong 18 phút. Xe tự chấm, bắt đầu 100 điểm.', 'Còn từ 80/100 điểm.']);
   assert.equal(journeySteps(MODULE, NEXT, SIM, '2026-12-05')[1].items[1].text, 'Đúng từ 45/50 câu, không còn câu điểm liệt.');
+  assert.equal(journeySteps({ ...MODULE, course: { kind: 'motorbike' } }, OLD, SIM, '2026-12-05')[2].items[0].text, 'Lái 2 bài liên hoàn trong 18 phút. Sát hạch viên chấm cùng thiết bị, bắt đầu 100 điểm.');
 });

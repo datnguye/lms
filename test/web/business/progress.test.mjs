@@ -197,6 +197,17 @@ test('the gearbox is manual until chosen, remembered per module, and a stored od
 
 const SIM_MODULE = { ...MODULE, simulator: {}, course: { exercises: [{ no: 1 }, { no: 2 }] }, day: {} };
 
+test('the last rehearsal counts only under the rule set it was taken under, on the sa hình page and in Nên làm tiếp', () => {
+  const { progress, clock } = setup();
+  clock.t = new Date(2026, 11, 5, 9).getTime();
+  progress.rehearsed(MODULE, 90, true);
+  assert.equal(progress.sim(MODULE).rehearsal.rule, 'old');
+  progress.pick(MODULE, 'new');
+  assert.equal(progress.sim(MODULE).rehearsal, null);
+  progress.pick(MODULE, 'old');
+  assert.equal(progress.sim(MODULE).rehearsal.score, 90);
+});
+
 test('sa hình progress keeps the exercises seen once each, the last full rehearsal and the ticked exam-day items', () => {
   const { progress, backend } = setup();
   assert.deepEqual(progress.sim(MODULE), { seen: [], rehearsal: null, checks: {} });
@@ -206,7 +217,7 @@ test('sa hình progress keeps the exercises seen once each, the last full rehear
   progress.rehearsed(MODULE, 85, true);
   progress.check(MODULE, 'bring-0', true);
   progress.check(MODULE, 'car-1', false);
-  assert.deepEqual(stored(backend, 'sim'), { seen: [3, 1], rehearsal: { at: NOW, score: 85, pass: true }, checks: { 'bring-0': true, 'car-1': false } });
+  assert.deepEqual(stored(backend, 'sim'), { seen: [3, 1], rehearsal: { at: NOW, score: 85, pass: true, rule: 'old' }, checks: { 'bring-0': true, 'car-1': false } });
   backend.setItem('lms:m:sim', '[1]');
   assert.deepEqual(progress.sim(MODULE), { seen: [], rehearsal: null, checks: {} });
   for (const rehearsal of [5, { score: '<b>', pass: true }, { score: 90, pass: 'yes' }]) {

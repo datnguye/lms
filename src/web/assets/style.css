@@ -536,3 +536,4 @@ img.news-thumb { height: auto; }
 .course .mk-line, .course .mk-bar { fill: none; stroke: var(--paint); stroke-width: .12; stroke-linecap: round; }
 .course .mk-bump { fill: var(--paint); }
 .course .mk-text { fill: var(--paint); font-weight: 700; }
+@media (max-width: 520px) { .course-wrap .mk-text.minor { display: none; } }

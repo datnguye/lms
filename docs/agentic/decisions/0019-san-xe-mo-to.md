@@ -11,7 +11,7 @@ Sa hình ô tô ([0012](0012-sa-hinh-on-bang-the-bai.md)) đặt xe chạy trên
 
 - Sân xe mô tô (`course.kind: "motorbike"`) là **sơ đồ tĩnh** vẽ từ các nét sơn theo kích thước QCVN của hạng, có chữ (vạch xuất phát, lối vào, lối ra, tên từng hình). Không có đường đi mẫu, không có xe chạy: với bốn hình đơn giản, một **vòng mốc** ở chỗ của từng bước là đủ để biết bước đó ở đâu.
 - Không có khẩu lệnh (`voice: null`), không chọn hộp số.
-- Bước nào chỉ đúng với một bộ luật (thông tư cũ, hay từ 01/03/2027) mang `rule`; thẻ bài chỉ hiện bước của bộ luật đang luyện.
+- Bước và câu diễn tập nào chỉ đúng với một bộ luật (thông tư cũ, hay từ 01/03/2027) mang `rule`; thẻ bài chỉ hiện bước, diễn tập chỉ hỏi câu của bộ luật đang luyện.
 
 ## Hệ quả
 

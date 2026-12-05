@@ -232,6 +232,7 @@ function lessonProblems(e, clips, path) {
     if (step.sound !== undefined && !SOUNDS.includes(step.sound)) problems.push(`${at}: sound phải là chime hoặc tut`);
     if (step.say !== undefined && !clips.includes(step.say)) problems.push(`${at}: say ${step.say} không phải một câu của voice`);
     if (step.light !== undefined && !LIGHTS.includes(step.light)) problems.push(`${at}: light phải là red hoặc green`);
+    if (step.rule !== undefined) problems.push(`${at}: sân ô tô không có bước theo bộ luật (rule)`);
   });
   return problems;
 }
@@ -240,6 +241,7 @@ function rehearsalProblems(q, i, rules, clips, path) {
   const where = `câu diễn tập ${i + 1}`;
   const problems = Number.isInteger(q.no) && q.no >= 0 && q.no <= 11 && isText(q.scene) && isText(q.why) ? [] : [`${where}: cần no từ 0 tới 11, scene và why`];
   if (!isPosition(q.at, path)) problems.push(`${where}: at không phải một vị trí trên đường đi mẫu`);
+  if (q.rule !== undefined) problems.push(`${where}: sân ô tô không có câu diễn tập theo bộ luật (rule)`);
   if (!optionalText(q.whyAuto)) problems.push(`${where}: whyAuto phải là chữ`);
   if (q.hear !== null && !HEARS.includes(q.hear) && !clips.includes(q.hear)) problems.push(`${where}: hear ${q.hear} không phải một câu của voice hay chime, tut, siren`);
   if (!Array.isArray(q.options) || q.options.length < 2 || q.options.length > 3) return [...problems, `${where}: cần 2 hoặc 3 lựa chọn`];
@@ -291,13 +293,14 @@ function journeyProblems({ journey, simulator }) {
 /** A module whose sa hình is the motorbike course (A1, A): drawn still from its marks, no sample path, no voice, no gearbox. */
 export const isMotorbike = (module) => module.course?.kind === 'motorbike';
 
-const isMotorbikeStep = (ruleIds) => (step) => isText(step?.text) && (step.mark === undefined || isPoint(step.mark)) && (step.rule === undefined || ruleIds.includes(step.rule));
+const isMotorbikeStep = (ruleIds) => (step) => isText(step?.text) && isPoint(step.mark) && (step.rule === undefined || ruleIds.includes(step.rule)) && [step.say, step.sound].every((v) => v === undefined);
 const isMotorbikeLesson = ({ at, view, lesson }, ruleIds) => isPoint(at) && isRect(view) && isText(lesson?.goal) && Array.isArray(lesson.steps) && ruleIds.every((id) => lesson.steps.some((step) => !step.rule || step.rule === id)) && lesson.steps.every(isMotorbikeStep(ruleIds)) && isTexts(lesson.look) && isPairs(lesson.traps);
 const isLabel = (label) => isText(label?.text) && isPoint(label.at) && label.size > 0;
 
 function motorbikeQuestionProblems(q, i, rules, nos) {
   const where = `câu diễn tập ${i + 1}`;
   const problems = nos.includes(q.no) && isText(q.scene) && isText(q.why) ? [] : [`${where}: cần no từ 1 tới ${nos.length}, scene và why`];
+  if (q.hear !== undefined) problems.push(`${where}: sân xe mô tô không có khẩu lệnh, bỏ hear`);
   if (q.rule !== undefined && !rules.some((rule) => rule.id === q.rule)) return [...problems, `${where}: rule ${q.rule} không phải id một bộ luật sa hình`];
   if (!Array.isArray(q.options) || q.options.length < 2 || q.options.length > 3) return [...problems, `${where}: cần 2 hoặc 3 lựa chọn`];
   const asked = q.rule === undefined ? rules : rules.filter((rule) => rule.id === q.rule);
@@ -324,6 +327,7 @@ function motorbikeProblems(simulator, theoryRules, course) {
   if (problems.length) return problems;
   return [
     ...course.rehearsal.flatMap((q, i) => motorbikeQuestionProblems(q, i, simulator.rules, nos)),
+    ...course.rehearsal.filter((q, i) => i && q.no < course.rehearsal[i - 1].no).map((q) => `sân: câu diễn tập phải theo thứ tự thi, câu bài ${q.no} đứng sau câu bài lớn hơn`),
     ...nos.filter((no) => !course.rehearsal.some((q) => q.no === no)).map((no) => `sân: bài ${no} chưa có câu diễn tập nào`),
   ];
 }

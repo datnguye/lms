@@ -796,6 +796,7 @@ test('the motorbike sa hình of A1: no gearbox or voice, the course drawn, a les
   const page = await freshPage({ viewport: { width: 390, height: 844 } });
   await page.goto(`${URL}#/m/a1`);
   await page.waitForSelector('.next-step');
+  assert.match(await page.textContent('a.path-card[href="#/m/a1/sim"]'), /4 bài liên hoàn · 10 phút · đạt từ 80\/100[\s\S]*Đã học 0\/4 bài/);
   assert.match(await page.locator('.guide-card .guide').nth(1).textContent(), /sân xe mô tô[\s\S]*không thi đường trường/);
   await page.goto(`${URL}#/m/a1/sim`);
   await page.waitForSelector('#h-course');
@@ -813,6 +814,7 @@ test('the motorbike sa hình of A1: no gearbox or voice, the course drawn, a les
   const today = course.exercises[0].lesson.steps.filter((s) => !s.rule || s.rule === 'tt12-2025');
   assert.deepEqual(await page.$$eval('.step-list .step-btn span:last-child', (all) => all.map((s) => s.textContent)), today.map((s) => s.text), 'only the steps of the rule set in force');
   assert.equal(await page.textContent('#h-look'), 'Cách đi tham khảo');
+  assert.equal(await page.textContent('#h-traps ~ .muted'), 'Theo cách các trường hay dạy, trên sân mẫu.', 'the traps carry the school-taught label too');
   assert.match(await page.textContent('#h-faults ~ .fault-table'), /Chạm chân xuống đất[\s\S]*Đình chỉ/);
   assert.equal(await page.textContent('#h-faults'), 'Lỗi bị trừ (cả lượt thi)');
   const ring = () => page.getAttribute('#step-fig .mark-ring circle', 'cx');
@@ -827,7 +829,12 @@ test('the motorbike sa hình of A1: no gearbox or voice, the course drawn, a les
   await page.selectOption('#rule-pick', { label: 'Luật mới (thi từ 01/03/2027)' });
   await page.goto(`${URL}#/m/a1/sim/1`);
   await page.waitForSelector('#h-steps');
-  assert.match(await page.textContent('.step-now'), /^Bước 1\/5 · Dừng xe trước vạch xuất phát: chỉnh gương/, 'under the new rule set its own start step comes first');
+  assert.match(await page.textContent('.step-now'), /^Bước 1\/7 · Dừng xe trước vạch xuất phát, bật xi nhan trái[\s\S]*chỉnh gương chiếu hậu và ngoái đầu/, 'under the new rule set its own start step comes first');
+  await page.goto(`${URL}#/m/a1/journey`);
+  await page.waitForSelector('.exam-list', { state: 'attached' });
+  const simStep = page.locator('details', { has: page.locator('.exam-list') });
+  assert.deepEqual(await simStep.locator('dt').evaluateAll((all) => all.map((d) => d.textContent).filter((t) => ['Làm gì', 'Đạt khi'].includes(t))), ['Làm gì', 'Đạt khi'], 'the journey says what to do and the pass mark once');
+  assert.match(await simStep.textContent(), /Sát hạch viên chấm cùng thiết bị/);
   await page.goto(`${URL}#/m/a1/sim/rehearse`);
   await page.waitForSelector('#reh-h');
   const tt108 = course.rehearsal.filter((q) => !q.rule || q.rule === 'tt108-2026');

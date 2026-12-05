@@ -86,7 +86,7 @@ export function createProgress({ storage, now, random }) {
     const ok = isTable(saved) ? saved : {};
     return {
       seen: Array.isArray(ok.seen) ? [...new Set(ok.seen.filter((no) => Number.isInteger(no) && no >= 1 && no <= LAST_EXERCISE))] : [],
-      rehearsal: Number.isFinite(ok.rehearsal?.score) && typeof ok.rehearsal.pass === 'boolean' ? ok.rehearsal : null,
+      rehearsal: Number.isFinite(ok.rehearsal?.score) && typeof ok.rehearsal.pass === 'boolean' && (ok.rehearsal.rule ?? selectedRule(module).id) === selectedRule(module).id ? ok.rehearsal : null,
       checks: isTable(ok.checks) ? ok.checks : {},
     };
   }
@@ -183,7 +183,7 @@ export function createProgress({ storage, now, random }) {
       const { seen } = sim(module);
       if (!seen.includes(no)) saveSim(module, { seen: [...seen, no] });
     },
-    rehearsed(module, score, pass) { saveSim(module, { rehearsal: { at: now(), score, pass } }); },
+    rehearsed(module, score, pass) { saveSim(module, { rehearsal: { at: now(), score, pass, rule: selectedRule(module).id } }); },
     check(module, item, on) { saveSim(module, { checks: { ...sim(module).checks, [item]: on } }); },
     /**
      * Nên làm tiếp, in this order: resume the running exam; when never examined, the first opening stage not finished, then theory; the weak questions while under 4 of the last 5 attempts

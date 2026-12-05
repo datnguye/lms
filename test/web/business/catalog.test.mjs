@@ -148,6 +148,8 @@ const fault = (rule, no, index = 0) => rule.exercises[no - 1].faults[index];
 
 for (const [name, change, fragment] of [
   ['no simulator rule sets', (m, s) => { s.rules = []; }, 'không có bộ luật sa hình'],
+  ['a car step tied to a rule set', (m, s, r, c) => { c.exercises[0].lesson.steps[0].rule = 'tt12-2025'; }, 'sân ô tô không có bước theo bộ luật'],
+  ['a car question tied to a rule set', (m, s, r, c) => { c.rehearsal[0].rule = 'tt12-2025'; }, 'sân ô tô không có câu diễn tập theo bộ luật'],
   ['a rule set with no theory twin', (m, s, r) => { r.effective = '2025-01-01'; }, 'cùng id và effective'],
   ['rule sets out of order', (m, s) => { s.rules[1].effective = '2025-06-01'; m.rules[1].effective = '2025-06-01'; }, 'tăng dần'],
   ['no minutes', (m, s, r) => { r.minutes = 0; }, 'minutes'],
